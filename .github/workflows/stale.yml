@@ -7,9 +7,9 @@
 # starts and again when it reports; this workflow covers the pull requests that the judge has
 # already reported on.
 #
-# After every push to main that changes proof/, proof-axioms/ or proof-tokens/ (in practice: a
-# record was merged), and by hand, it lists the open pull requests into main and fetches the
-# commits and trees of main and of their heads into a bare repository: no file contents, nothing
+# After every push to main that changes proof/, proof-axioms/, proof-tokens/ or proof-cost/ (in
+# practice: a record was merged), and by hand, it lists the open pull requests into main and fetches
+# the commits and trees of main and of their heads into a bare repository: no file contents, nothing
 # checked out, nothing of a pull request executed.  For each pull request it finds the
 # directories that the head changes relative to the merge base with the tip of main, as it is
 # when the run fetches it, and whether main changed any of them since that merge base.  If so,
@@ -32,6 +32,7 @@ on:
       - 'proof/**'
       - 'proof-axioms/**'
       - 'proof-tokens/**'
+      - 'proof-cost/**'
   workflow_dispatch:
 
 permissions: {}

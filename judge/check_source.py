@@ -5,7 +5,7 @@ check_source.py -- validates the source of a submission, purely as data (RULES.m
   check_source.py --repo DIR --proof-dir NAME [--metadata FILE|none] [--json OUT] [--local]
       DIR is a tree containing the proof directory and the metadata file of a submission.
       NAME is the directory of a board (judge/config.json, "boards": proof, proof-axioms,
-      proof-tokens); the same rules apply to all.  Checks every file under it, the import
+      proof-tokens, proof-cost); the same rules apply to all.  Checks every file under it, the import
       closure of the entry module and the metadata file, and prints statistics (modules,
       lines, non-blank lines, code lines, bytes, and the source tokens of
       judge/flttokens.py).  A board whose configuration names "source_rules": "flttokens"
@@ -340,7 +340,7 @@ def count_lines(text):
 class Checker:
     def __init__(self, cfg, proof_dir="proof"):
         self.cfg = cfg
-        self.dir = proof_dir                      # "proof" or "proof-axioms"
+        self.dir = proof_dir                      # the directory of a board, such as "proof"
         self.errors = []
 
     def error(self, msg):
@@ -771,8 +771,8 @@ def extract(ck, repo, rev, dest, which="parent"):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True)
-    ap.add_argument("--proof-dir", help="the proof directory of a board (judge/config.json): proof, proof-axioms or "
-                    "proof-tokens; needed except with --diff")
+    ap.add_argument("--proof-dir", help="the proof directory of a board (judge/config.json): proof, proof-axioms, "
+                    "proof-tokens or proof-cost; needed except with --diff")
     ap.add_argument("--json")
     ap.add_argument("--metadata", metavar="WHICH",
                     help="the metadata file of the tree (submissions/LOGIN.json or submissions/LOGIN.TAG.json below "

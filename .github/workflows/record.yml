@@ -1,11 +1,12 @@
 # Publishes records.
 #
-# Runs when main receives a commit that touches proof/, proof-axioms/, proof-tokens/ or submissions/
-# (in practice: when a maintainer merges a submission), and by hand to verify the current
-# records again or to publish a commit of main that has no record yet (seeding, recovery).
+# Runs when main receives a commit that touches proof/, proof-axioms/, proof-tokens/, proof-cost/ or
+# submissions/ (in practice: when a maintainer merges a submission), and by hand to verify the
+# current records again or to publish a commit of main that has no record yet (seeding, recovery).
 #
 # Each leaderboard has its own directory and its own record store: proof/ with releases
-# main-NNNN, proof-axioms/ with releases axioms-NNNN, proof-tokens/ with releases tokens-NNNN.
+# main-NNNN, proof-axioms/ with releases axioms-NNNN, proof-tokens/ with releases tokens-NNNN,
+# proof-cost/ with releases cost-NNNN.
 #
 #   plan     finds the leaderboards that this run is responsible for: those whose directory changed
 #            in the commit that was pushed.  A leaderboard that is ahead of its record because the
@@ -41,6 +42,7 @@ on:
       - 'proof/**'
       - 'proof-axioms/**'
       - 'proof-tokens/**'
+      - 'proof-cost/**'
       - 'submissions/**'
   workflow_dispatch:
     inputs:
@@ -51,7 +53,7 @@ on:
       board:
         description: Which leaderboard
         type: choice
-        options: [all, main, axioms, tokens]
+        options: [all, main, axioms, tokens, cost]
         default: all
       publish:
         description: Publish a record if the proof is valid and strictly smaller than the current record

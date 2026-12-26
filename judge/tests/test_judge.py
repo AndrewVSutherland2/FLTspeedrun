@@ -5,7 +5,7 @@ before the kernels, the Markdown report with hostile strings, and the record wri
 
   python3 -I judge/tests/test_judge.py
 """
-import datetime, importlib.util, json, os, shutil, subprocess, sys, tempfile
+import contextlib, datetime, importlib.util, io, json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUDGE = os.path.dirname(HERE)
@@ -41,6 +41,118 @@ def verify(export, table, current, *opts):
     v = json.load(open(os.path.join(out, "verdict.json"))) if os.path.exists(os.path.join(out, "verdict.json")) else None
     md = open(os.path.join(out, "verdict.md")).read() if v else ""
     return p.returncode, v, md
+
+
+def cost_verify(export, table, current, *opts, count=None, kernels="pass", counter=True):
+    """judge.py verify --board cost in this process, with canned results instead of run_kernels.py.
+    count: (result, detail, number) of the counter, or a whole report.  Returns the exit status,
+    the verdict, the report, and what was run."""
+    sha = fs.sha256(open(export, "rb").read()).hexdigest()
+    calls = []
+
+    def entry(id, name, result, detail):
+        return {"id": id, "name": name, "threads": 1, "result": result, "detail": detail, "seconds": 2.0, "cpu_seconds": 2.0,
+                "peak_memory_mb": 3, "max_process_rss_mb": 3}
+
+    def canned(a, export, out, *options):
+        calls.append("count" + " --record" * ("--record" in options) if "--counter" in options else "kernels")
+        if "--counter" in options:
+            if not isinstance(count, tuple):
+                return 2, count
+            result, detail, n = count
+            return 0 if result == "pass" else 1, {
+                "export": {"sha256": sha}, "count": entry("count", "Count of the instructions", result, detail), "instructions": n}
+        names = [(k["id"], k["name"]) for k in CFG["judging"]["kernels"]]
+        ks = [entry(i, n, kernels if j == 0 else "not-run" if kernels != "pass" else "pass", "accepted" if kernels == "pass" else "rejected")
+              for j, (i, n) in enumerate(names)]
+        return 0 if kernels == "pass" else 1, {"export": {"sha256": sha}, "toolchain": {"lean": "x", "nanoda": "y"}, "kernels": ks,
+                                               "all_pass": kernels == "pass"}
+
+    out = tempfile.mkdtemp(dir=TMP)
+    argv = ["verify", "--board", "cost", "--export", export, "--base-table", table, "--current-record", str(current),
+            "--out", out, "--unpinned-table"] + (["--counter", "/tools"] if counter else []) + list(opts)
+    real, judge.run_kernels = judge.run_kernels, canned
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = judge.main(argv)
+    finally:
+        judge.run_kernels = real
+    v = json.load(open(os.path.join(out, "verdict.json"))) if os.path.exists(os.path.join(out, "verdict.json")) else None
+    return rc, v, open(os.path.join(out, "verdict.md")).read() if v else "", calls
+
+
+def test_cost_board(good, table, prev):
+    """The board that is ranked by the instructions of Lean's kernel: 995 * 1,602,451,006,588 / 1000 is
+    1,594,438,751,555.06, so 1,594,438,751,555 is the largest score that is a record of the first one."""
+    old, limit, late = 1602451006588, 1594438751555, "2026-12-26T00:00:00Z"
+
+    def made(n):
+        return ("pass", "accepted, %d instructions" % n, n)
+
+    rc, v, md, calls = cost_verify(good, table, old, "--opened", late, count=made(limit))
+    check("board cost: a count that is small enough, and kernels that accept: a record",
+          rc == 0 and v["verdict"] == "record" and v["score"] == v["instructions"] == limit and v["largest_record"] == limit
+          and v["checks"] == {"export": "pass", "kernels": "pass", "count": "pass"} and v["count"]["result"] == "pass"
+          and v["seconds"]["count"] == 2.0 and v["tools"]["counter"] == CFG["judging"]["counter"] and v["main"]["score"] == 62
+          and calls == ["count", "kernels"], (rc, v, calls))
+    check("board cost: the report shows the count, and the canonical bytes for information",
+          "Current record: 1,602,451,006,588" in md and "| Count of the instructions | pass | 2 s |" in md
+          and "| main | 62 |" in md and "ranks instructions" in md, md)
+    rc, v, md, calls = cost_verify(good, table, old, "--opened", late, count=made(limit + 1))
+    check("board cost: one instruction more is not a record, and no kernel runs", rc == 1 and v["verdict"] == "not-a-record"
+          and v["score"] == limit + 1 and calls == ["count"] and "above 1594438751555, the largest score" in v["reasons"][0], (rc, v))
+    rc, v, md, calls = cost_verify(good, table, old, count=made(old - 1))
+    check("board cost: without --opened (a merged submission) one instruction less is a record",
+          rc == 0 and v["verdict"] == "record" and v["largest_record"] == old - 1, (rc, v))
+    rc, v, md, calls = cost_verify(good, table, old, count=made(old))
+    check("board cost: a tie is not a record", rc == 1 and v["verdict"] == "not-a-record" and calls == ["count"], (rc, v))
+    rc, v, md, calls = cost_verify(good, table, "none", "--opened", late, count=made(5))
+    check("board cost: the first record of the board", rc == 0 and v["verdict"] == "record" and v["largest_record"] is None, (rc, v))
+    # A count is never taken over; the kernels of an earlier run on the same export are.
+    rc, v, md, calls = cost_verify(good, table, old, "--reuse-kernels", put("prev-cost.json", json.dumps(dict(prev, instructions=1, score=1))),
+                                   count=made(limit))
+    check("board cost: --reuse-kernels does not reuse a count", rc == 0 and v["score"] == limit and calls == ["count"]
+          and v["kernels_reused_from"]["board"] == "main", (rc, v, calls))
+    for result in ("timeout", "memory"):
+        words = "no number within the %s limit of 5 units" % result     # run_kernels.py says which limit it was
+        rc, v, md, calls = cost_verify(good, table, old, "--opened", late, count=(result, words, None))
+        check("board cost: the count reached the %s limit: invalid, never a record, and no kernel runs" % result,
+              rc == 1 and v["verdict"] == "invalid" and v["score"] is None and v["instructions"] is None and v["checks"]["count"] == "fail"
+              and words in v["reasons"][0] and calls == ["count"], (rc, v))
+    rc, v, md, calls = cost_verify(good, table, old, "--record", count=made(old - 1))
+    check("board cost: only the record run asks for the longer time limit of the count, and it is longer",
+          rc == 0 and v["verdict"] == "record" and calls == ["count --record", "kernels"]
+          and CFG["judging"]["record_count_seconds"] > CFG["judging"]["count_seconds"], (rc, v, calls))
+    failed = ("error", "count.py: no count: not accepted (exit status 1)", None)
+    for current in (old, "none"):
+        rc, v, md, calls = cost_verify(good, table, current, "--opened", late, count=failed, kernels="fail")
+        check("board cost (record %s): no count because the kernel rejects: invalid, with the reason of the kernel" % current,
+              rc == 1 and v["verdict"] == "invalid" and "Lean kernel: fail" in v["reasons"][0] and calls == ["count", "kernels"], (rc, v))
+        rc, v, md, calls = cost_verify(good, table, current, "--opened", late, count=failed)
+        check("board cost (record %s): no count although every kernel accepts: an error of the judge, never a record" % current,
+              rc == 2 and v["verdict"] == "error" and v["score"] is None and not v["record"]
+              and "could not be counted: count.py: no count: not accepted" in v["reasons"][0], (rc, v))
+    for what, kw in (("run_kernels.py left no report", {"count": None}),
+                     ("run_kernels.py reports an error", {"count": {"error": "no toolchain"}}),
+                     ("the counter read another file", {"count": {"export": {"sha256": "0" * 64}, "instructions": 5, "count": dict(
+                         prev["kernels"][0], id="count", name="Count of the instructions")}})):
+        rc, v, md, calls = cost_verify(good, table, old, "--opened", late, **kw)
+        check("board cost: %s: an error, never a record" % what, rc == 2 and v["verdict"] == "error" and v["score"] is None
+              and v["checks"] == {"export": "pass", "kernels": "pass", "count": "error"}, (rc, v))
+    rc, v, md, calls = cost_verify(good, table, old, count=made(5), counter=False)
+    check("board cost: without --counter the judge cannot judge, and says so before it reads the export",
+          rc == 2 and v["verdict"] == "error" and "give --counter" in v["reasons"][0] and calls == [] and v["checks"]["export"] == "not-run", (rc, v))
+    rc, v, md = verify(good, table, 62, "--counter", "/tools")
+    check("board main: a counter is not used", v["verdict"] == "not-a-record" and v["instructions"] is None and "count" not in v["checks"], v)
+    # The minimum improvement of this board applies to every pull request, on the others from its start on.
+    early = "2026-12-01T00:00:01Z"
+    check("rule_for: the board's own rule over the general one", improvement.rule_for(CFG, "cost")
+          == dict(CFG["minimum_improvement"], **CFG["boards"]["cost"]["minimum_improvement"])
+          and improvement.rule_for(CFG, "main") == CFG["minimum_improvement"], improvement.rule_for(CFG, "cost"))
+    rc, v, md, calls = cost_verify(good, table, old, "--opened", early, count=made(old - 1))
+    rc2, v2, md2 = verify(good, table, 63, "--opened", early, "--reuse-kernels", put("prev.json", json.dumps(prev)))
+    check("a pull request of 2026-12-01: 0.5% on board cost, not yet on board main", rc == 1 and v["verdict"] == "not-a-record"
+          and rc2 == 0 and v2["verdict"] == "record", (rc, v, rc2, v2))
 
 
 HOSTILE = "@everyone <script>alert(1)</script> [x](javascript:alert(1)) `code` #1 **bold** | cell |\n# heading " + chr(0x202e)
@@ -145,6 +257,8 @@ def main():
         check("reuse is refused for " + what, v["verdict"] in ("invalid", "error") and "kernels_reused_from" not in v, (rc, v))
     rc, v, md = verify(good, table, "none", "--reuse-kernels", put("prev.json", "not json"))
     check("reuse is refused for an unreadable file", v["verdict"] in ("invalid", "error") and "kernels_reused_from" not in v, (rc, v))
+
+    test_cost_board(good, table, prev)
 
     # ---- the minimum improvement of a record (RULES.md, section 7)
     rule = CFG["minimum_improvement"]
@@ -342,6 +456,24 @@ def main():
           rc == 0 and r["source"]["dir"] == "proof" and r["source"]["tokens"] == 1046983, (r, err))
     rc, r, err = make(verdict=tk, stats=tstats, extra=["--board", "tokens", "--source-dir", "judge"])
     check("--source-dir must be the directory of a board", rc == 1 and "--source-dir" in err, err)
+    # board cost: the ranked number is the count of the verdict, with the kernel and the counter of the configuration
+    ct = json.loads(json.dumps(record)); ct.update(board="cost", score=1311256721542, current_record=1602451006588, instructions=1311256721542)
+    cstats = dict(stats, board="cost", proof_dir="proof-cost")
+    rc, r, err = make(verdict=ct, stats=cstats, extra=["--board", "cost"])
+    check("a record of board cost: the count, the Lean and the counter", rc == 0 and r["cost"]
+          == {"instructions": 1311256721542, "lean": CFG["judging"]["lean_version"], "counter": CFG["judging"]["counter"]}
+          and r["score"] == 33920067 and r["total"]["score"] == 158727714 and r["source"]["dir"] == "proof-cost"
+          and list(r)[:11] == ["board", "record", "entry", "date", "submitter", "models", "summary", "score", "fields", "total", "cost"], (r, err))
+    for what, change, needle in (("a score that is not the count", {"score": 1311256721541}, "ranked score"),
+                                 ("no count", {"instructions": None}, "count of the instructions"),
+                                 ("a count that is a fraction", {"instructions": 1311256721542.0}, "count of the instructions"),
+                                 ("a count of zero", {"instructions": 0, "score": 0}, "count of the instructions")):
+        rc, r, err = make(verdict=dict(ct, **change), stats=cstats, extra=["--board", "cost"])
+        check("board cost: refuses " + what, rc == 1 and r is None and needle in err, (r, err))
+    rc, r, err = make(verdict=dict(record, instructions=5))
+    check("board main: a count is not in the record", rc == 0 and "cost" not in r, (r, err))
+    rc, r, err = make(verdict=ct, stats=dict(stats, board="axioms", proof_dir="proof-axioms"), extra=["--board", "cost"])
+    check("board cost: refuses the statistics of another board", rc == 1 and "statistics are for board" in err, err)
     rc, r, err = make(stats=dict(stats, stats=dict(stats["stats"], tokens=1088218)))
     check("board main: a token count of the source is recorded for information", rc == 0 and r["source"]["tokens"] == 1088218
           and r["score"] == 33920067, (r, err))
@@ -375,7 +507,8 @@ def main():
     got = {(b, r): build_export.build_seconds(cfg, b, r) for b in list(cfg["boards"]) + [None] for r in (False, True)}
     check("a submission has 90 minutes for the build, or 30 for tokens; its rebuild 150, or 50",
           got == {("main", False): 5400, ("axioms", False): 5400, (None, False): 5400, ("tokens", False): 1800,
-                  ("main", True): 9000, ("axioms", True): 9000, (None, True): 9000, ("tokens", True): 3000}, got)
+                  ("main", True): 9000, ("axioms", True): 9000, (None, True): 9000, ("tokens", True): 3000,
+                  ("cost", False): 5400, ("cost", True): 9000}, got)
 
     # ---- agreement with the site generator
     site = os.path.join(os.path.dirname(JUDGE), "site", "build.py")
@@ -388,12 +521,13 @@ def main():
         import pathlib
         site_cfg = {"repo_url": CFG["repository"], "proof_dirs": sorted(v["proof_dir"] for v in CFG["boards"].values())}
         # the measure of the site that each board of the judge ranks by (site/build.py, MEASURES)
-        site_ranked = {"result": "score", "total": "total.score", "tokens": "source.tokens"}
+        site_ranked = {"result": "score", "total": "total.score", "tokens": "source.tokens", "instructions": "cost.instructions"}
         check("every board of the judge is ranked by a measure of the site",
               all(site_ranked[c["ranked"]] in sb.MEASURES for c in CFG["boards"].values()))
         for board, vv, st2, extra in (("main", record, stats, []),
                                       ("axioms", ax, dict(stats, board="axioms", proof_dir="proof-axioms"), ["--board", "axioms"]),
-                                      ("tokens", tk, tstats, ["--board", "tokens"])):
+                                      ("tokens", tk, tstats, ["--board", "tokens"]),
+                                      ("cost", ct, cstats, ["--board", "cost"])):
             rc, r, err = make(verdict=vv, stats=st2, n=0, extra=extra + ["--label", "OpenAI original"])
             diag = sb.Diagnostics()
             try:

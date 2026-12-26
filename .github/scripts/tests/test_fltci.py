@@ -115,7 +115,7 @@ def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="o
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
 
-ASSET_IDS = {"main": 500, "axioms": 700, "tokens": 900}
+ASSET_IDS = {"main": 500, "axioms": 700, "tokens": 900, "cost": 1100}
 
 
 def release(board, n, draft=False, prerelease=False, created=None):
@@ -128,13 +128,16 @@ def release(board, n, draft=False, prerelease=False, created=None):
 
 def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20", entry=None):
     """A record.json as judge/make_record.py writes it: "score" is always the canonical bytes
-    above the base, "total" the numbers from the axioms, "source"."tokens" the source tokens;
+    above the base, "total" the numbers from the axioms, "source"."tokens" the source tokens,
+    and "cost"."instructions" the checking cost, which only the board cost has;
     'ranked' is the number of the record's board."""
     main, total, tokens = {"main": (ranked, ranked * 5, None), "axioms": (max(1, ranked // 5), ranked, None),
-                           "tokens": (ranked * 7, ranked * 30, ranked)}[board]
+                           "tokens": (ranked * 7, ranked * 30, ranked), "cost": (7, 30, None)}[board]
     source = {"commit": commit} if tokens is None else {"commit": commit, "tokens": tokens}
     out = {"board": board, "record": n, "date": date, "score": main, "total": {"score": total},
            "source": source, "export": {"sha256": sha, "bytes": 10, "zst_bytes": 5}}
+    if board == "cost":
+        out["cost"] = {"instructions": ranked, "lean": "4.36.0", "counter": "DynamoRIO 11.3.0"}
     if entry is not None:                       # records published before entry numbers have none
         out["entry"] = entry
     return out
@@ -152,11 +155,11 @@ def store_routes(records, created=None):
     return routes
 
 
-def trees(commit, main="t1", axioms="a1", tokens="k1"):
-    """The API's listing of the root tree of a commit, with the three proof directories."""
+def trees(commit, main="t1", axioms="a1", tokens="k1", cost=None):
+    """The API's listing of the root tree of a commit, with three proof directories, or four."""
     entries = [{"path": "README.md", "type": "blob", "sha": "x"}]
     entries += [{"path": d, "type": "tree", "sha": s}
-                for d, s in (("proof", main), ("proof-axioms", axioms), ("proof-tokens", tokens)) if s]
+                for d, s in (("proof", main), ("proof-axioms", axioms), ("proof-tokens", tokens), ("proof-cost", cost)) if s]
     return {"repos/%s/git/trees/%s" % (REPO, commit): {"tree": entries}}
 
 
@@ -450,21 +453,22 @@ class Boards(Base):
         with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
             boards = json.load(f)["boards"]
         self.assertEqual({b: v["proof_dir"] for b, v in boards.items()}, F.BOARDS)
-        self.assertEqual(F.BOARDS, {"main": "proof", "axioms": "proof-axioms", "tokens": "proof-tokens"})
+        self.assertEqual(F.BOARDS, {"main": "proof", "axioms": "proof-axioms", "tokens": "proof-tokens", "cost": "proof-cost"})
         for board, v in boards.items():
             self.assertEqual(v["release_tag_prefix"] + "0007", F.record_tag(board, 7))
             self.assertTrue(F.RECORD_TAG_RE.match(F.record_tag(board, 7)))
         self.assertFalse(F.RECORD_TAG_RE.match("base-0001") or F.RECORD_TAG_RE.match("tokensx-0001"))
-        self.assertEqual(F.TOKEN_BOARDS, ["tokens"])
+        self.assertEqual((F.TOKEN_BOARDS, F.COST_BOARDS), (["tokens"], ["cost"]))
         # the names a user sees: no board is "the main leaderboard"
         self.assertEqual(F.BOARD_NAMES, {"main": "Bytes above Mathlib", "axioms": "Bytes from the axioms",
-                                         "tokens": "Source tokens"})
-        self.assertEqual((F.build_limit("main"), F.build_limit("axioms"), F.build_limit("tokens")), (None, None, 1800))
+                                         "tokens": "Source tokens", "cost": "Checking cost"})
+        self.assertEqual([F.build_limit(b) for b in F.BOARDS], [None, None, 1800, None])
 
     def test_ranked_score_of_each_board(self):
-        for board, n in (("main", 90), ("axioms", 500), ("tokens", 1046985)):
+        for board, n in (("main", 90), ("axioms", 500), ("tokens", 1046985), ("cost", 1311256721542)):
             self.assertEqual(F.ranked_score(record(board, 0, n), board), n)
         self.assertIsNone(F.ranked_score(record("main", 0, 90), "tokens"))       # main records have no count
+        self.assertIsNone(F.ranked_score(record("main", 0, 90), "cost"))
 
     def test_identical_directories_are_built_once(self):
         same = {"main": "t", "axioms": "t", "tokens": "t"}
@@ -717,6 +721,12 @@ class GitObjects(Repository):
         # identical to proof/, but with a time limit of its own: built on its own
         three = {"proof/FLT/A.lean": "-- 6\n", "proof-axioms/FLT/A.lean": "-- 6\n", "proof-tokens/FLT/A.lean": "-- 6\n"}
         self.assertEqual(self.builds(*self.pull_request(three)), (0, [main, tokens]))
+        # proof-cost/ has the same limit as the first two: identical directories are built once
+        cost = {"dir": "proof-cost", "artifact": "submission-export-cost", "metadata": base, "board": "cost"}
+        self.assertEqual(self.builds(*self.pull_request({}, remove=["proof-cost"]))[0], 1)
+        self.assertEqual(self.builds(*self.pull_request({"proof-cost/FLT/A.lean": "-- 7\n"})), (0, [cost]))
+        two = {"proof-axioms/FLT/A.lean": "-- 8\n", "proof-cost/FLT/A.lean": "-- 8\n"}
+        self.assertEqual(self.builds(*self.pull_request(two)), (0, [axioms]))
 
     def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms", "tokens"), login="me",
              tokens_record=100, opened="2026-12-20T09:00:00Z"):
@@ -724,13 +734,13 @@ class GitObjects(Repository):
                           HEAD_REPO="fork/repo", HEAD_BRANCH="branch")
         tip = self.run_git(self.origin, "rev-parse", "refs/heads/main")
         stored = [record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B), record("axioms", 0, 500, SHA_B),
-                  record("tokens", 0, tokens_record, SHA_B)]
+                  record("tokens", 0, tokens_record, SHA_B), record("cost", 0, 1602451006588, SHA_B)]
         routes = store_routes([r for r in stored if r["board"] in records])
         routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha, login=login, opened=opened)]
         routes["POST repos/%s/statuses/%s" % (REPO, sha)] = {}
-        routes.update(trees(tip, "t1", "a1", "k1"))
+        routes.update(trees(tip, "t1", "a1", "k1", "c1"))
         routes.update(trees(SHA_B, "t0" if "main" in stale else "t1", "a0" if "axioms" in stale else "a1",
-                            "k0" if "tokens" in stale else "k1"))
+                            "k0" if "tokens" in stale else "k1", "c0" if "cost" in stale else "c1"))
         gh = self.fake(routes)
         work = os.path.join(self.tmp, "gate%d" % len(os.listdir(self.tmp)))
         code, text = self.quiet(F.main, ["gate", "--work", work, "--check-source", CHECK_SOURCE])
@@ -743,7 +753,7 @@ class GitObjects(Repository):
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
                                                       "artifact": "submission-export-main", "count": "false",
-                                                      "built": "true", "opened": "2026-12-20T09:00:00Z"}])
+                                                      "counter": "false", "built": "true", "opened": "2026-12-20T09:00:00Z"}])
         self.assertEqual(gate["boards"]["main"]["current_record"], 1)
         (path, status), = gh.sent("repos/%s/statuses/" % REPO)
         self.assertEqual((path.rsplit("/", 1)[1], status["state"]), (good[1], "pending"))
@@ -821,6 +831,18 @@ class GitObjects(Repository):
         only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 5\n", ME: '{"s": 5}\n'})
         code, out, gate, _ = self.gate(*only, stale=["main"])
         self.assertEqual((gate["kind"], [m["board"] for m in json.loads(out["matrix"])]), ("go", ["axioms"]))
+        # the judge job of the board ranked by the checking cost installs the counter, and only that one
+        counted = self.pull_request({"proof-axioms/FLT/A.lean": "-- 6\n", "proof-cost/FLT/A.lean": "-- 6\n", ME: '{"s": 6}\n'})
+        code, out, gate, _ = self.gate(*counted, records=("main", "axioms", "tokens", "cost"))
+        self.assertEqual([(m["board"], m["artifact"], m["current_score"], m["count"], m["counter"], m["built"])
+                          for m in json.loads(out["matrix"])],
+                         [("axioms", "submission-export-axioms", "500", "false", "false", "true"),
+                          ("cost", "submission-export-axioms", "1602451006588", "false", "true", "true")])
+        code, out, gate, _ = self.gate(*counted, records=("main", "axioms", "tokens", "cost"), stale=["cost"])
+        self.assertEqual((code, out["go"], gate["kind"]), (0, "false", "not-current"))
+        # nothing was built, so there is nothing to count
+        code, out, gate, _ = self.gate(*counted, records=("main", "axioms", "tokens", "cost"), conclusion="failure")
+        self.assertEqual((out["go"], out["matrix"], gate["kind"]), ("false", "[]", "build-failed"))
         nothing = self.pull_request({ME: "{ }\n"})
         code, out, gate, _ = self.gate(*nothing)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(nothing[0]), "no-proof"))
@@ -843,7 +865,7 @@ class GitObjects(Repository):
         self.assertEqual((code, out["go"], gate["kind"]), (0, "true", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "tokens", "dir": "proof-tokens", "current_score": "100",
                                                       "artifact": "submission-export-tokens", "count": "true",
-                                                      "built": "true", "opened": "2026-12-20T09:00:00Z"}])
+                                                      "counter": "false", "built": "true", "opened": "2026-12-20T09:00:00Z"}])
         self.assertNotIn("tokens", gate["boards"]["tokens"])
         work = os.path.join(self.tmp, sorted(d for d in os.listdir(self.tmp) if d.startswith("gate"))[-1])
         self.assertEqual(self.blobs_under(work), [])
@@ -1492,13 +1514,25 @@ class Records(Base):
         out = os.path.join(self.tmp, "records")
         code, text = self.quiet(F.main, ["records", "--out", out])
         self.assertEqual((code, self.outputs(text)),
-                         (0, {"count": "3", "ready": "true", "main": "2", "axioms": "1", "tokens": "0"}))
+                         (0, {"count": "3", "ready": "true", "main": "2", "axioms": "1", "tokens": "0", "cost": "0"}))
         self.assertEqual(sorted(os.listdir(out)), ["axioms", "main"])         # no directory for a board without records
         self.assertEqual(sorted(os.listdir(os.path.join(out, "main"))), ["0000.json", "0001.json"])
         self.assertEqual(os.listdir(os.path.join(out, "axioms")), ["0000.json"])
         # a board ranked by source tokens reads its records the same way
         self.fake(store_routes([record("main", 0, 100), record("tokens", 0, 2121001), record("tokens", 1, 1514035)]))
         self.assertEqual([r["score"] for r in F.read_records(REPO, "tokens")], [2121001, 1514035])
+        # and so does the board ranked by the checking cost, which is in no other place of the record
+        routes = store_routes([record("main", 0, 100), record("cost", 0, 1909160063232), record("cost", 1, 1809156712345)])
+        self.fake(routes)
+        self.assertEqual([r["score"] for r in F.read_records(REPO, "cost")], [1909160063232, 1809156712345])
+        good = record("cost", 1, 1809156712345)
+        for bad in (dict(good, cost=None), dict(good, cost=5), dict(good, cost={}), dict(good, cost=[5]),
+                    dict(good, cost={"instructions": "5"}), dict(good, cost={"instructions": 0}),
+                    dict(good, cost={"instructions": True}), dict(good, cost={"instructions": 5.0})):
+            routes["repos/%s/releases/assets/1101" % REPO] = bad
+            self.fake(routes)
+            with self.assertRaises(F.Fail, msg=bad["cost"]):
+                F.read_records(REPO, "cost")
 
     def test_gaps_and_mismatches_are_errors(self):
         self.fake(store_routes([record("main", 0, 100), record("main", 2, 80)]))
@@ -1561,6 +1595,21 @@ class Verdicts(Base):
                     {"status": "record", "score": 5}):
             with self.assertRaises(F.Fail):
                 F.summarize_verdict(bad, "main")
+
+    def test_a_record_of_the_checking_cost_has_a_count(self):
+        n = 1311256721542
+        good = verdict("record", n, board="cost", instructions=n)
+        self.assertEqual(F.summarize_verdict(good, "cost")["score"], n)
+        for bad in (verdict("record", n, board="cost"), dict(good, instructions=None), dict(good, instructions=n - 1),
+                    dict(good, score=n - 1), dict(good, instructions=str(n)), dict(good, score=None, instructions=None)):
+            with self.assertRaises(F.Fail):
+                F.summarize_verdict(bad, "cost")
+        for status in ("invalid", "error", "not-a-record"):            # without a count: never a record
+            got = F.summarize_verdict(verdict(status, None, board="cost", instructions=None), "cost")
+            self.assertEqual((got["status"], got["score"]), (status, None))
+            gate = dict(self.GATE, boards={"cost": {"dir": "proof-cost", "artifact": "x", "current_score": 1602451006588,
+                                                    "current_record": 0}})
+            self.assertNotEqual(F.outcome(gate, {"cost": (got, "")})[0], "success")
 
     def test_status_for_every_outcome(self):
         def v(status, score=90):
@@ -1661,6 +1710,21 @@ class Verdicts(Base):
                     state, text, _ = line({"main": main["main"], "axioms": axioms["axioms"], "tokens": tokens["tokens"]})
                     self.assertEqual(state, "success" if main is axioms is tokens is big else "failure")
                     self.assertLessEqual(len(text), 140)
+        # Four boards with long numbers: without the word "record", and what is needed is in the comment.
+        records["cost"], largest["cost"] = 1602451006588, 1594438751555
+        small["cost"], big["cost"] = 1602000000000, 1311256721542
+        self.assertEqual(line(dict(big))[:2], ("success", "Valid: main 13,000,000 < 13,810,345; axioms 33,000,000 < 35,111,861; "
+                                               "tokens 500,000 < 590,266; cost 1,311,256,721,542 < 1,602,451,006,588"))
+        self.assertEqual(line(dict(big, main=small["main"]))[:2], (
+            "failure", "Not accepted: main not a record; axioms 33,000,000 < 35,111,861; tokens 500,000 < 590,266; "
+            "cost 1,311,256,721,542 < 1,602,451,006,588"))
+        self.assertEqual(line({"cost": small["cost"]})[1], "Not accepted: cost only 451,006,588 (0.028%) smaller, needs "
+                         "1,594,438,751,555 or less; small gains can be collected")
+        for choice in range(16):
+            scores = {b: (small if choice >> k & 1 else big)[b] for k, b in enumerate(F.BOARDS)}
+            state, text, _ = line(scores)
+            self.assertEqual(state, "success" if choice == 0 else "failure")
+            self.assertLessEqual(len(text), 140)
         # The build workflow does not refuse too small an improvement (token_refusal), so after a failed
         # build it is not the reason: the build itself failed.
         self.assertEqual(line({"tokens": small["tokens"]}, kind="build-failed")[:2], ("failure", "The build did not succeed"))
@@ -1939,12 +2003,14 @@ class Verdicts(Base):
 
 # ------------------------------------------------------------------------------ record.yml
 
-def store(*extra, axioms=True, tokens=True):
+def store(*extra, axioms=True, tokens=True, cost=None):
     records = [record("main", 0, 100, SHA_A, date="2026-12-14"), record("main", 1, 90, SHA_B, date="2026-12-19")]
     if axioms:
         records.append(record("axioms", 0, 500, SHA_B, date="2026-12-19"))
     if tokens:
         records.append(record("tokens", 0, 1000, SHA_B, date="2026-12-19"))
+    if cost:
+        records.append(record("cost", 0, cost, SHA_B, date="2026-12-19"))
     routes = store_routes(records)
     for e in extra:
         routes.update(e)
@@ -2011,10 +2077,10 @@ class RecordRun(Plans):
                                           "board": "main"}])
         (rec,) = out["records"]
         self.assertEqual({k: rec[k] for k in ("board", "dir", "mode", "publish", "next", "threshold", "pull_request",
-                                              "artifact", "metadata", "tokens", "entry", "commit")},
+                                              "artifact", "metadata", "tokens", "counter", "entry", "commit")},
                          {"board": "main", "dir": "proof", "mode": "candidate", "publish": "true", "next": "2",
                           "threshold": "90", "pull_request": "12", "artifact": "record-export-main",
-                          "metadata": "parent", "tokens": "", "entry": "2", "commit": SHA_C})
+                          "metadata": "parent", "tokens": "", "counter": "false", "entry": "2", "commit": SHA_C})
         self.assertEqual(self.counted, [])                                     # nothing to count for this board
 
     def test_push_that_changes_both(self):
@@ -2311,13 +2377,33 @@ class RecordRun(Plans):
         self.assertEqual((code, rec["board"], rec["mode"], rec["next"], rec["threshold"], rec["tokens"]),
                          (0, "tokens", "candidate", "0", "none", "990"))
 
+    def test_the_board_of_the_checking_cost(self):
+        # The plan tells the publish job to install the counter, on this board only.
+        old = trees(SHA_B, "t1", "a1", "k1", "c1")
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1", "k1", "c2"), old, MERGED, cost=1602451006588))
+        self.assertEqual([(r["board"], r["mode"], r["next"], r["threshold"], r["tokens"], r["counter"], r["dir"])
+                          for r in out["records"]],
+                         [("main", "candidate", "2", "90", "", "false", "proof"),
+                          ("cost", "candidate", "1", "1602451006588", "", "true", "proof-cost")])
+        self.assertEqual(self.counted, [])
+        # verified again by hand
+        code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k1", "c1"), old, cost=1602451006588),
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="cost")
+        self.assertEqual([(r["board"], r["mode"], r["publish"], r["threshold"], r["counter"]) for r in out["records"]],
+                         [("cost", "verify", "false", "none", "true")])
+        # The commit that adds proof-cost/ changes a proof directory, but the board has no record yet: a push
+        # does not seed it, and does not fail.
+        code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k1", "c1"), trees(SHA_B, "t1", "a1", "k1")),
+                              three_commits(dict(trees(SHA_C, "t1", "a1", "k1", "c1"), **trees(SHA_B, "t1", "a1", "k1")), None))
+        self.assertEqual((code, out["records"], out["builds"]), (0, [], []), self.text)
+
     def test_inputs_are_validated(self):
         base = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), MERGED)
         ok = dict(GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_REF="", INPUT_DATE="",
                   INPUT_EXPECT="", INPUT_BOARD="both")
         self.assertEqual(self.plan(dict(base), **ok)[0], 0)
         self.assertEqual(self.plan(dict(base), **dict(ok, INPUT_BOARD="main", INPUT_EXPECT="2"))[0], 0)
-        for board in ("all", "both", "main", "axioms", "tokens"):
+        for board in ("all", "both", "main", "axioms", "tokens", "cost"):
             self.assertEqual(self.plan(dict(base), **dict(ok, INPUT_BOARD=board))[0], 0, board)
         for bad in ({"INPUT_REF": "main"}, {"INPUT_REF": "$(id)"}, {"INPUT_DATE": "tomorrow"},
                     {"INPUT_DATE": "2026-02-31"}, {"INPUT_DATE": "2999-01-01"}, {"INPUT_DATE": "2026-12-01"},
@@ -2334,8 +2420,8 @@ class RecordRun(Plans):
         if verd is not None:
             F.write_json(os.path.join(work, "verdict", "verdict.json"), verd)
         os.environ.update(BOARD=board, MODE=mode, PUBLISH=publish, PROOF_SHA=SHA_C, ENTRY="2",
-                          NEXT=nxt or {"main": "2", "axioms": "1", "tokens": "1"}[board])
-        self.fake(store())
+                          NEXT=nxt or {"main": "2", "axioms": "1", "tokens": "1", "cost": "1"}[board])
+        self.fake(store(cost=1000000))
         code, text = self.quiet(F.main, ["decide", "--work", work])
         self.last_text = text
         return code, self.outputs(text), work
@@ -2402,6 +2488,33 @@ class RecordRun(Plans):
         self.assertEqual(self.decide(v("record", 1000, HEX), board="tokens", mode="verify", export_sha=HEX)[:2],
                          (0, {"action": "none"}))
         self.assertEqual(self.decide(v("record", 999, HEX), board="tokens", mode="verify", export_sha=HEX)[0], 1)
+
+    def test_decide_on_the_board_of_the_checking_cost(self):
+        def v(status, score, sha="f" * 64, **more):
+            return verdict(status, score, sha, "cost", **dict({"instructions": score}, **more))
+
+        code, out, work = self.decide(v("record", 999999), board="cost")
+        self.assertEqual((code, out["action"], out["tag"]), (0, "publish", "cost-0001"))
+        self.assertEqual(F.read_json(os.path.join(work, "decision.json"))["score"], 999999)
+        for verd in (v("record", 1000000), v("not-a-record", 1000001), v("invalid", None), v("error", None), None,
+                     v("record", 999999, instructions=None), v("record", 999999, instructions=5), verdict("record", 80, "f" * 64)):
+            self.assertEqual(self.decide(verd, board="cost")[0], 1, verd)
+        # The export of the record: the same proof, however small this count of it is.
+        for verd in (v("record", 999000, HEX), v("not-a-record", 1000400, HEX)):
+            code, out, _ = self.decide(verd, board="cost", export_sha=HEX)
+            self.assertEqual((code, out.get("action")), (1, None))
+            self.assertIn("NOT PUBLISHED", self.last_text)
+        # Verified again: the same export, and a count that differs by at most 0.5%.  Nothing is published.
+        for n in (1000000, 999000, 1001000, 995000, 1005000):
+            self.assertEqual(self.decide(v("record", n, HEX), board="cost", mode="verify", export_sha=HEX)[:2],
+                             (0, {"action": "none"}), n)
+            self.assertIn("cost-0000 verified again: same export, score 1000000 (counted now: %d)" % n, self.last_text)
+        for n in (994999, 1005001, 5):
+            self.assertEqual(self.decide(v("record", n, HEX), board="cost", mode="verify", export_sha=HEX)[0], 1, n)
+            self.assertIn("RE-VERIFICATION FAILED: same export, but this run counted %d instructions" % n, self.last_text)
+        self.assertEqual(self.decide(v("record", 1000000), board="cost", mode="verify")[0], 1)       # another export
+        self.assertIn("no longer reproduces the export of cost-0000", self.last_text)
+        self.assertEqual(self.decide(v("record", 1000000, HEX, instructions=None), board="cost", mode="verify", export_sha=HEX)[0], 1)
 
     def test_verify_mode(self):
         self.assertEqual(self.decide(verdict("record"), mode="verify", export_sha=HEX)[:2], (0, {"action": "none"}))
@@ -2705,9 +2818,12 @@ class Pending(Repository):
         def ours(**change):
             return [good[0], dict(good[1], **change), good[2]]
 
-        self.assertEqual(self.pending(**{head: ours(description="Valid: main 89 (record 1,000)")})["main", a]["score"], 89)
+        for form in ("Valid: main 89 (record 1,000)", "Valid: main 89 < 1,000"):
+            self.assertEqual(self.pending(**{head: ours(description=form)})["main", a]["score"], 89)
         for bad in (ours(state="failure"), ours(creator={"login": "ann"}), ours(creator=None), [good[0]], [], [good[2]] + good,
                     ours(description="Valid: main 90 (record 90)"), ours(description="Valid: main 100 (record 200)"),
+                    ours(description="Valid: main 90 < 90"), ours(description="Valid: main 100 < 200"),
+                    ours(description="Valid: main 100 < 90"),
                     ours(description="Valid: axioms 90 (record 100)"), ours(description=None),
                     ours(description="Valid: main 90 (record 100); tokens 5 (record 6)"),
                     ours(description="Valid: main 90 (record 100); main 80 (record 100)"),
@@ -2733,6 +2849,18 @@ class Pending(Repository):
                          ("success", {b: (1200 + k, 1234567 * (k + 1)) for k, b in enumerate(F.BOARDS)}))
         for other in ("Not accepted: main not valid", "", description[:60]):
             self.assertEqual(F.judged_scores(other), {})
+        # Both forms: four boards with long numbers need the one without the word "record".
+        numbers = {"main": (13000000, 13810345), "axioms": (33000000, 35111861), "tokens": (500000, 590266),
+                   "cost": (1311256721542, 1602451006588)}
+        for boards, short in ((("main",), False), (("main", "axioms", "cost"), False), (tuple(numbers), True)):
+            gate["boards"] = {b: {"dir": F.BOARDS[b], "artifact": "x", "current_score": numbers[b][1]} for b in boards}
+            verdicts = {b: ({"status": "record", "score": numbers[b][0], "sha256": HEX}, "") for b in boards}
+            state, description, _ = F.outcome(gate, verdicts)
+            self.assertEqual((state, " < " in description, len(description) <= 140), ("success", short, True), description)
+            self.assertEqual(F.judged_scores(description), {b: numbers[b] for b in boards})
+        for bad in ("Valid: main 90 <100", "Valid: main 90 < 100)", "Valid: main 90 (record < 100)", "Valid: main 90 < 1000",
+                    "Valid: main 90 (record 100", "Valid: main 90 < 100 (record 100)"):
+            self.assertEqual(F.judged_scores(bad), {}, bad)
 
     def test_a_directory_that_was_restored(self):
         a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
@@ -2910,6 +3038,24 @@ class CheckingCost(Base):
         finally:
             F.MAX_COUNTED = saved
 
+    def test_an_export_that_the_judge_counted(self):
+        # E3 is a record of the board cost, so its count is in that record: it is not counted for the file, and
+        # a count that is made all the same (it was a record of tokens first, or by hand) is not stored.
+        seeded = self.routes
+        self.routes = lambda *files, **more: dict(seeded(*files, **more), **{
+            "repos/%s/releases/assets/1100" % REPO: record("cost", 0, OLD, sha=E3),
+            "repos/%s/releases?per_page=100&page=1" % REPO:
+                seeded()["repos/%s/releases?per_page=100&page=1" % REPO] + [release("cost", 0)]})
+        one, two, three = (E1, "main-0000"), (E2, "main-0001"), (E3, "tokens-0001")
+        self.assertEqual(self.plan(self.file({})), [one, two])
+        self.assertEqual(self.plan(self.file({}), only=E3), [three])
+        code, text, sent = self.store({E3: COUNTED, E2: COUNTED}, self.file({}))
+        self.assertEqual((code, self.outputs(text), len(sent)), (0, {"stored": "true"}, 1))
+        self.assertEqual(json.loads(base64.b64decode(sent[0]["content"]))["exports"], {E2: NEW})
+        self.assertIn("%s has the count 1,809,156,712,345 already, which stays." % E3, text)
+        code, text, sent = self.store({E3: COUNTED}, self.file({}))
+        self.assertEqual((code, self.outputs(text), sent), (0, {"stored": "false"}, []))
+
     def test_nothing_is_counted_for_a_file_that_cannot_take_it(self):
         self.assertIn("there is no instructions.json on the branch checking-cost", self.plan())
         good = self.file({})
@@ -2979,7 +3125,8 @@ class CheckingCost(Base):
         os.environ["EXPORTS"] = F.compact([{"sha": sha, "tag": tags[sha]} for sha in results])
 
         def members(repo, run_id, name, wanted, work):
-            raw = results[name[len("cost-"):]]
+            self.assertTrue(name.startswith("count-"), name)
+            raw = results[name[len("count-"):]]
             return None if raw is None else {"result.json": raw} if isinstance(raw, bytes) else raw
 
         gh = self.fake(self.routes(*files, **{"PUT " + COUNTS: Answers(*put)}))
@@ -3084,6 +3231,9 @@ class CheckingCost(Base):
 
 ALLOWED_ACTIONS = {"actions/checkout", "actions/upload-artifact", "actions/upload-pages-artifact",
                    "actions/deploy-pages"}
+# how every job installs the counter of judge/cost/ (setup.sh can be repeated)
+INSTALL_COUNTER = ('| sudo install -d -o "$USER" /opt/softcount '
+                   '.github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools')
 
 
 def workflows():
@@ -3229,7 +3379,7 @@ class Workflows(unittest.TestCase):
             ("publish", "publish-" + EXPRESSION + " inputs.board }}", waits), ("page", "page", waits)])
         self.assertEqual(groups("pages.yml"), [("page", "page", waits)])
         self.assertEqual(groups("page.yml"), [("deploy", "pages-deploy", waits)])
-        self.assertEqual(groups("cost.yml"), [("", "cost", waits), ("page", "page", waits)])
+        self.assertEqual(groups("cost.yml"), [("", "checking-cost", waits), ("page", "page", waits)])
         # A job in a group that calls a workflow whose jobs wait for the same group would wait for
         # itself.  The groups of a caller and of what it calls are different.
         for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"), ("record.yml", "page.yml"),
@@ -3244,8 +3394,8 @@ class Workflows(unittest.TestCase):
         for name in ("record.yml", "record-board.yml", "pages.yml", "cost.yml"):
             for part in flows[name].split("    uses: ./.github/workflows/page.yml")[1:]:
                 keys.append(re.match(r"\n    with:\n      key: (.*)\n", part).group(1))
-        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page", "cost"])
-        self.assertNotIn("merged", F.BOARDS)
+        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page", "counts"])
+        self.assertFalse({"merged", "page", "counts"} & set(F.BOARDS))
         name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
         self.assertEqual(flows["page.yml"].count(name), 2)
 
@@ -3301,7 +3451,8 @@ class Workflows(unittest.TestCase):
             "NEXT": x("needs.plan.outputs.next"), "METADATA": x("needs.plan.outputs.metadata"),
             "ENTRY": x("needs.plan.outputs.entry")})
         self.assertEqual(settings(step(publish, "Score and verify"), "env", 8),
-                         {"THRESHOLD": x("needs.plan.outputs.threshold"), "TOKENS": x("needs.plan.outputs.tokens")})
+                         {"THRESHOLD": x("needs.plan.outputs.threshold"), "TOKENS": x("needs.plan.outputs.tokens"),
+                          "COUNTER": x("needs.plan.outputs.counter == 'true' && '/opt/softcount/tools' || ''")})
         self.assertEqual(settings(step(publish, "Write the record"), "env", 8), {
             "GH_TOKEN": x("github.token"), "RECORD_DATE": x("needs.plan.outputs.date"), "RECORD_LABEL": x("inputs.label"),
             "PULL_REQUEST": x("needs.plan.outputs.pull_request"), "EXPORT_URL": x("steps.decide.outputs.export_url")})
@@ -3414,7 +3565,7 @@ class Workflows(unittest.TestCase):
         judge = job(flows["judge.yml"], "judge")
         self.assertIn("fltci.py source-tokens --board", judge)
         self.assertIn("if: matrix.count == 'true'", judge)
-        self.assertIn('report=(--token-report "$RUNNER_TEMP/judge/tokens/report.json")', judge)
+        self.assertIn('more=(--token-report "$RUNNER_TEMP/judge/tokens/report.json")', judge)
         self.assertLess(judge.index("source-tokens"), judge.index("Prepare the runner"))
         self.assertEqual(judge.count("if: matrix.built == 'true' && steps.count.outputs.judge != 'false'"), 3)
         self.assertNotIn("token", job(flows["judge.yml"], "gate").replace("GH_TOKEN: " + EXPRESSION + " github.token }}", ""))
@@ -3495,19 +3646,19 @@ class Workflows(unittest.TestCase):
         # the counter is where the kernel can see it in the sandbox of lake, and bubblewrap is there
         prepare = " ".join(step(measure, "Prepare the runner").replace("\\\n", " ").split())
         self.assertIn("prepare_host.sh --free-disk 12 --sandbox --toolchain", prepare)
-        self.assertIn('sudo install -d -o "$USER" /opt/softcount site/cost/setup.sh '
-                      '/opt/softcount/tools', prepare)
+        self.assertEqual([" ".join(b.split()) for b in run_blocks("      - name: x\n" + step(measure, "Install the instruction counter"))],
+                         [INSTALL_COUNTER])
         count = " ".join(step(measure, "Count the instructions").replace("\\\n", " ").split())
-        self.assertIn('python3 -I site/cost/count.py --tools /opt/softcount/tools '
+        self.assertIn('python3 -I judge/cost/count.py --tools /opt/softcount/tools '
                       '--lean "$lean" --challenge "$PWD/judge/challenge" '
                       '--export "$RUNNER_TEMP/cost/export.ndjson" '
                       '--out "$RUNNER_TEMP/cost/result.json" '
                       '> "$RUNNER_TEMP/cost/count.log" 2>&1', count)
         # an export that fails does not stop the others, and the limit of the step is met first
         self.assertIn("      fail-fast: false ", measure)
-        limits = [int(n) for n in re.findall(r"timeout-minutes: ([0-9]+)", measure)]
-        self.assertEqual(limits, sorted(limits, reverse=True))
-        self.assertGreater(limits[0], limits[1])
+        whole, install, counting = [int(re.search(r"timeout-minutes: ([0-9]+)", part).group(1)) for part in (
+            measure, step(measure, "Install the instruction counter"), step(measure, "Count the instructions"))]
+        self.assertGreaterEqual(whole, install + counting + 5)
         shown = step(measure, "Show the end of the log")
         order = [shown.index(part) for part in ('echo "::stop-commands::$token"', "count.log",
                                                 'echo "::$token::"')]
@@ -3522,10 +3673,64 @@ class Workflows(unittest.TestCase):
         self.assertIn("&& github.ref == 'refs/heads/main' }}", store)
         self.assertEqual(setting(job(cost, "page"), "if"),
                          x("!cancelled() && needs.store.outputs.stored == 'true'"))
-        site_cost = os.path.join(F.SITE_DIR, "cost")
-        self.assertTrue(os.access(os.path.join(site_cost, "setup.sh"), os.X_OK))
+        counter = os.path.join(JUDGE, "cost")
+        self.assertTrue(os.access(os.path.join(counter, "setup.sh"), os.X_OK))
         for name in ("count.py", "icount_client.c"):
-            self.assertTrue(os.path.isfile(os.path.join(site_cost, name)), name)
+            self.assertTrue(os.path.isfile(os.path.join(counter, name)), name)
+
+    def test_the_judge_counts_for_the_board_that_is_ranked_by_it(self):
+        flows = workflows()
+        for name, key, condition in (
+                ("judge.yml", "judge", "matrix.built == 'true' && matrix.counter == 'true'"),
+                ("record-board.yml", "publish", "needs.plan.outputs.counter == 'true'")):
+            text = job(flows[name] + "\n", key)
+            install = step(text, "Install the instruction counter")
+            self.assertIn("        if: %s\n" % condition, install)
+            self.assertEqual([" ".join(b.split()) for b in run_blocks("      - name: x\n" + install)], [INSTALL_COUNTER])
+            self.assertRegex(install, r"\n        timeout-minutes: 15\n")            # a download that hangs does not hold the job
+            # it is downloaded and compiled before anything of a submission is on the runner, without a token
+            self.assertNotIn("env:", install)
+            order = [text.index("- name: " + s) for s in ("Prepare the runner", "Install the instruction counter",
+                                                          "Download the export (as data, under size limits)", "Score and verify")]
+            self.assertEqual(order, sorted(order))
+            self.assertNotIn("continue-on-error", install)
+        # the judge gets the counter on this board only: without it, judge.py refuses to judge it
+        judge = step(job(flows["judge.yml"], "judge"), "Score and verify")
+        self.assertEqual(settings(judge, "env", 8), {"CURRENT_RECORD": x("matrix.current_score"), "OPENED": x("matrix.opened"),
+                                                     "COUNT": x("matrix.count"), "COUNTER": x("matrix.counter")})
+        self.assertIn('if [ "$COUNTER" = true ]; then more=(--counter /opt/softcount/tools); fi\n', judge)
+        self.assertIn(' "${more[@]}" ', judge)
+        record = step(job(flows["record-board.yml"] + "\n", "publish"), "Score and verify")
+        self.assertIn(' ${COUNTER:+--counter "$COUNTER"}\n', record)
+        # the record run says that it is one, for the longer time limit of the count, and nothing else does
+        self.assertIn('judge.py verify --board "$BOARD" --record\n', record)
+        self.assertNotIn("--opened \"", record)
+        self.assertIn('judge.py verify --board "$BOARD" \\\n', judge)
+        self.assertNotIn("--record", judge)
+        # the limits of the judge fit into those of its job, with an hour for the other steps
+        with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+        seconds = cfg["limits"]["score_seconds"] + len(cfg["judging"]["kernels"]) * cfg["limits"]["kernel_seconds"]
+        for name, key, count in (("judge.yml", "judge", "count_seconds"), ("record-board.yml", "publish", "record_count_seconds")):
+            minutes = int(re.search(r"timeout-minutes: (\d+)", job(flows[name] + "\n", key)).group(1))
+            self.assertGreaterEqual(minutes * 60, seconds + cfg["judging"][count] + 3600, name)
+
+    def test_ci_tests_the_counter(self):
+        ci = workflows()["ci.yml"]
+        self.assertIn("shellcheck .github/scripts/*.sh judge/cost/*.sh\n", ci)
+        steps = [("Install bubblewrap", ".github/scripts/prepare_host.sh --sandbox"),
+                 ("Judge tests", 'for t in judge/tests/test_*.py; do'),          # test_count.py needs bubblewrap
+                 ("Install the instruction counter", '.github/scripts/retry.sh 3 judge/cost/setup.sh "$RUNNER_TEMP/counter"'),
+                 ("Counter tests", 'python3 -I judge/tests/real_counter.py "$RUNNER_TEMP/counter"')]
+        for name, command in steps:
+            text = step(ci, name)
+            self.assertIn(command + "\n", text)
+            self.assertNotIn("continue-on-error", text)
+            if name != "Judge tests":
+                self.assertIn("        timeout-minutes: ", text)
+        order = [ci.index("- name: " + name) for name, _ in steps]
+        self.assertEqual(order, sorted(order))
+        self.assertTrue(os.path.isfile(os.path.join(JUDGE, "tests", "real_counter.py")))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()
@@ -3701,6 +3906,32 @@ class RealHistory(Plans):
                 done += len(records)
         self.assertEqual(done, 75 - 45)
         self.assertEqual([(r["board"], r["next"], r["entry"]) for r in out["records"]], [("tokens", "17", "43")])   # the last
+
+    def test_the_seeds_of_the_board_of_the_checking_cost(self):
+        # cost-0000 to cost-0012 are on the commits of records of axioms and have their entries.  cost-0013 is
+        # on the commit that adds proof-cost/, which is not a submission, and has the entry of axioms-0023.
+        axioms = {n: (commit, entry) for commit, records, entry in self.rows for b, n in records if b == "axioms"}
+        adds, after = "1" * 40, "2" * 40
+        seeds = [axioms[n] for n in (0, 1, 2, 3, 6, 7, 11, 13, 14, 16, 19, 20, 22)] + [(adds, axioms[23][1])]
+        self.assertEqual([entry for _, entry in seeds], [0, 1, 2, 3, 6, 7, 11, 13, 14, 16, 19, 21, 25, 26])
+        rows = [(c, self.history.trees(c), self.history.metadata(c)) for c in self.history.commits]
+        now = dict(rows[-1][1])
+        rows += [(adds, dict(now, cost="c0"), None), (after, dict(now, cost="c1", axioms="new"), "submissions/x.json")]
+        history = FakeHistory(rows)
+        published = [r for rs in self.store({c for c, _, _ in self.rows}).values() for r in rs]
+        pulls = {"repos/%s/commits/%s/pulls?per_page=100" % (REPO, c): [] for c in (adds, after)}
+        code, out = self.plan(dict(store_routes(published), **pulls), history, GITHUB_SHA=adds)
+        self.assertEqual((code, out["records"], out["builds"]), (0, [], []), self.text)      # the push of that commit
+        published += [record("cost", n, 2 * 10 ** 12 - n * 10 ** 10, commit, entry=entry, date="2026-12-14")
+                      for n, (commit, entry) in enumerate(seeds)]
+        code, out = self.plan(dict(store_routes(published), **pulls), history, GITHUB_SHA=after)
+        self.assertEqual((code, [(r["board"], r["mode"], r["next"], r["entry"]) for r in out["records"]]),
+                         (0, [("axioms", "candidate", str(max(axioms) + 1), "44"), ("cost", "candidate", "14", "44")]), self.text)
+        # cost-0013 is verified again from its commit, as the last step of the seeding
+        code, out = self.plan(dict(store_routes(published), **pulls), FakeHistory(rows[:-1]), GITHUB_SHA=adds,
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="cost", INPUT_PUBLISH="true")
+        self.assertEqual((code, [(r["board"], r["mode"], r["publish"]) for r in out["records"]]),
+                         (0, [("cost", "verify", "false")]), self.text)
 
 
 class EntryNumbers(Base):

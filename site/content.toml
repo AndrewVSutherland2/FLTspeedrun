@@ -20,7 +20,7 @@ repo_url = "https://github.com/AndrewVSutherland2/FLTspeedrun"
 default_branch = "main"
 # To show a band at the top of the page, add a line of the form: notice = "Text of the notice."
 # The directories a record's source may be in (source.dir in a record).
-proof_dirs = ["proof", "proof-axioms", "proof-tokens"]
+proof_dirs = ["proof", "proof-axioms", "proof-tokens", "proof-cost"]
 
 [base]
 lean_version = "4.34.1"
@@ -66,23 +66,26 @@ recent = 4
 #                       short, as written after a number ("bytes")
 #   ranked              the number the board is ranked by: "score" (canonical
 #                       bytes above the frozen base), "total.score" (canonical
-#                       bytes from the axioms) or "source.tokens" (tokens of the source)
+#                       bytes from the axioms), "source.tokens" (tokens of the source)
+#                       or "cost.instructions" (the checking cost)
 #   slot                the board's colour, slot 1 to 8 of the chart palette in
 #                       style.css. It never changes, whatever boards are shown.
 #   format              group: digit-group separator; percent_places: decimals of
-#                       the board's percentages
+#                       the board's percentages; trillions (optional): show the
+#                       ranked numbers in trillions, with these two words for it
 #   chart_title, chart_y_title, col_score
 #                       title of the board's chart, its vertical axis, and the
 #                       heading of the ranked column of its table
 #   also                the same proof on other measures, shown for information:
 #                       one column each (col) and a line in the chart tooltip
 #                       (tip). A column is shown once some record has the number.
-#                       "kernel_instructions" is not in the records: it comes from
-#                       instructions.json (README.md), and html.checking explains it.
+#                       "kernel_instructions" is the checking cost of any record that
+#                       has been counted (README.md). html.checking explains it.
 #   html                fragments: intro (above the board's chart), notes (below
-#                       its table), method (added to "How the scores work")
+#                       its table), method (added to "How the scores work"), submit
+#                       (added to "How to take part")
 [boards]
-order = ["main", "axioms", "tokens"]
+order = ["main", "axioms", "tokens", "cost"]
 
 [boards.main]
 name = "Bytes above Mathlib"
@@ -115,6 +118,7 @@ notes = '''
   is by canonical bytes above Mathlib alone.</p>
 '''
 method = ""
+submit = ""
 
 [boards.axioms]
 name = "Bytes from the axioms"
@@ -147,6 +151,7 @@ notes = '''
   shown for information: the ranking is by canonical bytes from the axioms alone.</p>
 '''
 method = ""
+submit = ""
 
 [boards.tokens]
 name = "Source tokens"
@@ -199,6 +204,70 @@ method = '''
   define new syntax, tactics or metaprograms, and its build must finish within
   30&#160;minutes. Whether it is a valid proof is checked as on the other leaderboards.</p>
 '''
+submit = '''
+<p>A proof for Source tokens is first checked against the rules of that leaderboard, and its
+  tokens are counted, in less than a minute and before anything is built. You can
+  <a href="{{readme_url}}#checking-a-proof-for-source-tokens">do the same</a> on your own
+  machine.</p>
+'''
+
+[boards.cost]
+name = "Checking cost"
+description = "Instructions that a processor executes to read and check the whole proof, down to the axioms."
+unit = "instructions"
+unit_short = "instructions"
+ranked = "cost.instructions"
+slot = 4
+format = { group = ",", percent_places = 2, trillions = { short = "T", long = "trillion" } }
+chart_title = "Checking cost: instructions executed to check the whole proof, for each record"
+chart_y_title = "Instructions"
+col_score = "Instructions"
+also = [
+  { measure = "score", col = "Above Mathlib", tip = "bytes above Mathlib" },
+  { measure = "total.score", col = "From the axioms", tip = "bytes from the axioms" },
+  { measure = "source.tokens", col = "Source tokens", tip = "source tokens" },
+]
+
+[boards.cost.html]
+intro = '''
+<p class="prose">This leaderboard measures the work of checking a proof, not its size. Lean reads
+  the exported proof, together with everything that it uses from Mathlib and from Lean’s core
+  library, and its kernel checks every declaration. The score is the number of instructions
+  executed for this. A step that makes the kernel calculate for a long time costs a lot here, even
+  if its proof term is short. The current proof is in
+  <a href="{{repo_url}}/blob/main/proof-cost/FLT.lean"><code>proof-cost/</code></a>, and the
+  <a href="{{rules_url}}">rules</a> give the details.</p>
+<p class="prose small">Scores are shown in trillions (1&#160;T = 10<sup>12</sup>). The number under
+  each score in the table is the exact one, and it decides.</p>
+'''
+notes = '''
+<p class="prose small">Entries up to 26 were set before this leaderboard existed, as records of Bytes
+  from the axioms, and were counted afterwards. The three columns after the percentage of the
+  baseline measure the same proof in the other ways, and lines, code lines and modules count its
+  Lean files. All of them are shown for information: the ranking is by instructions alone.</p>
+'''
+method = '''
+<h3>Checking cost</h3>
+<p>Checking cost counts the instructions that are executed when Lean checks the exported proof:
+  the user-space instructions of the command <code>lake comparator</code> of
+  Lean&#160;v{{checking_lean}} and of all the processes that it starts. The command reads the
+  export, compares the statement of the theorem, lists the axioms and has Lean’s kernel check every
+  declaration, those of Mathlib and Lean’s core library included. Building the proof does not count,
+  the work of the operating system does not count, and neither does the second kernel, con-ron.</p>
+<p>The instructions are counted by a program, {{checking_counter}} with the small client in
+  <a href="{{repo_url}}/tree/main/judge/cost"><code>judge/cost/</code></a>, and not by the processor.
+  The program always shows Lean the same type of processor, so the count does not depend on the
+  machine. Two counts of the same proof are still not equal, because Lean itself does not always do
+  exactly the same. For the proofs published so far they differ by at most about 0.1%, and usually by
+  much less. For a proof that makes the kernel calculate a lot they can differ by more. The count that
+  the judge makes decides.</p>
+'''
+submit = '''
+<p>For Checking cost the judge also counts the instructions of the check, which takes about
+  eight minutes for every trillion of them. You can
+  <a href="{{readme_url}}#checking-a-proof-for-checking-cost">count them yourself</a> on a
+  Linux machine.</p>
+'''
 
 [labels]
 skip_link = "Skip to content"
@@ -241,7 +310,10 @@ tile_record = "{{name}}, set on {{date}}"
 # The largest score that would be the next record by the minimum improvement, and the time from
 # which on that holds: both follow from judge/config.json.
 tile_next = "{{score}} {{unit}} or less"
+tile_next_trillions = "{{score}} {{unit}} or less ({{short}})"
 minimum_from = "{{date}}, {{time}} UTC"
+# Added for a leaderboard on which the minimum improvement has held from its start.
+minimum_always = "On {{name}} it is the rule for every pull request."
 toggle_label = "Leaderboards"
 
 # A merged submission that has no record yet. The page marks it with one of three words: a run is
@@ -256,9 +328,14 @@ pending_merged_note = "Merged. This entry becomes a record when the judge has ch
 pending_no_score = "The score is not shown here because the judge’s report on it could not be read."
 
 # The checking cost of a record: the unit of the short number, and what stands there until the
-# export has been measured (cost.yml, after the record is published).
+# export has been measured (cost.yml, after the record is published). checking_ranks is added to
+# html.checking if there is a leaderboard that is ranked by it.
 trillion = "T"
 not_measured = "not yet measured"
+checking_ranks = "The leaderboard {{name}} ranks by it."
+
+# A line of the list of directories in "How to take part", for each leaderboard shown.
+board_directory = "{{dir}} for {{name}}"
 
 chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
@@ -327,7 +404,7 @@ glance = '''
     <p class="cta">A valid proof becomes the next record of a leaderboard if it is at least
       {{minimum_pct}} smaller than the current one. Small gains can be collected and submitted
       together. This is the rule for pull requests opened from {{minimum_from}} on. For one opened
-      before, any smaller score is enough. <a href="#submit">How to take part</a></p>
+      before, any smaller score is enough.{{minimum_boards}} <a href="#submit">How to take part</a></p>
     <div class="overview">
       <figure class="figure overview-figure" aria-labelledby="overview-h">
         <h3 id="overview-h">Progress on each leaderboard</h3>
@@ -363,20 +440,20 @@ boards = '''
 </section>
 '''
 
-# Under the table of every leaderboard that shows the checking cost. Here only, {{checking_lean}}
-# and {{checking_counter}} say with which Lean and by which program it was counted: "lean" and
-# "counter" of instructions.json. README.md says where the numbers of this text come from.
+# Under the table of every leaderboard that shows the checking cost for information.
+# {{checking_lean}} and {{checking_counter}} say with which Lean and by which program it was
+# counted. README.md says where the numbers of this text come from.
 checking = '''
 <p class="prose small"><strong>Checking cost</strong> is the number of instructions, in trillions
   (1&#160;T = 10<sup>12</sup>), that are executed when Lean’s kernel checks the proof export: the
   user-space instructions of <code>lake comparator</code> of Lean&#160;v{{checking_lean}} with all
   the processes it starts, reading the export included. They are counted by a program
   ({{checking_counter}} with the small client in
-  <a href="{{repo_url}}/tree/main/site/cost">site/cost</a>), not by the processor. The program
+  <a href="{{repo_url}}/tree/main/judge/cost">judge/cost</a>), not by the processor. The program
   always shows the kernel the same type of processor, so the count does not depend on the machine.
-  Repeated counts of the same proof differ by up to 0.1%, because Lean itself does not always do
-  exactly the same. The count is made after a record is published. It is for information only and
-  does not decide records. The exact numbers are in the tooltips of the chart and in
+  Repeated counts of the same proof differ a little. A record without a count gets one after it is
+  published. Here the checking cost is for information only and does not decide
+  records.{{checking_ranks}} The exact numbers are in the tooltips of the chart and in
   <a href="{{records_json}}">records.json</a>.</p>
 '''
 
@@ -441,11 +518,9 @@ submit = '''
       <p>A submission is a pull request to the <a href="{{repo_url}}">repository</a>. Each
         leaderboard has its own directory, which holds its current record proof:</p>
       <ul>
-        <li><code>proof/</code> for Bytes above Mathlib,</li>
-        <li><code>proof-axioms/</code> for Bytes from the axioms,</li>
-        <li><code>proof-tokens/</code> for Source tokens.</li>
+        {{board_directories}}
       </ul>
-      <p>Change one, two or all three of them, and add a file
+      <p>Change one or more of them, and add a file
         <code>submissions/YOUR-GITHUB-LOGIN.json</code>, named after your GitHub user name, that
         gives your name, the AI models you used and one sentence on what you changed. If you have
         submitted before, update your own file or add another as the instructions explain. Each
@@ -455,15 +530,11 @@ submit = '''
         changes a directory that it changes too.</p>
       <p>The judge builds each changed proof in a sandbox, exports it, scores it, checks the
         export with the Lean kernel and with the independent kernel con-ron, and reports on the
-        pull request. A proof for Source tokens is first checked against the rules of that
-        leaderboard, and its tokens are counted, in less than a minute and before anything is
-        built. A proof becomes a record only if its score is at least {{minimum_pct}} smaller than
-        the <a href="#glance">current record</a>. After the merge the judge builds and checks it
-        once more, and until then this page lists it as being verified. The
-        <a href="{{readme_url}}#how-to-submit">submission instructions</a> give the details, and
-        explain how to
-        <a href="{{readme_url}}#checking-a-proof-for-source-tokens">check a proof for Source
-        tokens</a> on your own machine.</p>
+        pull request. A proof becomes a record only if its score is at least {{minimum_pct}} smaller
+        than the <a href="#glance">current record</a>. After the merge the judge builds and checks
+        it once more, and until then this page lists it as being verified. The
+        <a href="{{readme_url}}#how-to-submit">submission instructions</a> give the details.</p>
+      {{board_submits}}
       <p>Feedback on the contest is welcome in
         <a href="{{repo_url}}/discussions">GitHub Discussions</a>. If you find a way to make
         the judge accept an invalid proof, please

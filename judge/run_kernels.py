@@ -4,6 +4,7 @@ run_kernels.py -- check an export with the required kernels, one at a time (RULE
 
   run_kernels.sh --export FILE --out DIR [--only ID[,ID...]] [--also ID[,ID...]]
                  [--keep-going] [--config FILE]
+  run_kernels.sh --export FILE --out DIR --counter TOOLS [--record] [--config FILE]
 
 All programs are the ones bundled with the judging toolchain (Lean v4.36.0).  Required
 (config.json, judging.kernels):
@@ -29,6 +30,14 @@ status):
 Which kernels are required is decided by config.json alone; the three runners below
 serve either list.
 
+With --counter no kernel is run in this way.  Instead Lean's kernel (the whole command "lake
+comparator" as above) is run once under the instruction counter in TOOLS, which cost/setup.sh
+installed: cost/count.py, with a time limit of its own (config.json, judging.count_seconds, or
+judging.record_count_seconds with --record, which is for the record run after the merge) and the
+memory limit of a kernel.  The report then has "count", with the same fields as a kernel, and
+"instructions", the number, or null if there is none.  The result is pass, timeout, memory, or
+error for everything else: the kernel did not accept the export, or the counter failed.
+
 Each kernel has a wall-clock limit and a memory limit (config.json) and an explicit
 thread count; none is ever run with its default.  The kernels are trusted programs
 reading an untrusted file; the sandbox is a second line of defence.
@@ -41,8 +50,8 @@ DIR receives kernels.json and one log per kernel.  For each kernel:
                     a crash, or it declined the input ("detail" says which)
            not-run  an earlier kernel did not pass (without --keep-going)
 Only "pass" is a pass; a timeout or an error is neither a pass nor a rejection.
-Exit status: 0 every kernel passed; 1 at least one did not; 2 the kernels could not be
-run at all (missing toolchain, sandbox or challenge export: nothing was learned).
+Exit status: 0 every kernel passed (or there is a count); 1 at least one did not (or there is
+none); 2 the kernels could not be run at all (missing toolchain, sandbox or challenge export: nothing was learned).
 """
 import argparse, hashlib, json, os, shutil, sys, time
 
@@ -160,6 +169,58 @@ def run_conleche(cfg, tc, export, out, limits, threads):
     return run_conron(cfg, tc, export, out, limits, threads, program="con-leche")
 
 
+def run_count(cfg, tc, export, out, tools, record=False):
+    """The score of a board ranked by instructions: cost/count.py, watched like a kernel.
+    record: this is the record run, which has more time, as for the build (build_export.py).
+    Returns (sandbox report, result, detail, number of instructions or None)."""
+    d = os.path.join(out, "count"); os.makedirs(d)
+    log = os.path.join(out, "count.log"); number = os.path.join(d, "count.json")
+    rep = sandbox.run_command(
+        [sys.executable, "-I", os.path.join(HERE, "cost", "count.py"), "--tools", tools, "--lean", tc,
+         "--challenge", os.path.dirname(os.path.join(HERE, cfg["challenge"]["export"])),
+         "--export", export, "--out", number],
+        sandbox=False, chdir=d, env=[("PATH", "/usr/bin:/bin"), ("TMPDIR", d)],      # its files stay in d
+        seconds=cfg["judging"]["record_count_seconds" if record else "count_seconds"],
+        memory_mb=cfg["limits"]["memory_mb"], stack_unlimited=True, stdout=log, stderr=log)
+    n = None
+    if rep["status"] == "ok":
+        try:
+            with open(number, encoding="utf-8") as f:
+                c = json.load(f)
+            if c["accepted"] is True and type(c["instructions"]) is int and c["instructions"] > 0:
+                n = c["instructions"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    shutil.rmtree(d, ignore_errors=True)
+    if n is not None:
+        return rep, "pass", "accepted, {:,} instructions".format(n), n
+    if rep["status"] == "timeout":
+        return rep, "timeout", "no number within the time limit of %d s" % rep["limits"]["seconds"], None
+    if rep["status"] == "memory":
+        return rep, "memory", "no number within the memory limit of %d MB" % rep["limits"]["memory_mb"], None
+    if rep["status"] == "ok":
+        return rep, "error", "count.py ended without a usable number", None
+    return rep, "error", last_line(log) or classify(rep, ())[1], None
+
+
+def clear(out, name):
+    """Remove what an earlier run left under this name."""
+    for stale in (os.path.join(out, name), os.path.join(out, name + ".log")):
+        if os.path.isdir(stale):
+            shutil.rmtree(stale)
+        elif os.path.exists(stale):
+            os.remove(stale)
+
+
+def facts(name, rep, result, detail):
+    """What the report says about one run, which it also prints."""
+    print("run_kernels: %s: %s (%s), %.0f s, %d MB" % (name, result, detail, rep["wall_seconds"], rep["peak_memory_mb"]),
+          flush=True)
+    return {"result": result, "detail": detail, "seconds": rep["wall_seconds"], "cpu_seconds": rep["cpu_seconds"],
+            "peak_memory_mb": rep["peak_memory_mb"], "max_process_rss_mb": rep["max_process_rss_mb"],
+            "exit_code": rep["exit_code"], "signal": rep["signal"]}
+
+
 RUNNERS = {"lean": run_lean, "nanoda": run_nanoda, "con-ron": run_conron, "con-leche": run_conleche}
 
 
@@ -169,6 +230,8 @@ def main():
     ap.add_argument("--only", help="comma-separated ids of required kernels (default: all, in the configured order)")
     ap.add_argument("--also", help="comma-separated ids of optional kernels to run as well (not binding)")
     ap.add_argument("--keep-going", action="store_true", help="run the remaining kernels after one did not pass")
+    ap.add_argument("--counter", metavar="TOOLS", help="count the instructions of Lean's kernel instead (cost/setup.sh TOOLS)")
+    ap.add_argument("--record", action="store_true", help="with --counter: the time limit of the record run after the merge")
     ap.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
     a = ap.parse_args()
     with open(a.config, "rb") as f:
@@ -201,6 +264,17 @@ def main():
     report["export"] = {"sha256": before, "bytes": os.path.getsize(export)}
     report["toolchain"] = {"name": cfg["judging"]["toolchain"], "lean": version,
                            "nanoda": (tool_output([os.path.join(tc, "bin", "nanoda_bin"), "--help"]) or "").split("\n")[0]}
+    if a.counter:
+        name = "Count of the instructions"
+        print("run_kernels: %s ..." % name, flush=True)
+        clear(out, "count")
+        rep, result, detail, n = run_count(cfg, tc, export, out, os.path.abspath(a.counter), a.record)
+        report["count"] = dict({"id": "count", "name": name, "threads": 1, "log": "count.log"},
+                               **facts(name, rep, result, detail))
+        if sha256_file(export) != before:
+            return finish(2, "the export changed while the instructions were counted")
+        report["instructions"] = n
+        return finish(0 if n is not None else 1)
     wanted = a.only.split(",") if a.only else [k["id"] for k in cfg["judging"]["kernels"]]
     also = a.also.split(",") if a.also else []
     optional = [k for k in cfg["judging"].get("optional_kernels", []) if k["id"] in also]
@@ -218,21 +292,13 @@ def main():
         report["kernels" if binding else "optional"].append(entry)
         if stopped:                               # a required kernel did not pass: nothing more is run
             continue
-        for stale in (os.path.join(out, k["id"]), os.path.join(out, k["id"] + ".log")):
-            if os.path.isdir(stale):
-                shutil.rmtree(stale)
-            elif os.path.exists(stale):
-                os.remove(stale)
+        clear(out, k["id"])
         print("run_kernels: %s ..." % k["name"], flush=True)
         if k["id"] == "lean":
             rep, result, detail = run_lean(cfg, tc, export, out, cfg["limits"])
         else:
             rep, result, detail = RUNNERS[k["id"]](cfg, tc, export, out, cfg["limits"], k["threads"])
-        entry.update(result=result, detail=detail, seconds=rep["wall_seconds"], cpu_seconds=rep["cpu_seconds"],
-                     peak_memory_mb=rep["peak_memory_mb"], max_process_rss_mb=rep["max_process_rss_mb"],
-                     exit_code=rep["exit_code"], signal=rep["signal"])
-        print("run_kernels: %s: %s (%s), %.0f s, %d MB" % (k["name"], result, detail, rep["wall_seconds"],
-                                                         rep["peak_memory_mb"]), flush=True)
+        entry.update(facts(k["name"], rep, result, detail))
         if result != "pass" and binding and not a.keep_going:
             stopped = True
     if sha256_file(export) != before:

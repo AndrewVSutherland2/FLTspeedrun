@@ -14,8 +14,9 @@ index.html (plus records.json) to the output directory.
 
 Standard library only; needs Python 3.11 or later (for tomllib). The output is
 a pure function of the records directory, site/content.toml, site/style.css,
-site/site.js and the minimum improvement of a record in judge/config.json: no
-clock, no environment, no network. See site/README.md.
+site/site.js and, from judge/config.json, the directory of each leaderboard and
+the minimum improvement of a record: no clock, no environment, no network. See
+site/README.md.
 """
 
 from __future__ import annotations
@@ -257,7 +258,7 @@ def short(value) -> str:
 
 TOP_KEYS = ("board", "record", "date", "submitter", "models", "summary", "score", "fields",
             "total", "source", "export", "verification", "pr")
-OPTIONAL_TOP_KEYS = ("label", "entry")
+OPTIONAL_TOP_KEYS = ("label", "entry", "cost")
 FIELD_KEYS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")
 TOTAL_KEYS = FIELD_KEYS + ("score",)
 SOURCE_KEYS = ("commit", "dir", "modules", "lines", "code_lines", "bytes")
@@ -265,6 +266,7 @@ OPTIONAL_SOURCE_KEYS = ("tokens",)
 EXPORT_KEYS = ("sha256", "bytes", "zst_bytes", "url")
 VERIFICATION_KEYS = ("build_seconds", "kernels")
 KERNEL_KEYS = ("name", "result", "seconds")
+COST_KEYS = ("instructions", "lean", "counter")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -284,7 +286,8 @@ class Record:
     export: dict
     verification: dict
     pr: int | None
-    instructions: int | None = None     # not in the record: see read_instructions
+    cost: dict | None = None            # COST_KEYS, only on a board that is ranked by it
+    instructions: int | None = None     # the checking cost: from cost, or see read_instructions
 
     def measure(self, path: str) -> int | None:
         """One of the MEASURES of this record, or None if the record lacks it."""
@@ -310,6 +313,8 @@ class Record:
         }
         if self.label is not None:
             out["label"] = self.label
+        if self.cost is not None:
+            out["cost"] = dict(self.cost)
         if self.instructions is not None:
             out[CHECKING] = self.instructions
         return out
@@ -317,14 +322,18 @@ class Record:
 
 # The numbers a leaderboard can be ranked by, or show for information, by their
 # path in the record. content.toml chooses among them ("ranked", "also"); this
-# table, like the rest of the record schema, lives here. The checking cost is not
-# in the record: it is counted after publication, so no board can be ranked by it.
+# table, like the rest of the record schema, lives here. The checking cost is there
+# twice. COST is in the record: the judge counted it before publication, and a board
+# can be ranked by it. CHECKING is the count of any record that has one, for
+# information: it is counted after publication, unless the export has a COST.
+COST = "cost.instructions"
 CHECKING = "kernel_instructions"
 MEASURES = {
     "score": lambda r: r.score,                      # canonical bytes above the frozen base
     "total.score": lambda r: r.total["score"],       # canonical bytes from the axioms
     "source.tokens": lambda r: r.source.get("tokens"),   # tokens of the source
-    CHECKING: lambda r: r.instructions,              # what Lean's kernel executes to check it
+    COST: lambda r: r.cost and r.cost["instructions"],   # what is executed to check the proof
+    CHECKING: lambda r: r.instructions,              # the same, on the other boards
 }
 
 
@@ -370,8 +379,33 @@ class Board:
         """The class that gives the board its colour, the same everywhere on the page."""
         return "slot-%d" % self.conf["slot"]
 
-    def fmt(self, n: int) -> str:
+    @property
+    def trillions(self) -> dict | None:
+        """The words for a trillion, {"short", "long"}, if the page shows the ranked numbers of
+        this board in trillions. Where there is room it then gives the exact number too."""
+        return self.conf["format"].get("trillions")
+
+    def exact(self, n: int) -> str:
+        """A ranked number, all its digits: 1,311,508,951,585."""
         return fmt_int(n, self.conf["format"]["group"])
+
+    def number(self, n: int) -> str:
+        """A ranked number as the page shows it, without its unit: 33,920,067 or 1.312."""
+        return in_trillions(n, trillion_places(n)) if self.trillions else self.exact(n)
+
+    def fmt(self, n: int) -> str:
+        """The same where the unit does not follow: 33,920,067 or 1.312 T."""
+        return "%s %s" % (self.number(n), self.trillions["short"]) if self.trillions else self.exact(n)
+
+    def fmt_change(self, delta: int, new: int) -> str:
+        """The change that led to the number new, with as many decimals as new has."""
+        if not self.trillions:
+            return self.exact(delta)
+        return "%s %s" % (in_trillions(delta, trillion_places(new)), self.trillions["short"])
+
+    def unit(self, key: str = "unit_short") -> str:
+        """The unit of number(): "bytes", or "trillion instructions"."""
+        return "%s %s" % (self.trillions["long"], self.conf[key]) if self.trillions else self.conf[key]
 
     def pct(self, num: int, den: int) -> str:
         return fmt_pct(num, den, self.conf["format"]["percent_places"])
@@ -542,6 +576,16 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     if s.get("tokens") is not None:          # absent or null: the record has no token count
         source["tokens"] = c.integer(s["tokens"], "source.tokens", 1)
 
+    cost = None
+    if "cost" in top:
+        cost = c.obj(top["cost"], COST_KEYS, "cost")
+        cost = {
+            "instructions": c.integer(cost["instructions"], "cost.instructions", 1),
+            "lean": c.pattern(cost["lean"], RE_VERSION, "cost.lean", "a version of Lean"),
+            "counter": c.pattern(cost["counter"], RE_COUNTER, "cost.counter",
+                                 "the plain name of a program"),
+        }
+
     e = c.obj(top["export"], EXPORT_KEYS, "export")
     export = {
         "sha256": c.pattern(e["sha256"], RE_SHA256, "export.sha256",
@@ -585,7 +629,8 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
 
     return Record(board=board, n=n, entry=entry, label=label, date=date, submitter=submitter,
                   models=tuple(models), summary=summary, score=score, fields=fields,
-                  total=total, source=source, export=export, verification=verification, pr=pr)
+                  total=total, source=source, export=export, verification=verification, pr=pr,
+                  cost=cost)
 
 
 def load_board(directory: Path, board: str, ranked: str, site: dict,
@@ -618,8 +663,15 @@ def load_board(directory: Path, board: str, ranked: str, site: dict,
         if r.measure(ranked) is None:
             raise BuildError("%s/%04d.json: %s: missing, and the %s leaderboard is ranked by it"
                              % (board, r.n, ranked, board))
+        if r.cost is not None and ranked != COST:
+            raise BuildError("%s/%04d.json: cost: only for a leaderboard that is ranked by it"
+                             % (board, r.n))
     for prev, cur in zip(records, records[1:]):
         name = "%s/%04d.json" % (board, cur.n)
+        for key in ("lean", "counter") if ranked == COST else ():
+            if cur.cost[key] != prev.cost[key]:     # such numbers cannot be compared
+                raise BuildError("%s: cost.%s is %s, but %s in record %d"
+                                 % (name, key, short(cur.cost[key]), short(prev.cost[key]), prev.n))
         if cur.measure(ranked) >= prev.measure(ranked):
             raise BuildError("%s: %d does not improve on record %d (%d)"
                              % (name, cur.measure(ranked), prev.n, prev.measure(ranked)))
@@ -747,7 +799,7 @@ MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
 class Instructions:
     """What Lean's kernel executed to check each export that has been measured."""
     lean: str           # the version of Lean whose kernel it was
-    counter: str        # the program that counted (site/cost/)
+    counter: str        # the program that counted (judge/cost/)
     exports: dict       # {SHA-256 of an export: number of instructions}
 
 
@@ -790,6 +842,15 @@ def load_instructions(path: Path, diag: Diagnostics) -> Instructions | None:
         return None
 
 
+def counted_with(records: list, measured: Instructions | None) -> tuple | None:
+    """(version of Lean, counter) of the checking costs on the page, None if it has none. Those of
+    the records that carry their own count (record.json) come before those of instructions.json."""
+    for r in records:
+        if r.cost is not None:
+            return r.cost["lean"], r.cost["counter"]
+    return (measured.lean, measured.counter) if measured else None
+
+
 def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     """The record with the corrections of content.toml: a submitter is shown under another name,
     also where a summary mentions that submitter, or a phrase of the summary is replaced. The
@@ -811,8 +872,8 @@ def corrected(r: Record | Pending, content: dict) -> Record | Pending:
 def load_records(root: Path, content: dict, diag: Diagnostics,
                  measured: Instructions | None = None) -> list[Board]:
     """The leaderboards that have a directory under root, in the order of boards.order, each
-    record with the instruction count of its export if that has been measured."""
-    counts = measured.exports if measured else {}
+    record with the instruction count of its export if that has been measured. The count in a
+    record of a leaderboard ranked by it is the one that all records with that export show."""
     order = content["boards"]["order"]
     listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
@@ -833,7 +894,14 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
     if not loaded:
         raise BuildError("%s: no leaderboard has records (expected one or more of %s)"
                          % (root, listed))
-    derived = derive_entries([r for _, records in loaded for r in records], order, read_published(root))
+    every = [r for _, records in loaded for r in records]
+    derived = derive_entries(every, order, read_published(root))
+    counts = dict(measured.exports) if measured else {}
+    if measured and counted_with(every, None) not in (None, (measured.lean, measured.counter)):
+        diag.remark("%s: not counted with the Lean and the counter of the records (%s, %s); the "
+                    "page is built without its counts" % ((INSTRUCTIONS_FILE,) + counted_with(every, None)))
+        counts = {}
+    counts.update((r.export["sha256"], r.cost["instructions"]) for r in every if r.cost is not None)
     pending = load_pending(root, content["site"], diag)
     for b in pending:
         if b not in [name for name, _ in loaded]:
@@ -896,14 +964,22 @@ def fmt_change_pct(delta: int, base: int, places: int = 2) -> str:
     return sign + text + "%"
 
 
-def fmt_trillions(n: int, trillion: str = "T") -> str:
-    """n in trillions with three significant digits: 0.951 T, 3.51 T, 13.7 T, 144 T."""
-    for places in (3, 2, 1):
-        q = (2 * n * 10 ** places + 10 ** 12) // (2 * 10 ** 12)
-        if q < 1000:
-            return "%d.%0*d %s" % (q // 10 ** places, places, q % 10 ** places, trillion)
-    return "%s %s" % (fmt_int((2 * n + 10 ** 12) // (2 * 10 ** 12)), trillion)
+def trillion_places(n: int, digits: int = 4) -> int:
+    """How many decimals n / 10^12 gets so that it is shown with so many digits. With four, a
+    change of 0.5%, the minimum improvement of a record, is a change of 5 or more in the last."""
+    for places in range(digits, 0, -1):
+        if (2 * abs(n) * 10 ** places + 10 ** 12) // (2 * 10 ** 12) < 10 ** digits:
+            return places
+    return 0
 
+
+def in_trillions(n: int, places: int, down: bool = False) -> str:
+    """n / 10^12 with so many decimals, rounded half up, or down where a larger number would be
+    wrong (the score that would be a record)."""
+    scaled = abs(n) * 10 ** places
+    q = scaled // 10 ** 12 if down else (2 * scaled + 10 ** 12) // (2 * 10 ** 12)
+    whole, part = divmod(q, 10 ** places)
+    return (MINUS if n < 0 else "") + fmt_int(whole) + (".%0*d" % (places, part) if places else "")
 
 def fmt_duration(seconds) -> str:
     tenths = int(round(seconds * 10))
@@ -923,11 +999,12 @@ def fmt_date_long(date: dt.date, months: list) -> str:
 
 
 def fmt_axis(value: int, step: int, group: str = ",", thousand: str = "K",
-             million: str = "M") -> str:
-    """A tick label, compact in one style per axis: 0.5M 1M 1.5M, or 20K 40K, or 200 400."""
+             million: str = "M", trillion: str = "T") -> str:
+    """A tick label, compact in one style per axis: 1T 2T, or 0.5M 1M 1.5M, or 20K 40K, or 200 400."""
     if value == 0:
         return "0"
-    for unit, smallest, suffix in ((10**6, 10**5, million), (10**3, 10**3, thousand)):
+    for unit, smallest, suffix in ((10**12, 10**11, trillion), (10**6, 10**5, million),
+                                   (10**3, 10**3, thousand)):
         if step >= smallest:
             whole, frac = divmod(value * 10 // unit, 10)
             return ("%d.%d%s" % (whole, frac, suffix)) if frac else ("%d%s" % (whole, suffix))
@@ -1177,8 +1254,8 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
         el("title", {"id": svg_id + "-title"}, C["chart_title"]),
         el("desc", {"id": svg_id + "-desc"}, fill(esc(L["chart_desc"]), {
             "unit": C["unit"], "count": n, "first": recs[0].entry, "last": last.entry,
-            "baseline": "%s %s" % (board.fmt(baseline), C["unit_short"]),
-            "current": "%s %s" % (board.fmt(values[-1]), C["unit_short"]),
+            "baseline": "%s %s" % (board.number(baseline), board.unit()),
+            "current": "%s %s" % (board.number(values[-1]), board.unit()),
             "reduction": board.pct(baseline - values[-1], baseline),
         }, "labels.chart_desc")),
     ]
@@ -1191,7 +1268,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
         out.append(el("text", {"class": "tick", "x": x0 - 8, "y": num(Y(value) + 4),
                                "text-anchor": "end"},
                       fmt_axis(value, step, C["format"]["group"], L["axis_thousand"],
-                               L["axis_million"])))
+                               L["axis_million"], L["trillion"])))
     out.append(el("text", {"class": "axis-title", "x": 0, "y": 13}, C["chart_y_title"]))
     out.append(el("line", {"class": "axis", "x1": x0, "x2": x1, "y1": y1, "y2": y1}))
 
@@ -1251,7 +1328,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
             "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
             "stroke-width": num(ring),
         }, el("title", None, "%s %d: %s %s, %s" % (
-            L["entry_word"], r.entry, board.fmt(values[i]), C["unit_short"], r.date.isoformat()))))
+            L["entry_word"], r.entry, board.exact(values[i]), C["unit_short"], r.date.isoformat()))))
     series.append(el("circle", {"class": "halo", "data-s": 0, "cx": 0, "cy": 0,
                                 "r": num(radius + 4), "visibility": "hidden"}))
     out.append(el("g", {"class": "series " + board.slot}, *series))
@@ -1399,9 +1476,11 @@ def render_overview_svg(boards: list[Board], size: ChartSize, content: dict) -> 
 
 def render_overview(boards: list[Board], content: dict) -> Markup:
     """The legend and the overview chart of every leaderboard."""
+    # With the percentage at the end of its line, a board can be found without its colour.
     legend = el("ul", {"class": "legend", "role": "list"}, *[
         el("li", {"class": b.slot}, el("span", {"class": "key", "aria-hidden": "true"}),
-           b.conf["name"]) for b in boards])
+           b.conf["name"], " ", el("span", {"class": "legend-pct"},
+                                   "%s%%" % b.pct(b.value(b.last), b.baseline))) for b in boards])
     return cat(legend, chart_box("overview", content["labels"]["overview_help"],
                                  render_overview_svg(boards, OVERVIEW_WIDE, content),
                                  render_overview_svg(boards, OVERVIEW_COMPACT, content)))
@@ -1411,12 +1490,20 @@ def render_overview(boards: list[Board], content: dict) -> Markup:
 # Leaderboards
 # ---------------------------------------------------------------------------
 
-def change_text(board: Board, i: int) -> tuple[str, str]:
+def change_text(board: Board, i: int, exact: bool = False) -> tuple[str, str]:
     """(absolute, relative) change from the previous record of the board, formatted."""
-    recs = board.records
-    prev = board.value(recs[i - 1])
-    delta = board.value(recs[i]) - prev
-    return board.fmt(delta), board.change_pct(delta, prev)
+    prev, value = (board.value(r) for r in board.records[i - 1:i + 1])
+    delta = value - prev
+    return (board.exact(delta) if exact else board.fmt_change(delta, value),
+            board.change_pct(delta, prev))
+
+
+def render_score(board: Board, value: int) -> Markup:
+    """The ranked number in a table; under a number in trillions the exact one, which counts."""
+    score = el("strong", None, board.fmt(value))
+    if not board.trillions:
+        return score
+    return cat(score, " ", el("span", {"class": "exact"}, board.exact(value)))
 
 
 def models_text(r: Record, content: dict) -> str:
@@ -1540,7 +1627,8 @@ def render_also(board: Board, r: Record, a: dict, content: dict) -> Markup:
     exact = fmt_int(v, board.conf["format"]["group"])
     if a["measure"] != CHECKING:
         return esc(exact)
-    return el("span", {"title": "%s %s" % (exact, a["tip"])}, fmt_trillions(v, L["trillion"]))
+    short_form = "%s %s" % (in_trillions(v, trillion_places(v, 3)), L["trillion"])
+    return el("span", {"title": "%s %s" % (exact, a["tip"])}, short_form)
 
 
 def render_table(board: Board, content: dict) -> Markup:
@@ -1588,14 +1676,15 @@ def render_table(board: Board, content: dict) -> Markup:
             "rank": none,
             "entry": none if p.entry is None else el("span", {"class": "entryno"}, p.entry),
             "date": el("time", {"datetime": iso}, iso),
-            "score": cat(none if p.score is None else el("strong", None, board.fmt(p.score)), " ",
+            "score": cat(none if p.score is None else render_score(board, p.score), " ",
                          pending_mark(p, content)),
             "who": none if p.submitter is None else untrusted_name(p.submitter),
             "links": render_pending_links(board, p, content),
         })
         if p.score is not None:
             now = board.value(board.last)
-            content_of["change"] = cat(el("span", {"class": "d-abs"}, board.fmt(p.score - now)), " ",
+            step = board.fmt_change(p.score - now, p.score)
+            content_of["change"] = cat(el("span", {"class": "d-abs"}, step), " ",
                                        el("span", {"class": "d-rel"}, board.change_pct(p.score - now, now)))
             content_of["pct"] = board.pct(p.score, baseline) + "%"
         if p.models is not None:
@@ -1624,7 +1713,7 @@ def render_table(board: Board, content: dict) -> Markup:
             "rank": el("span", {"class": "rankno"}, len(recs) - i),
             "entry": el("span", {"class": "entryno"}, r.entry),
             "date": el("time", {"datetime": iso}, iso),
-            "score": el("strong", None, board.fmt(board.value(r))),
+            "score": render_score(board, board.value(r)),
             "change": change,
             "pct": board.pct(board.value(r), baseline) + "%",
             "who": untrusted_name(r.submitter),
@@ -1663,16 +1752,21 @@ def render_table(board: Board, content: dict) -> Markup:
                       "aria-labelledby": heading}, table)
 
 
-def render_tiles(boards: list[Board], content: dict, minimum: dict) -> Markup:
+def render_tiles(boards: list[Board], content: dict, rules: dict) -> Markup:
     """One tile per leaderboard, all of equal weight: the current record at a glance with the
     largest score that would be the next one, and under it, apart from the record, a merged
-    submission that is not a record yet."""
+    submission that is not a record yet. rules has the minimum improvement of each board."""
     L = content["labels"]
     tiles = []
     for b in boards:
         C = b.conf
         last = b.last
         value = b.value(last)
+        beat = improvement.largest_record(rules[b.id], value, rules[b.id]["from"])
+        to_beat = {"score": el("strong", None, b.exact(beat)), "unit": C["unit_short"]}
+        if b.trillions:
+            to_beat["short"] = "%s %s" % (in_trillions(beat, trillion_places(beat), down=True),
+                                          b.trillions["short"])
         reduction = b.pct(b.baseline - value, b.baseline)
         iso = last.date.isoformat()
         # A bar for the reduction, the track being the whole baseline.
@@ -1684,7 +1778,7 @@ def render_tiles(boards: list[Board], content: dict, minimum: dict) -> Markup:
         facts = [
             (L["fact_reduction"], fill(esc(L["tile_reduction"]), {
                 "pct": el("strong", None, reduction + "%"),
-                "baseline": b.fmt(b.baseline), "unit": C["unit_short"]},
+                "baseline": b.number(b.baseline), "unit": b.unit()},
                 "labels.tile_reduction")),
             (L["fact_record"], fill(esc(L["tile_record"]), {
                 "name": entry_name(last, content),
@@ -1692,10 +1786,8 @@ def render_tiles(boards: list[Board], content: dict, minimum: dict) -> Markup:
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
             (L["fact_by"], untrusted_name(who_text(last, content))),
-            (L["fact_next"], fill(esc(L["tile_next"]), {
-                "score": el("strong", None, b.fmt(
-                    improvement.largest_record(minimum, value, minimum["from"]))),
-                "unit": C["unit_short"]}, "labels.tile_next")),
+            (L["fact_next"], fill(esc(L["tile_next_trillions" if b.trillions else "tile_next"]),
+                                  to_beat, "labels.tile_next")),
         ]
         waiting = [el("p", {"class": "tile-pending"},
                       pending_mark(p, content), " ",
@@ -1711,13 +1803,14 @@ def render_tiles(boards: list[Board], content: dict, minimum: dict) -> Markup:
             el("h3", {"class": "tile-name"},
                el("a", {"href": "#" + b.id}, key_mark(), C["name"])),
             el("p", {"class": "tile-desc"}, C["description"]),
-            el("p", {"class": "tile-value"}, el("span", {"class": "tile-number"}, b.fmt(value)),
-               " ", el("span", {"class": "tile-unit"}, C["unit"])),
+            el("p", {"class": "tile-value"}, el("span", {"class": "tile-number"}, b.number(value)),
+               " ", el("span", {"class": "tile-unit"}, b.unit("unit"))),
             meter,
             el("dl", {"class": "tile-facts"}, *[
                 el("div", None, el("dt", None, dt_), el("dd", None, dd_)) for dt_, dd_ in facts]),
-            *waiting))
-    return el("ul", {"class": "tiles", "role": "list"}, *tiles)
+            el("div", {"class": "tile-waiting"}, *waiting) if waiting else ""))
+    kinds = " tiles-%d%s" % (len(tiles), " tiles-waiting" if any(b.pending for b in boards) else "")
+    return el("ul", {"class": "tiles" + kinds, "role": "list"}, *tiles)
 
 
 def recent_events(boards: list[Board], count: int) -> list:
@@ -1768,18 +1861,14 @@ def latest_board(boards: list[Board]) -> Board:
     return max(boards, key=lambda b: (b.last.date, b.last.pr or 0))
 
 
-def checking_note(board: Board, content: dict, values: dict,
-                  measured: Instructions | None) -> Markup:
-    """What the checking cost is, under the table of a board that shows it."""
-    if measured is None or not any(a["measure"] == CHECKING for a in board.also()):
+def checking_note(board: Board, content: dict, values: dict) -> Markup:
+    """What the checking cost is, under the table of a board that shows it for information."""
+    if not any(a["measure"] == CHECKING for a in board.also()):
         return Markup("")
-    return fill(content["html"]["checking"],
-                {**values, "checking_lean": measured.lean, "checking_counter": measured.counter},
-                "html.checking")
+    return fill(content["html"]["checking"], values, "html.checking")
 
 
-def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict,
-                  measured: Instructions | None = None) -> Markup:
+def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict) -> Markup:
     """The toggle and one panel per leaderboard.
 
     Without JavaScript the toggle stays hidden and every panel is shown, one after
@@ -1800,7 +1889,7 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
                el("figcaption", None, caption)),
             render_table(b, content),
             fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id),
-            checking_note(b, content, values, measured)))
+            checking_note(b, content, values)))
     if len(boards) < 2:
         return el("div", {"class": "boards"}, *panels)
     tabs = []
@@ -1837,7 +1926,8 @@ CONTENT_SHAPE = {
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
-        "fact_next", "tile_reduction", "tile_record", "tile_next", "minimum_from",
+        "fact_next", "tile_reduction", "tile_record", "tile_next", "tile_next_trillions",
+        "minimum_from", "minimum_always", "board_directory", "checking_ranks",
         "entry_pending", "pending_verifying", "pending_failed", "pending_merged",
         "pending_verifying_note", "pending_failed_note", "pending_merged_note",
         "pending_no_score", "not_measured", "trillion", "months_short", "months_long"),
@@ -1847,8 +1937,9 @@ BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",
                    "chart_y_title", "col_score")
 BOARD_KEYS = BOARD_TEXT_KEYS + ("ranked", "slot", "format", "also", "html")
 BOARD_FORMAT_KEYS = ("group", "percent_places")
+TRILLIONS_KEYS = ("short", "long")      # of format.trillions, which a board may leave out
 BOARD_ALSO_KEYS = ("measure", "col", "tip")
-BOARD_HTML_KEYS = ("intro", "notes", "method")
+BOARD_HTML_KEYS = ("intro", "notes", "method", "submit")
 CHART_MODES = ("record", "date")
 MONTH_KEYS = ("months_short", "months_long")
 
@@ -1890,7 +1981,13 @@ def check_boards(boards: dict, name: str) -> None:
             raise BuildError("%s.slot must be a colour slot from 1 to %d that no other board "
                              "uses" % (where, MAX_BOARDS))
         slots.add(t["slot"])
-        f = _exact_keys(t["format"], BOARD_FORMAT_KEYS, where + ".format")
+        f = t["format"]
+        extra = ("trillions",) if isinstance(f, dict) and "trillions" in f else ()
+        _exact_keys(f, BOARD_FORMAT_KEYS + extra, where + ".format")
+        if extra:
+            words = _exact_keys(f["trillions"], TRILLIONS_KEYS, where + ".format.trillions")
+            if not all(isinstance(w, str) and w for w in words.values()):
+                raise BuildError("%s.format.trillions must give two non-empty strings" % where)
         if not isinstance(f["group"], str) or len(f["group"]) > 2 or any(
                 ch.isdigit() or ch in "-." + MINUS for ch in f["group"]):
             raise BuildError("%s.format.group must be a digit-group separator of at most two "
@@ -1899,7 +1996,7 @@ def check_boards(boards: dict, name: str) -> None:
             raise BuildError("%s.format.percent_places must be an integer from 0 to 4" % where)
         if not isinstance(t["also"], list):
             raise BuildError("%s.also must be a list" % where)
-        seen = {t["ranked"]}
+        seen = {t["ranked"]} | ({CHECKING} if t["ranked"] == COST else set())    # one number
         for i, a in enumerate(t["also"]):
             a = _exact_keys(a, BOARD_ALSO_KEYS, "%s.also[%d]" % (where, i))
             if a["measure"] not in MEASURES or a["measure"] in seen:
@@ -2014,7 +2111,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
         rows = []
         for i, r in enumerate(b.records):
             if i:
-                absolute, relative = change_text(b, i)
+                absolute, relative = change_text(b, i, exact=True)
                 change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"],
                                            b.records[i - 1].entry)
                 share = "%s%% %s" % (b.pct(b.value(r), b.baseline), L["of_baseline"])
@@ -2025,7 +2122,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
             if r.label is not None:
                 title.append(r.label)
             title.append(r.date.isoformat())
-            entry = [{"b": "%s %s" % (b.fmt(b.value(r)), C["unit_short"])},
+            entry = [{"b": "%s %s" % (b.exact(b.value(r)), C["unit_short"])},
                      {"t": sep.join(title)}, {"t": change}]
             if share:
                 entry.append({"t": share})
@@ -2064,9 +2161,9 @@ def board_values(board: Board, content: dict) -> dict:
     first, last = board.records[0], board.last
     return {
         "name": board.conf["name"],
-        "unit": board.conf["unit"],
-        "score": board.fmt(board.value(last)),
-        "baseline_score": board.fmt(board.baseline),
+        "unit": board.unit("unit"),
+        "score": board.number(board.value(last)),
+        "baseline_score": board.number(board.baseline),
         "reduction_pct": board.pct(board.baseline - board.value(last), board.baseline),
         "record_no": last.n,
         "entry": last.entry,
@@ -2083,10 +2180,40 @@ def board_values(board: Board, content: dict) -> dict:
     }
 
 
-def load_minimum() -> dict:
-    """The minimum improvement of a record and the time from which on it holds (RULES.md, section 7)."""
-    config = json.loads((JUDGE_DIR / "config.json").read_text(encoding="utf-8"))
-    return config["minimum_improvement"]
+def load_judge() -> dict:
+    """judge/config.json. The page takes from it the directory of each leaderboard and the minimum
+    improvement of a record (improvement.rule_for; RULES.md, section 7)."""
+    return json.loads((JUDGE_DIR / "config.json").read_text(encoding="utf-8"))
+
+
+def minimum_values(boards: list[Board], rules: dict, content: dict) -> dict:
+    """The placeholders about the minimum improvement. The text of the page gives one percentage
+    and one time from which on it holds, those of the first board. {{minimum_boards}} names the
+    boards where it has held from the start instead."""
+    L = content["labels"]
+    common = rules[boards[0].id]
+    since = improvement.read_time(common["from"])
+    always = [b for b in boards if improvement.read_time(rules[b.id]["from"]) < since]
+    for b in boards:
+        if improvement.minimum(rules[b.id]) != improvement.minimum(common) or (
+                b not in always and rules[b.id]["from"] != common["from"]):
+            raise BuildError("judge/config.json: the page has no words for the minimum improvement "
+                             "of %s, which is not that of %s" % (b.id, boards[0].id))
+    return {
+        "minimum_pct": improvement.minimum(common),
+        "minimum_from": fill(esc(L["minimum_from"]), {
+            "date": fmt_date_long(since.date(), L["months_long"]), "time": since.strftime("%H:%M")},
+            "labels.minimum_from"),
+        "minimum_boards": cat(*[cat(" ", fill(esc(L["minimum_always"]), {"name": b.conf["name"]},
+                                              "labels.minimum_always")) for b in always]),
+    }
+
+
+def fragments(boards: list[Board], key: str, values: dict) -> Markup:
+    """One of the html fragments of every board shown, those that are not empty."""
+    return Markup("\n".join(
+        fill(b.conf["html"][key], values, "boards.%s.html.%s" % (b.id, key)).strip("\n")
+        for b in boards if b.conf["html"][key].strip()))
 
 
 def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str | None,
@@ -2106,23 +2233,32 @@ def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str 
         "lean_version": base["lean_version"], "lean_url": base["lean_url"],
         "mathlib_rev": base["mathlib_rev"], "mathlib_url": base["mathlib_url"],
     }
-    minimum = load_minimum()
-    since = improvement.read_time(minimum["from"])
-    values["minimum_pct"] = improvement.minimum(minimum)
-    values["minimum_from"] = fill(esc(L["minimum_from"]), {
-        "date": fmt_date_long(since.date(), L["months_long"]), "time": since.strftime("%H:%M")},
-        "labels.minimum_from")
+    judge = load_judge()
+    missing = [b.id for b in boards if b.id not in judge["boards"]]
+    if missing:
+        raise BuildError("judge/config.json has no leaderboard %s" % missing[0])
+    rules = {b.id: improvement.rule_for(judge, b.id) for b in boards}
+    values.update(minimum_values(boards, rules, content))
+    values["board_directories"] = cat(*[
+        el("li", None, fill(esc(L["board_directory"]), {
+            "dir": el("code", None, judge["boards"][b.id]["proof_dir"] + "/"),
+            "name": b.conf["name"]}, "labels.board_directory")) for b in boards])
+    counted = counted_with([r for b in boards for r in b.records], measured)
+    if counted:
+        values["checking_lean"], values["checking_counter"] = counted
+    values["checking_ranks"] = cat(*[cat(" ", fill(esc(L["checking_ranks"]), {
+        "name": el("a", {"href": "#" + b.id}, b.conf["name"])}, "labels.checking_ranks"))
+        for b in boards if b.conf["ranked"] == COST])
     for board in boards:
         for key, value in board_values(board, content).items():
             values["%s_%s" % (board.id, key)] = value
     # The board fragments may use every placeholder above; the generated parts follow.
-    values["board_methods"] = Markup("\n".join(
-        fill(b.conf["html"]["method"], values, "boards.%s.html.method" % b.id).strip("\n")
-        for b in boards if b.conf["html"]["method"].strip()))
-    values["tiles"] = render_tiles(boards, content, minimum)
+    values["board_methods"] = fragments(boards, "method", values)
+    values["board_submits"] = fragments(boards, "submit", values)
+    values["tiles"] = render_tiles(boards, content, rules)
     values["overview"] = render_overview(boards, content)
     values["recent"] = render_recent(boards, content)
-    values["boards"] = render_boards(boards, content, chart_mode, dict(values), measured)
+    values["boards"] = render_boards(boards, content, chart_mode, dict(values))
 
     names = content["page"]["sections"]
     inner = [name for name in names if name not in ("masthead", "footer")]

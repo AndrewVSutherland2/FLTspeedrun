@@ -15,7 +15,7 @@ where `FermatLastTheorem` is the constant of that name in the frozen base. The t
 named `fermatLastTheorem` in the root namespace, must have no universe parameters, and its type
 must be exactly that constant. It must be available after `import FLT`.
 
-There are three leaderboards. Each has its own directory, which holds its current record proof,
+There are four leaderboards. Each has its own directory, which holds its current record proof,
 and its own score (section 5). They are listed in this order wherever a list needs an order, and
 the order does not rank them.
 
@@ -24,11 +24,14 @@ the order does not rank them.
 | **Bytes above Mathlib** | [`proof/`](proof) | canonical bytes of the declarations that the proof adds on top of the frozen base | `main-NNNN` |
 | **Bytes from the axioms** | [`proof-axioms/`](proof-axioms) | canonical bytes of the whole proof, down to the axioms | `axioms-NNNN` |
 | **Source tokens** | [`proof-tokens/`](proof-tokens) | tokens in the Lean source of the proof | `tokens-NNNN` |
+| **Checking cost** | [`proof-cost/`](proof-cost) | instructions that a processor executes when Lean reads and checks the whole proof | `cost-NNNN` |
 
-The prefix of a record tag (`main`, `axioms` or `tokens`) is a short technical name of its
-leaderboard. Everything in these rules applies to all three leaderboards, except where a rule
-names a leaderboard or its directory. Source tokens has further rules on the text of its proof
-(section 3) and a shorter time limit (section 6).
+The prefix of a record tag (`main`, `axioms`, `tokens` or `cost`) is a short technical name of its
+leaderboard. Everything in these rules applies to all four leaderboards, except where a rule names a
+leaderboard or its directory. Source tokens has further rules on the text of its proof (section 3)
+and a shorter time limit (section 6). On Checking cost the judge takes one more step, the count of
+the instructions, which has a limit of its own (section 6), and the minimum improvement of a record
+applies to every pull request (section 7).
 
 ## 2. The frozen base
 
@@ -46,14 +49,14 @@ declaration of the same name. Every other declaration is *new*, and a new declar
 the name of a base declaration.
 
 A submission may import modules of the base and its own modules, and nothing else. In each of the
-three directories the files `lakefile.toml`, `lake-manifest.json` and `lean-toolchain` belong to
+four directories the files `lakefile.toml`, `lake-manifest.json` and `lean-toolchain` belong to
 the judge and may not be changed.
 
 ## 3. What a submission may contain
 
 A submission is a pull request against the `main` branch of this repository. It may add, change
-or delete Lean source files in one, two or all three of the directories `proof/`, `proof-axioms/`
-and `proof-tokens/`, and it must add or change exactly one metadata file,
+or delete Lean source files in one or more of the four directories `proof/`, `proof-axioms/`,
+`proof-tokens/` and `proof-cost/`, and it must add or change exactly one metadata file,
 `submissions/YOUR-GITHUB-LOGIN.json` or `submissions/YOUR-GITHUB-LOGIN.TAG.json` (see below). It
 may not touch any other file. Each directory that the pull request changes is a complete proof and
 is judged separately, against the record of its own leaderboard.
@@ -63,7 +66,7 @@ leaderboard by enough to become the new record (section 7). If a pull request ch
 directory, each of them must do so, or the pull request does not pass. The entries share the one
 metadata file.
 
-**Source files.** These rules apply in each of the three directories, written `DIR/` here.
+**Source files.** These rules apply in each of the four directories, written `DIR/` here.
 
 - Every file is a Lean module with the extension `.lean`. Its path below `DIR/` consists of
   components made of ASCII letters, digits and underscores, each starting with a letter.
@@ -256,7 +259,7 @@ repository. Keep the copyright and attribution notices already present in the fi
 
 ## 4. Validity
 
-The conditions for a valid proof are the same on all three leaderboards. The judge builds the
+The conditions for a valid proof are the same on all four leaderboards. The judge builds the
 submission from source and exports the theorem `fermatLastTheorem` with everything it depends on.
 All checks below are made on that export and on nothing else.
 
@@ -280,6 +283,7 @@ All checks below are made on that export and on nothing else.
 Each leaderboard has its own score, a whole number, and on each of them smaller is better. Bytes
 above Mathlib and Bytes from the axioms measure the export in canonical bytes (sections 5.1 to
 5.3). Source tokens measures the text of the Lean files (section 5.4).
+Checking cost measures the work of checking the export (section 5.5).
 
 ### 5.1 Canonical bytes
 
@@ -398,12 +402,47 @@ numeral. On text that Lean refuses, such as an
 isolated carriage return or an invalid escape, the lexer still gives a definite reading, and
 section 3, rule 1, refuses the files where it matters.
 
-### 5.5 Reference implementations
+### 5.5 Checking cost
 
-The reference implementations are in [`judge/`](judge): `fltscore.py` for canonical bytes and
+The score is the number of instructions that a processor executes when Lean `v4.36.0` reads the
+export and checks it.
+
+1. **What is run.** The command `lake comparator` of Lean `v4.36.0`, on the judge's own statement of
+   the theorem (the files in [`judge/challenge/`](judge/challenge)) and the export of the
+   submission. It reads the whole export, compares the statement of the theorem, follows the
+   declarations to list the axioms, and has Lean's kernel check every declaration again. This is the
+   first of the two kernel checks of section 4, rule 4. The export holds every declaration that the
+   theorem depends on, so the parts of Mathlib and of Lean's core library that a proof uses count as
+   well.
+2. **What is counted.** Every user-space instruction of this command and of all the processes that
+   it starts, from their start to their end. So the score is the work of the whole command, and not
+   only that of the kernel. An instruction counts each time it is executed. It counts one, whatever
+   it does.
+3. **What is not counted.** The work of the operating system, the build and the export of the proof,
+   the scorer of the judge, and con-ron.
+4. **How it is counted.** By a program and not by the processor: DynamoRIO 11.3.0, a public tool
+   that runs other programs under its control, with the small client
+   [`judge/cost/icount_client.c`](judge/cost/icount_client.c), started by
+   [`judge/cost/count.py`](judge/cost/count.py). Some libraries choose their code by the type of the
+   processor. The counter therefore always shows them the same type: an AMD EPYC 7763 without the
+   features that other common servers lack. So the count does not depend on the machine.
+5. **Repeated counts.** Two counts of the same export are not equal, because Lean itself does not do
+   exactly the same in every run. For the proofs published so far they differ by at most about 0.1%,
+   and usually by much less. For a proof that makes the kernel calculate a lot they can differ by
+   more: with small test proofs it was up to 0.6%. So aim at an improvement of more than exactly 0.5%
+   (section 7). The judge counts once whenever it judges a pull request, and that count decides. The
+   instructions are counted once more after the merge, and that number is the published score.
+
+The version of Lean and the counter stay the same, so that all scores of this leaderboard can be
+compared. The source of a proof on Checking cost has to follow the rules for all four directories
+(section 3) and no others.
+
+### 5.6 Reference implementations
+
+The reference implementations are in [`judge/`](judge): `fltscore.py` for canonical bytes,
 `flttokens.py` with the data files of `judge/tokens/` for source tokens and the further rules of
-section 3. If this description and a reference implementation disagree, the organizers decide
-which is in error and say so publicly.
+section 3, and the programs in `judge/cost/` for the checking cost. If this description and a
+reference implementation disagree, the organizers decide which is in error and say so publicly.
 
 ## 6. Limits on checking
 
@@ -411,17 +450,27 @@ A small proof term can ask the kernel for a large computation, so the work of ch
 All of the following run on a standard GitHub-hosted Linux runner (4 virtual CPUs, 16 GB of
 memory), and each must finish within its limit:
 
-| Step | Bytes above Mathlib, Bytes from the axioms | Source tokens |
-|---|---:|---:|
-| Build from source and export, with no network access | 90 minutes | 30 minutes |
-| Checks of sections 4.1 to 4.3 and scoring | 20 minutes | 20 minutes |
-| Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes |
-| con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes |
+| Step | Bytes above Mathlib, Bytes from the axioms | Source tokens | Checking cost |
+|---|---:|---:|---:|
+| Build from source and export, with no network access | 90 minutes | 30 minutes | 90 minutes |
+| Checks of sections 4.1 to 4.3 and scoring in canonical bytes | 20 minutes | 20 minutes | 20 minutes |
+| Count of the instructions (section 5.5) | none | none | 60 minutes |
+| Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes | 90 minutes |
+| con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes | 90 minutes |
 
-The limits for the build hold for the build of your pull request. After the merge the proof is
-built once more, to publish the record. That build may take 150 minutes, or 50 minutes on Source
-tokens, because hosted runners differ in speed and an accepted proof should not fail on a slower
-one. A submission does not get more time from this.
+The limits for the build and for the count hold while your pull request is judged. After the merge
+the proof is built and its instructions are counted once more, to publish the record. That build may
+take 150 minutes, or 50 minutes on Source tokens, and that count 80 minutes, because hosted runners
+differ in speed and an accepted proof should not fail on a slower one. A submission does not get more
+time from this.
+
+On Checking cost the judge runs Lean's kernel twice, first under the counter, for the score, and
+then without it, as on the other leaderboards. Under the counter the kernel needs 1.5 to 3 times as
+long, depending on the machine. For record 13, the first record that others had to beat, the count
+takes about 10 minutes on the judge's runner, so 60 minutes are usually enough for about five times
+its cost. The count goes on to its end even when it has passed the current record, so the judge can
+always report the number. A submission whose count reaches the limit of time or memory is not
+accepted. If the counter itself fails, there is no verdict, and the judge has to run again.
 
 On Source tokens the limits also take the place of a ban on strong tactics. Tactics that record
 8 uses, such as `grind`, are not banned by name. Their effort is limited instead: the
@@ -441,14 +490,14 @@ is not permitted. So `decide +native` is refused, and so is every use of the wor
 `config`, and of `oracle` and `preprocessors`, through which `linarith` would run code given as
 a value (section 3, rule 4). All of this is bounded by the limit of 30 minutes on the build.
 
-Further limits, the same on all three leaderboards:
+Further limits, the same on all four leaderboards:
 
 - **Export.** The export may be at most 4 GiB (4,294,967,296 bytes) uncompressed. The
   [workflows](.github/scripts/fltci.py) also limit the artifact that carries it from the build to
   the judge, compressed, to 1 GiB.
-- **Memory.** The build, the export and each kernel may use at most 14,000 MiB, measured as the
-  anonymous and shared memory resident in all their processes together. The scorer has an
-  address-space limit of 12,000 MiB.
+- **Memory.** The build, the export, the count of the instructions and each kernel may use at most
+  14,000 MiB, measured as the anonymous and shared memory resident in all their processes together.
+  The scorer has an address-space limit of 12,000 MiB.
 - **Structure of the export.** The limits listed under `limits.scorer` in
   [`judge/config.json`](judge/config.json) bound the lines, names, universe levels,
   expressions, declarations, numeric literals and universe parameters of an export. For example, a
@@ -470,7 +519,10 @@ neither of them can check every seed record within these limits.
   This applies to every pull request opened at or after **2026-12-28 00:00 UTC**, by the time that
   GitHub gives for its creation, whoever holds the record. For a pull request opened before that
   time, however long it stays open, the score only has to be **strictly smaller** than the current
-  record. Records that were set before stay as they are. The reason for the minimum is that a tiny
+  record. Checking cost is the exception: there the minimum of 0.5% applies to every pull request,
+  whenever it was opened. That leaderboard has had the minimum from its start, because two counts of
+  the same proof are not equal (section 5.5), so a very small difference would mean nothing.
+  Records that were set before stay as they are. The reason for the minimum is that a tiny
   improvement on a record that somebody else has just set should not be enough to take the top
   spot. Small gains can be collected and submitted together.
 - Andrew Sutherland, who organizes the contest, also takes part. Submissions by the organizer that
@@ -480,6 +532,8 @@ neither of them can check every seed record within these limits.
   verified is listed there too, and marked as such (see below). A record is also shown, for
   information, with the other measurements of the same proof that the judge has made, such as its
   scores on the other leaderboards.
+  The checking cost of a record of another leaderboard is counted after the record is published,
+  unless the same proof is a record of Checking cost too.
 - If two pull requests would both become the record, the one merged first does, and the other is
   then compared with the new record.
 - A pull request can be merged only while it is *current* for every leaderboard whose directory it
@@ -500,7 +554,9 @@ neither of them can check every seed record within these limits.
 - The judge's report on a pull request describes the proof before the merge. After the merge the
   judge builds the merged commit again, and the score of that build is the one that is published,
   provided the proof passes every check and its score is still strictly smaller than the record.
-  (The minimum improvement is checked before the merge only.) Until then the leaderboard page lists
+  (The minimum improvement is checked before the merge only.) On Checking cost the instructions are
+  counted again, so the published score differs a little from the one in the report on the pull
+  request (section 5.5). Until the record is published the leaderboard page lists
   the merged submission as being verified, with the score that the judge reported before the merge.
   It becomes a record only when it is published. A merged submission that fails this verification
   does not become a record, is listed as not verified until the directory holds a record again, and
@@ -516,12 +572,13 @@ neither of them can check every seed record within these limits.
   which submissions are merged. A record also has a number on its own leaderboard, counted from 0,
   which names its release tag, such as `main-0018` or `tokens-0008`.
 
-**The first records of Source tokens.** Source tokens was added after the other two leaderboards.
-Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib, with the same entry numbers 0 to 8:
-the same proofs, counted in the `proof/` directory of the tags `main-0000` to `main-0008`. They were set
-before the leaderboard existed and are exempt as stated in section 3. After record 8 the source of
-the proofs on Bytes above Mathlib grew: records 9 to 18 of that leaderboard all have more tokens
-than record 8. Record 8 is the proof with which `proof-tokens/` starts.
+**The first records of Source tokens.** Source tokens was added after the two leaderboards of
+canonical bytes. Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib, with the same entry
+numbers 0 to 8: the same proofs, counted in the `proof/` directory of the tags `main-0000` to
+`main-0008`. They were set before the leaderboard existed and are exempt as stated in section 3.
+After record 8 the source of the proofs on Bytes above Mathlib grew: records 9 to 18 of that
+leaderboard all have more tokens than record 8. Record 8 is the proof with which `proof-tokens/`
+starts.
 
 | Record | Tokens |
 |---:|---:|
@@ -535,14 +592,46 @@ than record 8. Record 8 is the proof with which `proof-tokens/` starts.
 | 7 | 1,083,440 |
 | 8 | 1,046,985 |
 
+**The first records of Checking cost.** Checking cost was added after the other leaderboards. For
+every record that they had published up to 26 December 2026 (entry 70), the instructions were
+counted on a machine of the organizer, with the counter described in section 5.5. Then the proofs
+were taken in the order of their entry numbers. A proof became a record of Checking cost if its
+count was at least 0.5% smaller than the smallest count before it, which is the rule that holds for
+every submission. This gave records 0 to 13. Their exports were judged afterwards, on the same
+machine and with the same programs as every submission. The table gives the counts of that judgment,
+and they follow the same rule.
+
+All of these records are records of Bytes from the axioms as well. They keep the entry number, the
+submitter, the models, the date and the summary of that record, and their releases point to its
+export. Record 13 is the proof with which `proof-cost/` starts. The proofs of records 0 to 12 are in
+the directory `proof-axioms/` of their commits.
+
+| Record | Instructions | The same proof as | Entry | Submitter |
+|---:|---:|---|---:|---|
+| 0 | 4,530,685,414,044 | `axioms-0000` | 0 | OpenAI |
+| 1 | 1,997,665,819,672 | `axioms-0001` | 1 | Andrew Sutherland |
+| 2 | 1,971,484,082,267 | `axioms-0002` | 2 | Andrew Sutherland |
+| 3 | 1,956,856,122,838 | `axioms-0003` | 3 | Andrew Sutherland |
+| 4 | 1,924,718,842,518 | `axioms-0006` | 6 | Andrew Sutherland |
+| 5 | 1,903,539,987,762 | `axioms-0007` | 7 | Andrew Sutherland |
+| 6 | 1,882,810,248,548 | `axioms-0011` | 11 | Andrew Sutherland |
+| 7 | 1,853,697,707,984 | `axioms-0013` | 13 | Andrew Sutherland |
+| 8 | 1,812,925,063,243 | `axioms-0014` | 14 | Andrew Sutherland |
+| 9 | 1,774,273,426,785 | `axioms-0016` | 16 | Andrew Sutherland |
+| 10 | 1,749,005,330,768 | `axioms-0019` | 19 | weiwensangsang |
+| 11 | 1,685,051,413,286 | `axioms-0020` | 21 | xuanji |
+| 12 | 1,602,721,236,548 | `axioms-0022` | 25 | xuanji |
+| 13 | 1,311,508,951,585 | `axioms-0023` | 26 | xuanji |
+
 ## 8. Methods
 
 Any method may be used to find and write a proof: by hand, with AI systems, or with programs of
-any kind. On Bytes above Mathlib and Bytes from the axioms the proof itself may also use any means,
-among them custom tactics, metaprograms that transform proof terms before the kernel sees them,
-and proof by kernel computation or reflection. A proof on Source tokens may use only what
-section 3 permits: the tactics on the allowed list, the frozen tactics of the original proof, and
-no new syntax, tactics or metaprograms. On every leaderboard only the limits of section 6 and the
+any kind. On Bytes above Mathlib, Bytes from the axioms and Checking cost the proof itself may also
+use any means, among them custom tactics, metaprograms that transform proof terms before the kernel
+sees them, and proof by kernel computation or reflection. On Checking cost the instructions of such
+a computation count. A proof on Source tokens may use only what section 3 permits: the tactics on
+the allowed list, the frozen tactics of the original proof, and no new syntax, tactics or
+metaprograms. On every leaderboard only the limits of section 6 and the
 rest of these rules apply.
 
 ## 9. Integrity
@@ -561,6 +650,12 @@ words is not a record. Examples are a tactic outside the vocabulary, code that r
 proof is built, and text that Lean and the lexer read differently. When such a case is found,
 the check is corrected and the record is withdrawn. Whether a case is of that kind is decided by
 running the corrected check on the submission.
+
+The counter of section 5.5 is part of the judge too. A proof whose count is small because work is
+hidden from the counter is not a record. Examples are work in a process or a thread that is not
+counted, work that is moved into the operating system, and anything that changes the number itself.
+To use Lean's kernel as it is meant to be used is not a defect, whatever that saves. For example,
+the kernel calculates with large natural numbers by fast machine code, and a proof may rely on this.
 
 ## 10. Conduct
 

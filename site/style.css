@@ -177,6 +177,12 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
   display: grid; gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
 }
+/* Four boards: one, two or four in a row, never three and one. */
+@media (min-width: 40rem) { .tiles-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 76rem) {
+  .tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles-4 .tile-unit { display: block; margin-top: 0.1rem; }
+}
 .tile {
   position: relative; display: flex; flex-direction: column; gap: 0.5rem;
   padding: 1.15rem 1.25rem 1.2rem;
@@ -198,6 +204,13 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
 .tile-facts > div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.5rem; }
 .tile-facts dt { color: var(--text-2); }
 .tile-facts dd { margin: 0; }
+/* Tiles side by side share their rows: name, description, number, bar, the four facts, and what
+   is still being verified if there is any. So the same thing is at the same height in all. */
+@media (min-width: 40rem) {
+  .tile { display: grid; grid-row: span 8; grid-template-rows: subgrid; }
+  .tiles-waiting .tile { grid-row: span 9; }
+  .tile-facts { grid-row: span 4; grid-template-rows: subgrid; }
+}
 
 /* A merged submission that is not a record yet: set apart from the record by a dashed line and
    by a mark in words, in the same way on every leaderboard and never in a board's colour. */
@@ -219,6 +232,8 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
   .overview { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
 }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; margin: 0 0 0.5rem; padding: 0; font-size: 0.875rem; color: var(--text-2); }
+
+.legend-pct { font-variant-numeric: tabular-nums; }
 
 .recent { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .recent .event { padding: 0.7rem 0 0.75rem; border-top: 1px solid var(--rule); }
@@ -353,6 +368,8 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board .unmeasured { font-size: 0.8125rem; color: var(--text-2); }
 .board .c-date { white-space: nowrap; }
 .board .c-score strong { font-weight: 700; }
+/* under a score in trillions, the exact number */
+.board .exact { display: block; font-size: 0.75rem; color: var(--text-2); white-space: nowrap; }
 .board .c-change { white-space: nowrap; }
 .board .d-rel { display: block; font-size: 0.8125rem; color: var(--text-2); }
 .board .summary { color: var(--text); }
@@ -393,6 +410,10 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   /* A name takes the width of its longest word, and the heading of a number that of its longest. */
   .board .w { white-space: nowrap; }
   .board thead th.num { white-space: normal; }
+  /* Fourteen or fifteen columns fit into 1176px, the width of the page, only close together. */
+  .board tr.main > :not(:first-child, :last-child, .c-entry),
+  .board thead th:not(:first-child, :last-child, .c-entry) { padding-left: 0.3rem; padding-right: 0.3rem; }
+  .board .c-links { min-width: 7rem; }
 }
 
 /* ---- narrower screens: each record becomes a card ---- */

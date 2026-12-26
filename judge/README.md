@@ -13,8 +13,9 @@ declaration the theorem depends on, written by
 [lean4export](https://github.com/leanprover/lean4export). The contestant's source is built
 and exported inside a sandbox. Every check and the scores in canonical bytes are then computed
 from the export by code that never runs or loads anything else the build produced; the score
-of the board `tokens` is computed from the source itself, read from git objects. A build that
-cheats can only produce a different export, which is judged on its own merits: the
+of the board `tokens` is computed from the source itself, read from git objects, and the score of
+the board `cost` is the number of instructions that Lean's kernel executes to check the export. A
+build that cheats can only produce a different export, which is judged on its own merits: the
 statement is compared with a frozen copy, the axioms are listed, and two independent
 kernels re-check every declaration.
 
@@ -31,16 +32,17 @@ kernels re-check every declaration.
         ▼
  judge.py verify
         ├─ fltscore.py     statement, base identity, axioms, forbidden constants, both scores
+        ├─ cost/count.py   proof-cost/ only: the instructions of lake comparator (its score)
         ├─ (stop here if the score does not beat the record by enough)
         └─ run_kernels.sh  lake comparator (Lean kernel) · con-ron
         ▼
    verdict.json, verdict.md ──► make_record.py ──► records/BOARD/NNNN.json
 ```
 
-## The three boards
+## The four boards
 
-There are three leaderboards, of equal standing. Each has its own proof directory, its own
-records and its own numbering (release tags `main-NNNN`, `axioms-NNNN`, `tokens-NNNN`), and
+There are four leaderboards, of equal standing. Each has its own proof directory, its own records
+and its own numbering (release tags `main-NNNN`, `axioms-NNNN`, `tokens-NNNN`, `cost-NNNN`), and
 `config.json` (`"boards"`) is the one place that lists them; every program and workflow reads
 them from there.
 
@@ -49,8 +51,9 @@ them from there.
 | `main` | Bytes above Mathlib | `proof/` | canonical bytes of the declarations that are not in the frozen base | `result` of the scorer's report |
 | `axioms` | Bytes from the axioms | `proof-axioms/` | canonical bytes of every declaration the theorem depends on, base declarations included; only the three permitted axioms and `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind` are free | `total` of the scorer's report |
 | `tokens` | Source tokens | `proof-tokens/` | tokens of the Lean files of the directory | `flttokens.py count`, from the source |
+| `cost` | Checking cost | `proof-cost/` | instructions that `lake comparator` executes to read and check the export | `cost/count.py`, from the export |
 
-The validity checks of the export are identical on all three boards, and both numbers in
+The validity checks of the export are identical on all four boards, and both numbers in
 canonical bytes are always computed and reported. On `main` and `axioms` the board says which
 of them is compared with the current record. On `tokens` neither is: the score is the number
 of source tokens, which the workflows count from git objects with `flttokens.py`, by trusted
@@ -60,6 +63,18 @@ build and export must finish within 30 minutes instead of 90 (`build_export_seco
 board). A directory that breaks those rules, or does not have fewer tokens than the record, is
 refused before anything is built. Records 0 to 8 of the board are records 0 to 8 of `main`
 (the same proofs, the same exports) and are exempt from its rules.
+
+On `cost` the score is the number of user-space instructions that Lean's kernel, with all the
+processes of `lake comparator`, executes to check the export. `judge.py` counts them after the
+scorer has accepted the export and before it compares the score with the record. It then runs both
+kernels as on the other boards, without the counter. The count has its own time limit of 60 minutes
+(`judging.count_seconds`), or 80 in the record run (`judging.record_count_seconds`). The board has
+no rules of its own for the source, and its limits for the build are those of `main`. Its minimum
+improvement holds for every pull request (`minimum_improvement` of the board, which replaces the
+general `from`). Two counts of one export are not equal (see `cost/` below). So the record run after
+the merge publishes its own count, and a record that is verified again is confirmed if the export is
+the same and the count is within 0.5% of the published one. Records 0 to 12 of the board are records
+of `axioms` (the same proofs, the same exports), and record 13 is the proof of `axioms-0023`.
 
 ## Reproduce the seed scores
 
@@ -86,8 +101,10 @@ The report should say `"accepted": true`, with `result.score` equal to **33,920,
 above Mathlib) and `total.score` equal to **158,727,714** (bytes from the axioms). The score of
 the board `tokens` needs no export: `python3 -I judge/flttokens.py count --repo . --rev
 tokens-0008` counts the source of its record 8 (**1,046,985** tokens), and
-`python3 -I judge/flttokens.py check --repo . --rev tokens-0008` checks its rules. Compare the SHA-256 of
-the export in the report with the one in the
+`python3 -I judge/flttokens.py check --repo . --rev tokens-0008` checks its rules. The score of the
+board `cost` needs an export and a counter: the
+[main README](../README.md#checking-a-proof-for-checking-cost) has the commands. Compare the SHA-256
+of the export in the report with the one in the
 [release of the record](https://github.com/AndrewVSutherland2/FLTspeedrun/releases/tag/main-0017).
 The scorer checks the statement, the identity of the base declarations and the axioms, and
 computes the scores; it does not check the proof. For that, run the kernels as described next.
@@ -120,18 +137,30 @@ judge/build_lean4export.sh                         # the pinned exporter, into ~
 judge/fetch_base_table.sh "$HOME/flt/base.table"   # the published base table, 94 MB
 ```
 
-Then, for one leaderboard, set `board` to `main`, `axioms` or `tokens`:
+For the board `cost`, install the instruction counter too. This needs `gcc` with the headers of the
+C library (packages `gcc` and `libc6-dev`). It goes into the directory of the Lean version that the
+judge uses, which is one of the few places that the sandbox of `lake comparator` does not hide:
+
+```sh
+lean=$(elan run --install leanprover/lean4:v4.36.0 lean --print-prefix)
+judge/cost/setup.sh "$lean/counter"
+```
+
+Then, for one leaderboard, set `board` to `main`, `axioms`, `tokens` or `cost`:
 
 ```sh
 (
   set -eu
-  board=CHOOSE                                    # main, axioms or tokens
+  board=CHOOSE                                    # main, axioms, tokens or cost
   metadata=submissions/YOUR-GITHUB-LOGIN.json     # your metadata file (RULES.md, section 3)
+  counter=
   case "$board" in
     main) proof=proof ;;
     axioms) proof=proof-axioms ;;
     tokens) proof=proof-tokens ;;
-    *) echo "board must be main, axioms or tokens"; exit 1 ;;
+    cost) proof=proof-cost
+      counter=$(elan run leanprover/lean4:v4.36.0 lean --print-prefix)/counter ;;
+    *) echo "board must be main, axioms, tokens or cost"; exit 1 ;;
   esac
   out=$(mktemp -d "$HOME/flt/$board.XXXXXX")
   echo "Results in $out"
@@ -141,13 +170,15 @@ Then, for one leaderboard, set `board` to `main`, `axioms` or `tokens`:
   judge/build_export.sh --board "$board" --proof "$proof" --base "$HOME/flt/base" \
     --out "$out"                                           # build and export, the board's time limit
   python3 -I judge/judge.py verify --board "$board" --tokens "$tokens" \
+    ${counter:+--counter "$counter"} \
     --export "$out/export.ndjson" --base-table "$HOME/flt/base.table" \
     --current-record none --out "$out/judge"               # scores and kernels
 )
 ```
 
-The token count is the score of the board `tokens`; on the other boards `judge.py` only records
-it.
+The token count is the score of the board `tokens`; on the other boards `judge.py` only records it.
+On the board `cost` the judge runs Lean's kernel twice, the first time under the counter, which
+takes 1.5 to 3 times as long, depending on the machine.
 
 With `--current-record none` there is no record to compare with, so the judge runs both kernels,
 and the verdict `record` only means that the proof passed every check. To see whether it beats
@@ -162,6 +193,7 @@ for a new record (RULES.md, section 7). The current records are the last entries
 | `main` | `proof/` | `score` of the last entry of `boards.main` | `33920067` |
 | `axioms` | `proof-axioms/` | `total.score` of the last entry of `boards.axioms` | `158727714` |
 | `tokens` | `proof-tokens/` | `source.tokens` of the last entry of `boards.tokens` | `1046985` |
+| `cost` | `proof-cost/` | `cost.instructions` of the last entry of `boards.cost` | see the table in RULES.md, section 7 |
 
 On the board `tokens`, `flttokens.py check --dir proof-tokens` (which `check_source.py
 --proof-dir proof-tokens` also runs) tells you within seconds whether the judge would refuse
@@ -181,20 +213,21 @@ pin and limit.
 
 | File | What it does |
 |---|---|
-| `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, the minimum improvement of a record and the time from which on it applies, source limits, time and memory limits, SHA-256 of the base table and of the challenge export |
+| `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, the minimum improvement of a record and the time from which on it applies (a board may have its own), source limits, time and memory limits, the name of the instruction counter, SHA-256 of the base table and of the challenge export |
 | `project/` | the judge-owned `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`; a proof directory carries identical copies and every build uses these |
 | `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`); on a tree also the source tokens, and for `proof-tokens/` the rules of that board |
 | `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
 | `tokens/` | the data of those rules: the symbol table and the vocabulary of the base, the words that record 8 uses, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
+| `cost/` | the score of the board `cost`: `setup.sh` installs the instruction counter, `count.py` counts, `icount_client.c` is the part of the counter that was written for this contest |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
 | `sandbox.py` | bubblewrap sandbox with a time limit, a memory limit and resource accounting |
 | `fltscore.py` | the checks of RULES.md 4.1 to 4.3 and both scores, from the export alone |
-| `run_kernels.sh` (`.py`) | the required kernels, one at a time (and the optional ones on request); writes `kernels.json` |
-| `judge.py` | the orchestrator: scorer, record comparison, kernels; writes `verdict.json` and `verdict.md` |
+| `run_kernels.sh` (`.py`) | the required kernels, one at a time (and the optional ones on request), or with `--counter` the count of the instructions; writes `kernels.json` |
+| `judge.py` | the orchestrator: scorer, count of the instructions (`cost` only), record comparison, kernels; writes `verdict.json` and `verdict.md` |
 | `make_record.py` | turns a verdict into the record file read by the site generator |
-| `improvement.py` | the minimum improvement of a record: the largest score that would be the next one, in whole numbers |
+| `improvement.py` | the minimum improvement of a record: the rule of each board, and the largest score that would be the next one, in whole numbers |
 | `fetch_base_table.sh`, `export_local.sh`, `cfg.py`, `lib.sh`, `textclean.py` | helpers |
 | `base/` | the definition of the base and what is needed to regenerate its table |
 | `challenge/` | the statement as a Lean file, its frozen export, the comparator configuration |
@@ -203,7 +236,7 @@ pin and limit.
 ### `check_source.py`
 
 `--repo DIR --proof-dir NAME [--metadata FILE|none]` checks a tree (NAME is the directory of a
-board: `proof`, `proof-axioms` or `proof-tokens`; there is no default): only
+board: `proof`, `proof-axioms`, `proof-tokens` or `proof-cost`; there is no default): only
 `.lean` files whose paths are permitted module names (`FLT`, `FLT.*`, `OAI.*`, `Endgame`,
 `Height`, `Factor`), no symbolic links, UTF-8, Unix line endings, final newline, at most
 100 characters (Unicode code points) per line, at most 2,000 files, 1,048,576 bytes per
@@ -227,12 +260,12 @@ check`: each violation is an error that names the directory, the file, the line 
 and the report has `token_rules` (`ok`, `counts` by rule).
 
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
-modules under the proof directories (`proof/`, `proof-axioms/`, `proof-tokens/`) and one added or modified metadata file
-`submissions/LOGIN.json` or `submissions/LOGIN.TAG.json` (the rule for the name is RULES.md,
-section 3, and `metadata_login` is the one place that checks it). It refuses a deletion or a
-rename under `submissions/`, a second file there, a name that does not fit the rule, two names
-that differ only in case, and any change to the former `submission.json` at the top of the
-repository. It reports which boards changed and which file is the metadata. With
+modules under the proof directories (`proof/`, `proof-axioms/`, `proof-tokens/`, `proof-cost/`) and
+one added or modified metadata file `submissions/LOGIN.json` or `submissions/LOGIN.TAG.json` (the
+rule for the name is RULES.md, section 3, and `metadata_login` is the one place that checks it). It
+refuses a deletion or a rename under `submissions/`, a second file there, a name that does not fit
+the rule, two names that differ only in case, and any change to the former `submission.json` at the
+top of the repository. It reports which boards changed and which file is the metadata. With
 `--metadata-name LOGIN` the LOGIN of that file must be the login given, in any letter case. The
 gate of a pull request passes the GitHub login of its author, as the API reports it, so a
 contestant adds or updates `submissions/YOUR-GITHUB-LOGIN.json` or
@@ -489,27 +522,78 @@ declined input; `detail` says which) or `not-run`, with wall and CPU seconds and
 memory. Only `pass` is a pass. Without `--keep-going` the run stops at the first kernel
 that does not pass. Exit status 0 all passed, 1 not all, 2 the kernels could not be run.
 
-### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--opened TIME] [--tokens T] --out DIR`
+`--counter TOOLS` runs no kernel in this way. Instead it runs `cost/count.py` once, with the counter
+in TOOLS, a limit of 60 minutes (`judging.count_seconds`) and 14,000 MB. With `--record`, for the
+record run after the merge, the limit is 80 minutes (`judging.record_count_seconds`), because hosted
+runners differ in speed and an accepted proof should not fail on a slower one. `kernels.json` then
+has `count`, with the same fields as a kernel, and `instructions`, the number, or null if there is
+none. The `result` of `count` is `pass`, `timeout`, `memory`, or `error` for everything else: the
+kernel did not accept the export, or the counter failed.
+
+### `cost/`
+
+`setup.sh DEST` installs the counter into the directory DEST, which must not exist yet or be empty.
+It downloads DynamoRIO 11.3.0 (430 MB, pinned by SHA-256), keeps the 30 MB that are needed, compiles
+`icount_client.c` and tries it on a small program. It needs no root rights. After a failure DEST is
+not there, so the script can simply be repeated.
+
+`count.py --tools DEST --lean TOOLCHAIN --challenge judge/challenge --export FILE --out RESULT` runs
+`lake comparator` of that toolchain on FILE under the counter and writes
+`{"instructions": N, "accepted": true}`. FILE must not be compressed. If the kernel does not accept
+the export, or if the count of some process is missing, there is a message and no RESULT.
+`lake comparator` runs the kernel in a sandbox where `/home`, `/root`, `/run`, `/tmp` and `/var` are
+empty, apart from the toolchain and the export. So DEST has to be in another place, such as `/opt`
+(the workflows), or inside the directory of the toolchain (on your own machine).
+
+The counter is a program, so it needs no hardware counter and works in a virtual machine. DynamoRIO
+runs a program from copies of its blocks of code, and `icount_client.c` adds one instruction to each
+copy, which adds the length of the block to a counter. The client also changes the answers of the
+instruction `cpuid`. The C library and GMP, the library with which Lean calculates with large
+numbers, choose their code by these answers, so they choose the same code on every machine. The
+comments of `icount_client.c` give the details, among them why one feature of the processor is
+hidden that would let one instruction copy half a megabyte.
+
+What to expect: the count takes 1.5 to 3 times as long as the kernel alone, depending on the
+machine, and it does not need much more memory. Two counts of one export are not equal, because Lean
+itself does not do exactly the same in every run. For the exports published so far they differ by at
+most about 0.1%, and usually by much less. A proof that makes the kernel calculate a lot can vary
+more: small test proofs did by up to 0.6%. A hardware counter (`perf stat -e instructions:u`) gives
+a number within 0.3% on 71 of 72 exports of published records. The exception is OpenAI's original
+proof, where the count is 3.5% lower because GMP uses other code on that machine.
+
+### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--opened TIME] [--tokens T] [--counter TOOLS] [--record] --out DIR`
 
 FILE may be zstd-compressed (`.zst`); it is decompressed with a cap on the output size.
 `N` is the score to beat on the board, or `none`; the board must be named. `TIME` is the time at
 which the pull request was opened, as the GitHub API gives it (`created_at`). If it is not before
-`minimum_improvement.from` of `config.json`, a score is small enough for a record if it is at most
-`floor((1000 - t) * N / 1000)`, where `t` is `minimum_improvement.thousandths` (RULES.md, section 7).
-If it is before, or if the option is not given, a score is small enough if it is strictly below N. A
-`TIME` that cannot be read is an error, and there is no verdict. The workflows give the option for a
-pull request, and not in the record run after its merge, because the rule was applied before.
+`minimum_improvement.from` of `config.json` (of the board, if it has its own: `cost` does), a score
+is small enough for a record if it is at most `floor((1000 - t) * N / 1000)`, where `t` is
+`minimum_improvement.thousandths` (RULES.md, section 7). If it is before, or if the option is not
+given, a score is small enough if it is strictly below N. A `TIME` that cannot be read is an error,
+and there is no verdict. The workflows give the option for a pull request, and not in the record run
+after its merge, because the rule was applied before.
 
 On the board `tokens` the score is `T`, the source tokens of the proof as `flttokens.py count` gives them,
 which the caller computes from the source (the workflows: from git objects); if `T` is not
 small enough the verdict is `not-a-record` at once, without reading the export, and
 otherwise the export goes through exactly the checks and kernels of the other boards, its
 canonical bytes reported for information. On the other boards `T` is optional and only
-recorded. `--reuse-kernels VERDICT` takes the
-kernel results from an earlier `verdict.json` of this judge instead of running the
-kernels again, provided that verdict was made with the same `config.json` for an export
-with the same SHA-256 and has a result for every required kernel; this is meant for
-judging one export on several boards. Otherwise the option is ignored. Steps: the scorer; if the board's score
+recorded.
+
+On the board `cost` the option `--counter TOOLS` is needed: the directory that `cost/setup.sh` made.
+Without it the verdict is `error`. After the scorer has accepted the export, the judge counts the
+instructions (`run_kernels.py --counter`). The count goes on to its end even if it passes N, so the
+verdict always gives the number. If it reaches its limit of time or memory, the verdict is `invalid`
+and says so. The record run gives `--record`, which only makes this time limit longer. If there is
+no number for another reason, the judge runs the kernels: if one of them does not accept the export
+the verdict is `invalid`, and if both do it is `error`, because then the counter has failed. It is
+never `record` without a count.
+
+`--reuse-kernels VERDICT` takes the kernel results from an earlier `verdict.json` of this judge
+instead of running the kernels again, provided that verdict was made with the same `config.json` for
+an export with the same SHA-256 and has a result for every required kernel; this is meant for
+judging one export on several boards. Otherwise the option is ignored. A count of instructions is
+never taken over. Steps: the scorer; on `cost` the count; if the board's score
 is not small enough the verdict is `not-a-record` and no kernel runs; otherwise the
 kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `error`
 (the judge could not complete, which says nothing about the submission).
@@ -519,25 +603,27 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 | Key | Meaning |
 |---|---|
 | `schema` | 2 |
-| `board` | `main`, `axioms` or `tokens` |
+| `board` | `main`, `axioms`, `tokens` or `cost` |
 | `verdict` | `record` (valid, and small enough for a record or N is `none`), `not-a-record`, `invalid`, `error` |
 | `valid` | true only if every check of RULES.md section 4 passed, the kernels included |
 | `record` | true only for the verdict `record` |
 | `current_record` | N or null |
 | `largest_record` | the largest score that would be a record, or null if N is `none` |
-| `score` | the number ranked on this board (`main.score`, `total.score` or the source tokens), or null |
+| `score` | the number ranked on this board (`main.score`, `total.score`, the source tokens or the instructions), or null |
+| `instructions` | the instructions counted on the board `cost`; null if there is no count, and on the other boards |
+| `count` | the run that counted them, with the same fields as a kernel; present only on the board `cost`, once the count was tried |
 | `tokens` | the source tokens given with `--tokens`; present only if given |
 | `main`, `total` | the seven fields of the two boards, or null |
 | `reasons` | why the submission is not valid or not a record; may quote names from the export |
-| `checks` | `export`: `pass`, `fail`, `error`, `not-run`; `kernels`: `pass`, `fail`, `error`, `not-run` |
+| `checks` | `export`: `pass`, `fail`, `error`, `not-run`; `kernels`: `pass`, `fail`, `error`, `not-run`; on the board `cost` also `count`, with the same values |
 | `kernels` | the required kernels: list of `{id, name, threads, result, detail, seconds, cpu_seconds, peak_memory_mb, max_process_rss_mb}` |
 | `optional_kernels` | the same for optional kernels, present only if some were run; not binding |
 | `kernels_reused_from` | present only with `--reuse-kernels`: `board` and `started` of the verdict whose kernel results were taken over |
 | `export` | `sha256`, `bytes`, `lines` and, for a compressed input, `zst_bytes`, `zst_sha256` |
 | `base_table` | `sha256`, `entries`, `pinned` |
 | `build` | timings copied from `--build-json` (informational), or null |
-| `tools` | SHA-256 of `config.json`, versions of Python, the scorer, the toolchains, nanoda |
-| `seconds`, `score_peak_memory_mb`, `started`, `finished` | cost of the run |
+| `tools` | SHA-256 of `config.json`, versions of Python, the scorer, the toolchains, nanoda and, if it counted, the counter |
+| `seconds`, `score_peak_memory_mb`, `started`, `finished` | time and memory of the run (`seconds.count` is the count) |
 
 `verdict.md` is a short report for a pull-request comment. Strings that can come from a
 submission (names quoted in reasons, kernel messages) are reduced to letters, digits and
@@ -556,12 +642,15 @@ writes the record with the keys `board`, `record`, `entry`, `label` (if given), 
 `submitter`, `models`, `summary`, `score` and `fields` (canonical bytes above the base),
 `total` (from the axioms: an object with `score` and the six fields), `source` (`commit`,
 `dir`, `modules`, `lines`, `code_lines`, `bytes`, and `tokens` when the source statistics
-have the count), `export`, `verification`, `pr`. The ranked number is `score` on `main`,
-`total.score` on `axioms` and `source.tokens` on `tokens`, where the verdict's score must equal
-the count of the source statistics. It refuses a verdict that is not a record, a kernel that
-did not pass, an unpinned base table, a mismatch of boards, or a missing or non-integer entry
-number. `--source-dir DIR` is for the organizers only: it was used once, for records 0 to 7 of
-`tokens`, whose proofs are in `proof/` at the commits of `main-0000` to `main-0007`.
+have the count), `export`, `verification`, `pr`, and on the board `cost` alone `cost`
+(`instructions`, the version of `lean` whose kernel was counted, and the `counter`). The ranked
+number is `score` on `main`, `total.score` on `axioms`, `source.tokens` on `tokens`, where the
+verdict's score must equal the count of the source statistics, and `cost.instructions` on `cost`. It
+refuses a verdict that is not a record, a kernel that did not pass, an unpinned base table, a
+mismatch of boards, or a missing or non-integer entry number. `--source-dir DIR` is for the
+organizers only, for the history of a new board: records 0 to 7 of `tokens`, whose proofs are in
+`proof/` at the commits of `main-0000` to `main-0007`, and records 0 to 12 of `cost`, whose proofs
+are in `proof-axioms/` at the commits of records of `axioms`.
 
 **Entry numbers.** Record numbers differ from board to board; the entry number `E` identifies
 the submission. A commit of `main` that sets records on several boards has one entry number on
@@ -587,14 +676,16 @@ only. The rule is applied in two places only, which must agree: the record store
 read every board; `entry` in `records.json` has the result). `fltci.py records` writes the
 creation times next to the record files (`published.txt`, one line `BOARD-NNNN TIME` per record),
 so that the page orders by them too. Records 0 to 8 of `tokens` have entries 0 to 8,
-written explicitly. Two records of one board never have the same entry (`site/build.py` refuses
+written explicitly, and records 0 to 13 of `cost` have the entries of the records of `axioms` with
+the same proofs. Two records of one board never have the same entry (`site/build.py` refuses
 it). The page identifies every record by its entry, shared by the records that one submission
 sets on different boards, and the release tags keep the record number of each board.
 
 The schema of a record is the one of `site/README.md`; a record of the board `tokens` is a
-record like the others, with `source.tokens` set. Records 0 to 8 of that board point
-`export.url` at the export of the release `main-000N` of the same proof (same SHA-256): those
-nine exports are not published twice.
+record like the others, with `source.tokens` set, and one of the board `cost` has the key `cost` in
+addition. Records 0 to 8 of `tokens` point `export.url` at the export of the release `main-000N` of
+the same proof (same SHA-256), and records 0 to 13 of `cost` at that of a record of `axioms`: these
+exports are not published twice.
 
 ## Regenerating the frozen data
 
@@ -611,17 +702,22 @@ recorded in `config.json`.
 
 ```sh
 judge/tests/run_unit_tests.sh                    # no Lean needed, half a minute
+python3 -I judge/tests/real_counter.py TOOLS     # the instruction counter that cost/setup.sh installed
 python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --board main --slow]
 ```
 
-The unit tests cover the scoring rules on hand-built exports, what the hash covers,
-about seventy malformed or dishonest exports, the input shapes that defeat naive scorers
-(colliding hashes, deep chains, shared terms), the limits, the source rules, the three
-boards, the lexer and the rules of the board `tokens` (`test_flttokens.py`, with record 8
-pinned at 1,046,985 tokens while `proof-tokens/` of the checkout is record 8, and the inputs of
-`tests/reading/` that hid code from the lexer before the rules on reading), the Markdown report with
-hostile strings and the record writer. The end-to-end
-test builds small adversarial proofs (`tests/trees/`) and says at which stage each must
+(`--board cost` needs `--counter TOOLS` as well.)
+
+The unit tests cover the scoring rules on hand-built exports, what the hash covers, about seventy
+malformed or dishonest exports, the input shapes that defeat naive scorers (colliding hashes, deep
+chains, shared terms), the limits, the source rules, the four boards, the count of the instructions
+and what happens when it fails (`test_count.py`), the lexer and the rules of the board `tokens`
+(`test_flttokens.py`, with record 8 pinned at 1,046,985 tokens while `proof-tokens/` of the checkout
+is record 8, and the inputs of `tests/reading/` that hid code from the lexer before the rules on
+reading), the Markdown report with hostile strings and the record writer. `real_counter.py` counts
+small C programs with the real counter: a copy of a large piece of memory must not count as almost
+nothing, and the work of other processes and threads must be counted, or there is no count. The
+end-to-end test builds small adversarial proofs (`tests/trees/`) and says at which stage each must
 be stopped; see the top of `tests/e2e.py`.
 
 ## What the judge does not do

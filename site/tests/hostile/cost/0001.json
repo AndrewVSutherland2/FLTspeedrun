@@ -1,0 +1,61 @@
+{
+  "board": "cost",
+  "record": 1,
+  "entry": 5,
+  "label": "<span class=\"exact\">0</span>",
+  "date": "2026-12-18",
+  "submitter": "<sub>1</sub>\u0000\u202e\"T\"",
+  "models": [
+    "</text></svg><svg onload=alert(34)>",
+    "<li onmouseover=alert(35)>"
+  ],
+  "summary": "</script><script>alert(36)</script> data-label=\"Instructions\" {{checking_ranks}}",
+  "score": 850000,
+  "fields": {
+    "closure": 50,
+    "expressions": 5000,
+    "levels": 3,
+    "declBytes": 1001,
+    "exprBytes": 848989,
+    "levelBytes": 10
+  },
+  "total": {
+    "closure": 900,
+    "expressions": 90000,
+    "levels": 40,
+    "declBytes": 20000,
+    "exprBytes": 2179700,
+    "levelBytes": 300,
+    "score": 2200000
+  },
+  "source": {
+    "commit": "7f3d9e1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e",
+    "dir": "proof-cost",
+    "modules": 3,
+    "lines": 110,
+    "code_lines": 90,
+    "bytes": 3900
+  },
+  "export": {
+    "sha256": "d6f4a3b5c7e9a1d3f5b7c9e1a3d5f7b9c1e3a5d7f9b1c3e5a7d9f1b3c5e7a9d1",
+    "bytes": 90000,
+    "zst_bytes": 9000,
+    "url": "https://github.com/AndrewVSutherland2/FLTspeedrun/../../evil"
+  },
+  "verification": {
+    "build_seconds": 12.5,
+    "kernels": [
+      {
+        "name": "lean4 kernel",
+        "result": "pass",
+        "seconds": 3
+      }
+    ]
+  },
+  "pr": 88,
+  "cost": {
+    "instructions": 3456789012345,
+    "lean": "4.36.0",
+    "counter": "DynamoRIO 11.3.0"
+  }
+}

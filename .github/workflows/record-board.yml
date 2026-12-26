@@ -14,6 +14,12 @@
 # git objects (judge/flttokens.py) and hands to the judge; its source rules are checked by
 # judge/check_source.py before the build and again here.
 #
+# The board cost is ranked by the instructions that Lean's kernel executes to check the export.  The
+# publish job installs the counter of judge/cost/ for it, and the judge counts.  This count is the
+# one that is published.  Two counts of one export are not equal (RULES.md, section 5.5), so when the
+# current record is verified again its export must be the same, and the count within 0.5% (fltci.py,
+# decide).
+#
 # Nothing a pull request ran is reused.  The proof is built again from the commit in the
 # sandbox, and the export is verified again exactly as judge.yml does.  A record is
 # published only if the export is valid and its score is strictly smaller than the
@@ -80,6 +86,7 @@ jobs:
       date: ${{ steps.plan.outputs.date }}
       metadata: ${{ steps.plan.outputs.metadata }}
       tokens: ${{ steps.plan.outputs.tokens }}
+      counter: ${{ steps.plan.outputs.counter }}
       entry: ${{ steps.plan.outputs.entry }}
       pull_request: ${{ steps.plan.outputs.pull_request }}
       dir: ${{ steps.plan.outputs.dir }}
@@ -174,6 +181,14 @@ jobs:
             --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
           python3 -I judge/sandbox.py --self-test
 
+      # As in judge.yml: for the board cost only, and before the export is there.
+      - name: Install the instruction counter
+        if: needs.plan.outputs.counter == 'true'
+        timeout-minutes: 15
+        run: |
+          sudo install -d -o "$USER" /opt/softcount
+          .github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools
+
       - name: Download the export (as data, under size limits)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,18 +203,21 @@ jobs:
       # The judge's exit status is not used: the next step reads verdict.json.  No token
       # is in the environment of the programs that read the export.  TOKENS is the score of a
       # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
+      # COUNTER says whether the judge counts the instructions; empty on the other boards.
       # Without --opened the judge asks for a strictly smaller score only: the minimum improvement was
       # applied before the merge, and a record that is verified again may have been set by less.
+      # --record gives the count 80 minutes instead of 60, because hosted runners differ in speed.
       - name: Score and verify
         continue-on-error: true
         env:
           THRESHOLD: ${{ needs.plan.outputs.threshold }}
           TOKENS: ${{ needs.plan.outputs.tokens }}
+          COUNTER: ${{ needs.plan.outputs.counter == 'true' && '/opt/softcount/tools' || '' }}
         run: >-
-          python3 -I judge/judge.py verify --board "$BOARD"
+          python3 -I judge/judge.py verify --board "$BOARD" --record
           --export "$RUNNER_TEMP/record/artifact/export.ndjson"
           --base-table "$RUNNER_TEMP/record/base.table"
-          --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"}
+          --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"} ${COUNTER:+--counter "$COUNTER"}
           --build-json "$RUNNER_TEMP/record/artifact/build.json"
           --out "$RUNNER_TEMP/record/verdict"
 

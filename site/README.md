@@ -10,7 +10,8 @@ machine-readable `records.json`. GitHub Pages serves the output directory.
     python3 site/test_build.py                    # tests
 
 Python 3.11 or later, standard library only. The output is a pure function of the records directory,
-of the first four files below and of the minimum improvement of a record in `judge/config.json` (no
+of `content.toml`, `style.css` and `site.js`, and of two things in `judge/config.json`: the
+directory of each leaderboard and the minimum improvement of a record (no
 clock, locale, environment or network), so the same input gives byte-identical output.
 
 | File | Role |
@@ -18,7 +19,6 @@ clock, locale, environment or network), so the same input gives byte-identical o
 | `build.py` | validation, charts, tables, page assembly |
 | `content.toml` | every piece of fixed prose, every label, the leaderboards and their wording, the repository URL, the frozen base |
 | `style.css`, `site.js` | inlined into the page; the script adds the leaderboard toggle and the chart tooltips |
-| `cost/` | the counter of the checking cost, run by `.github/workflows/cost.yml`, see below |
 | `test_build.py`, `tests/hostile/` | tests, and the hostile records they build from |
 
 Options: `--chart-x record|date` overrides `chart.x` in `content.toml`; `--notice TEXT` puts a
@@ -34,10 +34,11 @@ records directory has one subdirectory per leaderboard, named by its id:
     records/main/NNNN.json      ranked by canonical bytes above the frozen base ("score")
     records/axioms/NNNN.json    ranked by canonical bytes from the axioms ("total.score")
     records/tokens/NNNN.json    ranked by tokens of the source ("source.tokens")
+    records/cost/NNNN.json      ranked by instructions of the check ("cost.instructions")
 
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
-out the others: two boards today, three once `records/tokens/` exists. A directory that is not
-a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
+out the others: three boards while `records/cost/` does not exist, four with it. A directory that is
+not a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
 a `.json` file directly in `records/` other than `pending.json` and `instructions.json`.
 (`page.yml` builds once any board has a record, and
 writes no directory for a board that has none.) `records/published.txt`, if present, gives the
@@ -86,16 +87,25 @@ was created (only if `published.txt` has it for every one of them), then by thei
 Each `[boards.ID]` table gives the board's display name and one-line description, its unit
 (long, as in "canonical bytes", and short, as written after a number), the measure it is ranked
 by (`ranked`: one of the measures of `MEASURES` in `build.py`), its colour (`slot`, 1 to 8,
-distinct), its number format (digit-group separator and the decimals of its percentages), the
-titles of its chart, the heading of its ranked column, the informational measures (`also`: a
-column each, shown once some record of the board has the number), and three HTML fragments:
-`intro` (above its chart), `notes` (below its table) and `method` (added to "How the scores
-work"). The id is the record tag prefix, the directory name and the deep link (`#main`); it is
-never shown. Nothing in `build.py` assumes how many boards there are or what their unit is.
+distinct), its number format (digit-group separator, the decimals of its percentages, and
+`trillions`, the short and the long word for trillions, on a board whose numbers are too long to
+read), the titles of its chart, the heading of its ranked column, the informational measures
+(`also`: a column each, shown once some record of the board has the number), and up to four HTML
+fragments: `intro` (above its chart), `notes` (below its table), `method` (added to "How the scores
+work") and, if the board needs one, `submit` (added to "How to submit"). The id is the record tag
+prefix, the directory name and the deep link (`#main`); it is never shown. Nothing in `build.py`
+assumes how many boards there are or what their unit is.
 
 **The next record.** Each tile gives the largest score that would be a new record
 (`judge/improvement.py`, RULES.md, section 7). The rule holds for pull requests opened from a stated
 time on. The page has no clock, so it shows that time in words, before and after it.
+On a board that has had the rule from its start (`cost`), the page says that it holds for every pull
+request.
+
+**Numbers in trillions.** The scores of `cost` have 13 digits or more. The page shows them in
+trillions with four digits (1.312 trillion, or 1.312 T where space is short), so that a step of 0.5%
+can be seen. The exact number is under it in the tile and the table, and in the tooltips. The score
+to beat is given exactly, and in trillions it is rounded down, so that it never promises too much.
 
 No board is shown first by name. The page lists the boards in `boards.order` everywhere, gives
 each the same weight, and on a first visit selects the board whose record changed most
@@ -111,11 +121,21 @@ matches nothing does nothing.
 
 ## The checking cost
 
-The column "Checking cost" of each table is the number of instructions executed when Lean's kernel
-checks the export of the record. It is for information: no board can be ranked by it, and no rule
-refers to it. The table shows it in trillions with three significant digits. The exact number is in
-the tooltip of the cell, in the tooltip of the board's chart and in `records.json`
-(`kernel_instructions`, absent if there is no count).
+The checking cost is the number of instructions executed when Lean's kernel checks the export of a
+record. It is on the page in two ways.
+
+- **It is the score of the board `cost`.** The judge counts it, and it is in the record (`cost`, see
+  the schema below).
+- **On every other board it is the column "Checking cost", for information.** The table shows it in
+  trillions with three significant digits. The exact number is in the tooltip of the cell, in the
+  tooltip of the board's chart and in `records.json` (`kernel_instructions`, absent if there is no
+  count).
+
+If an export has a record on `cost`, all records with this export show the count of that record. For
+all other exports the count comes from the file `instructions.json`. All counts on the page have to
+be made in the same way. The build stops if two records of `cost` name different versions of Lean or
+different counters. If `instructions.json` names others than the records do, the build leaves the
+file out and says so.
 
 What is counted: the user-space instructions executed by `lake comparator` of Lean v4.36.0, the
 command with which the judge runs the Lean kernel (`run_lean` in `judge/run_kernels.py`), with all
@@ -123,11 +143,13 @@ the processes that it starts. So reading the proof export and comparing the stat
 work of the operating system does not count, and the kernel con-ron is not measured.
 
 How it is counted: by a program, not by the processor. The program is
-[DynamoRIO](https://dynamorio.org) with the small client `cost/icount_client.c`. It always shows the
-kernel the same processor type, whatever the real one is, so the count does not depend on the
-machine. (Without this, the C library and the library for large numbers would choose other routines
-on another processor.) Repeated counts of the same proof differ by up to 0.1%, because Lean itself
-does not always do exactly the same. The counts are for information and do not decide records.
+[DynamoRIO](https://dynamorio.org) with the small client `judge/cost/icount_client.c`. It always
+shows the kernel the same processor type, whatever the real one is, so the count does not depend on
+the machine. (Without this, the C library and the library for large numbers would choose other
+routines on another processor.) Two counts of the same proof are not equal, because Lean itself does
+not always do exactly the same. For the proofs published so far they differ by at most about 0.1%,
+and usually by much less. For a proof that makes the kernel calculate a lot they can differ by more
+(`RULES.md`, section 5.5).
 
 The 72 exports published until 26 December 2026 were also counted with the instruction counter of a
 processor (AMD Ryzen AI Max+ 395). For 71 of them the two numbers differ by less than 0.3%. The
@@ -135,9 +157,9 @@ original proof, record 0, has 3.5% fewer instructions here. It makes the kernel 
 numbers, and the library for them (GMP) has shorter routines for the processor type that the program
 shows than for that processor.
 
-The counts are not in the records, which are published before anything is counted. They are in the
-file `instructions.json` on the branch `checking-cost`, by the SHA-256 of the export, so records of
-several boards that share an export share its count:
+The counts of the other boards are not in the records, which are published before anything is
+counted. They are in the file `instructions.json` on the branch `checking-cost`, by the SHA-256 of
+the export, so records of several boards that share an export share its count:
 
     {"lean": "4.36.0", "counter": "DynamoRIO 11.3.0", "unit": "user-space instructions",
      "exports": {"SHA-256 of an export": 3511182520650, ...}}
@@ -149,26 +171,28 @@ column, names the version of Lean and the counter. A record without a count show
 record is ignored.
 
 Nobody has to do anything for a new record. `.github/workflows/cost.yml` runs after each record run,
-counts every published export that has no count, adds the numbers to the file and has the page built
-again. `fltci.py records` puts a copy of the file next to the records for `build.py`. If there is
-none, the page has no such column. Section 8.9 of `.github/SETUP.md` says how to remove a wrong
-count.
+counts every published export that has no count and no record on `cost`, adds the numbers to the
+file and has the page built again. `fltci.py records` puts a copy of the file next to the records
+for `build.py`. If there is none, the page has no such column. Section 8.10 of `.github/SETUP.md`
+says how to remove a wrong count.
 
-**Counting an export yourself.** Anybody can do this on an x86-64 Linux machine. It takes 1.5 to
-2.7 times as long as `lake comparator` itself, so between some minutes and two hours or so for the
-records so far, and up to 10 GB of memory. The commands are for Ubuntu 24.04, in a clone of this
-repository, with [elan](https://github.com/leanprover/elan) installed. First the preparation:
+**Counting an export yourself.** For your own proof, follow "Checking a proof for Checking cost" in
+the main `README.md`. This is about the export of a published record. Anybody can count one on an
+x86-64 Linux machine. It takes 1.5 to 3 times as long as `lake comparator` itself, depending on the
+machine, so between some minutes and two hours or so for the records so far, and up to 10 GB of
+memory. The commands are for Ubuntu 24.04, in a clone of this repository, with
+[elan](https://github.com/leanprover/elan) installed. First the preparation:
 
     sudo apt-get install bubblewrap curl gcc libc6-dev zstd
     sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     sudo install -d -o "$USER" /opt/softcount
-    site/cost/setup.sh /opt/softcount/tools
+    judge/cost/setup.sh /opt/softcount/tools
 
 The second command lets bubblewrap, the sandbox in which lake runs the kernel, work without root. It
 holds for the whole machine until the next start, so see what `judge/README.md` says about it
 ("Scoring a proof on your own machine"). `setup.sh DEST` downloads DynamoRIO, checks its SHA-256 and
-compiles the client. `DEST` must be a new directory, and not in `/home`, `/root`, `/run`, `/tmp` or
-`/var`: the sandbox hides these from the kernel, and the counter has to run there.
+compiles the client. `DEST` must not exist yet or be empty, and it must not be in `/home`, `/root`,
+`/run`, `/tmp` or `/var`: the sandbox hides these from the kernel, and the counter has to run there.
 
 Then, for one export (`DIR` is a directory for the files, `SHA256` is `export.sha256` of the record
 in `records.json`, and `main-0035` is its release):
@@ -176,7 +200,7 @@ in `records.json`, and `main-0035` is its release):
     export GITHUB_REPOSITORY=AndrewVSutherland2/FLTspeedrun
     python3 -I .github/scripts/fltci.py cost-export --tag main-0035 --sha SHA256 --out DIR
     lean=$(elan run --install leanprover/lean4:v4.36.0 lean --print-prefix)
-    python3 -I site/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
+    python3 -I judge/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
         --challenge judge/challenge --export DIR/export.ndjson --out DIR/result.json
 
 The first two commands get the export from its release and check it; `count.py` takes any other
@@ -188,7 +212,8 @@ Nothing is sent to GitHub.
 
 From the top: the masthead (the challenge, how to take part, the theorem), one tile per board
 (current record, reduction from the baseline, date, submitter and models, and the largest score that
-would be the next record), the overview chart next to the list of recent records, then the
+would be the next record; one column on a phone, two by two at middle widths, four in a row on a
+wide screen), the overview chart next to the list of recent records, then the
 leaderboards under a toggle, then how the scores work, how to submit, the background and the footer.
 The order of the sections is `page.sections`.
 
@@ -211,7 +236,7 @@ that board), and the summary.
 
 ## Record schema
 
-Every key is required except `label` and `source.tokens`, and no other key is allowed.
+Every key is required except `label`, `source.tokens` and `cost`, and no other key is allowed.
 
 | Key | Type | Constraints |
 | --- | --- | --- |
@@ -226,15 +251,16 @@ Every key is required except `label` and `source.tokens`, and no other key is al
 | `score` | integer | canonical bytes above the frozen base; at least 1; equal to `declBytes + exprBytes + levelBytes` of `fields` |
 | `fields` | object | the parts of `score`: `closure`, `expressions`, `levels`, `declBytes`, `exprBytes`, `levelBytes` (integers, 0 or more) |
 | `total` | object | the same measurement from the axioms: the six keys of `fields` plus `score`, which equals the sum of its three byte counts and is at least the top-level `score` |
-| `source` | object | `commit` (40 lowercase hex digits), `dir` (an entry of the list `site.proof_dirs` in `content.toml`: `"proof"`, `"proof-axioms"` or `"proof-tokens"`; records 0 to 7 of the board `tokens` say `"proof"`, because their proofs are in `proof/` at their tags), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
+| `source` | object | `commit` (40 lowercase hex digits), `dir` (an entry of the list `site.proof_dirs` in `content.toml`: `"proof"`, `"proof-axioms"`, `"proof-tokens"` or `"proof-cost"`; records 0 to 7 of the board `tokens` say `"proof"` and records 0 to 12 of the board `cost` say `"proof-axioms"`, because their proofs are there at their tags), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
+| `cost` | object | `instructions` (integer, 1 or more), `lean` (the version of Lean whose kernel was counted, `"4.36.0"`) and `counter` (the program that counted, with its version, `"DynamoRIO 11.3.0"`); required on a board ranked by `cost.instructions`, where all records name the same `lean` and `counter`, and not allowed on the others |
 | `export` | object | `sha256` (64 lowercase hex digits), `bytes`, `zst_bytes` (integers, 1 or more), `url` (string or `null`) |
 | `verification` | object | `build_seconds` (number, 0 or more) and `kernels`: a list of 1 to 8 objects `{name, result, seconds}` with distinct names of letters, digits, spaces and `. _ + -`, and `result` equal to `"pass"` |
 | `pr` | integer or `null` | pull request number |
 
 The ranked number of a record is the measure named by its board's `ranked` (`score` on
-`main`, `total.score` on `axioms`, `source.tokens` on `tokens`); it must be strictly
-smaller than that of the previous record of the same board. All integers are at most 2^53 - 1;
-a record file is at most 64 KiB of UTF-8 JSON without duplicate keys.
+`main`, `total.score` on `axioms`, `source.tokens` on `tokens`, `cost.instructions` on `cost`); it
+must be strictly smaller than that of the previous record of the same board. All integers are at
+most 2^53 - 1; a record file is at most 64 KiB of UTF-8 JSON without duplicate keys.
 
 The page derives everything else: change from the previous record, percent of baseline, and
 the links. The release tag of a record is its board and number, `main-0017` or `tokens-0004`.
@@ -304,7 +330,7 @@ the tiles, the list of recent records and the chart tooltips.
   span of its own (class `w`), which the tables keep on one line; a longer word wraps anywhere.
   A table wider than the window scrolls sideways inside its frame.
 
-`test_build.py` builds from `tests/hostile/` (on all three boards: script and markup injection
+`test_build.py` builds from `tests/hostile/` (on all four boards: script and markup injection
 in every text field, aimed also at the tiles, the tab list and the list of recent records,
 placeholder injection, `javascript:` and `data:` URLs, a look-alike host, a `..` path,
 20,000-character names, fifty models, control characters, stacked combining marks) and checks
@@ -325,7 +351,8 @@ placeholders):
 | Placeholder | Value |
 | --- | --- |
 | `{{tiles}}`, `{{overview}}`, `{{recent}}`, `{{boards}}` | the tiles, the legend and overview chart, the list of recent records, the toggle with the panels |
-| `{{board_methods}}` | the `method` fragments of the boards shown |
+| `{{board_methods}}`, `{{board_submits}}` | the `method` and the `submit` fragments of the boards shown |
+| `{{board_directories}}` | a list of the boards shown with the directory of each, from `judge/config.json` |
 | `{{BOARD_name}}`, `{{BOARD_unit}}` | the board's display name and unit |
 | `{{BOARD_score}}` | the ranked number of the board's current record |
 | `{{BOARD_entry}}`, `{{BOARD_entry_name}}` | its entry; "Entry 17" or, with a label, "Entry 17 (label)" |
@@ -336,8 +363,10 @@ placeholders):
 | `{{BOARD_reduction_pct}}`, `{{BOARD_record_count}}` | percent below the board's baseline; number of records |
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{minimum_pct}}`, `{{minimum_from}}` | the minimum improvement of a record and the time from which on it holds, from `judge/config.json` |
+| `{{minimum_boards}}` | a sentence for each board shown that has had the minimum from its start (`labels.minimum_always`), or nothing |
 | `{{lean_version}}`, `{{lean_url}}`, `{{mathlib_rev}}`, `{{mathlib_url}}` | the frozen base, from `[base]` |
-| `{{checking_lean}}`, `{{checking_counter}}` | in `checking` only: from `instructions.json` |
+| `{{checking_lean}}`, `{{checking_counter}}` | in `checking` only: from the records of `cost`, or else from `instructions.json` |
+| `{{checking_ranks}}` | in `checking` only: a sentence that names the board ranked by the checking cost, or nothing |
 
 The ids `BOARD`, `BOARD-h`, `BOARD-N` (the row of entry N), `tab-BOARD` and `chart-...` are generated; a
 fragment must not use them. An unknown placeholder, an unclosed tag or a repeated id stops the
@@ -354,8 +383,8 @@ every chart has a title and a description.
 **The overview** draws every board as a step line by record date, as a percentage of its own
 baseline, so that boards with different units share one axis (no second axis). Each line is
 carried on to the last day shown and ends in a direct label with its current percentage; a
-legend above names the boards. Its tooltip lists, at each date, the record that stood on every
-board.
+legend above names the boards, each with its current percentage. Its tooltip lists, at each date,
+the record that stood on every board.
 
 **A board's chart.** `chart.x = "record"` (the default) spaces the records evenly in the order
 they were set, labels them by entry, and shows their dates in a second row underneath, grouped by day, then by month,
@@ -368,9 +397,14 @@ starts at zero in both, so that height is proportional to size.
 (eight hues in a fixed order, light and dark steps of the same hues), used for its tile, tab,
 key and lines everywhere; it never depends on which boards are shown. Slots 1 to 3 (blue,
 orange, aqua) pass the palette validator's lightness, chroma, colour-vision and normal-vision
-checks on all pairs in both schemes. In the light scheme orange and aqua are below 3:1 against
-white, which is why every line carries a direct label and every value is in a table. Text never
-takes a board's colour: identity comes from the short line key beside it.
+checks on all pairs in both schemes. Slot 4 (yellow) passes them next to slot 3, but not against
+slot 2: orange and yellow are hard to tell apart, above all for readers with a colour-vision
+deficiency. (Slots 5 to 8 are no better: each of them is too close to one of the first three.) So no
+line is identified by its colour alone. In the overview the legend gives the percentage at which
+each line ends, and the label at the end of the line has the same number. In the light scheme
+orange, aqua and yellow are below 3:1 against white, which is why every line carries a direct label
+and every value is in a table. Text never takes a board's colour: identity comes from the short line
+key beside it.
 
 ## Known limits
 

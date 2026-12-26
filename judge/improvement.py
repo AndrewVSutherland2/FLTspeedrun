@@ -1,11 +1,18 @@
 """The minimum improvement of a record (RULES.md, section 7), in whole numbers only.
 
 The two numbers of the rule are in judge/config.json, "minimum_improvement": "thousandths", and
-"from", the time from which on the pull requests that are opened fall under it.  judge.py decides
-with largest_record, .github/scripts/fltci.py reports what was missing, and site/build.py shows
-the score to reach on the page.
+"from", the time from which on the pull requests that are opened fall under it.  A board may have
+a "minimum_improvement" of its own, which replaces one or both of them there.  rule_for gives the
+rule of a board, and nothing else may read these numbers: judge.py decides with largest_record,
+.github/scripts/fltci.py reports what was missing, and site/build.py shows the score to reach on
+the page.
 """
 import datetime
+
+
+def rule_for(cfg, board):
+    """The rule of a board, {"thousandths", "from"}, from judge/config.json as a dict."""
+    return {**cfg["minimum_improvement"], **cfg["boards"][board].get("minimum_improvement", {})}
 
 
 def read_time(text):

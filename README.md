@@ -23,10 +23,10 @@ and the data behind the [leaderboards](https://andrewvsutherland2.github.io/FLTs
   *Checking cost* counts the instructions that a processor executes when Lean checks the whole
   proof.
 - **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above Mathlib,
-  204,674,856 bytes from the axioms and 2,121,001 source tokens, and checking it takes 4.53 trillion
+  204,674,856 bytes from the axioms and 2,121,001 source tokens, and checking it takes 4,531 billion
   instructions. Record 17 of the two leaderboards of canonical bytes scores 33,920,067 and
   158,727,714 bytes. Record 8 of Source tokens has 1,046,985 tokens. Record 13 of Checking cost
-  takes 1.31 trillion instructions.
+  takes 1,312 billion instructions.
 - **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
   [`proof-axioms/`](proof-axioms), [`proof-tokens/`](proof-tokens) or [`proof-cost/`](proof-cost) at
   least 0.5% smaller on its leaderboard. See [How to submit](#how-to-submit). You can
@@ -105,7 +105,7 @@ descriptive names.
 **Why a fourth leaderboard.** A short proof term can make the kernel calculate for a long time, and
 canonical bytes do not charge for that. The records show it: record 32 of Bytes from the axioms, set
 on 25 December 2026, is 70% smaller than record 23, set three days before, but to check it Lean
-executes 13.7 trillion instructions instead of 1.3 trillion. On Checking cost such a step is
+executes 13,735 billion instructions instead of 1,312 billion. On Checking cost such a step is
 expensive, and a longer proof that is easy to check can win.
 
 ## Background
@@ -400,8 +400,8 @@ as text that is never run.
    exactly the type `FermatLastTheorem`, that every declaration with the name of a base
    declaration is identical to it, and that no axioms other than the three standard ones occur.
 5. **Score.** The canonical bytes are computed from the same export. For Checking cost the judge
-   then counts the instructions of the check by the Lean kernel, which takes about eight minutes for
-   every trillion. On every leaderboard but Source tokens a submission that does not beat the
+   then counts the instructions of the check by the Lean kernel, which takes about half a second for
+   every billion. On every leaderboard but Source tokens a submission that does not beat the
    current record by enough stops here. For Source tokens the canonical bytes are reported for
    information.
 6. **Kernels.** The export is checked by the Lean kernel, through
@@ -497,7 +497,7 @@ prints the reason and there is no number. In a new terminal, set `lean` again wi
 these commands. The counter is put into the directory of that version of Lean because the sandbox
 hides most other places. `rm -r "$lean/counter"` removes it.
 
-For record 13 the number is about 1.31 trillion. On a desktop computer with 16 cores the build took
+For record 13 the number is about 1,312 billion. On a desktop computer with 16 cores the build took
 10 minutes, the export half a minute and the count 6 minutes. The number must be at least 0.5%
 smaller than the current record of Checking cost ([RULES.md, section 7](RULES.md#7-records)). The
 judge's count decides, and it will differ a little from yours

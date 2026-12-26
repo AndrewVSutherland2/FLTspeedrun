@@ -53,8 +53,8 @@ def measured(score):
 
 
 def shown(board, score):
-    """A score as the page shows it: the checking cost in trillions, the others with all digits."""
-    return "%.3f" % (score / 10 ** 12) if board in F.COST_BOARDS else format(score, ",")
+    """A score as the page shows it: the checking cost in billions, the others with all digits."""
+    return format(round(score / 10 ** 9), ",") if board in F.COST_BOARDS else format(score, ",")
 
 
 class GitHub(C.MiniGitHub):

@@ -71,8 +71,9 @@ recent = 4
 #   slot                the board's colour, slot 1 to 8 of the chart palette in
 #                       style.css. It never changes, whatever boards are shown.
 #   format              group: digit-group separator; percent_places: decimals of
-#                       the board's percentages; trillions (optional): show the
-#                       ranked numbers in trillions, with these two words for it
+#                       the board's percentages; billions (optional): show the
+#                       ranked numbers in billions, with these two words for it
+#                       (short: "bn", because "B" could be read as bytes)
 #   chart_title, chart_y_title, col_score
 #                       title of the board's chart, its vertical axis, and the
 #                       heading of the ranked column of its table
@@ -218,7 +219,7 @@ unit = "instructions"
 unit_short = "instructions"
 ranked = "cost.instructions"
 slot = 4
-format = { group = ",", percent_places = 2, trillions = { short = "T", long = "trillion" } }
+format = { group = ",", percent_places = 2, billions = { short = "bn", long = "billion" } }
 chart_title = "Checking cost: instructions executed to check the whole proof, for each record"
 chart_y_title = "Instructions"
 col_score = "Instructions"
@@ -237,7 +238,7 @@ intro = '''
   if its proof term is short. The current proof is in
   <a href="{{repo_url}}/blob/main/proof-cost/FLT.lean"><code>proof-cost/</code></a>, and the
   <a href="{{rules_url}}">rules</a> give the details.</p>
-<p class="prose small">Scores are shown in trillions (1&#160;T = 10<sup>12</sup>). The number under
+<p class="prose small">Scores are shown in billions (1&#160;bn = 10<sup>9</sup>). The number under
   each score in the table is the exact one, and it decides.</p>
 '''
 notes = '''
@@ -264,7 +265,7 @@ method = '''
 '''
 submit = '''
 <p>For Checking cost the judge also counts the instructions of the check, which takes about
-  eight minutes for every trillion of them. You can
+  half a second for every billion of them. You can
   <a href="{{readme_url}}#checking-a-proof-for-checking-cost">count them yourself</a> on a
   Linux machine.</p>
 '''
@@ -310,7 +311,7 @@ tile_record = "{{name}}, set on {{date}}"
 # The largest score that would be the next record by the minimum improvement, and the time from
 # which on that holds: both follow from judge/config.json.
 tile_next = "{{score}} {{unit}} or less"
-tile_next_trillions = "{{score}} {{unit}} or less ({{short}})"
+tile_next_billions = "{{score}} {{unit}} or less ({{short}})"
 minimum_from = "{{date}}, {{time}} UTC"
 # Added for a leaderboard on which the minimum improvement has held from its start.
 minimum_always = "On {{name}} it is the rule for every pull request."
@@ -330,7 +331,7 @@ pending_no_score = "The score is not shown here because the judge’s report on 
 # The checking cost of a record: the unit of the short number, and what stands there until the
 # export has been measured (cost.yml, after the record is published). checking_ranks is added to
 # html.checking if there is a leaderboard that is ranked by it.
-trillion = "T"
+billion = "bn"
 not_measured = "not yet measured"
 checking_ranks = "The leaderboard {{name}} ranks by it."
 
@@ -444,8 +445,8 @@ boards = '''
 # {{checking_lean}} and {{checking_counter}} say with which Lean and by which program it was
 # counted. README.md says where the numbers of this text come from.
 checking = '''
-<p class="prose small"><strong>Checking cost</strong> is the number of instructions, in trillions
-  (1&#160;T = 10<sup>12</sup>), that are executed when Lean’s kernel checks the proof export: the
+<p class="prose small"><strong>Checking cost</strong> is the number of instructions, in billions
+  (1&#160;bn = 10<sup>9</sup>), that are executed when Lean’s kernel checks the proof export: the
   user-space instructions of <code>lake comparator</code> of Lean&#160;v{{checking_lean}} with all
   the processes it starts, reading the export included. They are counted by a program
   ({{checking_counter}} with the small client in

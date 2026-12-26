@@ -88,7 +88,7 @@ Each `[boards.ID]` table gives the board's display name and one-line description
 (long, as in "canonical bytes", and short, as written after a number), the measure it is ranked
 by (`ranked`: one of the measures of `MEASURES` in `build.py`), its colour (`slot`, 1 to 8,
 distinct), its number format (digit-group separator, the decimals of its percentages, and
-`trillions`, the short and the long word for trillions, on a board whose numbers are too long to
+`billions`, the short and the long word for billions, on a board whose numbers are too long to
 read), the titles of its chart, the heading of its ranked column, the informational measures
 (`also`: a column each, shown once some record of the board has the number), and up to four HTML
 fragments: `intro` (above its chart), `notes` (below its table), `method` (added to "How the scores
@@ -102,10 +102,11 @@ time on. The page has no clock, so it shows that time in words, before and after
 On a board that has had the rule from its start (`cost`), the page says that it holds for every pull
 request.
 
-**Numbers in trillions.** The scores of `cost` have 13 digits or more. The page shows them in
-trillions with four digits (1.312 trillion, or 1.312 T where space is short), so that a step of 0.5%
-can be seen. The exact number is under it in the tile and the table, and in the tooltips. The score
-to beat is given exactly, and in trillions it is rounded down, so that it never promises too much.
+**Numbers in billions.** The scores of `cost` have 12 or 13 digits. The page shows them in billions
+with four digits (297.5 billion and 1,312 billion, or 297.5 bn and 1,312 bn where space is short), so
+that a step of 0.5% can be seen. The short form is not B, which could be read as bytes. The exact
+number is under it in the table, and in the tooltips. The score to beat is given exactly, and in
+billions it is rounded down, so that it never promises too much.
 
 No board is shown first by name. The page lists the boards in `boards.order` everywhere, gives
 each the same weight, and on a first visit selects the board whose record changed most
@@ -127,9 +128,9 @@ record. It is on the page in two ways.
 - **It is the score of the board `cost`.** The judge counts it, and it is in the record (`cost`, see
   the schema below).
 - **On every other board it is the column "Checking cost", for information.** The table shows it in
-  trillions with three significant digits. The exact number is in the tooltip of the cell, in the
-  tooltip of the board's chart and in `records.json` (`kernel_instructions`, absent if there is no
-  count).
+  billions, with three significant digits below 1,000 billion and to the nearest billion above. The
+  exact number is in the tooltip of the cell, in the tooltip of the board's chart and in
+  `records.json` (`kernel_instructions`, absent if there is no count).
 
 If an export has a record on `cost`, all records with this export show the count of that record. For
 all other exports the count comes from the file `instructions.json`. All counts on the page have to

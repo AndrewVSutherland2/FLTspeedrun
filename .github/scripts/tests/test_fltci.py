@@ -3215,7 +3215,7 @@ class CheckingCost(Base):
 
         address = COUNTS + "?ref=checking-cost"
         good, warnings = page("good", (address, counts))
-        self.assertEqual((good.count("1.81 T"), warnings), (1, []))
+        self.assertEqual((good.count("1,809 bn"), warnings), (1, []))
         with open(os.path.join(self.tmp, "good", "instructions.json"), "rb") as f:
             self.assertEqual(f.read(), base64.b64decode(counts["content"]))
         # no branch, no answer, or a bad file: one remark, and the page has no such column

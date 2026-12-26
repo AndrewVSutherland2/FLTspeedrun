@@ -895,7 +895,7 @@ class Boards(Case):
         # nothing on the page names a board that has no records, or its directory
         self.present("<li><code>proof-axioms/</code> for Bytes from the axioms</li>", page)
         for word in ("Source tokens", "proof-tokens", "Checking cost", "checking cost", "proof-cost",
-                     "trillion", "instructions of the check"):
+                     "billion", "instructions of the check"):
             self.absent(word, page.split("</style>")[1])
         for word in ("Main leaderboard", "main leaderboard", "Main proof"):
             self.absent(word, page)
@@ -975,24 +975,24 @@ class Boards(Case):
             self.assertIn(fragment, str(caught.exception))
 
     def test_four_boards(self):
-        """The board cost: its numbers are in trillions, and the exact ones are never far."""
+        """The board cost: its numbers are in billions, and the exact ones are never far."""
         page, data = self.build(*four_boards())
         self.assertEqual(sorted(data["boards"]), ["axioms", "cost", "main", "tokens"])
         self.assertEqual(data["boards"]["cost"][1]["cost"], {"instructions": 1311256721542, **COUNTED})
         self.present('<ul class="tiles tiles-4" role="list">', page)
         tile = " ".join(texts_in(page, "tile")[3].split())
-        self.present("1.311 trillion instructions", tile)
-        self.present("71.08% below the baseline of 4.534 trillion instructions", tile)
-        self.present("1,304,700,437,934 instructions or less (1.304 T)", tile)
-        self.present('data-label="Instructions" role="cell"><strong>1.311 T</strong> '
+        self.present("1,311 billion instructions", tile)
+        self.present("71.08% below the baseline of 4,534 billion instructions", tile)
+        self.present("1,304,700,437,934 instructions or less (1,304 bn)", tile)
+        self.present('data-label="Instructions" role="cell"><strong>1,311 bn</strong> '
                      '<span class="exact">1,311,256,721,542</span></td>', page)
-        self.present('<span class="d-abs">%s3.223 T</span> <span class="d-rel">%s71.08%%</span>'
+        self.present('<span class="d-abs">%s3,223 bn</span> <span class="d-rel">%s71.08%%</span>'
                      % (build.MINUS, build.MINUS), page)
         for column in ("Above Mathlib", "From the axioms"):
             self.present('data-label="%s" role="cell">' % column, page[page.index('id="cost"'):])
         # the chart: ticks, labels, description; the tooltip and the native titles are exact
-        for text in (">2T</text>", ">1.311 T</text>", ">Baseline 4.534 T</text>", ">Instructions</text>",
-                     "from 4.534 trillion instructions at entry 0, the baseline, down to 1.311 trillion "
+        for text in (">2,000 bn</text>", ">1,311 bn</text>", ">Baseline 4,534 bn</text>", ">Instructions</text>",
+                     "from 4,534 billion instructions at entry 0, the baseline, down to 1,311 billion "
                      "instructions at entry 5", "1,311,256,721,542 instructions, 2026-12-21"):
             self.present(text, page)
         audit = Audit()
@@ -1006,16 +1006,22 @@ class Boards(Case):
                      "/README.md#checking-a-proof-for-checking-cost", 'class="panel slot-4" id="cost"'):
             self.present(word, page)
 
-    def test_numbers_in_trillions(self):
+    def test_numbers_in_billions(self):
         for n, digits, text in (
-                (1311256721542, 4, "1.311"), (4533800815706, 4, "4.534"), (999949999999, 4, "0.9999"),
-                (999950000000, 4, "1.000"), (9999499999999, 4, "9.999"), (9999500000000, 4, "10.00"),
-                (13749890201476, 4, "13.75"), (144200000000000, 4, "144.2"), (1, 4, "0.0000"),
-                (1234567890123456, 4, "1,235"), (12345678901234567, 4, "12,346"), (-83082219980, 4, "%s0.0831" % build.MINUS)):
-            self.assertEqual(build.in_trillions(n, build.trillion_places(n, digits)), text)
-        self.assertEqual(build.in_trillions(1304700437934, 3), "1.305")
-        self.assertEqual(build.in_trillions(1304700437934, 3, down=True), "1.304")
-        self.assertEqual(build.in_trillions(-291194285046, 3), build.MINUS + "0.291")
+                (1311256721542, 4, "1,311"), (4533800815706, 4, "4,534"), (297471572750, 4, "297.5"),
+                (999949999999, 4, "999.9"), (999950000000, 4, "1,000"), (99994999999, 4, "99.99"),
+                (99995000000, 4, "100.0"), (13749890201476, 4, "13,750"), (1, 4, "0.0000"),
+                (1234567890123456, 4, "1,234,568"), (-83082219980, 4, "%s83.08" % build.MINUS)):
+            self.assertEqual(build.in_billions(n, build.billion_places(n, digits)), text)
+        self.assertEqual(build.in_billions(1304700437934, 0), "1,305")
+        self.assertEqual(build.in_billions(1304700437934, 0, down=True), "1,304")
+        self.assertEqual(build.in_billions(295984214886, 1), "296.0")
+        self.assertEqual(build.in_billions(295984214886, 1, down=True), "295.9")
+        # a change has as many decimals as the new number, and never more than four digits
+        board = build.Board("cost", build.load_content(CONTENT)["boards"]["cost"], (), ())
+        for delta, new, text in ((-1014037378835, 297471572750, "1,014 bn"), (-291212284963, 1311508951585, "291 bn"),
+                                 (-1487357864, 295984214886, "1.5 bn")):
+            self.assertEqual(board.fmt_change(delta, new), build.MINUS + text)
 
     def test_overview_puts_boards_of_different_units_on_one_axis(self):
         main, axioms, tokens = three_boards()
@@ -1409,10 +1415,10 @@ class ContentFile(unittest.TestCase):
         self.assertRejects('ranked = "source.tokens"', 'ranked = "source.bytes"', "ranked must be")
         self.assertRejects('ranked = "source.tokens"', 'ranked = "kernel_instructions"',
                            "ranked must be one of score, total.score, source.tokens, cost.instructions")
-        self.assertRejects('trillions = { short = "T", long = "trillion" }', 'trillions = true',
-                           "format.trillions")
-        self.assertRejects('trillions = { short = "T", long = "trillion" }',
-                           'trillions = { short = "T", long = "" }', "format.trillions")
+        self.assertRejects('billions = { short = "bn", long = "billion" }', 'billions = true',
+                           "format.billions")
+        self.assertRejects('billions = { short = "bn", long = "billion" }',
+                           'billions = { short = "bn", long = "" }', "format.billions")
         # the board that is ranked by the checking cost does not show it a second time
         self.assertRejects('{ measure = "source.tokens", col = "Source tokens", tip = "source tokens" },\n]\n\n'
                            '[boards.cost.html]',
@@ -1645,6 +1651,9 @@ class Helpers(unittest.TestCase):
         self.assertEqual(build.nice_axis(70061681), (80000000, 20000000))
         self.assertEqual(build.nice_axis(204674856), (250000000, 50000000))
         self.assertEqual(build.nice_axis(999), (1000, 200))
+        self.assertEqual(build.nice_axis(4530685414044), (5 * 10 ** 12, 10 ** 12))
+        self.assertEqual(build.fmt_axis(5 * 10 ** 12, 10 ** 12), "5,000 bn")
+        self.assertEqual(build.fmt_axis(500000000, 500000000), "0.5 bn")
         self.assertEqual(build.fmt_axis(20000000, 20000000), "20M")
         self.assertEqual(build.fmt_axis(2500000, 500000), "2.5M")
         self.assertEqual(build.fmt_axis(1000000, 500000), "1M")
@@ -1859,8 +1868,8 @@ class PendingEntries(Case):
         write_board(self.root, "cost", four_boards()[3][:1])
         page = self.build(pending("main"), pending("axioms", score=7000000), pending("tokens", score=1000000),
                           pending("cost", score=1204700437934))
-        self.present("<strong>1.205 T</strong>", page)
-        self.present('<span class="d-abs">%s3.329 T</span>' % build.MINUS, self.row(page, "cost-5"))
+        self.present("<strong>1,205 bn</strong>", page)
+        self.present('<span class="d-abs">%s3,329 bn</span>' % build.MINUS, self.row(page, "cost-5"))
         shapes = []
         for tile in page[page.index('<ul class="tiles tiles-4 tiles-waiting"'):page.index('<p class="cta"')].split('<li class="tile ')[1:]:
             block = tile[tile.index('<p class="tile-pending">'):]
@@ -1988,14 +1997,14 @@ class CheckingCost(Case):
     def test_the_column_and_the_exact_numbers(self):
         page, diag = self.build(self.good, strict=True)
         self.assertEqual(diag.warnings, [])
-        exact = ("13.7 T", "13,749,890,201,476 instructions to check")
+        exact = ("13,750 bn", "13,749,890,201,476 instructions to check")
         self.assertEqual(self.cells(page, "main"),
                          [exact, ("not yet measured", None),
-                          ("1.81 T", "1,809,156,712,345 instructions to check")])
+                          ("1,809 bn", "1,809,156,712,345 instructions to check")])
         # the same export on another board has the same count
         self.assertEqual(self.cells(page, "axioms"), [exact, ("not yet measured", None)])
         self.assertEqual(self.cells(page, "tokens"),
-                         [("0.001 T", "950,999,999 instructions to check"),
+                         [("0.951 bn", "950,999,999 instructions to check"),
                           ("not yet measured", None)])
         # explained once under each table, with Lean and the counter; the ranking is as before
         self.assertEqual(page.count("<strong>Checking cost</strong>"), 3)
@@ -2031,8 +2040,8 @@ class CheckingCost(Case):
             json.dumps({"pending": [pending("main")]}))
         page, _ = self.build(self.good, strict=True)
         self.assertEqual([text for text, _ in self.cells(page, "main")],
-                         [build.load_content(CONTENT)["labels"]["missing"], "13.7 T",
-                          "not yet measured", "1.81 T"])
+                         [build.load_content(CONTENT)["labels"]["missing"], "13,750 bn",
+                          "not yet measured", "1,809 bn"])
 
     def test_a_bad_file_leaves_the_column_out(self):
         self.good["exports"], exports = {}, self.good["exports"]
@@ -2096,13 +2105,13 @@ class CheckingCost(Case):
         self.assertIn("warning: none.json: no such file; the page is built without", done.stderr)
 
     def test_short_numbers(self):
-        for n, text in ((1, "0.000 T"), (499999999, "0.000 T"), (500000000, "0.001 T"),
-                        (950999999999, "0.951 T"), (999499999999, "0.999 T"),
-                        (999500000000, "1.00 T"), (3511182520650, "3.51 T"),
-                        (9994999999999, "9.99 T"), (9995000000000, "10.0 T"),
-                        (13749890201476, "13.7 T"), (99950000000000, "100 T"),
-                        (1234567890123456, "1,235 T")):
-            self.assertEqual(build.in_trillions(n, build.trillion_places(n, 3)) + " T", text)
+        for n, text in ((1, "0.000 bn"), (499999, "0.000 bn"), (500000, "0.001 bn"),
+                        (950999999, "0.951 bn"), (999499999, "0.999 bn"),
+                        (999500000, "1.00 bn"), (9994999999, "9.99 bn"), (9995000000, "10.0 bn"),
+                        (99950000000, "100 bn"), (297471572750, "297 bn"),
+                        (999499999999, "999 bn"), (999500000000, "1,000 bn"),
+                        (3511182520650, "3,511 bn"), (13749890201476, "13,750 bn")):
+            self.assertEqual(build.in_billions(n, build.billion_places(n, 3)) + " bn", text)
 
     def test_the_count_in_a_record_is_the_one_that_all_boards_show(self):
         """A record of the board cost carries its own count. Every record with that export shows
@@ -2111,11 +2120,11 @@ class CheckingCost(Case):
         cost[1]["export"] = dict(self.boards["main"][2]["export"])       # one export on three boards
         write_board(self.tmp / "records", "cost", cost)
         self.good["counter"] = COUNTED["counter"]
-        shown = ("1.31 T", "1,311,256,721,542 instructions to check")
+        shown = ("1,311 bn", "1,311,256,721,542 instructions to check")
         page, diag = self.build(self.good, strict=True)
         self.assertEqual(diag.warnings, [])
         self.assertEqual(self.cells(page, "main"), [shown, ("not yet measured", None),
-                                                    ("1.81 T", "1,809,156,712,345 instructions to check")])
+                                                    ("1,809 bn", "1,809,156,712,345 instructions to check")])
         self.assertEqual(self.cells(page, "axioms")[0], shown)
         self.assertEqual(self.cells(page, "cost"), [])                  # it is the ranked column there
         self.assertEqual(" ".join(page.split()).count('The leaderboard <a href="#cost">Checking cost</a> ranks by it.'), 3)
@@ -2275,10 +2284,10 @@ class DocumentTests(unittest.TestCase):
         for document in set(self.DOCUMENTS) - {"RULES.md"}:
             for n in counts:
                 self.assertNotRegex(self.text[document], "%d|%s" % (n, "{:,}".format(n)), document)
-        first, last = (build.in_trillions(n, 2) for n in (counts[0], counts[-1]))
-        for text in ("checking it takes %s trillion instructions" % first,
-                     "Record 13 of Checking cost takes %s trillion instructions" % last,
-                     "For record 13 the number is about %s trillion" % last):
+        first, last = (build.in_billions(n, 0) for n in (counts[0], counts[-1]))
+        for text in ("checking it takes %s billion instructions" % first,
+                     "Record 13 of Checking cost takes %s billion instructions" % last,
+                     "For record 13 the number is about %s billion" % last):
             self.assertIn(text, self.flat["README.md"])
 
     def test_the_links_between_the_documents(self):

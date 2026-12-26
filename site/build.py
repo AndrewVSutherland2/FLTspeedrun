@@ -380,32 +380,32 @@ class Board:
         return "slot-%d" % self.conf["slot"]
 
     @property
-    def trillions(self) -> dict | None:
-        """The words for a trillion, {"short", "long"}, if the page shows the ranked numbers of
-        this board in trillions. Where there is room it then gives the exact number too."""
-        return self.conf["format"].get("trillions")
+    def billions(self) -> dict | None:
+        """The words for a billion, {"short", "long"}, if the page shows the ranked numbers of
+        this board in billions. Where there is room it then gives the exact number too."""
+        return self.conf["format"].get("billions")
 
     def exact(self, n: int) -> str:
         """A ranked number, all its digits: 1,311,508,951,585."""
         return fmt_int(n, self.conf["format"]["group"])
 
     def number(self, n: int) -> str:
-        """A ranked number as the page shows it, without its unit: 33,920,067 or 1.312."""
-        return in_trillions(n, trillion_places(n)) if self.trillions else self.exact(n)
+        """A ranked number as the page shows it, without its unit: 33,920,067 or 297.5."""
+        return in_billions(n, billion_places(n)) if self.billions else self.exact(n)
 
     def fmt(self, n: int) -> str:
-        """The same where the unit does not follow: 33,920,067 or 1.312 T."""
-        return "%s %s" % (self.number(n), self.trillions["short"]) if self.trillions else self.exact(n)
+        """The same where the unit does not follow: 33,920,067 or 297.5 bn."""
+        return "%s %s" % (self.number(n), self.billions["short"]) if self.billions else self.exact(n)
 
     def fmt_change(self, delta: int, new: int) -> str:
-        """The change that led to the number new, with as many decimals as new has."""
-        if not self.trillions:
+        """The change that led to the number new, with as many decimals as the larger of the two."""
+        if not self.billions:
             return self.exact(delta)
-        return "%s %s" % (in_trillions(delta, trillion_places(new)), self.trillions["short"])
+        return "%s %s" % (in_billions(delta, billion_places(max(abs(delta), new))), self.billions["short"])
 
     def unit(self, key: str = "unit_short") -> str:
-        """The unit of number(): "bytes", or "trillion instructions"."""
-        return "%s %s" % (self.trillions["long"], self.conf[key]) if self.trillions else self.conf[key]
+        """The unit of number(): "bytes", or "billion instructions"."""
+        return "%s %s" % (self.billions["long"], self.conf[key]) if self.billions else self.conf[key]
 
     def pct(self, num: int, den: int) -> str:
         return fmt_pct(num, den, self.conf["format"]["percent_places"])
@@ -964,20 +964,21 @@ def fmt_change_pct(delta: int, base: int, places: int = 2) -> str:
     return sign + text + "%"
 
 
-def trillion_places(n: int, digits: int = 4) -> int:
-    """How many decimals n / 10^12 gets so that it is shown with so many digits. With four, a
-    change of 0.5%, the minimum improvement of a record, is a change of 5 or more in the last."""
+def billion_places(n: int, digits: int = 4) -> int:
+    """How many decimals n / 10^9 gets so that it is shown with so many digits, or more if it has
+    more before the decimal point. With four, a change of 0.5%, the minimum improvement of a
+    record, is a change of 5 or more in the last."""
     for places in range(digits, 0, -1):
-        if (2 * abs(n) * 10 ** places + 10 ** 12) // (2 * 10 ** 12) < 10 ** digits:
+        if (2 * abs(n) * 10 ** places + 10 ** 9) // (2 * 10 ** 9) < 10 ** digits:
             return places
     return 0
 
 
-def in_trillions(n: int, places: int, down: bool = False) -> str:
-    """n / 10^12 with so many decimals, rounded half up, or down where a larger number would be
+def in_billions(n: int, places: int, down: bool = False) -> str:
+    """n / 10^9 with so many decimals, rounded half up, or down where a larger number would be
     wrong (the score that would be a record)."""
     scaled = abs(n) * 10 ** places
-    q = scaled // 10 ** 12 if down else (2 * scaled + 10 ** 12) // (2 * 10 ** 12)
+    q = scaled // 10 ** 9 if down else (2 * scaled + 10 ** 9) // (2 * 10 ** 9)
     whole, part = divmod(q, 10 ** places)
     return (MINUS if n < 0 else "") + fmt_int(whole) + (".%0*d" % (places, part) if places else "")
 
@@ -999,15 +1000,16 @@ def fmt_date_long(date: dt.date, months: list) -> str:
 
 
 def fmt_axis(value: int, step: int, group: str = ",", thousand: str = "K",
-             million: str = "M", trillion: str = "T") -> str:
-    """A tick label, compact in one style per axis: 1T 2T, or 0.5M 1M 1.5M, or 20K 40K, or 200 400."""
+             million: str = "M", billion: str = "bn") -> str:
+    """A tick label, compact in one style per axis: 1,000 bn 2,000 bn, or 0.5M 1M 1.5M, or 20K 40K,
+    or 200 400."""
     if value == 0:
         return "0"
-    for unit, smallest, suffix in ((10**12, 10**11, trillion), (10**6, 10**5, million),
+    for unit, smallest, suffix in ((10**9, 10**8, " " + billion), (10**6, 10**5, million),
                                    (10**3, 10**3, thousand)):
         if step >= smallest:
             whole, frac = divmod(value * 10 // unit, 10)
-            return ("%d.%d%s" % (whole, frac, suffix)) if frac else ("%d%s" % (whole, suffix))
+            return fmt_int(whole, group) + (".%d" % frac if frac else "") + suffix
     return fmt_int(value, group)
 
 
@@ -1032,8 +1034,8 @@ class ChartSize:
 
 # A leaderboard's own chart, and the overview of every leaderboard, each in two
 # sizes: the compact one is shown below 640 px so that text stays legible on a phone.
-WIDE = ChartSize("wide", 760, 400, 58, 14, 30, 56, 12, 10, 8, 12.0)
-COMPACT = ChartSize("compact", 380, 340, 48, 8, 28, 54, 8, 6, 5, 11.5)
+WIDE = ChartSize("wide", 760, 400, 64, 14, 30, 56, 12, 10, 8, 12.0)
+COMPACT = ChartSize("compact", 380, 340, 60, 8, 28, 54, 8, 6, 5, 11.5)
 OVERVIEW_WIDE = ChartSize("wide", 760, 360, 46, 66, 30, 34, 8, 10, 8, 12.0)
 OVERVIEW_COMPACT = ChartSize("compact", 340, 290, 38, 56, 28, 34, 6, 5, 4, 11.5)
 CHAR_WIDTH = 0.6    # of the font size; a deliberately generous estimate
@@ -1268,7 +1270,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
         out.append(el("text", {"class": "tick", "x": x0 - 8, "y": num(Y(value) + 4),
                                "text-anchor": "end"},
                       fmt_axis(value, step, C["format"]["group"], L["axis_thousand"],
-                               L["axis_million"], L["trillion"])))
+                               L["axis_million"], L["billion"])))
     out.append(el("text", {"class": "axis-title", "x": 0, "y": 13}, C["chart_y_title"]))
     out.append(el("line", {"class": "axis", "x1": x0, "x2": x1, "y1": y1, "y2": y1}))
 
@@ -1499,9 +1501,9 @@ def change_text(board: Board, i: int, exact: bool = False) -> tuple[str, str]:
 
 
 def render_score(board: Board, value: int) -> Markup:
-    """The ranked number in a table; under a number in trillions the exact one, which counts."""
+    """The ranked number in a table; under a number in billions the exact one, which counts."""
     score = el("strong", None, board.fmt(value))
-    if not board.trillions:
+    if not board.billions:
         return score
     return cat(score, " ", el("span", {"class": "exact"}, board.exact(value)))
 
@@ -1627,7 +1629,7 @@ def render_also(board: Board, r: Record, a: dict, content: dict) -> Markup:
     exact = fmt_int(v, board.conf["format"]["group"])
     if a["measure"] != CHECKING:
         return esc(exact)
-    short_form = "%s %s" % (in_trillions(v, trillion_places(v, 3)), L["trillion"])
+    short_form = "%s %s" % (in_billions(v, billion_places(v, 3)), L["billion"])
     return el("span", {"title": "%s %s" % (exact, a["tip"])}, short_form)
 
 
@@ -1764,9 +1766,9 @@ def render_tiles(boards: list[Board], content: dict, rules: dict) -> Markup:
         value = b.value(last)
         beat = improvement.largest_record(rules[b.id], value, rules[b.id]["from"])
         to_beat = {"score": el("strong", None, b.exact(beat)), "unit": C["unit_short"]}
-        if b.trillions:
-            to_beat["short"] = "%s %s" % (in_trillions(beat, trillion_places(beat), down=True),
-                                          b.trillions["short"])
+        if b.billions:
+            to_beat["short"] = "%s %s" % (in_billions(beat, billion_places(beat), down=True),
+                                          b.billions["short"])
         reduction = b.pct(b.baseline - value, b.baseline)
         iso = last.date.isoformat()
         # A bar for the reduction, the track being the whole baseline.
@@ -1786,7 +1788,7 @@ def render_tiles(boards: list[Board], content: dict, rules: dict) -> Markup:
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
             (L["fact_by"], untrusted_name(who_text(last, content))),
-            (L["fact_next"], fill(esc(L["tile_next_trillions" if b.trillions else "tile_next"]),
+            (L["fact_next"], fill(esc(L["tile_next_billions" if b.billions else "tile_next"]),
                                   to_beat, "labels.tile_next")),
         ]
         waiting = [el("p", {"class": "tile-pending"},
@@ -1926,18 +1928,18 @@ CONTENT_SHAPE = {
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
-        "fact_next", "tile_reduction", "tile_record", "tile_next", "tile_next_trillions",
+        "fact_next", "tile_reduction", "tile_record", "tile_next", "tile_next_billions",
         "minimum_from", "minimum_always", "board_directory", "checking_ranks",
         "entry_pending", "pending_verifying", "pending_failed", "pending_merged",
         "pending_verifying_note", "pending_failed_note", "pending_merged_note",
-        "pending_no_score", "not_measured", "trillion", "months_short", "months_long"),
+        "pending_no_score", "not_measured", "billion", "months_short", "months_long"),
     "html": ("checking",),
 }
 BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",
                    "chart_y_title", "col_score")
 BOARD_KEYS = BOARD_TEXT_KEYS + ("ranked", "slot", "format", "also", "html")
 BOARD_FORMAT_KEYS = ("group", "percent_places")
-TRILLIONS_KEYS = ("short", "long")      # of format.trillions, which a board may leave out
+BILLIONS_KEYS = ("short", "long")       # of format.billions, which a board may leave out
 BOARD_ALSO_KEYS = ("measure", "col", "tip")
 BOARD_HTML_KEYS = ("intro", "notes", "method", "submit")
 CHART_MODES = ("record", "date")
@@ -1982,12 +1984,12 @@ def check_boards(boards: dict, name: str) -> None:
                              "uses" % (where, MAX_BOARDS))
         slots.add(t["slot"])
         f = t["format"]
-        extra = ("trillions",) if isinstance(f, dict) and "trillions" in f else ()
+        extra = ("billions",) if isinstance(f, dict) and "billions" in f else ()
         _exact_keys(f, BOARD_FORMAT_KEYS + extra, where + ".format")
         if extra:
-            words = _exact_keys(f["trillions"], TRILLIONS_KEYS, where + ".format.trillions")
+            words = _exact_keys(f["billions"], BILLIONS_KEYS, where + ".format.billions")
             if not all(isinstance(w, str) and w for w in words.values()):
-                raise BuildError("%s.format.trillions must give two non-empty strings" % where)
+                raise BuildError("%s.format.billions must give two non-empty strings" % where)
         if not isinstance(f["group"], str) or len(f["group"]) > 2 or any(
                 ch.isdigit() or ch in "-." + MINUS for ch in f["group"]):
             raise BuildError("%s.format.group must be a digit-group separator of at most two "

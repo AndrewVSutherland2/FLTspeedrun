@@ -309,7 +309,8 @@ section.panel { padding: 0; border-top: 0; }
 .chart .pt { fill: var(--series); stroke: var(--surface); }
 .chart .crosshair { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
 .chart .halo { fill: none; stroke: var(--series); stroke-width: 2; }
-.chart text.end-label { fill: var(--text); font-weight: 650; font-size: 13px; }
+/* the label stays legible where a steep line runs through it */
+.chart text.end-label { fill: var(--text); font-weight: 650; font-size: 13px; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; paint-order: stroke; }
 .chart .row-label { font-style: normal; }
 
 .tip {
@@ -365,10 +366,12 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board .entryno { font-weight: 700; font-size: 1rem; }
 .board .reclabel { font-weight: 650; color: var(--text); margin-right: 0.2rem; }
 .board .c-also { color: var(--text-2); }
+/* a checking cost stays on one line: 13,730 bn */
+.board .c-also [title] { white-space: nowrap; }
 .board .unmeasured { font-size: 0.8125rem; color: var(--text-2); }
 .board .c-date { white-space: nowrap; }
 .board .c-score strong { font-weight: 700; }
-/* under a score in trillions, the exact number */
+/* under a score in billions, the exact number */
 .board .exact { display: block; font-size: 0.75rem; color: var(--text-2); white-space: nowrap; }
 .board .c-change { white-space: nowrap; }
 .board .d-rel { display: block; font-size: 0.8125rem; color: var(--text-2); }
@@ -412,7 +415,7 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board thead th.num { white-space: normal; }
   /* Fourteen or fifteen columns fit into 1176px, the width of the page, only close together. */
   .board tr.main > :not(:first-child, :last-child, .c-entry),
-  .board thead th:not(:first-child, :last-child, .c-entry) { padding-left: 0.3rem; padding-right: 0.3rem; }
+  .board thead th:not(:first-child, :last-child, .c-entry) { padding-left: 0.275rem; padding-right: 0.275rem; }
   .board .c-links { min-width: 7rem; }
 }
 

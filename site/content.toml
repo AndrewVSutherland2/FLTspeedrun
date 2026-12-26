@@ -257,8 +257,10 @@ method = '''
 <p>The instructions are counted by a program, {{checking_counter}} with the small client in
   <a href="{{repo_url}}/tree/main/judge/cost"><code>judge/cost/</code></a>, and not by the processor.
   The program always shows Lean the same type of processor, so the count does not depend on the
-  machine. Repeated counts of the same proof differ by up to 0.1%, because Lean itself does not
-  always do exactly the same. The count that the judge makes is final.</p>
+  machine. Two counts of the same proof are still not equal, because Lean itself does not always do
+  exactly the same. For the proofs published so far they differ by at most about 0.1%, and usually by
+  much less. For a proof that makes the kernel calculate a lot they can differ by more. The count that
+  the judge makes decides.</p>
 '''
 submit = '''
 <p>For Checking cost the judge also counts the instructions of the check, which takes about
@@ -449,10 +451,10 @@ checking = '''
   ({{checking_counter}} with the small client in
   <a href="{{repo_url}}/tree/main/judge/cost">judge/cost</a>), not by the processor. The program
   always shows the kernel the same type of processor, so the count does not depend on the machine.
-  Repeated counts of the same proof differ by up to 0.1%, because Lean itself does not always do
-  exactly the same. A record without a count gets one after it is published. Here the checking cost
-  is for information only and does not decide records.{{checking_ranks}} The exact numbers are in the
-  tooltips of the chart and in <a href="{{records_json}}">records.json</a>.</p>
+  Repeated counts of the same proof differ a little. A record without a count gets one after it is
+  published. Here the checking cost is for information only and does not decide
+  records.{{checking_ranks}} The exact numbers are in the tooltips of the chart and in
+  <a href="{{records_json}}">records.json</a>.</p>
 '''
 
 score = '''

@@ -136,9 +136,10 @@ jobs:
       # in a sandbox where /home, /root, /run, /tmp and /var are empty.
       - name: Install the instruction counter
         if: matrix.built == 'true' && matrix.counter == 'true'
+        timeout-minutes: 15
         run: |
           sudo install -d -o "$USER" /opt/softcount
-          judge/cost/setup.sh /opt/softcount/tools
+          .github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools
 
       - name: Download the export (as data, under size limits)
         if: matrix.built == 'true' && steps.count.outputs.judge != 'false'

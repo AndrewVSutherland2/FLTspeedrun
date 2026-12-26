@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for the count of the instructions (run_kernels.py --counter, cost/count.py) that need neither
-Lean nor DynamoRIO: small programs stand in for them.
+"""Tests for the count of the instructions (run_kernels.py --counter, cost/count.py, cost/setup.sh) that
+need neither Lean nor DynamoRIO: small programs stand in for them.  real_counter.py tests the real counter.
 
   python3 -I judge/tests/test_count.py
 """
-import json, os, shutil, subprocess, sys, tempfile, time
+import contextlib, io, json, os, shutil, subprocess, sys, tempfile, time
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUDGE = os.path.dirname(HERE)
@@ -81,7 +82,10 @@ echo "start $$" >> /proc/self/fd/$fd
 
 def test_count_py(tmp):
     if not shutil.which("bwrap", path="/usr/bin:/bin"):
-        print("SKIP  count.py as a whole: it needs bubblewrap")
+        if os.environ.get("CI"):                  # ci.yml installs it: these tests must not be left out there
+            check("count.py as a whole: bubblewrap is installed", False)
+        else:
+            print("SKIP  count.py as a whole: it needs bubblewrap")
         return
     lean = os.path.join(tmp, "lean"); tools = os.path.join(lean, "tools")
     os.makedirs(os.path.join(tools, "bin64"))
@@ -146,12 +150,14 @@ def test_run_count(tmp):
     cfg = json.loads(json.dumps(CFG))
     note = os.path.join(tmp, "note")
 
-    def run(body, seconds=60, memory=2000):
+    def run(body, seconds=60, memory=2000, record=False):
         with open(os.path.join(tmp, "cost", "count.py"), "w") as f:
             f.write(STAND_IN % body)
-        cfg["judging"]["count_seconds"] = seconds; cfg["limits"]["memory_mb"] = memory
+        # the limit that does not apply is so long that its use would be noticed
+        cfg["judging"].update({"count_seconds": 999, "record_count_seconds": 999, "record_" * record + "count_seconds": seconds})
+        cfg["limits"]["memory_mb"] = memory
         out = tempfile.mkdtemp(dir=tmp)
-        rep, result, detail, n = run_kernels.run_count(cfg, "/lean", "/export", out, "/tools")
+        rep, result, detail, n = run_kernels.run_count(cfg, "/lean", "/export", out, "/tools", *[True] * record)
         check("  nothing but the log is left behind", os.listdir(out) == ["count.log"], os.listdir(out))
         return result, detail, n, rep
 
@@ -181,16 +187,92 @@ def test_run_count(tmp):
         child = ("leave({'instructions': 5, 'accepted': True})\n"
                  "p = subprocess.Popen([sys.executable, '-c', %r], start_new_session=True)\n"
                  "open(" + repr(note) + ", 'w').write(str(p.pid))\ntime.sleep(60)")
-        t = time.monotonic()
-        r = run(child % "import time; time.sleep(60)", seconds=2)
-        check("run_count: the time limit", r[:3] == ("timeout", "no verdict within 2 s", None) and time.monotonic() - t < 30, r)
-        check("run_count: no process is left after it", gone(int(open(note).read())))
+        for record in (False, True):
+            t = time.monotonic()
+            r = run(child % "import time; time.sleep(60)", seconds=2, record=record)
+            check("run_count: the time limit" + ", of the record run" * record, r[:3] == ("timeout", "no number within the time limit of 2 s", None)
+                  and time.monotonic() - t < 30, r)
+            check("run_count: no process is left after it", gone(int(open(note).read())))
         r = run(child % "import time; x = b'x' * (400 << 20); time.sleep(60)", memory=200)
-        check("run_count: the memory limit, over all processes", r[:3] == ("memory", "out of memory: more than 200 MB", None), r)
+        check("run_count: the memory limit, over all processes", r[:3] == ("memory", "no number within the memory limit of 200 MB", None), r)
         check("run_count: no process is left after it", gone(int(open(note).read())))
     finally:
         run_kernels.HERE = here
         del os.environ["GH_TOKEN"]
+
+
+# ---- run_kernels.py --counter: its exit status and its report
+def test_report(tmp):
+    export = os.path.join(tmp, "e.ndjson"); seen = []
+
+    def run(*options, change=False):
+        with open(export, "w") as f:
+            f.write("an export\n")
+
+        def canned(cfg, tc, path, out, tools, record):
+            seen.append((path, tools, record))
+            if change:
+                with open(path, "a") as f:
+                    f.write("one more line\n")
+            return dict.fromkeys(("wall_seconds", "cpu_seconds", "peak_memory_mb", "max_process_rss_mb", "exit_code", "signal"), 0), "pass", "accepted", 5
+
+        out = tempfile.mkdtemp(dir=tmp)
+        with mock.patch.multiple(run_kernels, run_count=canned, toolchain_dir=lambda *a: ("/lean", "Lean"), tool_output=lambda *a: None), \
+                mock.patch.object(run_kernels.sandbox, "self_test", lambda *a: 0), \
+                mock.patch.object(sys, "argv", ["run_kernels.py", "--export", export, "--out", out, "--counter", "/tools", *options]), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = run_kernels.main()
+        with open(os.path.join(out, "kernels.json"), encoding="utf-8") as f:
+            return rc, json.load(f)
+
+    rc, r = run()
+    check("run_kernels.py --counter: the report has the number", rc == 0 and r["instructions"] == 5 and r["count"]["result"] == "pass"
+          and r["error"] is None and seen == [(export, "/tools", False)], (rc, r, seen))
+    rc, r = run("--record")
+    check("run_kernels.py --counter --record: the record run", rc == 0 and seen[1:] == [(export, "/tools", True)], (rc, seen))
+    rc, r = run(change=True)
+    check("run_kernels.py --counter: no number if the export changed during the count", rc == 2 and "instructions" not in r
+          and r["error"] == "the export changed while the instructions were counted", (rc, r))
+
+
+# ---- cost/setup.sh, with programs in the place of those that it calls.  Each writes its name into the file "calls".
+def test_setup(tmp):
+    calls = os.path.join(tmp, "calls"); dest = os.path.join(tmp, "tools"); work = os.path.join(tmp, "tmp"); os.makedirs(work)
+
+    def run(**programs):
+        bin = tempfile.mkdtemp(dir=tmp)
+        for name, body in dict({"curl": 'shift $(($# - 2)); echo junk > "$1"', "tar": "", "gcc": ""}, **programs).items():
+            with open(os.path.join(bin, name), "w") as f:
+                f.write('#!/bin/bash\necho "%s $*" >> %s\n%s\n' % (name, calls, body))
+            os.chmod(os.path.join(bin, name), 0o755)
+        open(calls, "w").close()
+        p = subprocess.run([os.path.join(JUDGE, "cost", "setup.sh"), dest], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           env={"PATH": bin + ":/usr/bin:/bin", "TMPDIR": work})
+        with open(calls) as f:
+            return p.returncode, f.read().splitlines(), p.stderr
+
+    rc, said, err = run(curl="exit 28")
+    check("setup.sh: a download that fails", rc == 28 and len(said) == 1 and not os.path.exists(dest), (rc, said, err))
+    options = said[0].split()
+    check("setup.sh: only https, and limits on the time", all(o in options for o in ("--connect-timeout", "--max-time", "--speed-time"))
+          and options[options.index("--proto") + 1] == "=https", options)
+    rc, said, err = run()
+    check("setup.sh: another archive than the pinned one is not opened", rc != 0 and [s.split()[0] for s in said] == ["curl"]
+          and not os.path.exists(dest), (rc, said, err))
+    # the archive is accepted, but the client cannot be compiled
+    unpack = ('for x; do case $last in -C) d=$x;; esac; last=$x; done; mkdir -p "$d/bin64" "$d/lib64/release"\n'
+              'touch "$d/License.txt" "$d/bin64/drrun" "$d/lib64/release/libdynamorio.so" "$d/lib64/release/libdrpreload.so"')
+    broken = {"sha256sum": "", "tar": unpack, "gcc": 'ls "%s" >> %s; exit 1' % (dest, calls)}
+    for empty in (False, True):                   # DEST may exist if it is empty
+        if empty:
+            os.makedirs(dest)
+        rc, said, err = run(**broken)
+        check("setup.sh: a failure after the download leaves nothing, so it can be repeated" + " (DEST was empty)" * empty,
+              rc == 1 and "bin64" in said and not os.path.exists(dest) and os.listdir(work) == [], (rc, said, err))
+    os.makedirs(dest); open(os.path.join(dest, "file"), "w").close()
+    rc, said, err = run()
+    check("setup.sh: a directory with content is refused before anything is loaded, and kept", rc == 2 and said == []
+          and "not an empty directory" in err and os.listdir(dest) == ["file"], (rc, said, err))
 
 
 def main():
@@ -199,6 +281,10 @@ def main():
         test_count_py(tmp)
     with tempfile.TemporaryDirectory(prefix="test-count-") as tmp:
         test_run_count(tmp)
+    with tempfile.TemporaryDirectory(prefix="test-count-") as tmp:
+        test_report(tmp)
+    with tempfile.TemporaryDirectory(prefix="test-count-") as tmp:
+        test_setup(tmp)
     with open(os.path.join(JUDGE, "cost", "setup.sh"), encoding="utf-8") as f:
         version = [line.split("=", 1)[1].strip() for line in f if line.startswith("version=")]
     check("config.json names the counter that setup.sh installs", ["DynamoRIO " + v for v in version] == [CFG["judging"]["counter"]],

@@ -426,10 +426,12 @@ export and checks it.
    [`judge/cost/count.py`](judge/cost/count.py). Some libraries choose their code by the type of the
    processor. The counter therefore always shows them the same type: an AMD EPYC 7763 without the
    features that other common servers lack. So the count does not depend on the machine.
-5. **Repeated counts.** Two counts of the same export differ by up to 0.1%, because Lean itself does
-   not do exactly the same in every run. The judge counts once, and its count is final: a proof is
-   not counted again because the number was slightly too large. The instructions are counted once
-   more after the merge, and that number is the published score (section 7).
+5. **Repeated counts.** Two counts of the same export are not equal, because Lean itself does not do
+   exactly the same in every run. For the proofs published so far they differ by at most about 0.1%,
+   and usually by much less. For a proof that makes the kernel calculate a lot they can differ by
+   more: with small test proofs it was up to 0.6%. So aim at an improvement of more than exactly 0.5%
+   (section 7). The judge counts once whenever it judges a pull request, and that count decides. The
+   instructions are counted once more after the merge, and that number is the published score.
 
 The version of Lean and the counter stay the same, so that all scores of this leaderboard can be
 compared. The source of a proof on Checking cost has to follow the rules for all four directories
@@ -456,18 +458,19 @@ memory), and each must finish within its limit:
 | Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes | 90 minutes |
 | con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes | 90 minutes |
 
-The limits for the build hold for the build of your pull request. After the merge the proof is
-built once more, to publish the record. That build may take 150 minutes, or 50 minutes on Source
-tokens, because hosted runners differ in speed and an accepted proof should not fail on a slower
-one. A submission does not get more time from this.
+The limits for the build and for the count hold while your pull request is judged. After the merge
+the proof is built and its instructions are counted once more, to publish the record. That build may
+take 150 minutes, or 50 minutes on Source tokens, and that count 80 minutes, because hosted runners
+differ in speed and an accepted proof should not fail on a slower one. A submission does not get more
+time from this.
 
 On Checking cost the judge runs Lean's kernel twice, first under the counter, for the score, and
-then without it, as on the other leaderboards. Under the counter the kernel needs two to three times
-as long. That is about 10 minutes for record 13, the first record that others had to beat, so 60
-minutes are enough for about five times its cost. The count goes on to its end even when it has
-passed the current record, so the judge can always report the number. A submission whose count
-reaches the limit of time or memory is not accepted. If the counter itself fails, there is no
-verdict, and the judge has to run again.
+then without it, as on the other leaderboards. Under the counter the kernel needs 1.5 to 3 times as
+long, depending on the machine. For record 13, the first record that others had to beat, the count
+takes about 10 minutes on the judge's runner, so 60 minutes are usually enough for about five times
+its cost. The count goes on to its end even when it has passed the current record, so the judge can
+always report the number. A submission whose count reaches the limit of time or memory is not
+accepted. If the counter itself fails, there is no verdict, and the judge has to run again.
 
 On Source tokens the limits also take the place of a ban on strong tactics. Tactics that record
 8 uses, such as `grind`, are not banned by name. Their effort is limited instead: the
@@ -517,8 +520,8 @@ neither of them can check every seed record within these limits.
   GitHub gives for its creation, whoever holds the record. For a pull request opened before that
   time, however long it stays open, the score only has to be **strictly smaller** than the current
   record. Checking cost is the exception: there the minimum of 0.5% applies to every pull request,
-  whenever it was opened. That leaderboard has had the minimum from its start, and because two
-  counts of the same proof differ by up to 0.1%, a much smaller difference would mean nothing.
+  whenever it was opened. That leaderboard has had the minimum from its start, because two counts of
+  the same proof are not equal (section 5.5), so a very small difference would mean nothing.
   Records that were set before stay as they are. The reason for the minimum is that a tiny
   improvement on a record that somebody else has just set should not be enough to take the top
   spot. Small gains can be collected and submitted together.
@@ -552,8 +555,8 @@ neither of them can check every seed record within these limits.
   judge builds the merged commit again, and the score of that build is the one that is published,
   provided the proof passes every check and its score is still strictly smaller than the record.
   (The minimum improvement is checked before the merge only.) On Checking cost the instructions are
-  counted again, so the published score may differ by up to 0.1% from the one in the report on the
-  pull request. Until the record is published the leaderboard page lists
+  counted again, so the published score differs a little from the one in the report on the pull
+  request (section 5.5). Until the record is published the leaderboard page lists
   the merged submission as being verified, with the score that the judge reported before the merge.
   It becomes a record only when it is published. A merged submission that fails this verification
   does not become a record, is listed as not verified until the directory holds a record again, and
@@ -589,15 +592,19 @@ starts.
 | 7 | 1,083,440 |
 | 8 | 1,046,985 |
 
-**The first records of Checking cost.** Checking cost was added after the other three leaderboards,
-which had 102 records by then, up to entry 69. The export of each of them was counted on a machine
-of the organizer, with the programs described in section 5.5. Then the proofs were taken in the
-order of their entry numbers. A proof became a record of Checking cost if its count was at least
-0.5% smaller than the smallest count before it, which is the rule that holds for every submission.
-This gave records 0 to 13. All of them are records of Bytes from the axioms as well. They keep the
-entry number, the submitter, the models, the date and the summary of that record, and their releases
-point to its export. Record 13 is the proof with which `proof-cost/` starts. The proofs of records 0
-to 12 are in the directory `proof-axioms/` of their commits.
+**The first records of Checking cost.** Checking cost was added after the other leaderboards. For
+every record that they had published up to 26 December 2026 (entry 70), the instructions were
+counted on a machine of the organizer, with the counter described in section 5.5. Then the proofs
+were taken in the order of their entry numbers. A proof became a record of Checking cost if its
+count was at least 0.5% smaller than the smallest count before it, which is the rule that holds for
+every submission. This gave records 0 to 13. Their exports were judged afterwards, on the same
+machine and with the same programs as every submission. The table gives the counts of that judgment,
+and they follow the same rule.
+
+All of these records are records of Bytes from the axioms as well. They keep the entry number, the
+submitter, the models, the date and the summary of that record, and their releases point to its
+export. Record 13 is the proof with which `proof-cost/` starts. The proofs of records 0 to 12 are in
+the directory `proof-axioms/` of their commits.
 
 | Record | Instructions | The same proof as | Entry | Submitter |
 |---:|---:|---|---:|---|

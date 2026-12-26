@@ -55,7 +55,7 @@ def cost_verify(export, table, current, *opts, count=None, kernels="pass", count
                 "peak_memory_mb": 3, "max_process_rss_mb": 3}
 
     def canned(a, export, out, *options):
-        calls.append("count" if "--counter" in options else "kernels")
+        calls.append("count" + " --record" * ("--record" in options) if "--counter" in options else "kernels")
         if "--counter" in options:
             if not isinstance(count, tuple):
                 return 2, count
@@ -113,12 +113,16 @@ def test_cost_board(good, table, prev):
                                    count=made(limit))
     check("board cost: --reuse-kernels does not reuse a count", rc == 0 and v["score"] == limit and calls == ["count"]
           and v["kernels_reused_from"]["board"] == "main", (rc, v, calls))
-    for result, detail, words in (("timeout", "no verdict within 3600 s", "time limit of %d s" % CFG["judging"]["count_seconds"]),
-                                  ("memory", "out of memory", "memory limit of %d MB" % CFG["limits"]["memory_mb"])):
-        rc, v, md, calls = cost_verify(good, table, old, "--opened", late, count=(result, detail, None))
+    for result in ("timeout", "memory"):
+        words = "no number within the %s limit of 5 units" % result     # run_kernels.py says which limit it was
+        rc, v, md, calls = cost_verify(good, table, old, "--opened", late, count=(result, words, None))
         check("board cost: the count reached the %s limit: invalid, never a record, and no kernel runs" % result,
               rc == 1 and v["verdict"] == "invalid" and v["score"] is None and v["instructions"] is None and v["checks"]["count"] == "fail"
               and words in v["reasons"][0] and calls == ["count"], (rc, v))
+    rc, v, md, calls = cost_verify(good, table, old, "--record", count=made(old - 1))
+    check("board cost: only the record run asks for the longer time limit of the count, and it is longer",
+          rc == 0 and v["verdict"] == "record" and calls == ["count --record", "kernels"]
+          and CFG["judging"]["record_count_seconds"] > CFG["judging"]["count_seconds"], (rc, v, calls))
     failed = ("error", "count.py: no count: not accepted (exit status 1)", None)
     for current in (old, "none"):
         rc, v, md, calls = cost_verify(good, table, current, "--opened", late, count=failed, kernels="fail")

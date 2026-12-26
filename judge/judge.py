@@ -3,7 +3,7 @@
 judge.py -- the judge: from an export to a verdict.
 
   judge.py verify --board NAME --export FILE --base-table TABLE --current-record N --out DIR
-                  [--opened TIME] [--tokens T | --token-report FILE] [--counter TOOLS]
+                  [--opened TIME] [--tokens T | --token-report FILE] [--counter TOOLS] [--record]
                   [--build-json FILE] [--keep-going] [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
 
   --export FILE         the export, as NDJSON or zstd-compressed (name ending in .zst)
@@ -27,6 +27,8 @@ judge.py -- the judge: from an export to a verdict.
                         rules of the board, the verdict is "invalid" at once.
   --counter TOOLS       the instruction counter, a directory made by cost/setup.sh.  Needed on a
                         board ranked by instructions; not used on the others.
+  --record              this is the record run, after the merge: the count of the instructions has
+                        the longer time limit judging.record_count_seconds.  Nothing else changes.
   --current-record N    the score to beat on that board, or "none" when there is no record yet
   --opened TIME         when the pull request was opened: created_at from the GitHub API, such as
                         2026-12-21T10:00:05Z.  From the time in config.json on
@@ -56,10 +58,11 @@ Steps, cheapest first; the first that fails ends the run:
      forbidden constants, both scores (RULES.md 4.1 to 4.3 and 5).
   1b. On a board ranked by instructions: Lean's kernel (lake comparator) once under the counter
      (run_kernels.py --counter).  It runs to its end even if it passes N, so that the number is
-     always known.  If it reaches its time limit (judging.count_seconds) or the memory limit,
-     the verdict is "invalid".  If there is no number for another reason (the kernel does not
-     accept the export, or the counter failed), step 2 is left out and step 3 tells the two
-     apart: "invalid" if a kernel does not pass, otherwise "error", and never "record".
+     always known.  If it reaches its time limit (judging.count_seconds, or with --record
+     judging.record_count_seconds) or the memory limit, the verdict is "invalid".  If there is
+     no number for another reason (the kernel does not accept the export, or the counter failed),
+     step 2 is left out and step 3 tells the two apart: "invalid" if a kernel does not pass,
+     otherwise "error", and never "record".
   2. If the board's score is not strictly below N, or not by the minimum improvement, the
      verdict is "not-a-record": no kernel runs.
   3. run_kernels.py: Lean's kernel with statement comparison and axiom walk
@@ -393,7 +396,8 @@ def verify(a):
     KEYS = ("id", "name", "threads", "result", "detail", "seconds", "cpu_seconds", "peak_memory_mb", "max_process_rss_mb")
     no_count = None                               # why there is no number, for the end of step 3
     if ranked == "instructions":
-        rc, k = run_kernels(a, export, os.path.join(out, "count"), "--counter", os.path.abspath(a.counter))
+        rc, k = run_kernels(a, export, os.path.join(out, "count"), "--counter", os.path.abspath(a.counter),
+                            *["--record"] * a.record)
         no_count = k.get("error") if isinstance(k, dict) else "exit status %s" % rc
         if not no_count and k["export"]["sha256"] != v["export"]["sha256"]:
             no_count = "the counter and the scorer did not read the same file"
@@ -404,10 +408,8 @@ def verify(a):
             v["seconds"]["count"] = c["seconds"]
             v["checks"]["count"] = c["result"] if c["result"] in ("pass", "error") else "fail"
             if c["result"] in ("timeout", "memory"):
-                return finish("invalid", ["the instructions were not counted to the end: the count reached its %s. A proof "
-                                          "with a smaller cost than the record finishes well within this limit"
-                                          % ("time limit of %d s" % cfg["judging"]["count_seconds"] if c["result"] == "timeout"
-                                             else "memory limit of %d MB" % cfg["limits"]["memory_mb"])])
+                return finish("invalid", ["the instructions were not counted to the end: %s. A proof with a smaller cost than "
+                                          "the record usually finishes well within this limit" % c["detail"]])
             if c["result"] == "pass":
                 v["instructions"] = v["score"] = k["instructions"]
                 v["tools"]["counter"] = cfg["judging"]["counter"]
@@ -483,7 +485,7 @@ def main(argv=None):
     s.add_argument("--opened", metavar="TIME")
     s.add_argument("--tokens", metavar="T")
     s.add_argument("--token-report", metavar="FILE")
-    s.add_argument("--counter", metavar="TOOLS")
+    s.add_argument("--counter", metavar="TOOLS"); s.add_argument("--record", action="store_true")
     s.add_argument("--build-json"); s.add_argument("--keep-going", action="store_true")
     s.add_argument("--reuse-kernels", metavar="VERDICT"); s.add_argument("--optional-kernels", metavar="IDS")
     s.add_argument("--unpinned-table", action="store_true", help="TESTING: accept another base table")

@@ -20,5 +20,5 @@ Each line claims that the proof in that directory is valid and that its score is
 - [ ] I added that file, or updated it if I have submitted before, and checked the name, the AI models (or `[]`) and the one-sentence summary that will appear on the leaderboard.
 - [ ] For `proof/` and `proof-axioms/`: I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`.
 - [ ] For `proof-tokens/`: `python3 judge/flttokens.py check --dir proof-tokens` prints `flttokens check: ok`, `python3 judge/flttokens.py count --dir proof-tokens` gives the number of tokens above, and the proof builds with `lake build +FLT` in `proof-tokens/`.
-- [ ] For `proof-cost/`: I built and exported the proof locally and counted its instructions as described in `judge/README.md`. Counts of the same proof differ by up to 0.1%, and the judge's count decides.
+- [ ] For `proof-cost/`: I built and exported the proof locally and counted its instructions as described in `judge/README.md`. The judge's count decides, and it will differ a little from mine (RULES.md, section 5.5).
 - [ ] I have the right to release this work under the Apache License 2.0, as the rest of this repository is, and I do so.

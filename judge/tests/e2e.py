@@ -33,8 +33,8 @@ repository; 30 to 60 minutes) runs the whole pipeline on it and expects a valid 
 --expect N: exactly that score on the chosen board).  On a board ranked by source tokens the
 build has that board's time limit, and the count of the source check is the score given to
 the judge.  A board ranked by instructions needs --counter TOOLS, a directory made by
-judge/cost/setup.sh outside /home, /root, /run, /tmp and /var; two counts of one export differ
-by up to 0.1%, so there N is met by a score that differs from it by at most 0.5%.
+judge/cost/setup.sh outside /home, /root, /run, /tmp and /var; two counts of one export are not
+equal, so there N is met by a score that differs from it by at most 0.5%.
 It then changes the export after the build in two ways (a literal of a base declaration:
 refused by the export checks; one line of the theorem's own proof: refused by the kernels)
 and changes the source in three ways that the source check must refuse (a line of 101

@@ -146,8 +146,10 @@ How it is counted: by a program, not by the processor. The program is
 [DynamoRIO](https://dynamorio.org) with the small client `judge/cost/icount_client.c`. It always
 shows the kernel the same processor type, whatever the real one is, so the count does not depend on
 the machine. (Without this, the C library and the library for large numbers would choose other
-routines on another processor.) Repeated counts of the same proof differ by up to 0.1%, because Lean
-itself does not always do exactly the same.
+routines on another processor.) Two counts of the same proof are not equal, because Lean itself does
+not always do exactly the same. For the proofs published so far they differ by at most about 0.1%,
+and usually by much less. For a proof that makes the kernel calculate a lot they can differ by more
+(`RULES.md`, section 5.5).
 
 The 72 exports published until 26 December 2026 were also counted with the instruction counter of a
 processor (AMD Ryzen AI Max+ 395). For 71 of them the two numbers differ by less than 0.3%. The
@@ -176,10 +178,10 @@ says how to remove a wrong count.
 
 **Counting an export yourself.** For your own proof, follow "Checking a proof for Checking cost" in
 the main `README.md`. This is about the export of a published record. Anybody can count one on an
-x86-64 Linux machine. It takes 1.5 to 2.7 times as long as `lake comparator` itself, so between some
-minutes and two hours or so for the records so far, and up to 10 GB of memory. The commands are for
-Ubuntu 24.04, in a clone of this repository, with [elan](https://github.com/leanprover/elan)
-installed. First the preparation:
+x86-64 Linux machine. It takes 1.5 to 3 times as long as `lake comparator` itself, depending on the
+machine, so between some minutes and two hours or so for the records so far, and up to 10 GB of
+memory. The commands are for Ubuntu 24.04, in a clone of this repository, with
+[elan](https://github.com/leanprover/elan) installed. First the preparation:
 
     sudo apt-get install bubblewrap curl gcc libc6-dev zstd
     sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -189,8 +191,8 @@ installed. First the preparation:
 The second command lets bubblewrap, the sandbox in which lake runs the kernel, work without root. It
 holds for the whole machine until the next start, so see what `judge/README.md` says about it
 ("Scoring a proof on your own machine"). `setup.sh DEST` downloads DynamoRIO, checks its SHA-256 and
-compiles the client. `DEST` must be a new directory, and not in `/home`, `/root`, `/run`, `/tmp` or
-`/var`: the sandbox hides these from the kernel, and the counter has to run there.
+compiles the client. `DEST` must not exist yet or be empty, and it must not be in `/home`, `/root`,
+`/run`, `/tmp` or `/var`: the sandbox hides these from the kernel, and the counter has to run there.
 
 Then, for one export (`DIR` is a directory for the files, `SHA256` is `export.sha256` of the record
 in `records.json`, and `main-0035` is its release):

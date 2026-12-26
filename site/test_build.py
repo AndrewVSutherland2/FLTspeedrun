@@ -26,8 +26,6 @@ SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
 JUDGE = SITE.parent / "judge"
-sys.path.insert(0, str(JUDGE / "cost"))
-import count as counter  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
@@ -2140,63 +2138,6 @@ class CheckingCost(Case):
         self.present("by a program (DynamoRIO 11.3.0 with the small client in", " ".join(page.split()))
 
 
-class Counter(unittest.TestCase):
-    """judge/cost/count.py: when the lines of the counter make a count (icount_client.c says what
-    they mean). The counter itself is not tested here: it needs DynamoRIO, and setup.sh tries it."""
-
-    # lake is process 100. It starts 101, which becomes bwrap; 1 and 2 are in the sandbox.
-    GOOD = ("start 100", "wait 100 10", "start 101", "exec 101 1", "start 101", "start 1",
-            "wait 101 20", "start 2", "wait 1 300", "end 2 5000", "end 1 4", "end 101 2",
-            "wait 100 30", "end 100 7")
-
-    def refused(self, lines, why):
-        with self.assertRaises(counter.Refused, msg=lines) as caught:
-            counter.total(list(lines), 100)
-        self.assertIn(why, str(caught.exception))
-
-    def without(self, line):
-        self.assertIn(line, self.GOOD)
-        return tuple(s for s in self.GOOD if s != line)
-
-    def test_every_process_from_its_start_to_its_end(self):
-        self.assertEqual(counter.total(["start 100", "end 100 7"], 100), 7)
-        self.assertEqual(counter.total(list(self.GOOD), 100), 5374)
-        # an execve that failed: the process goes on
-        failed = ["start 100", "exec 100 1", "exec 100 2", "end 100 3"]
-        self.assertEqual(counter.total(failed, 100), 6)
-        # the number of a process that has ended is used again
-        again = list(self.GOOD) + ["start 101", "end 101 1000"]
-        self.assertEqual(counter.total(again, 100), 6374)
-
-    def test_process_1_of_the_sandbox_may_be_killed_while_it_waits(self):
-        killed = self.without("end 1 4")
-        self.assertEqual(counter.total(list(killed), 100), 5370)
-        # not while it does something else, and no other process
-        self.refused([s for s in killed if s != "wait 1 300"],
-                     "the count of process 1 was lost (its last line is 'start')")
-        self.refused(self.without("end 101 2"),
-                     "the count of process 101 was lost (its last line is 'wait')")
-
-    def test_a_count_that_is_not_complete(self):
-        self.refused(self.without("end 2 5000"), "the count of process 2 was lost")
-        self.refused(self.without("end 100 7"), "the count of process 100 was lost")
-        self.refused(self.GOOD[:5] + ("lost 101",) + self.GOOD[5:], "reports a problem: lost 101")
-        self.refused([], "the counter did not start")
-        self.refused(["start 101", "end 101 7"], "the counter did not start")
-        self.refused(self.without("start 2"), "process 2: 'end' after 'None'")
-        self.refused(self.GOOD + ("end 100 7",), "process 100: 'end' after 'end'")
-        self.refused(("start 100",) + self.GOOD, "process 100: 'start' after 'start'")
-
-    def test_a_line_that_the_counter_does_not_write(self):
-        for bad in ("", " ", "end 2", "start 2 5", "end 2 -5", "end 2 5.0", "end 2 5 6", "end  2 5",
-                    " end 2 5", "end 2 5 ", "end 2 5\n", "END 2 5", "end two 5", "end 2 0x5",
-                    "end 2 " + chr(0x665), "stop 2 5", "::error::x"):
-            for k in (0, 9, len(self.GOOD)):
-                self.refused(self.GOOD[:k] + (bad,) + self.GOOD[k:], "counter reports a problem")
-        # what is shown of it is harmless
-        self.refused([chr(27) + "[31m" + chr(0x202e) + "x" * 200], "problem: ?[31m?" + "x" * 74)
-
-
 class DocumentTests(unittest.TestCase):
     """What the documents say about the leaderboards is what judge/config.json says."""
 
@@ -2295,6 +2236,12 @@ class DocumentTests(unittest.TestCase):
                       "{:,} MiB".format(limits["memory_mb"]), self.flat["RULES.md"])
         self.assertIn("a limit of %d minutes (`judging.count_seconds`) and {:,} MB".format(limits["memory_mb"])
                       % (judging["count_seconds"] // 60), self.flat["judge/README.md"])
+        # the longer limits after the merge
+        tokens, minutes = self.config["tokens"], judging["record_count_seconds"] // 60
+        self.assertIn("That build may take %d minutes, or %d minutes on Source tokens, and that count %d minutes"
+                      % (limits["record_build_export_seconds"] // 60, tokens["record_build_export_seconds"] // 60, minutes),
+                      self.flat["RULES.md"])
+        self.assertIn("the limit is %d minutes (`judging.record_count_seconds`)" % minutes, self.flat["judge/README.md"])
 
     def test_the_checking_cost(self):
         """The version of Lean, the counter and the minimum improvement."""
@@ -2314,7 +2261,8 @@ class DocumentTests(unittest.TestCase):
             self.assertEqual(build.improvement.rule_for(self.CONFIG, board), self.CONFIG["minimum_improvement"])
 
     def test_the_first_records_of_checking_cost(self):
-        """The table in section 7 of RULES.md follows the rule that it states."""
+        """The table in section 7 of RULES.md follows the rule that it states, and it is the only place with
+        these numbers. The README has two of them, rounded."""
         rows = [r for r in self.rows(self.section("RULES.md", "## 7. Records")) if len(r) == 5][1:]
         self.assertEqual([r[0] for r in rows], [str(n) for n in range(14)])
         counts, entries = [int(r[1].replace(",", "")) for r in rows], [int(r[3]) for r in rows]
@@ -2324,8 +2272,14 @@ class DocumentTests(unittest.TestCase):
         rule = build.improvement.rule_for(self.CONFIG, "cost")
         for old, new in zip(counts, counts[1:]):
             self.assertLessEqual(new, build.improvement.largest_record(rule, old, "2026-12-26T00:00:00Z"))
-        for document in ("judge/README.md", ".github/SETUP.md"):
-            self.assertRegex(self.text[document], "%d|%s" % (counts[-1], rows[-1][1]))
+        for document in set(self.DOCUMENTS) - {"RULES.md"}:
+            for n in counts:
+                self.assertNotRegex(self.text[document], "%d|%s" % (n, "{:,}".format(n)), document)
+        first, last = (build.in_trillions(n, 2) for n in (counts[0], counts[-1]))
+        for text in ("checking it takes %s trillion instructions" % first,
+                     "Record 13 of Checking cost takes %s trillion instructions" % last,
+                     "For record 13 the number is about %s trillion" % last):
+            self.assertIn(text, self.flat["README.md"])
 
     def test_the_links_between_the_documents(self):
         """Every link to a heading of one of the documents, also from the page, finds it."""

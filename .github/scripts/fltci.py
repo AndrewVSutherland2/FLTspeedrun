@@ -121,8 +121,8 @@ BOARDS = {b: c["proof_dir"] for b, c in BOARD_CONFIG.items()}        # board -> 
 BOARD_NAMES = {b: c["name"] for b, c in BOARD_CONFIG.items()}        # board -> its display name
 # The boards ranked by the source tokens of their directory, with the rules of flttokens.py check.
 TOKEN_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "tokens"]
-# The boards ranked by the checking cost, which the judge counts.  Two counts of one export differ by
-# up to 0.1%, so the current record is confirmed by a count that differs from its own by at most this:
+# The boards ranked by the checking cost, which the judge counts.  Two counts of one export are not equal
+# (RULES.md, section 5.5), so the current record is confirmed by one that differs by at most this:
 COST_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "instructions"]
 COUNT_TOLERANCE = 5                            # thousandths
 SUBMISSION_ARTIFACT = "submission-export"      # submission.yml uploads NAME-BOARD
@@ -2277,7 +2277,7 @@ def fetch_counts(repo, retries=len(RETRY_DELAYS)):
     try:
         d = api("repos/%s/contents/%s?ref=%s" % (repo, COUNTS_FILE, COUNTS_BRANCH), retries=retries)
     except Fail as e:
-        need("HTTP 404" not in str(e), "there is no %s on the branch %s (SETUP.md, section 8.9)"
+        need("HTTP 404" not in str(e), "there is no %s on the branch %s (SETUP.md, section 8.10)"
              % (COUNTS_FILE, COUNTS_BRANCH))
         raise
     need(isinstance(d, dict) and d.get("encoding") == "base64" and SHA_RE.match(d.get("sha") or ""),
@@ -2315,7 +2315,7 @@ def parse_counts(raw):
             raise Fail("on the branch %s: %s" % (COUNTS_BRANCH, e))
     lean = read_json(os.path.join(JUDGE_DIR, "config.json"))["judging"]["lean_version"]
     need(counts.lean == lean, "the counts are those of Lean %s, but the judge has Lean %s "
-         "(SETUP.md, section 8.9)" % (counts.lean, lean))
+         "(SETUP.md, section 8.10)" % (counts.lean, lean))
     return json.loads(raw.decode("utf-8"))
 
 

@@ -330,6 +330,11 @@ and refuses every submission to a leaderboard while they differ, so repair it:
   that the run would have built at its end, and the page then goes on saying "being verified". The
   next build of the page, whatever starts it, says "verification failed" instead, until a new run
   is started for the submission or its directory is restored.
+- If the run for the board `cost` stops with "NOT PUBLISHED: proof-cost/ ... is not a record
+  (verdict: not-a-record)", the count after the merge was not below the record. The judge counted
+  less before the merge, and two counts are not equal (section 8.10). So count again before you
+  restore the directory: `gh workflow run record.yml -f board=cost -f publish=true`. Restore it if
+  this count is not below the record either.
 - If the run stops with "an earlier submission to this leaderboard ... has no record", two
   submissions to the board were merged one after the other and the first has not been published.
   Publish the first (its run is still at work, or has failed) and then run the second again. If the
@@ -558,28 +563,38 @@ In this order:
 This board starts from history too, in the same way as `tokens` (section 8.6). Its records 0 to 13
 are fourteen records of `axioms`, listed in RULES.md, section 7: the same proofs and exports, with
 the same dates, submitters, models, summaries and entry numbers. `proof-cost/` starts as record 13,
-the proof of `axioms-0023`. In this order:
+the proof of `axioms-0023`. The scores are new counts: the judge of this repository judges the
+fourteen exports again, on the board `cost`.
+
+First check that the history is complete. Every published export must have a count
+(`instructions.json`, section 8.10; if one is missing, run `gh workflow run cost.yml`), and no record
+that is newer than the table in RULES.md may have a count that is at least 0.5% below the last number
+of the table. If one has, it belongs to the history. Check this again if a submission to another
+board is merged before step 5. Then, in this order:
 
 1. **Tag ruleset.** Add the pattern `cost-*` to the ruleset `records` (section 5.2) and check that
    it shows five separate patterns. The tags must be protected from the moment they exist.
-2. **Merge the maintenance pull request** that adds the board, with the bypass, while no record run
+2. **Prepare the fourteen releases.** As for `tokens`, a script outside the repository does this. It
+   is called `seed_cost.py`, and it publishes nothing. `seed_cost.py prepare` runs the judge of the
+   branch on each export (`judge/judge.py verify --board cost`, with the counter and both kernels),
+   three at a time, in about two hours. Put the counts into the table of RULES.md, in the same pull
+   request.
+3. **Merge the maintenance pull request** that adds the board, with the bypass, while no record run
    is in progress. **FLTspeedrun record** starts, finds no record of `cost` and does nothing for it.
    The page still shows three boards. Until step 4 the judge answers a pull request that changes
-   `proof-cost/` with "the board cost has no record yet". Do not merge any submission before step 5.
-3. **Prepare the fourteen releases.** Each needs `record.json` and `verdict.json`. The export of the
-   `axioms` record is judged on the board `cost` with `judge/judge.py verify --board cost`, and
-   `judge/make_record.py` writes the record. The score of each is the number in the table of
-   RULES.md. These numbers were counted before with the same program, and they are not replaced by a
-   new count. Records 0 to 12 are on the commits of their `axioms` records, with
-   `--source-dir proof-axioms`, and record 13 is on the merge commit of step 2. `export.url` points
-   to the export of the `axioms` release. Check all records together with the published ones:
-   `python3 -I site/build.py --check --strict` (`site/README.md`).
-4. **Publish** the fourteen releases in the order `cost-0000` to `cost-0013`, while no run of
-   **FLTspeedrun record** is in progress or queued, and then run `gh workflow run pages.yml` once.
+   `proof-cost/` with "the board cost has no record yet", so no submission to it can be merged.
+4. **Finish and publish.** `seed_cost.py final` takes the merge commit and writes `record.json` and
+   `verdict.json` of each release. Records 0 to 12 are on the commits of their `axioms` records, and
+   record 13 is on the merge commit. `export.url` points to the export of the `axioms` release. The
+   exports were judged side by side, so the script now puts the published count of the predecessor
+   into `current_record` and `largest_record` of each verdict, and changes nothing else in it. It
+   checks the records together with all published ones and writes the commands that publish them.
+   Read the files and the commands, and run these while no run of **FLTspeedrun record** is in
+   progress or queued. They create `cost-0000` to `cost-0013` in this order and then build the page.
 5. **Check.** `gh release list` shows the fourteen releases, immutable, and the page shows four
    boards. Then `gh workflow run record.yml -f board=cost` builds record 13 again on a hosted runner
-   and counts it there. The run must end with "verified again: same export", and its count must be
-   within 0.5% of 1,311,256,721,542. It should be within 0.1%.
+   and counts it there. The run must end with "verified again: same export". It gives both counts,
+   and they should differ by at most about 0.1%.
 
 ### 8.10 The checking cost
 
@@ -589,7 +604,7 @@ The number of instructions that Lean's kernel executes to check a proof is used 
   the record run counts it again after the merge. This second number is stored in `record.json` with
   the release and never changes.
 - **On the other boards it is for information** (`site/README.md`). It is counted after a record is
-  published, by `cost.yml`. The rest of this section is about these counts.
+  published, by `cost.yml`. Most of this section is about these counts.
 
 There is nothing to do for a new record. When a run of **FLTspeedrun record** ends, whatever its
 outcome, **FLTspeedrun cost** starts. It counts every published export that has no count, neither in
@@ -600,11 +615,27 @@ the file nor in a record of the board `cost`, adds the numbers to `instructions.
 **The counter.** The number is that of the user-space instructions executed by `lake comparator`
 with all the processes it starts. It is counted by a program, DynamoRIO with the small client in
 `judge/cost/`, and not by the processor. The program always shows the kernel the same processor
-type, so it does not matter which processor the runner has. Repeated counts of the same proof differ
-by up to 0.1%. On a hosted runner an export takes 2.5 to 2.7 times as long as the judge needs with
-the same kernel; the slowest one so far took 2 hours and 9 minutes. The limit is 5.5 hours. The
-counts of a run are stored together, when the last of them has ended. One that fails does not affect
-the others.
+type, so it does not matter which processor the runner has. Under the counter the kernel takes 1.5 to
+3 times as long as without it, depending on the machine; the slowest export so far took 2 hours and 9
+minutes. The limit is 5.5 hours. The counts of a run are stored together, when the last of them has
+ended. One that fails does not affect the others.
+
+`judge/cost/setup.sh` downloads DynamoRIO from the page of its releases on GitHub and accepts only
+the archive whose SHA-256 is written in the script. If that download disappears, a maintainer has to
+provide the same archive elsewhere and change the address in the script.
+
+**Two counts are not equal.** Lean itself does not do exactly the same in every run. For the proofs
+published so far the counts differ by at most about 0.1%, and usually by much less. For a proof that
+makes the kernel calculate a lot they can differ by more: small test proofs did by up to 0.6%. This
+matters in two places.
+
+- *After a merge* the new count may, in a rare case, not be below the record. Count again (section
+  8.3).
+- *When the current record is verified again* the count may differ from the published one by at most
+  0.5% (`COUNT_TOLERANCE` in `fltci.py`). If it differs by more, the run fails with
+  "RE-VERIFICATION FAILED: same export, but this run counted ...". Nothing is changed by that, and
+  the record stays. Run it again. If most runs are outside, find the reason: the proof makes the
+  kernel calculate a lot, or something is wrong with the counter.
 
 **The branch.** `checking-cost` holds that file and a README, and shares no history with `main`. It
 was created by hand, with the counts made until then, and the workflow never creates it. Without the

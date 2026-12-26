@@ -3231,6 +3231,9 @@ class CheckingCost(Base):
 
 ALLOWED_ACTIONS = {"actions/checkout", "actions/upload-artifact", "actions/upload-pages-artifact",
                    "actions/deploy-pages"}
+# how every job installs the counter of judge/cost/ (setup.sh can be repeated)
+INSTALL_COUNTER = ('| sudo install -d -o "$USER" /opt/softcount '
+                   '.github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools')
 
 
 def workflows():
@@ -3643,8 +3646,8 @@ class Workflows(unittest.TestCase):
         # the counter is where the kernel can see it in the sandbox of lake, and bubblewrap is there
         prepare = " ".join(step(measure, "Prepare the runner").replace("\\\n", " ").split())
         self.assertIn("prepare_host.sh --free-disk 12 --sandbox --toolchain", prepare)
-        self.assertIn('sudo install -d -o "$USER" /opt/softcount judge/cost/setup.sh '
-                      '/opt/softcount/tools', prepare)
+        self.assertEqual([" ".join(b.split()) for b in run_blocks("      - name: x\n" + step(measure, "Install the instruction counter"))],
+                         [INSTALL_COUNTER])
         count = " ".join(step(measure, "Count the instructions").replace("\\\n", " ").split())
         self.assertIn('python3 -I judge/cost/count.py --tools /opt/softcount/tools '
                       '--lean "$lean" --challenge "$PWD/judge/challenge" '
@@ -3653,9 +3656,9 @@ class Workflows(unittest.TestCase):
                       '> "$RUNNER_TEMP/cost/count.log" 2>&1', count)
         # an export that fails does not stop the others, and the limit of the step is met first
         self.assertIn("      fail-fast: false ", measure)
-        limits = [int(n) for n in re.findall(r"timeout-minutes: ([0-9]+)", measure)]
-        self.assertEqual(limits, sorted(limits, reverse=True))
-        self.assertGreater(limits[0], limits[1])
+        whole, install, counting = [int(re.search(r"timeout-minutes: ([0-9]+)", part).group(1)) for part in (
+            measure, step(measure, "Install the instruction counter"), step(measure, "Count the instructions"))]
+        self.assertGreaterEqual(whole, install + counting + 5)
         shown = step(measure, "Show the end of the log")
         order = [shown.index(part) for part in ('echo "::stop-commands::$token"', "count.log",
                                                 'echo "::$token::"')]
@@ -3683,8 +3686,8 @@ class Workflows(unittest.TestCase):
             text = job(flows[name] + "\n", key)
             install = step(text, "Install the instruction counter")
             self.assertIn("        if: %s\n" % condition, install)
-            self.assertEqual([" ".join(b.split()) for b in run_blocks("      - name: x\n" + install)],
-                             ['| sudo install -d -o "$USER" /opt/softcount judge/cost/setup.sh /opt/softcount/tools'])
+            self.assertEqual([" ".join(b.split()) for b in run_blocks("      - name: x\n" + install)], [INSTALL_COUNTER])
+            self.assertRegex(install, r"\n        timeout-minutes: 15\n")            # a download that hangs does not hold the job
             # it is downloaded and compiled before anything of a submission is on the runner, without a token
             self.assertNotIn("env:", install)
             order = [text.index("- name: " + s) for s in ("Prepare the runner", "Install the instruction counter",
@@ -3697,16 +3700,37 @@ class Workflows(unittest.TestCase):
                                                      "COUNT": x("matrix.count"), "COUNTER": x("matrix.counter")})
         self.assertIn('if [ "$COUNTER" = true ]; then more=(--counter /opt/softcount/tools); fi\n', judge)
         self.assertIn(' "${more[@]}" ', judge)
-        self.assertIn(' ${COUNTER:+--counter "$COUNTER"}\n', step(job(flows["record-board.yml"] + "\n", "publish"), "Score and verify"))
+        record = step(job(flows["record-board.yml"] + "\n", "publish"), "Score and verify")
+        self.assertIn(' ${COUNTER:+--counter "$COUNTER"}\n', record)
+        # the record run says that it is one, for the longer time limit of the count, and nothing else does
+        self.assertIn('judge.py verify --board "$BOARD" --record\n', record)
+        self.assertNotIn("--opened \"", record)
+        self.assertIn('judge.py verify --board "$BOARD" \\\n', judge)
+        self.assertNotIn("--record", judge)
         # the limits of the judge fit into those of its job, with an hour for the other steps
         with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
             cfg = json.load(f)
-        seconds = (cfg["limits"]["score_seconds"] + cfg["judging"]["count_seconds"]
-                   + len(cfg["judging"]["kernels"]) * cfg["limits"]["kernel_seconds"])
-        for name, key in (("judge.yml", "judge"), ("record-board.yml", "publish")):
+        seconds = cfg["limits"]["score_seconds"] + len(cfg["judging"]["kernels"]) * cfg["limits"]["kernel_seconds"]
+        for name, key, count in (("judge.yml", "judge", "count_seconds"), ("record-board.yml", "publish", "record_count_seconds")):
             minutes = int(re.search(r"timeout-minutes: (\d+)", job(flows[name] + "\n", key)).group(1))
-            self.assertGreaterEqual(minutes * 60, seconds + 3600, name)
-        self.assertIn("shellcheck .github/scripts/*.sh judge/cost/*.sh\n", flows["ci.yml"])
+            self.assertGreaterEqual(minutes * 60, seconds + cfg["judging"][count] + 3600, name)
+
+    def test_ci_tests_the_counter(self):
+        ci = workflows()["ci.yml"]
+        self.assertIn("shellcheck .github/scripts/*.sh judge/cost/*.sh\n", ci)
+        steps = [("Install bubblewrap", ".github/scripts/prepare_host.sh --sandbox"),
+                 ("Judge tests", 'for t in judge/tests/test_*.py; do'),          # test_count.py needs bubblewrap
+                 ("Install the instruction counter", '.github/scripts/retry.sh 3 judge/cost/setup.sh "$RUNNER_TEMP/counter"'),
+                 ("Counter tests", 'python3 -I judge/tests/real_counter.py "$RUNNER_TEMP/counter"')]
+        for name, command in steps:
+            text = step(ci, name)
+            self.assertIn(command + "\n", text)
+            self.assertNotIn("continue-on-error", text)
+            if name != "Judge tests":
+                self.assertIn("        timeout-minutes: ", text)
+        order = [ci.index("- name: " + name) for name, _ in steps]
+        self.assertEqual(order, sorted(order))
+        self.assertTrue(os.path.isfile(os.path.join(JUDGE, "tests", "real_counter.py")))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()

@@ -4,7 +4,7 @@ run_kernels.py -- check an export with the required kernels, one at a time (RULE
 
   run_kernels.sh --export FILE --out DIR [--only ID[,ID...]] [--also ID[,ID...]]
                  [--keep-going] [--config FILE]
-  run_kernels.sh --export FILE --out DIR --counter TOOLS [--config FILE]
+  run_kernels.sh --export FILE --out DIR --counter TOOLS [--record] [--config FILE]
 
 All programs are the ones bundled with the judging toolchain (Lean v4.36.0).  Required
 (config.json, judging.kernels):
@@ -32,8 +32,9 @@ serve either list.
 
 With --counter no kernel is run in this way.  Instead Lean's kernel (the whole command "lake
 comparator" as above) is run once under the instruction counter in TOOLS, which cost/setup.sh
-installed: cost/count.py, with a time limit of its own (config.json, judging.count_seconds) and
-the memory limit of a kernel.  The report then has "count", with the same fields as a kernel, and
+installed: cost/count.py, with a time limit of its own (config.json, judging.count_seconds, or
+judging.record_count_seconds with --record, which is for the record run after the merge) and the
+memory limit of a kernel.  The report then has "count", with the same fields as a kernel, and
 "instructions", the number, or null if there is none.  The result is pass, timeout, memory, or
 error for everything else: the kernel did not accept the export, or the counter failed.
 
@@ -168,8 +169,9 @@ def run_conleche(cfg, tc, export, out, limits, threads):
     return run_conron(cfg, tc, export, out, limits, threads, program="con-leche")
 
 
-def run_count(cfg, tc, export, out, tools):
+def run_count(cfg, tc, export, out, tools, record=False):
     """The score of a board ranked by instructions: cost/count.py, watched like a kernel.
+    record: this is the record run, which has more time, as for the build (build_export.py).
     Returns (sandbox report, result, detail, number of instructions or None)."""
     d = os.path.join(out, "count"); os.makedirs(d)
     log = os.path.join(out, "count.log"); number = os.path.join(d, "count.json")
@@ -178,8 +180,8 @@ def run_count(cfg, tc, export, out, tools):
          "--challenge", os.path.dirname(os.path.join(HERE, cfg["challenge"]["export"])),
          "--export", export, "--out", number],
         sandbox=False, chdir=d, env=[("PATH", "/usr/bin:/bin"), ("TMPDIR", d)],      # its files stay in d
-        seconds=cfg["judging"]["count_seconds"], memory_mb=cfg["limits"]["memory_mb"], stack_unlimited=True,
-        stdout=log, stderr=log)
+        seconds=cfg["judging"]["record_count_seconds" if record else "count_seconds"],
+        memory_mb=cfg["limits"]["memory_mb"], stack_unlimited=True, stdout=log, stderr=log)
     n = None
     if rep["status"] == "ok":
         try:
@@ -192,8 +194,10 @@ def run_count(cfg, tc, export, out, tools):
     shutil.rmtree(d, ignore_errors=True)
     if n is not None:
         return rep, "pass", "accepted, {:,} instructions".format(n), n
-    if rep["status"] in ("timeout", "memory"):
-        return rep, rep["status"], classify(rep, ())[1], None
+    if rep["status"] == "timeout":
+        return rep, "timeout", "no number within the time limit of %d s" % rep["limits"]["seconds"], None
+    if rep["status"] == "memory":
+        return rep, "memory", "no number within the memory limit of %d MB" % rep["limits"]["memory_mb"], None
     if rep["status"] == "ok":
         return rep, "error", "count.py ended without a usable number", None
     return rep, "error", last_line(log) or classify(rep, ())[1], None
@@ -227,6 +231,7 @@ def main():
     ap.add_argument("--also", help="comma-separated ids of optional kernels to run as well (not binding)")
     ap.add_argument("--keep-going", action="store_true", help="run the remaining kernels after one did not pass")
     ap.add_argument("--counter", metavar="TOOLS", help="count the instructions of Lean's kernel instead (cost/setup.sh TOOLS)")
+    ap.add_argument("--record", action="store_true", help="with --counter: the time limit of the record run after the merge")
     ap.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
     a = ap.parse_args()
     with open(a.config, "rb") as f:
@@ -263,7 +268,7 @@ def main():
         name = "Count of the instructions"
         print("run_kernels: %s ..." % name, flush=True)
         clear(out, "count")
-        rep, result, detail, n = run_count(cfg, tc, export, out, os.path.abspath(a.counter))
+        rep, result, detail, n = run_count(cfg, tc, export, out, os.path.abspath(a.counter), a.record)
         report["count"] = dict({"id": "count", "name": name, "threads": 1, "log": "count.log"},
                                **facts(name, rep, result, detail))
         if sha256_file(export) != before:

@@ -299,8 +299,10 @@ count, and neither do the build and the second kernel, con-ron.
 - **Calculation in the kernel is not free.** A proof by reflection, or a step that Lean checks by
   unfolding many definitions, can have a short term and a high cost.
 - **The number does not depend on the machine.** It is counted by a program and not by the
-  processor, and Lean always sees the same type of processor. Two counts of the same proof still
-  differ by up to 0.1%, because Lean itself does not do exactly the same in every run.
+  processor, and Lean always sees the same type of processor. Two counts of the same proof are still
+  not equal, because Lean itself does not do exactly the same in every run. For the proofs published
+  so far they differ by at most about 0.1%, and usually by much less. For a proof that makes the
+  kernel calculate a lot they can differ by more.
 
 The programs that count are in [`judge/cost/`](judge/cost). You can
 [run them yourself](#checking-a-proof-for-checking-cost). The exact definition is in
@@ -495,11 +497,11 @@ prints the reason and there is no number. In a new terminal, set `lean` again wi
 these commands. The counter is put into the directory of that version of Lean because the sandbox
 hides most other places. `rm -r "$lean/counter"` removes it.
 
-For record 13 the number is about 1.311 trillion. On a desktop computer with 16 cores the build took
+For record 13 the number is about 1.31 trillion. On a desktop computer with 16 cores the build took
 10 minutes, the export half a minute and the count 6 minutes. The number must be at least 0.5%
-smaller than the current record of Checking cost ([RULES.md, section 7](RULES.md#7-records)). Two
-counts of the same proof differ by up to 0.1%, also between your machine and the judge, and the
-judge's count decides. So leave a small margin.
+smaller than the current record of Checking cost ([RULES.md, section 7](RULES.md#7-records)). The
+judge's count decides, and it will differ a little from yours
+([RULES.md, section 5.5](RULES.md#55-checking-cost)), so aim at more than exactly 0.5%.
 
 This checks the proof with one of the two kernels of the judge. To run all the checks, follow
 [Scoring a proof on your own machine](judge/README.md#scoring-a-proof-on-your-own-machine) with

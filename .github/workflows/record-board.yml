@@ -16,8 +16,9 @@
 #
 # The board cost is ranked by the instructions that Lean's kernel executes to check the export.  The
 # publish job installs the counter of judge/cost/ for it, and the judge counts.  This count is the
-# one that is published.  Two counts of one export differ by up to 0.1%, so when the current record
-# is verified again its export must be the same, and the count within 0.5% (fltci.py, decide).
+# one that is published.  Two counts of one export are not equal (RULES.md, section 5.5), so when the
+# current record is verified again its export must be the same, and the count within 0.5% (fltci.py,
+# decide).
 #
 # Nothing a pull request ran is reused.  The proof is built again from the commit in the
 # sandbox, and the export is verified again exactly as judge.yml does.  A record is
@@ -183,9 +184,10 @@ jobs:
       # As in judge.yml: for the board cost only, and before the export is there.
       - name: Install the instruction counter
         if: needs.plan.outputs.counter == 'true'
+        timeout-minutes: 15
         run: |
           sudo install -d -o "$USER" /opt/softcount
-          judge/cost/setup.sh /opt/softcount/tools
+          .github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools
 
       - name: Download the export (as data, under size limits)
         env:
@@ -204,6 +206,7 @@ jobs:
       # COUNTER says whether the judge counts the instructions; empty on the other boards.
       # Without --opened the judge asks for a strictly smaller score only: the minimum improvement was
       # applied before the merge, and a record that is verified again may have been set by less.
+      # --record gives the count 80 minutes instead of 60, because hosted runners differ in speed.
       - name: Score and verify
         continue-on-error: true
         env:
@@ -211,7 +214,7 @@ jobs:
           TOKENS: ${{ needs.plan.outputs.tokens }}
           COUNTER: ${{ needs.plan.outputs.counter == 'true' && '/opt/softcount/tools' || '' }}
         run: >-
-          python3 -I judge/judge.py verify --board "$BOARD"
+          python3 -I judge/judge.py verify --board "$BOARD" --record
           --export "$RUNNER_TEMP/record/artifact/export.ndjson"
           --base-table "$RUNNER_TEMP/record/base.table"
           --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"} ${COUNTER:+--counter "$COUNTER"}

@@ -180,6 +180,7 @@
     "lean_githash": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
     "counter": "DynamoRIO 11.3.0",
     "count_seconds": 3600,
+    "record_count_seconds": 4800,
     "kernels": [
       {
         "id": "lean",

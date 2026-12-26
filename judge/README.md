@@ -68,13 +68,13 @@ On `cost` the score is the number of user-space instructions that Lean's kernel,
 processes of `lake comparator`, executes to check the export. `judge.py` counts them after the
 scorer has accepted the export and before it compares the score with the record. It then runs both
 kernels as on the other boards, without the counter. The count has its own time limit of 60 minutes
-(`judging.count_seconds`). The board has no rules of its own for the source, and its limits for the
-build are those of `main`. Its minimum improvement holds for every pull request
-(`minimum_improvement` of the board, which replaces the general `from`). Two counts of one export
-differ by up to 0.1%. So the record run after the merge publishes its own count, and a record that
-is verified again is confirmed if the export is the same and the count is within 0.5% of the
-published one. Records 0 to 12 of the board are records of `axioms` (the same proofs, the same
-exports), and record 13 is the proof of `axioms-0023`.
+(`judging.count_seconds`), or 80 in the record run (`judging.record_count_seconds`). The board has
+no rules of its own for the source, and its limits for the build are those of `main`. Its minimum
+improvement holds for every pull request (`minimum_improvement` of the board, which replaces the
+general `from`). Two counts of one export are not equal (see `cost/` below). So the record run after
+the merge publishes its own count, and a record that is verified again is confirmed if the export is
+the same and the count is within 0.5% of the published one. Records 0 to 12 of the board are records
+of `axioms` (the same proofs, the same exports), and record 13 is the proof of `axioms-0023`.
 
 ## Reproduce the seed scores
 
@@ -176,10 +176,9 @@ Then, for one leaderboard, set `board` to `main`, `axioms`, `tokens` or `cost`:
 )
 ```
 
-The token count is the score of the board `tokens`; on the other boards `judge.py` only records
-it.
+The token count is the score of the board `tokens`; on the other boards `judge.py` only records it.
 On the board `cost` the judge runs Lean's kernel twice, the first time under the counter, which
-takes about twice as long.
+takes 1.5 to 3 times as long, depending on the machine.
 
 With `--current-record none` there is no record to compare with, so the judge runs both kernels,
 and the verdict `record` only means that the proof passed every check. To see whether it beats
@@ -189,12 +188,12 @@ which yours was opened. The judge then stops before the kernels unless the score
 for a new record (RULES.md, section 7). The current records are the last entries of the lists in
 [records.json](https://andrewvsutherland2.github.io/FLTspeedrun/records.json):
 
-| Leaderboard | Directory | Number to pass | At record 17 of `main` and `axioms`, record 8 of `tokens`, record 13 of `cost` |
+| Leaderboard | Directory | Number to pass | At record 17 of `main` and `axioms`, record 8 of `tokens` |
 |---|---|---|---:|
 | `main` | `proof/` | `score` of the last entry of `boards.main` | `33920067` |
 | `axioms` | `proof-axioms/` | `total.score` of the last entry of `boards.axioms` | `158727714` |
 | `tokens` | `proof-tokens/` | `source.tokens` of the last entry of `boards.tokens` | `1046985` |
-| `cost` | `proof-cost/` | `cost.instructions` of the last entry of `boards.cost` | `1311256721542` |
+| `cost` | `proof-cost/` | `cost.instructions` of the last entry of `boards.cost` | see the table in RULES.md, section 7 |
 
 On the board `tokens`, `flttokens.py check --dir proof-tokens` (which `check_source.py
 --proof-dir proof-tokens` also runs) tells you within seconds whether the judge would refuse
@@ -524,16 +523,19 @@ memory. Only `pass` is a pass. Without `--keep-going` the run stops at the first
 that does not pass. Exit status 0 all passed, 1 not all, 2 the kernels could not be run.
 
 `--counter TOOLS` runs no kernel in this way. Instead it runs `cost/count.py` once, with the counter
-in TOOLS, a limit of 60 minutes (`judging.count_seconds`) and 14,000 MB. `kernels.json` then has
-`count`, with the same fields as a kernel, and `instructions`, the number, or null if there is none.
-The `result` of `count` is `pass`, `timeout`, `memory`, or `error` for everything else: the kernel
-did not accept the export, or the counter failed.
+in TOOLS, a limit of 60 minutes (`judging.count_seconds`) and 14,000 MB. With `--record`, for the
+record run after the merge, the limit is 80 minutes (`judging.record_count_seconds`), because hosted
+runners differ in speed and an accepted proof should not fail on a slower one. `kernels.json` then
+has `count`, with the same fields as a kernel, and `instructions`, the number, or null if there is
+none. The `result` of `count` is `pass`, `timeout`, `memory`, or `error` for everything else: the
+kernel did not accept the export, or the counter failed.
 
 ### `cost/`
 
-`setup.sh DEST` makes the new directory DEST. It downloads DynamoRIO 11.3.0 (pinned by SHA-256),
-keeps the 30 MB that are needed, compiles `icount_client.c` and tries it on a small program. It
-needs no root rights.
+`setup.sh DEST` installs the counter into the directory DEST, which must not exist yet or be empty.
+It downloads DynamoRIO 11.3.0 (430 MB, pinned by SHA-256), keeps the 30 MB that are needed, compiles
+`icount_client.c` and tries it on a small program. It needs no root rights. After a failure DEST is
+not there, so the script can simply be repeated.
 
 `count.py --tools DEST --lean TOOLCHAIN --challenge judge/challenge --export FILE --out RESULT` runs
 `lake comparator` of that toolchain on FILE under the counter and writes
@@ -551,13 +553,15 @@ numbers, choose their code by these answers, so they choose the same code on eve
 comments of `icount_client.c` give the details, among them why one feature of the processor is
 hidden that would let one instruction copy half a megabyte.
 
-What to expect: the count takes 1.5 to 2 times as long as the kernel alone on a fast machine and 2.5
-to 2.7 times on a hosted runner, and it does not need much more memory. Two counts of one export
-differ by up to 0.1%. A hardware counter (`perf stat -e instructions:u`) gives a number within 0.3%
-on 71 of 72 exports of published records. The exception is OpenAI's original proof, where the count
-is 3.5% lower because GMP uses other code on that machine.
+What to expect: the count takes 1.5 to 3 times as long as the kernel alone, depending on the
+machine, and it does not need much more memory. Two counts of one export are not equal, because Lean
+itself does not do exactly the same in every run. For the exports published so far they differ by at
+most about 0.1%, and usually by much less. A proof that makes the kernel calculate a lot can vary
+more: small test proofs did by up to 0.6%. A hardware counter (`perf stat -e instructions:u`) gives
+a number within 0.3% on 71 of 72 exports of published records. The exception is OpenAI's original
+proof, where the count is 3.5% lower because GMP uses other code on that machine.
 
-### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--opened TIME] [--tokens T] [--counter TOOLS] --out DIR`
+### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--opened TIME] [--tokens T] [--counter TOOLS] [--record] --out DIR`
 
 FILE may be zstd-compressed (`.zst`); it is decompressed with a cap on the output size.
 `N` is the score to beat on the board, or `none`; the board must be named. `TIME` is the time at
@@ -580,9 +584,10 @@ On the board `cost` the option `--counter TOOLS` is needed: the directory that `
 Without it the verdict is `error`. After the scorer has accepted the export, the judge counts the
 instructions (`run_kernels.py --counter`). The count goes on to its end even if it passes N, so the
 verdict always gives the number. If it reaches its limit of time or memory, the verdict is `invalid`
-and says so. If there is no number for another reason, the judge runs the kernels: if one of them
-does not accept the export the verdict is `invalid`, and if both do it is `error`, because then the
-counter has failed. It is never `record` without a count.
+and says so. The record run gives `--record`, which only makes this time limit longer. If there is
+no number for another reason, the judge runs the kernels: if one of them does not accept the export
+the verdict is `invalid`, and if both do it is `error`, because then the counter has failed. It is
+never `record` without a count.
 
 `--reuse-kernels VERDICT` takes the kernel results from an earlier `verdict.json` of this judge
 instead of running the kernels again, provided that verdict was made with the same `config.json` for
@@ -697,20 +702,23 @@ recorded in `config.json`.
 
 ```sh
 judge/tests/run_unit_tests.sh                    # no Lean needed, half a minute
+python3 -I judge/tests/real_counter.py TOOLS     # the instruction counter that cost/setup.sh installed
 python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --board main --slow]
 ```
 
 (`--board cost` needs `--counter TOOLS` as well.)
 
-The unit tests cover the scoring rules on hand-built exports, what the hash covers,
-about seventy malformed or dishonest exports, the input shapes that defeat naive scorers
-(colliding hashes, deep chains, shared terms), the limits, the source rules, the four boards, the
-count of the instructions and what happens when it fails (`test_count.py`), the lexer and the rules
-of the board `tokens` (`test_flttokens.py`, with record 8 pinned at 1,046,985 tokens while
-`proof-tokens/` of the checkout is record 8, and the inputs of `tests/reading/` that hid code from
-the lexer before the rules on reading), the Markdown report with hostile strings and the record
-writer. The end-to-end test builds small adversarial proofs (`tests/trees/`) and says at which stage
-each must be stopped; see the top of `tests/e2e.py`.
+The unit tests cover the scoring rules on hand-built exports, what the hash covers, about seventy
+malformed or dishonest exports, the input shapes that defeat naive scorers (colliding hashes, deep
+chains, shared terms), the limits, the source rules, the four boards, the count of the instructions
+and what happens when it fails (`test_count.py`), the lexer and the rules of the board `tokens`
+(`test_flttokens.py`, with record 8 pinned at 1,046,985 tokens while `proof-tokens/` of the checkout
+is record 8, and the inputs of `tests/reading/` that hid code from the lexer before the rules on
+reading), the Markdown report with hostile strings and the record writer. `real_counter.py` counts
+small C programs with the real counter: a copy of a large piece of memory must not count as almost
+nothing, and the work of other processes and threads must be counted, or there is no count. The
+end-to-end test builds small adversarial proofs (`tests/trees/`) and says at which stage each must
+be stopped; see the top of `tests/e2e.py`.
 
 ## What the judge does not do
 

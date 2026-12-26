@@ -25,6 +25,8 @@ from unittest import mock
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
+sys.path.insert(0, str(SITE / "cost"))
+import count as counter  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
@@ -1829,7 +1831,8 @@ class CheckingCost(Case):
         # one submission, one export, records on two boards
         self.boards["axioms"][1]["export"] = dict(self.boards["main"][2]["export"])
         write_records(self.tmp / "records", *self.boards.values())
-        self.good = {"lean": "4.36.0", "machine": "Some CPU 9", "unit": "user-space instructions",
+        self.good = {"lean": "4.36.0", "counter": "Some Program 9",
+                     "unit": "user-space instructions",
                      "exports": {self.boards[b][n]["export"]["sha256"]: count
                                  for (b, n), count in self.COUNTS.items()}}
         self.good["exports"]["f" * 64] = 5                       # an export of no record here
@@ -1866,9 +1869,11 @@ class CheckingCost(Case):
         self.assertEqual(self.cells(page, "tokens"),
                          [("0.001 T", "950,999,999 instructions to check"),
                           ("not yet measured", None)])
-        # explained once under each table, with the machine; the ranking is as before
+        # explained once under each table, with Lean and the counter; the ranking is as before
         self.assertEqual(page.count("<strong>Checking cost</strong>"), 3)
-        self.present("Lean&#160;4.36.0 on one machine (Some CPU 9)", page)
+        text = " ".join(page.split())
+        self.assertEqual(text.count("</code> of Lean&#160;v4.36.0 with all the processes"), 3)
+        self.assertEqual(text.count("by a program (Some Program 9 with the small client in"), 3)
         self.present('<span class="rankno">1</span>', page)
         # exact in the chart's tooltip and in records.json, and left out where not measured
         audit = Audit()
@@ -1914,8 +1919,8 @@ class CheckingCost(Case):
         cases += [(dict(self.good, exports={**exports, key: 1}), "the SHA-256 of an export")
                   for key in (evil, "", sha.upper(), sha[:-1], sha + "\n", "../" + sha)]
         cases += [(dict(self.good, **{key: value}), key) for key, value in (
-            ("machine", evil), ("machine", ""), ("machine", "x" * 81), ("machine", "CPU\n"),
-            ("machine", 9), ("machine", "{{boards}}"), ("lean", evil), ("lean", "v4.36.0"),
+            ("counter", evil), ("counter", ""), ("counter", "x" * 81), ("counter", "Program\n"),
+            ("counter", 9), ("counter", "{{boards}}"), ("lean", evil), ("lean", "v4.36.0"),
             ("lean", 4.36), ("unit", "cycles"), ("unit", ["user-space instructions"]),
             ("exports", []), ("exports", None))]
         cases += [(dict(self.good, date="2026-12-25"), "unknown key"),
@@ -1970,6 +1975,63 @@ class CheckingCost(Case):
                         (13749890201476, "13.7 T"), (99950000000000, "100 T"),
                         (1234567890123456, "1,235 T")):
             self.assertEqual(build.fmt_trillions(n), text)
+
+
+class Counter(unittest.TestCase):
+    """site/cost/count.py: when the lines of the counter make a count (icount_client.c says what
+    they mean). The counter itself is not tested here: it needs DynamoRIO, and setup.sh tries it."""
+
+    # lake is process 100. It starts 101, which becomes bwrap; 1 and 2 are in the sandbox.
+    GOOD = ("start 100", "wait 100 10", "start 101", "exec 101 1", "start 101", "start 1",
+            "wait 101 20", "start 2", "wait 1 300", "end 2 5000", "end 1 4", "end 101 2",
+            "wait 100 30", "end 100 7")
+
+    def refused(self, lines, why):
+        with self.assertRaises(counter.Refused, msg=lines) as caught:
+            counter.total(list(lines), 100)
+        self.assertIn(why, str(caught.exception))
+
+    def without(self, line):
+        self.assertIn(line, self.GOOD)
+        return tuple(s for s in self.GOOD if s != line)
+
+    def test_every_process_from_its_start_to_its_end(self):
+        self.assertEqual(counter.total(["start 100", "end 100 7"], 100), 7)
+        self.assertEqual(counter.total(list(self.GOOD), 100), 5374)
+        # an execve that failed: the process goes on
+        failed = ["start 100", "exec 100 1", "exec 100 2", "end 100 3"]
+        self.assertEqual(counter.total(failed, 100), 6)
+        # the number of a process that has ended is used again
+        again = list(self.GOOD) + ["start 101", "end 101 1000"]
+        self.assertEqual(counter.total(again, 100), 6374)
+
+    def test_process_1_of_the_sandbox_may_be_killed_while_it_waits(self):
+        killed = self.without("end 1 4")
+        self.assertEqual(counter.total(list(killed), 100), 5370)
+        # not while it does something else, and no other process
+        self.refused([s for s in killed if s != "wait 1 300"],
+                     "the count of process 1 was lost (its last line is 'start')")
+        self.refused(self.without("end 101 2"),
+                     "the count of process 101 was lost (its last line is 'wait')")
+
+    def test_a_count_that_is_not_complete(self):
+        self.refused(self.without("end 2 5000"), "the count of process 2 was lost")
+        self.refused(self.without("end 100 7"), "the count of process 100 was lost")
+        self.refused(self.GOOD[:5] + ("lost 101",) + self.GOOD[5:], "reports a problem: lost 101")
+        self.refused([], "the counter did not start")
+        self.refused(["start 101", "end 101 7"], "the counter did not start")
+        self.refused(self.without("start 2"), "process 2: 'end' after 'None'")
+        self.refused(self.GOOD + ("end 100 7",), "process 100: 'end' after 'end'")
+        self.refused(("start 100",) + self.GOOD, "process 100: 'start' after 'start'")
+
+    def test_a_line_that_the_counter_does_not_write(self):
+        for bad in ("", " ", "end 2", "start 2 5", "end 2 -5", "end 2 5.0", "end 2 5 6", "end  2 5",
+                    " end 2 5", "end 2 5 ", "end 2 5\n", "END 2 5", "end two 5", "end 2 0x5",
+                    "end 2 " + chr(0x665), "stop 2 5", "::error::x"):
+            for k in (0, 9, len(self.GOOD)):
+                self.refused(self.GOOD[:k] + (bad,) + self.GOOD[k:], "counter reports a problem")
+        # what is shown of it is harmless
+        self.refused([chr(27) + "[31m" + chr(0x202e) + "x" * 200], "problem: ?[31m?" + "x" * 74)
 
 
 if __name__ == "__main__":

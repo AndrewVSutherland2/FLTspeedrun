@@ -2865,7 +2865,7 @@ class CheckingCost(Base):
         """The API's answer for the file of counts on its branch."""
         with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
             lean = json.load(f)["judging"]["lean_version"]
-        d = {"lean": lean, "machine": "Some CPU 9", "unit": "user-space instructions"}
+        d = {"lean": lean, "counter": "Some Program 9", "unit": "user-space instructions"}
         raw = (json.dumps(dict(d, exports=exports, **more), indent=1) + "\n").encode()
         return {"type": "file", "encoding": "base64", "sha": blob,
                 "content": base64.encodebytes(raw).decode()}
@@ -3235,8 +3235,9 @@ class Workflows(unittest.TestCase):
         for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"), ("record.yml", "page.yml"),
                                ("pages.yml", "page.yml"), ("record-board.yml", "build.yml"),
                                ("cost.yml", "page.yml")):
-            holding = {g for where, g, _ in groups(caller) 
-                       if not where or "uses: ./.github/workflows/%s\n" % called in job(flows[caller][flows[caller].index("\njobs:"):] + "\n", where)}
+            jobs = flows[caller][flows[caller].index("\njobs:"):] + "\n"
+            holding = {g for where, g, _ in groups(caller) if not where
+                       or "uses: ./.github/workflows/%s\n" % called in job(jobs, where)}
             self.assertFalse(holding & {g for _, g, _ in groups(called)}, (caller, called))
         # every call of page.yml is in the group "page" and has a name of its own within its run
         keys = []
@@ -3376,8 +3377,8 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("github.token", flows[name], name)
         # elsewhere the token is given to single steps, never to a whole job, and never to
         # the step that runs the kernels on the export
-        for name in ("judge.yml", "record.yml", "record-board.yml", "page.yml", "pages.yml", "stale.yml",
-                     "cost.yml"):
+        for name in ("judge.yml", "record.yml", "record-board.yml", "page.yml", "pages.yml",
+                     "stale.yml", "cost.yml"):
             for line in flows[name].splitlines():
                 if "GH_TOKEN:" in line:
                     self.assertTrue(line.startswith(" " * 10 + "GH_TOKEN"), "%s: %r" % (name, line))
@@ -3491,13 +3492,22 @@ class Workflows(unittest.TestCase):
         download = step(measure, "Download the export (as data, under size limits)")
         self.assertEqual(settings(download, "env", 8),
                          {"TAG": x("matrix.tag"), "SHA": x("matrix.sha")})
-        self.assertIn('site/cost/setup.sh "$RUNNER_TEMP/cost-tools"\n', measure)
+        # the counter is where the kernel can see it in the sandbox of lake, and bubblewrap is there
+        prepare = " ".join(step(measure, "Prepare the runner").replace("\\\n", " ").split())
+        self.assertIn("prepare_host.sh --free-disk 12 --sandbox --toolchain", prepare)
+        self.assertIn('sudo install -d -o "$USER" /opt/softcount site/cost/setup.sh '
+                      '/opt/softcount/tools', prepare)
         count = " ".join(step(measure, "Count the instructions").replace("\\\n", " ").split())
-        self.assertIn('python3 -I site/cost/count.py --tools "$RUNNER_TEMP/cost-tools" '
+        self.assertIn('python3 -I site/cost/count.py --tools /opt/softcount/tools '
                       '--lean "$lean" --challenge "$PWD/judge/challenge" '
                       '--export "$RUNNER_TEMP/cost/export.ndjson" '
                       '--out "$RUNNER_TEMP/cost/result.json" '
                       '> "$RUNNER_TEMP/cost/count.log" 2>&1', count)
+        # an export that fails does not stop the others, and the limit of the step is met first
+        self.assertIn("      fail-fast: false ", measure)
+        limits = [int(n) for n in re.findall(r"timeout-minutes: ([0-9]+)", measure)]
+        self.assertEqual(limits, sorted(limits, reverse=True))
+        self.assertGreater(limits[0], limits[1])
         shown = step(measure, "Show the end of the log")
         order = [shown.index(part) for part in ('echo "::stop-commands::$token"', "count.log",
                                                 'echo "::$token::"')]
@@ -3514,7 +3524,8 @@ class Workflows(unittest.TestCase):
                          x("!cancelled() && needs.store.outputs.stored == 'true'"))
         site_cost = os.path.join(F.SITE_DIR, "cost")
         self.assertTrue(os.access(os.path.join(site_cost, "setup.sh"), os.X_OK))
-        self.assertTrue(os.path.isfile(os.path.join(site_cost, "count.py")))
+        for name in ("count.py", "icount_client.c"):
+            self.assertTrue(os.path.isfile(os.path.join(site_cost, name)), name)
 
     def test_the_metadata_is_wired(self):
         flows = workflows()

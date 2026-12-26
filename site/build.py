@@ -84,7 +84,7 @@ RE_PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,60}")
 RE_BOARD_ID = re.compile(r"[a-z][a-z0-9]{0,19}")    # reaches ids, URLs and file names
 RE_TAG = re.compile(r"[a-z][a-z0-9]{0,19}-\d{4}")   # the release of a record
 RE_VERSION = re.compile(r"\d{1,3}\.\d{1,3}\.\d{1,3}(?:-rc\d{1,2})?")
-RE_MACHINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ()/+@.,_-]{0,79}")
+RE_COUNTER = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ()/+@.,_-]{0,79}")
 
 
 class BuildError(Exception):
@@ -738,7 +738,7 @@ def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
 
 
 INSTRUCTIONS_FILE = "instructions.json"
-INSTRUCTIONS_KEYS = ("lean", "machine", "unit", "exports")
+INSTRUCTIONS_KEYS = ("lean", "counter", "unit", "exports")
 INSTRUCTIONS_UNIT = "user-space instructions"
 MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
 
@@ -747,7 +747,7 @@ MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
 class Instructions:
     """What Lean's kernel executed to check each export that has been measured."""
     lean: str           # the version of Lean whose kernel it was
-    machine: str        # the processor it ran on
+    counter: str        # the program that counted (site/cost/)
     exports: dict       # {SHA-256 of an export: number of instructions}
 
 
@@ -774,8 +774,8 @@ def read_instructions(path: Path) -> Instructions:
         c.pattern(sha, RE_SHA256, "exports", "the SHA-256 of an export")
         c.integer(count, "exports.%s" % sha, 1)
     return Instructions(lean=c.pattern(top["lean"], RE_VERSION, "lean", "a version of Lean"),
-                        machine=c.pattern(top["machine"], RE_MACHINE, "machine",
-                                          "the plain name of a processor"),
+                        counter=c.pattern(top["counter"], RE_COUNTER, "counter",
+                                          "the plain name of a program"),
                         exports=dict(top["exports"]))
 
 
@@ -1774,7 +1774,7 @@ def checking_note(board: Board, content: dict, values: dict,
     if measured is None or not any(a["measure"] == CHECKING for a in board.also()):
         return Markup("")
     return fill(content["html"]["checking"],
-                {**values, "checking_lean": measured.lean, "checking_machine": measured.machine},
+                {**values, "checking_lean": measured.lean, "checking_counter": measured.counter},
                 "html.checking")
 
 

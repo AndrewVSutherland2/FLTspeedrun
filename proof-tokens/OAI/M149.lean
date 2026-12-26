@@ -8,8 +8,8 @@ open NumberField
 variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» : «L».series.World}
     {c}
 local notation "μ" => Gal(«K»/ℚ)
-def _root_.AlgEquiv.tapped_conj (σ : μ) {y : W.Val k 𝓞 «K»} {t}
-    (hy : W.HasTapMod c t 0 y) := hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
+def _root_.AlgEquiv.tapped_conj (σ : μ) {y : W.Val k 𝓞 «K»} {t} (hy : W.HasTapMod c t 0 y) :=
+    hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
 def _root_.Ultrafilter.Series.World.RealizesRow («W» : «L».series.World) c (D : Band) t (χ :
     NeutralSubstitution.Row «K») (y : Fin 2 → W.Val k 𝓞 «K») := «L».RealizesProfile «W» c W D.lid 0
         t
@@ -18,7 +18,8 @@ variable {y D t} {χ : NeutralSubstitution.Row «K»} [«L».WindowLaws]
 lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x : ι
     → _) (a : ι → «K») (f : ι → FnR ℝ) (hf : X i F Function.Window 0 f) (hx : X i W
         «L».RealizesProfile «W» c F f i x) (hy : R j ω S «k» χ «k» * y «k» j ω = S i a i * x i j ω)
-    (hle : Q i a i ≠ 0 → J Local r D t * r + κ * Real.log w v.abv a i ≤ f i r * r) : «W».RealizesRow
+            (hle : Q i a i ≠ 0 → J Local r D t * r + κ * Real.log w v.abv a i ≤ f i r * r) :
+                «W».RealizesRow
     c D t χ y := by
   let := χ.clearRow.d
   refine Finset.univ.linearCombination (this * a ·) By.tauto J (Local i hf i |>.toRadial)
@@ -34,8 +35,8 @@ lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Typ
   field_simp
   linarith [hle i ha r hD]
   simp [V D.lid_of_notMem hD] at h
-lemma _root_.AlgEquiv.of_taps (σ : μ) (hy : X «k» W W.HasTapMod c t 0 y)
-    (h : κ = 0 ∨ Q i F w v.abv χ i) : «W».RealizesRow c D t χ <| σ • y := by
+lemma _root_.AlgEquiv.of_taps (σ : μ) (hy : X «k» W W.HasTapMod c t 0 y) (h : κ = 0 ∨ Q i F w v.abv
+    χ i) : «W».RealizesRow c D t χ <| σ • y := by
   apply Ultrafilter.Series.World.RealizesRow.of_linearCombination _ χ _ (k D.window_up ..) (ν i
       FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _) cap rfl
   intro i _ r hr
@@ -47,12 +48,12 @@ lemma _root_.AlgEquiv.of_taps (σ : μ) (hy : X «k» W W.HasTapMod c t 0 y)
   simp_all
 abbrev _root_.Nat.ModO.neutralSubstitutionPlay {n} : Nat.ModO «K» n → 𝓞 «K» := Module.Basis.modORep
     <| RingOfIntegers.basis «K»
-def _root_.Cone.Env.Signals.neutralSubstitutionSignal {«X»} {A : Cone.Env «X»} {«J»}
-    (Y : A.Signals «K» «J») : W.Val «X»
-    → «J» → Fin 2 → W.Val k 𝓞 «K» := fun x j «k» n ω => Y.y j G x n ω «k»
+def _root_.Cone.Env.Signals.neutralSubstitutionSignal {A : Cone.Env c} (Y : A.Signals «K» y) :
+    W.Val c
+    → y → Fin 2 → W.Val k 𝓞 «K» := fun x j «k» n ω => Y.y j G x n ω «k»
 set_option maxHeartbeats 1000000 in
-theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
-    [Profiles] [JetAPI «K»] (hpnt : PrimeEstimate.Result) «P» (s : Spectral.Input «K») :
+theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»] [Profiles] [JetAPI
+    «K»] (hpnt : PrimeEstimate.Result) «P» (s : Spectral.Input «K») :
         WindowPrice.System.neutralSubstitutionRule «P» s := by
   intro «X» «J» _ _ _ A Y «T» hY hT κ hk δ hδ hs «S» H hS hSH
   have ht j := V s.band.width_pos.trans_le F hY.1 j le

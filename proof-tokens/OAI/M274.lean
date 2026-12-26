@@ -12,13 +12,13 @@ open NumberField Matrix BigOperators
 -- From OAI/NumberTheory/Beal/Calibration/Sweep.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K»} [NFld «K»] {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»] {s : Nat.SweepData «K»
-    q A «J»} {g} {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} (r : «L».SweepPack s.P.angle.cut F
-    OAI.NumberTheory.Beal.Rate.sweepDataSpan g F g.r 12000)
-def _root_.FinPlace.ScaledModel.SweepPack.sweepDataTags : s.Tags «L».series := receipt (s.P.markers
-    s.slots s.top |>.read «L») r.N ν j r.jet V s.reb j slot
-variable (hs : s.Valid g)
+    q A «J»} {g} {v : FinPlace «K»} {κ} {L₁ : v.ScaledModel κ} (r : L₁.SweepPack s.P.angle.cut F
+    OAI.NumberTheory.Beal.Rate.sweepDataSpan g F g.r 12000) (hs : s.Valid g) {ι} {«u» : Ultrafilter
+        ι} [Fact ¬CountableInterFilter «u».toFilter] («L» : «u».Series)
+def _root_.FinPlace.ScaledModel.SweepPack.sweepDataTags : s.Tags L₁.series := receipt (s.P.markers
+    s.slots s.top |>.read L₁) r.N ν j r.jet V s.reb j slot
 def _root_.Nat.SweepData.Valid.slotEmb : «J» ↪ Slot «K» := .«mk» _ hs.slot_injective
-theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [«L».WindowLaws] (hs : s.Valid
+theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs : s.Valid
     g) : r.sweepDataTags.Valid v.sweepDataTile F g.r 12000 where
   markers := (by
     have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a V s.reb j slot t
@@ -31,7 +31,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [«L».WindowLaws] (hs 
     simp
     simp_all
     refine Ultrafilter.Series.Read.UB.bound <| Ultrafilter.Series.Read.UB.mono («S» := X
-        s.P.markers s.slots s.base read «L») J le_rfl J
+        s.P.markers s.slots s.base read L₁) J le_rfl J
     simp only [he, Cone.Env.Test.read_sum, Nat.SweepData.markerCost, Finset.mul_sum, map_sum, ←
         mul_assoc]
     refine Ultrafilter.Series.Read.ub_finset_sup Local a Ultrafilter.Series.Read.ub_finset_sup
@@ -44,20 +44,20 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [«L».WindowLaws] (hs 
     apply Ultrafilter.Series.Read.ub_finset_sup
     intro b _
     rw [map_sum]
-    exact Ultrafilter.Series.Read.ub_finset_sup Local i s.P.markerWin .. |>.read_ub_top «L» F
+    exact Ultrafilter.Series.Read.ub_finset_sup Local i s.P.markerWin .. |>.read_ub_top L₁ F
         sub_nonneg.mpr hs.base_le_top k By.grind
     refine Ultrafilter.Series.Read.le_iff.mpr J P hx s.P.sees_markers_iff.mpr mk hx.assigns k
         cap hx.mono <| by
         rw [s.P.read_marker]
         refine Finset.sup_le Local b Finset.sup_le μ i
-        refine (s.P.markerWin ..).read_le_tap_top «L» (μ _ _
+        refine (s.P.markerWin ..).read_le_tap_top L₁ (μ _ _
             by simp : Q t _ → s.base + 0 / t ≤ s.base) R Ultrafilter.Series.Read.le_iff.mpr names
                 «W» x hx J
         unfold Nat.SweepData.basal at hx
         rw [Ultrafilter.Series.World.sees_tap] at hx ⊢
         use hx.1
-        exact hx.2.map _ : s.P.markers .. |>.read «L» |>.Bound F s.basal «L».series
-      <| Ultrafilter.asymptoticConst «L».U s.markerCost)
+        exact hx.2.map _ : s.P.markers .. |>.read L₁ |>.Bound F s.basal L₁.series
+      <| Ultrafilter.asymptoticConst L₁.U s.markerCost)
   supply {«W» x} hx {a j} ha _ hd i := r.supply _ (s.P.feeds_out x a G le_trans By.simp_all (by
         rates [hs.top] : 4 * g.r 12000 ≤ s.top) (s.P.sees_markers.mp hx |>.2 a _ <| by
       rw [hs.slots, ← Finset.sum_filter]
@@ -90,8 +90,6 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [«L».WindowLaws] (hs 
 def _root_.Nat.SweepData.Valid.sweepDataResidual : s.B.Residual s.depth (ν a ν V s.P.leaf a width)
     s.len := .«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h |>.imp_right fun mk hr hd =>
     mk hr max_le_max_left _ hd) (μ σ a hs.len .. |>.1) hs.norm_sq
-section
-variable {ι} {«u» : Ultrafilter ι} [Fact ¬CountableInterFilter u.toFilter] («L» : «u».Series)
 theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     OAI.NumberTheory.Beal.Rate.PrimeOK g v) d «R» (hd : g.r 10 + 1 ≤ d) (hdr : d ≤ «R») (hr : 2 *
     g.r 510000 ≤ «R») (hEnt : d.SweepEntropy «K») : s.NoiseBound v.sweepDataTile «L» μ d <| d * g.r
@@ -133,28 +131,27 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
       linarith [w hs.width a, g.r_pos 490000, g.r_pos 10] : g.r _ ≤ «M»)).trans J
     rw [Real.exp_add «M» 1]
     nlinarith [Real.add_one_le_exp 1,Real.exp_pos «M»]
-variable {«L»} {s : Nat.SweepData «K» q A «J»} (n) (t : s.Tags «L»)
+variable {s₁ : Nat.SweepData «K» q A «J»} (n) (t : s₁.Tags «L») {«L»}
 def _root_.Nat.SweepData.Tags.initial :=
-  s.noisy .. ⊔ (t.markers ⊔ s.basal «L»).prod W s.noiseTap n «L» s.base
-def _root_.Nat.SweepData.Tags.encoded (d : A → FnR «J») : s.OnNoise n «L» :=
-  Finset.univ.sup ν i Finset.univ.sup ν a V s.labels a sup ν j X t.probe j G d a j read W z p
-      t.N.modO V s.reb j «C» *ᵥ n.vec i z <| a
-def _root_.Nat.SweepData.Tags.winnings : ℝ → s.OnNoise n «L» :=
-    ν H Ultrafilter.Series.Read.pi ν «p» s.atomTap .. ⊔ t.single n H «p».2
+  s₁.noisy .. ⊔ (t.markers ⊔ s₁.basal «L»).prod W s₁.noiseTap n «L» s₁.base
+def _root_.Nat.SweepData.Tags.encoded (d : A → FnR «J») : s₁.OnNoise n «L» :=
+  Finset.univ.sup ν i Finset.univ.sup ν a V s₁.labels a sup ν j X t.probe j G d a j read W z p
+      t.N.modO V s₁.reb j «C» *ᵥ n.vec i z <| a
+def _root_.Nat.SweepData.Tags.winnings : ℝ → s₁.OnNoise n «L» :=
+    ν H Ultrafilter.Series.Read.pi ν «p» s₁.atomTap .. ⊔ t.single n H «p».2
 def _root_.Nat.SweepData.Tags.padded H := t.initial n ⊔ (t.encoded n cap H).right _
-variable (s)
-def _root_.Nat.SweepData.leafTerm a := s.base * s.vol a
-def _root_.Nat.SweepData.bandTerm a :=
-  ∑ j ∈ s.labels a, ν V s.band j len * C s.top F V s.reb j f a
-def _root_.Nat.SweepData.markerTerm a :=
-  ν L j F s.labels a M V s.P.angle.leaf F s.band j len C s.top s.base
-def _root_.Nat.SweepData.padTerm H a := ∑ j ∈ s.labels a, ν V s.band j len * C H G s.level a j
-def _root_.Nat.SweepData.rewardTerm H a := ∑ j ∈ s.labels a, ν V s.band j len * C H s.base
-end
+variable (s₁)
+def _root_.Nat.SweepData.leafTerm := s₁.base * s₁.vol n
+def _root_.Nat.SweepData.bandTerm :=
+  ∑ j ∈ s₁.labels n, ν V s₁.band j len * C s₁.top F V s₁.reb j f n
+def _root_.Nat.SweepData.markerTerm :=
+  ν L j F s₁.labels n M V s₁.P.angle.leaf F s₁.band j len C s₁.top s₁.base
+def _root_.Nat.SweepData.padTerm a := ∑ j ∈ s₁.labels a, ν V s₁.band j len * C n G s₁.level a j
+def _root_.Nat.SweepData.rewardTerm a := ∑ j ∈ s₁.labels a, ν V s₁.band j len * C n s₁.base
 variable («K»)
 set_option maxHeartbeats 400000 in
-theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
-    [Profiles] [JetAPI «K»] («S» : WindowPrice.System «K») : tail g Filter.atTop
+theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «K»] («S» :
+    WindowPrice.System «K») : tail g Filter.atTop
     OAI.NumberTheory.Beal.Rate.SweepUpper «K» g S.C.cost := by
   let mk N hN:= (Filter.eventually_cofinite.mp
     (w Place.eventually_iff_fin.mp Not.eventually_one w Int.cast_ne_zero.mpr discr_ne_zero «K»:

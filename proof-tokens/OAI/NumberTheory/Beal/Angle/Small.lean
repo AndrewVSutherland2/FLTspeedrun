@@ -2,7 +2,7 @@ import OAI.NumberTheory.Beal.Profile.RasterDensity
 noncomputable section
 -- Revised for ShortFLT9, adapted from OpenAI.
 def _root_.Angle.sin «u» := «u» / Real.sqrt B 1 μ «u»
-theorem _root_.Angle.exists_angle {η } : OVal η → η ≤ Local 10 → ∃ g : Angle, g.η = η := by
+theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g : Angle, g.η = η := by
   intro he he'
   let mk «R» hReq := @exists_eq ℝ M B 1 η X J G η 2 100
   have hR0 : OVal «R»

@@ -2,19 +2,18 @@ import OAI.M178
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
 import OAI.M176
 noncomputable section
-section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«K»} [Field «K»] [NumberField «K»] {A} [Field A] {i : «K» →+* A} {«S» : i.System} («Q» :
+variable {K₁} [Field K₁] [NumberField K₁] {A₁} [Field A₁] {i : K₁ →+* A₁} {«S» : i.System} («Q» :
     «S».Zoom)
 theorem _root_.RingHom.System.Zoom.tendsto_b_real : Filter.Tendsto (ν j T F Q.b j ℝ) Q.U
     Filter.atTop := tendsto_natCast_atTop_atTop.comp Q.tendsto_b
 theorem _root_.RingHom.System.Zoom.b_pos_real j : T 0 ℝ < Q.b j := Nat.cast_pos.mpr <| Q.b_pos j
 theorem _root_.RingHom.System.Zoom.thermal_bt (κ : ℝ) j : Q.b j * X κ F Q.b j = κ :=
   mul_div_cancel₀ _ F Q.b_pos_real j
-variable [CharZero A] [IsAlgClosed A] («S» : i.System)
+variable [CharZero A₁] [IsAlgClosed A₁] («S»)
 theorem _root_.RingHom.System.hasQbar : Nonempty <| AlgebraicClosure ℚ →+* S.B :=
   ⟨S.arena.emb.comp <| IsAlgClosed.lift («R» := ℚ).toRingHom⟩
-variable {«S»} («Q» : «S».Zoom)
+variable {«S»}
 def _root_.RingHom.System.Zoom.coldLab v :=
   FinPlace.ofPrices v 0 F S.arena.emb.comp i S.hasQbar Q.U _ _ Q.t Q.b_pos_real Q.t_pos
       Q.tendsto_b_real Q.tendsto_t By.simp ν j S.av_base F Q.t_pos j Res Q.cold
@@ -23,7 +22,7 @@ def _root_.RingHom.System.Zoom.thermalLab {v κ} (hκ : OVal κ) (z : Q.Z v κ) 
   Q.b_pos_real Q.tendsto_b_real (by simp only [Q.thermal_bt]
                                     simp) F Q.thermal_bt κ ν j S.av_base w
   hκ.div_pos Q.b_pos_real j G Q.pr z j
-def _root_.FinPlace.ScaledModel.scale {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ) g hg := by
+def _root_.FinPlace.ScaledModel.scale {v : FinPlace K₁} {κ} («L» : v.ScaledModel κ) g hg := by
   apply v.ofPrices κ «L».emb F «L».u.toFilter.nonempty_of_neBot.elim J V «L».lab hasQbar «L».u (ν i
       «L».lab i |>.toPriceAt.scale hg) (g * «L».b ·) («L».t · / g) J w hg.mul_pos «L».b_pos (ν i
           div_pos
@@ -33,10 +32,9 @@ def _root_.FinPlace.ScaledModel.scale {v : FinPlace «K»} {κ} («L» : v.Scale
   intro i x
   change V «L».lab i av _ ^ g⁻¹ = _
   rw [«L».av_emb, ← Real.rpow_mul eK v.abv.nonneg, div_eq_mul_inv]
-end
 -- Revised for ShortFLT9, adapted from OpenAI.
-theorem _root_.FinPlace.ScaledModel.rate {«K» } [NFld «K»]
-    {v : FinPlace «K»} {κ } («L» : v.ScaledModel κ) : «L».u.degreeRate «L».lab «L».b := by
+theorem _root_.FinPlace.ScaledModel.rate {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («L» :
+    v.ScaledModel κ) : «L».u.degreeRate «L».lab «L».b := by
   obtain ⟨«C»,hC⟩ := NoMaxOrder.exists_gt M κ _
   use «L».tendsto_b, «C»
   filter_upwards [V «L».tendsto_bt.mul_const _ eventually hC.ge_mem_nhds] with i hi
@@ -53,24 +51,21 @@ section
 -- From OAI/NumberTheory/Beal/WindowProtocol/Transmit.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
-section
 variable {«K» «X» «J» D} [NFld «K»] {A : Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N)
 section
 open Classical
-variable [Finite «X»]
-  (σ : «K» →+* ℂ)
+variable [Finite «X»] («σ» : «K» →+* ℂ) («w» : A.Win «K»)
 def _root_.Cone.Env.Mux.rad i (j : Fin u N) :=
   Real.log w j.prob P.base i/2 - V P.win i rms - Real.log ‖σ V P.win i d‖
 def _root_.Cone.Env.Mux.radius i (t : P.Term i) :=
   P.rad σ i t.1 + if t.2.isSome then 0 else P.win i |>.tau
 def _root_.Beal.Cut.partsBound : Beal.Cut → ℝ := ν c if c.J = c.I then 1 else 3
 local instance : Fintype «X» := Fintype.ofFinite «X»
-variable («w» : A.Win «K»)
 def _root_.RingHom.muxMoment (σ : «K» →+* ℂ) := 𝔼 x, μ S p σ w.x x / w.d
 def _root_.RingHom.muxMass σ :=
   B w.cut.partsBound (Real.exp ν w.tau * RingHom.muxMoment «w» σ) / Real.exp ν w.rms
-variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F P.Assign b] {«F»} [Field «F»]
-  [CharZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
+variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F «P».Assign b] {«F»} [Field
+    «F»] [CharZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
 lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e P.radius := by
   refine ⟨ν σ names i σ.muxMass P.win, J, E i⟩
   intro σ i
@@ -142,35 +137,34 @@ def _root_.Cone.Env.Mux.dues κ (v : FinPlace «K») :=
 def _root_.Cone.Env.Mux.duesInf κ (σ : «K» →+* ℂ) := S i P.weight i * M κ F Real.log ‖σ V P.win i d‖
 variable [Finite «X»]
 def _root_.Cone.Env.Mux.offset κ α σ := S i P.weight i * S j j.prob F P.base i * P.beta κ α σ i j
-end
-variable {«K» «X» «J» D} [NFld «K»] [FiniteNE «X»] [Fintype «J»] [Fintype D] {A :
-  Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N) {«F»} [FieldZero «F»] [IsAlgClosed «F»]
-variable {v : FinPlace «K»} {κ} (h δ β live)
-  (e)
-variable {e : «K» →+* «F»} {«S» : e.System} («Z» : «S».Zoom)
+variable {J₁ D₁} [FiniteNE «J»] [Fintype J₁] [Fintype D₁] {A₂ : Cone.Env «J»} (P₁ : A₂.Mux «K» J₁
+    D₁ N) {«F»} [FieldZero «F»] [IsAlgClosed «F»] {v κ} (h δ β live) {e : «K» →+* «F»} {S₁ :
+        e.System} («Z» : S₁.Zoom)
 def _root_.Cone.Env.Mux.frozen «T» :=
-  «Z».powerPriceFrozen (P.rig e h «T» live ·) <| P.score h «T» δ β
+  «Z».powerPriceFrozen (P₁.rig e h «T» live ·) <| P₁.score h «T» δ β
 def _root_.Cone.Env.Mux.warm (z : Z.Z v κ) «T» :=
-  «Z».powerPriceWarm (P.rig e h «T» live ·) (P.score h «T» δ β) z
-lemma _root_.Cone.Env.Mux.frozen_eq (hs : S.Valid) v : P.frozen h δ β live «Z» = P.bid h δ β live e
-    F Z.coldLab v S.arena (Z.b ·) := funext ν «T» Ultrafilter.Asymptotic.mk_eq.mpr <| Z.loss_cold hs
-    v (P.rig e h «T» live · |>.trial) ν n Function.Var.powerPriceExtend _ G Real.powerPriceWt _ n 0
+  «Z».powerPriceWarm (P₁.rig e h «T» live ·) (P₁.score h «T» δ β) z
+lemma _root_.Cone.Env.Mux.frozen_eq (hs : S₁.Valid) v : P₁.frozen h δ β live «Z» = P₁.bid h δ β
+    live e
+    F Z.coldLab v S₁.arena (Z.b ·) := funext ν «T» Ultrafilter.Asymptotic.mk_eq.mpr <| Z.loss_cold
+        hs
+    v (P₁.rig e h «T» live · |>.trial) ν n Function.Var.powerPriceExtend _ G Real.powerPriceWt _ n 0
 variable [Degree.PenaltyTheory]
-lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tail «T» Filter.atTop
-    «Z».Payable (P.rig e 1 «T» Bool.true ·) (P.score 1 «T» 0 0) P.weight:= by
+lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid → tail «T» Filter.atTop
+    «Z».Payable (P₁.rig e 1 «T» Bool.true ·) (P₁.score 1 «T» 0 0) P₁.weight:= by
   intro v hs
-  filter_upwards [Filter.eventually_gt_atTop 0, P.eventually_floorScore_lt one_pos ..] with «T» hT
+  filter_upwards [Filter.eventually_gt_atTop 0, P₁.eventually_floorScore_lt one_pos ..] with «T» hT
       he
-  let «R» (n ) := P.rig e 1 «T» Bool.true n
+  let «R» (n ) := P₁.rig e 1 «T» Bool.true n
   have ht : OVal Real.muxHeight 1 «T» := one_pos.mul_pos F hT.pow_pos 2
-  let «Q» := P.score 1 «T» 0 0
-  have hme s : Real.muxHeight 1 «T» * V P.sector s mass / P.floorScore 1 «T» s = P.weight s := P
+  let «Q» := P₁.score 1 «T» 0 0
+  have hme s : Real.muxHeight 1 «T» * V P₁.sector s mass / P₁.floorScore 1 «T» s = P₁.weight s := P
       mul_div_mul_left ht
-  have auxLemma («P» : (Z.I → D → FnR ℕ) → Z.U.Asymptotic) f (g : D → Z.U.Asymptotic)
-    (h : ∀ s a b, (Q j K a j s) → (Q j b j s = f j s) → (R j t t ≠ s → b j t = a j t) → «P» a ≤ «P»
-        b + g s) : «P» 0 - «P» f ≤ S s g s
+  have auxLemma (P₁ : (Z.I → D₁ → FnR ℕ) → Z.U.Asymptotic) f (g : D₁ → Z.U.Asymptotic)
+    (h : ∀ s a b, (Q j K a j s) → (Q j b j s = f j s) → (R j t t ≠ s → b j t = a j t) → P₁ a ≤ P₁
+        b + g s) : P₁ 0 - P₁ f ≤ S s g s
   classical
-  suffices ∀ «T» : Finset D, «P» 0 ≤ «P» ((«T» : Set D).indicator <| f ·) + ∑ s ∈ «T», g s by
+  suffices ∀ «T» : Finset D₁, P₁ 0 ≤ P₁ ((«T» : Set D₁).indicator <| f ·) + ∑ s ∈ «T», g s by
     rw [sub_le_iff_le_add']
     simpa using this Finset.univ
   intro «T»
@@ -185,44 +179,45 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
   intro j t ht
   simp [Set.indicator, ht]
   intro α ε hε
-  have h (f : ℕ → D → FnR ℕ) := Ultrafilter.Asymptotic.mk_eq.mpr <|
+  have h (f : ℕ → D₁ → FnR ℕ) := Ultrafilter.Asymptotic.mk_eq.mpr <|
       Z.loss_cold hs v J V «R» trial ν n Function.Var.powerPriceExtend _ G Real.powerPriceWt «Q» n
       F f n
   refine Eq.trans_le (Ultrafilter.Asymptotic.mk_sub .. R congrArg₂ _ L h 0 <| h
-      (Function.powerPriceCharges P.weight α · ε)) ?_
-  simp_rw [Function.Rig.price_eq (f := 0) _ eK S.generic_lab _ k rfl,
-      Function.Rig.price_eq _ eK S.generic_lab _ T Function.charges_zero]
-  let : Z.I → v.resPrime.LocalModel S.B := Z.coldLab v |>.lab
-  let z j := S.arena.vars w P.Assign Z.b j G Real.powerPriceWt «Q» F Z.b j
+      (Function.powerPriceCharges P₁.weight α · ε)) ?_
+  simp_rw [Function.Rig.price_eq (f := 0) _ eK S₁.generic_lab _ k rfl,
+      Function.Rig.price_eq _ eK S₁.generic_lab _ T Function.charges_zero]
+  let : Z.I → v.resPrime.LocalModel S₁.B := Z.coldLab v |>.lab
+  let z j := S₁.arena.vars w P₁.Assign Z.b j G Real.powerPriceWt «Q» F Z.b j
   have hz j s i : V this j av W z j s i < Real.exp J M _
-  refine Eq.trans_lt (S.generic_lab _ ..) J
+  refine Eq.trans_lt (S₁.generic_lab _ ..) J
   rw [Real.exp_lt_exp, neg_lt_neg_iff]
   exact div_lt_div_of_pos_right Res he <| Z.b_pos_real j
   rw [Finset.mul_sum, map_sum]
-  apply auxLemma (ν f Z.U.asymptoticMk names j W V «R» F Z.b j charge V this j toPriceAt S.arena.emb
+  apply auxLemma (ν f Z.U.asymptoticMk names j W V «R» F Z.b j charge V this j toPriceAt
+      S₁.arena.emb
       F z j f) _
   intro s f g hf hg hgf
   have := Degree.PenaltyTheory.bound Z.U this _ V Z.coldLab v rate _ (ν j «R» _ |>.rest _
-      S.arena.emb F z j s <| f j) _ _ 0 _ _ ht (show OVal P.floorScore 1 «T» s from ht.mul_pos V
-      P.base s pos) _ (ε * Real.powerPriceG M F P.weight s F Real.exp M J M 2 α ·) (by
+      S₁.arena.emb F z j s <| f j) _ _ 0 _ _ ht (show OVal P₁.floorScore 1 «T» s from ht.mul_pos V
+      P₁.base s pos) _ (ε * Real.powerPriceG M F P₁.weight s F Real.exp M J M 2 α ·) (by
       rw [sub_zero, hme]
-      have := P.weight_pos s
+      have := P₁.weight_pos s
       unfold Real.powerPriceG
       fun_prop (disch := positivity)) F Filter.Eventually.of_forall ν j
           ⟨ExtendedRiemannHypothesis.View.Separates.sep_view V «R» F Z.b j
         separates |>.add_right _,
-       «R» _ |>.signal_typed eK P P P.rig_typed ..,
-       V «R» F Z.b j av_signal_lt _ S.arena.emb _ s eK Real.exp_pos <| hz j s,
+       «R» _ |>.signal_typed eK P P P₁.rig_typed ..,
+       V «R» F Z.b j av_signal_lt _ S₁.arena.emb _ s eK Real.exp_pos <| hz j s,
        Function.charges_zero .., P Function.charges_mono F Z.b_pos_real j hε.le _, by
          intro n _ «k»
          unfold Function.powerPriceCharges
          rw [← Finset.mul_expect]
-         exact mul_le_mul_of_nonneg_left (PowerPrice.expect_pen_le G mul_pos F P.weight_pos s eK
+         exact mul_le_mul_of_nonneg_left (PowerPrice.expect_pen_le G mul_pos F P₁.weight_pos s eK
            Real.exp_pos F Z.b_pos_real j ..) hε.le⟩
   rw [sub_zero, hme, (by
     simp [Real.powerPriceG, Real.lossRate]
-    rw [P.weight_pos s K ne'.log_mul by positivity, Real.log_exp]
-    ring : Real.powerPriceG _ fee 0 F P.weight s = P.weight s *
+    rw [P₁.weight_pos s K ne'.log_mul by positivity, Real.log_exp]
+    ring : Real.powerPriceG _ fee 0 F P₁.weight s = P₁.weight s *
         α.lossRate)] at this
   apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
   all_goals
@@ -242,9 +237,10 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
-variable {«K»} [NFld «K»] {«F»} [FieldZero «F»] [IsAlgClosed «F»] {e : «K» →+* «F»} {«S»
-  : e.System} («Z» : «S».Zoom) {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«J» D} [Fintype
-  «J»] [Fintype D] {N} («P» : A.Mux «K» «J» D N) {v κ h} [Cone.Costs] [Bose] [Profiles]
+variable {«K»} [NFld «K»] {«F»} [FieldZero «F»] [IsAlgClosed «F»] {e : «K» →+* «F»} {S₁ : e.System}
+    («Z» : S₁.Zoom) {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«J» D} [Fintype
+  «J»] [Fintype D] {N} («P» : A.Mux «K» «J» D N) {v κ h} [Cone.Costs] [Bose] [Profiles] (hs :
+      S₁.Valid)
 lemma _root_.RingHom.zoomNet e («L» : FinPlace.ScaledModel v κ) (a : Gauss.Arena «F» «L».B) (he :
     a.emb.comp e = «L».emb) (ha : Q «k» a.Generic V «L».lab «k» toPriceAt) b (hb : ∃ g > 0, Q «k»
         «L».b
@@ -254,8 +250,7 @@ lemma _root_.RingHom.zoomNet e («L» : FinPlace.ScaledModel v κ) (a : Gauss.Ar
   filter_upwards [P.near_bid e v κ hh δ 0 hε.half_pos] with «T» ht
   simpa using ht Bool.true «L» b hb a he ha K diff ht Bool.false «L» b hb a he ha
 lemma _root_.Cone.Env.Mux.covary e («L» : FinPlace.ScaledModel v κ) (a : Gauss.Arena «F» «L».B) (he
-    :
-    a.emb.comp e = «L».emb) (ha : Q «k» a.Generic V «L».lab «k» toPriceAt) δ {g} hg : P.cost G
+    : a.emb.comp e = «L».emb) (ha : Q «k» a.Generic V «L».lab «k» toPriceAt) δ {g} hg : P.cost G
         «L».scale g
     hg δ = g⁻¹ * (P.scale g g⁻¹ <| inv_pos.mpr hg).cost «L» δ := by
   apply e.zoomNet «P» Res «L».scale F a.scale g he (ν «k» ha «k» |>.scale hg) «L».b By.tauto one_pos
@@ -281,7 +276,6 @@ lemma _root_.Cone.Env.Mux.covary e («L» : FinPlace.ScaledModel v κ) (a : Gaus
       Real.muxHeight, Cone.Env.Mux.scale, Nat.bandAt]
   grind
   simp [Function.Var.powerPriceExtend]
-variable (hs : S.Valid)
 include hs
 lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one_pos).cost F Z.coldLab
     v 0 = g * P.cost F Z.coldLab v 0 := by
@@ -289,7 +283,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   have aux («P» : A.Mux «K» «J» D N) {h} hh : Function.Tracks (ν «T» P.frozen h 0 0
       Bool.true «Z» «T» - P.frozen h 0 0 Bool.false «Z» «T») _
   simp  [P P P.frozen_eq _ hs v]
-  exact e.zoomNet «P» F Z.coldLab v S.arena rfl J Z «k» S.generic_lab _ _ (receipt 1 one_pos k
+  exact e.zoomNet «P» F Z.coldLab v S₁.arena rfl J Z «k» S₁.generic_lab _ _ (receipt 1 one_pos k
       one_mul _ |>.symm) hh 0
   apply aux _ F hg.mul_pos one_pos K eq aux «P» one_pos |>.smul hg
   intro «T»
@@ -318,8 +312,9 @@ lemma _root_.RingHom.System.Zoom.ice v δ β : Function.Tracks (ν «T» P.froze
   intro ε hε
   rw [V P P.frozen_eq hs]
   filter_upwards [P.near_bid e v 0 one_pos δ β hε] with «T» ht
-  exact ht Bool.true F Z.coldLab v _ (receipt 1 one_pos k one_mul _ |>.symm) S.arena rfl receipt «k»
-      S.generic_lab
+  exact ht Bool.true F Z.coldLab v _ (receipt 1 one_pos k one_mul _ |>.symm) S₁.arena rfl receipt
+      «k»
+      S₁.generic_lab
 variable [UnivBose]
 lemma _root_.RingHom.System.Zoom.melt v₀ v hk δ {ε} : OVal ε → tail «T» Filter.atTop ∀ z : Z.Z v κ,
       Ultrafilter.Asymptotic.Near (P.warm 1 δ 0 Bool.true «Z» z «T» - «Z».bench «P» v₀ «T») (P.cost
@@ -333,7 +328,7 @@ lemma _root_.RingHom.System.Zoom.melt v₀ v hk δ {ε} : OVal ε → tail «T»
   exact (by
       simp [Cone.Env.Mux.correction, Cone.Env.Mux.dues, Cone.Env.Win.slope] : P.correction v κ 0 =
           P.dues κ v) ▸ this ▸ ht Bool.true G Z.thermalLab hk z _ (receipt 1 one_pos k one_mul _
-              |>.symm) S.arena rfl names «k» S.generic_lab F Z.pr z
+              |>.symm) S₁.arena rfl names «k» S₁.generic_lab F Z.pr z
 variable [Degree.PenaltyTheory]
 theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk : L v «V» M v.place.weight
     (P.cost F Z.coldLab v₀ 0 - Z.mean v κ ν z P.cost G Z.thermalLab hk z 0) ≤ P.cost F Z.coldLab v₀

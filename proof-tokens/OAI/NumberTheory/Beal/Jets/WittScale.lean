@@ -2098,7 +2098,7 @@ lemma _root_.FinPlace.ScaledModel.realizes_hinge {I t s} (hs : OVal s)
     (Z.win I .id 0 (Max.max 0 <| t - s / ·) |>.read μ j z Z.red j <| x j z
         : Z.series.Read A) |>.Realizes ν j X Cone.PriceModel.legPower _ («u» j.1 * x j ·) atSite
             t.coneUp := by
-  rw [FinPlace.ScaledModel.win_hinge hs, ← Ultrafilter.Series.Read.pack_read (A := cap A _) (f :=
+  rw [FinPlace.ScaledModel.win_hinge hs, ← Ultrafilter.Series.Read.pack_read (A₁ := cap A _) (f :=
       names i «k» z Z.red fee i «k» G x fee i «k» z)]
   simp
   apply Ultrafilter.Series.Read.realizes_pack (b := μ i «k» Cone.PriceModel.legPower (Z.lab i

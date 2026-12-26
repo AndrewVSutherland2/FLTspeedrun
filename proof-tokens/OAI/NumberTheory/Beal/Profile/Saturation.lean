@@ -2,24 +2,23 @@ import OAI.NumberTheory.Beal.Profile.ProductBinary
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 def _root_.Real.hLow a d (f : FnR ℝ) := J OVal r r * C F f r a ≤ d
-variable {«B»} [FieldZero «B»] {«p»}
-  {«L» : Nat.Primes.LocalModel «B» «p»} {«F» : Type} [Finite «F»] {q : ℕ}
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {«F» : Type} [Finite
+    «F»] {q₁ : ℕ} {l₁ : «F» → «B»}
 structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «B») where
   mem : Q x l x ∈ «L».O
   fixed : Q x «L».av (l x ^ q - l x) < 1
   sep : R x y x ≠ y → G p «L».av l x - l y
-variable {l : «F» → «B»}
 def _root_.Nat.Primes.LocalModel.saturationCode («L» : «p».LocalModel «B») (l : «F» → «B») i x :=
     «L».red i <| l x
-local notation "μ" => Nat.Primes.LocalModel.saturationCode «L» l
+local notation "μ" => Nat.Primes.LocalModel.saturationCode «L» l₁
 section
-variable (hl : q.Labels «L» l)
+variable (hl : q₁.Labels «L» l₁)
 include hl
 lemma _root_.Nat.Labels.sep_code : tail i F Nat.Primes.LocalModel.U «B» Pairwise μ x y G p «L».av
     «L».lift
     i G (μ) i x - «L».lift i G (μ) i y := by
   filter_upwards [Filter.eventually_all.mpr J w «L».eventually_mem_S hl.mem] with i hi x y hxy
-  let := l x - l y
+  let := l₁ x - l₁ y
   have hu : «L».av («L».lift i G (μ) i x - «L».lift i G (μ) i y - this) < 1
   apply lt_of_le_of_lt _ <| «L».threshold_lt i
   apply X «L».red_eq_iff G sub_mem eK «L».lift_mem eK «L».lift_mem w w sub_mem hi x hi y mp
@@ -31,12 +30,11 @@ lemma _root_.Nat.Labels.sep_code : tail i F Nat.Primes.LocalModel.U «B» Pairwi
     using «L».ultra.add_eq_max_of_ne «L».av.map_neg V hu.trans_eq this.symm ne
 end
 
-variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ}
+variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
 def _root_.Nat.Cover (q : ℕ) (s : Set ℝ) (A : ℝ) := Q r A ≤ r → E n r / q ^ n ∈ s
 local notation "ΣK" "P" => «L».raster I Profile.Shape.id
 omit [Bose] in
 def _root_.Set.IsBand.saturationRadial (hs : s.IsBand) := hs.window_rise a b |>.toRadial
-variable [Nonempty «F»]
 local notation "ΣK" "R" => Ultrafilter.Series.Read «L».series k Cone.Sector.atom I «F»
 local notation "T(" a ")" => (Plane.readTap F Real.coneUp a k id : ΣK R)
 local notation "ΣK" "S" => (Cone.Sector.Probe.read F W «L».raster I Profile.Shape.id 0 W Real.rise 0
@@ -45,8 +43,9 @@ local notation "names" => «L».μShape I Profile.Shape.id 1
 local notation "ΣK" "tail" => MeasureTheory.Measure.real names <| Set.Ici D
 local notation "ΣK" "fee" => fee T F Nat.card «F» ℝ * A
 local notation "ΣK" "C" => Ultrafilter.asymptoticConst F Nat.Primes.LocalModel.U «B»
-theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.val ^ m) → Set.IsBand s →
-    OVal A → Nat.Cover q s A → T(t).UB ΣK S F ΣK C M ΣK fee G Max.max 0 t := by
+theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q₁ = p.val ^ m) → Set.IsBand
+    s →
+    OVal A → Nat.Cover q₁ s A → T(t).UB ΣK S F ΣK C M ΣK fee G Max.max 0 t := by
   intro hl hq hs hA h
   rcases le_or_gt t 0 with ht | ht
   simp [max_eq_left ht, ← Ultrafilter.Series.Read.le_iff_ub_zero]
@@ -59,9 +58,9 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
           lt_mem_nhds V hl.fixed x trans_eq By.simp).filter_mono nhdsWithin_le_nhds).exists
   change OVal «k» at hk
   let mk c hc := Nat.Primes.LocalModel.exists_score «L» hk
-  have hdiv : tail i F Nat.Primes.LocalModel.U «B» Q x Q n «L».red i c ∣ (μ) i x - (μ) i x ^ q ^ n
+  have hdiv : tail i F Nat.Primes.LocalModel.U «B» Q x Q n «L».red i c ∣ (μ) i x - (μ) i x ^ q₁ ^ n
   refine Filter.eventually_all.mpr ν x J
-  let y := (l x ^ q - l x) / c
+  let y := (l₁ x ^ q₁ - l₁ x) / c
   have hy : y ∈ «L».O
   apply «L».mem_O_of_lt
   rw [map_div₀, hc.av]
@@ -150,7 +149,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     intro ε hε
     have := hA.isBand_Icc D
     let mk m hm := hq
-    let s' n := Set.Icc A D ∩ (· / q ^ n) ⁻¹' s
+    let s' n := Set.Icc A D ∩ (· / q₁ ^ n) ⁻¹' s
     refine Exists.elim (hε.approx_of_countable (names) (this.saturationRadial (b := b)) p₀ J (a.rise
         b <|
         s' ·) J J) μ j hj receipt _ hj.2.1 by
@@ -183,12 +182,12 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
           G he _ hr) R Nat.Primes.LocalModel.raster_const).2 |>.congr
       exact hd.mono μ _ hi funext ν «w» Function.invFun_eq <| hi «w» |>.imp μ _ h h.symm
     have aux {f x} (hf : Real.Radial a f) (he : a.hLow (-Real.log F «L».av p.val) f) : W.Has (ΣK P a
-        (f <| (q ^ n : ℕ) * ·)) x → W.Has G ΣK P a f μ i «w» x i «w» ^ (q ^ n : ℕ) := by
+        (f <| (q₁ ^ n : ℕ) * ·)) x → W.Has G ΣK P a f μ i «w» x i «w» ^ (q₁ ^ n : ℕ) := by
       have aux n {f} (hf : Real.Radial a f) : W.Has (ΣK P a f) x → E y W.Has («L».raster I G
           Nat.wShape «p» u n a f) y ∧ (μ j ω Nat.wittW.base <| y j ω) = x
       intro hx
       have := p.prop.pos
-      have eq n := hf.raster_pull_unary («L» := «L») (I :=
+      have eq n := hf.raster_pull_unary («L» := «L») (I₁ :=
           I) By.positivity one_pos _ G Nat.reflects_final «p» n
       simp at eq
       induction n
@@ -225,7 +224,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
       generalize m * n = n at hx ⊢
       have ht := Nat.cast_pos (α := ℝ) |>.mpr F p.prop.pos.pow_pos n
       obtain ⟨y, hy, rfl⟩ := aux n F hf.dilate ht hx
-      have := one_pos.raster_pull_unary_le («L» := «L») (I := I) F p.prop.pos.pow_pos n hf Res
+      have := one_pos.raster_pull_unary_le («L» := «L») (I₁ := I) F p.prop.pos.pow_pos n hf Res
           Nat.ghost_op
       simp only [Nat.cast_one, div_one] at this
       apply low hf ⟨natCast_mem .., by rw [neg_neg, «L».av_p_pos.exp_log]⟩ he
@@ -240,7 +239,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
         J) F hx.mono hs.saturationRadial.tap_le_raster p hdiv.mono by simp_all
     simp
     have := p.prop.pos
-    have : OVal T q ℝ ^ n
+    have : OVal T q₁ ℝ ^ n
     rw [hm]
     positivity
     apply Real.Radial.raster_mono F hf.dilate this hs.saturationRadial

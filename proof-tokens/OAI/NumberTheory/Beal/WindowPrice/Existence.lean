@@ -6,8 +6,7 @@ section
 variable {ι} («p» : Mean ι) (b : ι → WindowPrice.TestPrice «K»)
 def _root_.Mean.testPriceMean : WindowPrice.TestPrice «K» where
   cost t := «p» ν i b i |>.cost t
-variable [pr : Profiles] [NumberField «K»] {v κ} {b}
-  (h : Q i V b i At v κ)
+variable [pr : Profiles] [NumberField «K»] {v κ b} (h : Q i V b i At v κ)
 def _root_.Cone.Env.Test.cost_bdd {«X»} [FiniteNE «X»] {A : Cone.Env «X»} (t : A.Test
     «K») : Function.Bdd ν i b i |>.cost t := by
   obtain ⟨⟩ := t.exists_ub ..
@@ -31,8 +30,8 @@ def _root_.WindowPrice.TestPrice.mean_at := V p.mean_transfer h trans h
 end
 local notation "μ" => WindowPrice.TestPrice.mean_at _ receipt FinPlace.ScaledModel.testPrice_at
 section
-variable [NumberField «K»] {«F»} [FieldZero «F»] [IsAlgClosed «F»] {e : «K» →+* «F»} {«S»
-  : e.System} («Z» : «S».Zoom) (v₀) {κ : ℝ}
+variable [NumberField «K»] {«F»} [FieldZero «F»] [IsAlgClosed «F»] {e : «K» →+* «F»} {«S» :
+    e.System} («Z» : «S».Zoom) (v₀) {κ : ℝ}
 def _root_.RingHom.System.Zoom.poolFrozen (g : WindowPrice.Factor) := Z.coldLab v₀ |>.scale g.val
     g.property
 def _root_.RingHom.System.Zoom.scaledWarm v hk (g : WindowPrice.Factor) (z : Z.Z v κ) :=
@@ -56,7 +55,7 @@ def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g := L v s M v.place.wei
         v₀ g).testPrice.cost t.discount κ F («Z».poolFrozen v₀ g).testPrice.cost t
 end
 variable {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {D} [Fintype D] («P» : A.Mux «K» Unit
-  D 1) [Cone.Costs] [Bose] [Profiles] (hs : S.Valid)
+  D 1) [Cone.Costs] [Bose] [Profiles] (hs : «S».Valid) {t} (m : «P».Match t)
 local notation "names" => «P».covary e _ S.arena rfl receipt «k» S.generic_lab
 lemma _root_.WindowPrice.Pool.stretch g δ : V P.stretch g cost F Z.coldLab v₀ δ = g.val * P.cost G
     «Z».poolFrozen v₀ g δ := by
@@ -67,7 +66,6 @@ lemma _root_.WindowPrice.Pool.stretch_v g v hk (z : Z.Z v κ) : V P.stretch g co
   rw [RingHom.System.Zoom.scaledWarm, names, g.property.ne'.mul_inv_cancel_left₀]
   rfl
 include hs
-variable {t} (m : P.Match t)
 include m
 end
 set_option maxHeartbeats 400000 in

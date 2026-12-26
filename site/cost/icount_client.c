@@ -78,7 +78,9 @@ write_count(const char *what)
  * depend on the machine. So we change the answers to those of one processor, an AMD EPYC 7763,
  * reduced to the features that all x86-64 servers since 2017 have (AVX2, but no AVX-512).
  * cpuid gets a number (leaf) in eax and answers in eax, ebx, ecx, edx: of each answer we keep the
- * bits of "keep" and set those of "set". Other leaves (such as the size of the area where the
+ * bits of "keep" and set those of "set". The feature ERMS is left out on purpose: with it, the C
+ * library copies up to half a megabyte with one "rep movsb", which counts as one instruction, so a
+ * lot of work would count as almost nothing. Other leaves (such as the size of the area where the
  * registers are saved) keep the true answer; they do not matter for the choice. */
 #define ALL 0xffffffff
 static const struct {
@@ -87,7 +89,7 @@ static const struct {
     { 0, { 0, 0, 0, 0 }, { 0x10, 0x68747541, 0x444d4163, 0x69746e65 } }, /* "AuthenticAMD" */
     { 1, { 0, ALL, 0x7ed83203, ALL }, { 0x00a00f11, 0, 0, 0 } },         /* family 25, model 1 */
     { 4, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },                               /* only for Intel */
-    { 7, { 0, 0x00080329, 0, 0 }, { 0, 0, 0, 0 } },         /* AVX2, BMI1, BMI2, ERMS, ADX */
+    { 7, { 0, 0x00080129, 0, 0 }, { 0, 0, 0, 0 } },         /* AVX2, BMI1, BMI2, ADX */
     { 0x80000000, { 0, 0, 0, 0 }, { 0x80000008, 0x68747541, 0x444d4163, 0x69746e65 } },
     { 0x80000005, { 0, 0, 0, 0 }, { 0, 0, 0x20080140, 0x20080140 } },    /* 32 KB level 1 */
     { 0x80000006, { 0, 0, 0, 0 }, { 0, 0, 0x02006140, 0x01009140 } },    /* 512 KB, 32 MB */

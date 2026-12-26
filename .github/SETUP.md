@@ -557,9 +557,10 @@ next run, or `gh workflow run cost.yml`, tries again.
 with all the processes it starts. It is counted by a program, DynamoRIO with the small client in
 `site/cost/`, and not by the processor. The program always shows the kernel the same processor type,
 so it does not matter which processor the runner has. Repeated counts of the same proof differ by
-about 0.05%. An export takes 1.5 to 2 times as long as the judge needs with the same kernel; for the
-slowest one so far this is an estimated 1.2 to 1.5 hours. The limit is 5.5 hours. The counts of a
-run are stored together, when the last of them has ended. One that fails does not affect the others.
+up to 0.1%. On a hosted runner an export takes 2.5 to 2.7 times as long as the judge needs with the
+same kernel; the slowest one so far took 2 hours and 9 minutes. The limit is 5.5 hours. The counts
+of a run are stored together, when the last of them has ended. One that fails does not affect the
+others.
 
 **The branch.** `checking-cost` holds that file and a README, and shares no history with `main`. It
 was created by hand, with the counts made until then, and the workflow never creates it. Without the

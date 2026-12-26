@@ -126,9 +126,14 @@ How it is counted: by a program, not by the processor. The program is
 [DynamoRIO](https://dynamorio.org) with the small client `cost/icount_client.c`. It always shows the
 kernel the same processor type, whatever the real one is, so the count does not depend on the
 machine. (Without this, the C library and the library for large numbers would choose other routines
-on another processor.) Repeated counts of the same proof differ by about 0.05%, because Lean itself
-does not always do exactly the same. Compared with the processor's own counter, on three exports,
-the difference was at most about 0.2%. The counts are for information and do not decide records.
+on another processor.) Repeated counts of the same proof differ by up to 0.1%, because Lean itself
+does not always do exactly the same. The counts are for information and do not decide records.
+
+The 72 exports published until 26 December 2026 were also counted with the instruction counter of a
+processor (AMD Ryzen AI Max+ 395). For 71 of them the two numbers differ by less than 0.3%. The
+original proof, record 0, has 3.5% fewer instructions here. It makes the kernel copy and shift large
+numbers, and the library for them (GMP) has shorter routines for the processor type that the program
+shows than for that processor.
 
 The counts are not in the records, which are published before anything is counted. They are in the
 file `instructions.json` on the branch `checking-cost`, by the SHA-256 of the export, so records of
@@ -149,10 +154,10 @@ again. `fltci.py records` puts a copy of the file next to the records for `build
 none, the page has no such column. Section 8.9 of `.github/SETUP.md` says how to remove a wrong
 count.
 
-**Counting an export yourself.** Anybody can do this on an x86-64 Linux machine. It takes 1.5 to 2
-times as long as `lake comparator` itself, so between some minutes and two hours for the records so
-far, and up to 10 GB of memory. The commands are for Ubuntu 24.04, in a clone of this repository,
-with [elan](https://github.com/leanprover/elan) installed. First the preparation:
+**Counting an export yourself.** Anybody can do this on an x86-64 Linux machine. It takes 1.5 to
+2.7 times as long as `lake comparator` itself, so between some minutes and two hours or so for the
+records so far, and up to 10 GB of memory. The commands are for Ubuntu 24.04, in a clone of this
+repository, with [elan](https://github.com/leanprover/elan) installed. First the preparation:
 
     sudo apt-get install bubblewrap curl gcc libc6-dev zstd
     sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

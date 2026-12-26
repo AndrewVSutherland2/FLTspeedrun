@@ -104,9 +104,9 @@ jobs:
 
       # toolchain_dir checks the commit of the toolchain, as for the judge.  The output goes to a
       # file, because it can repeat what is in the export.  The time: the judge gives this kernel
-      # 1.5 hours (kernel_seconds in judge/config.json), and the counter makes it 1.5 to 1.9 times
-      # as long, in the worst case seen 2.6 times.  So every published export should need less than
-      # 4 hours.
+      # 1.5 hours (kernel_seconds in judge/config.json), and with the counter it took 2.5 to 2.7
+      # times as long on a hosted runner.  So every published export should need little more than 4
+      # hours at most.
       - name: Count the instructions
         timeout-minutes: 330
         run: |

@@ -374,10 +374,9 @@ checking = '''
   ({{checking_counter}} with the small client in
   <a href="{{repo_url}}/tree/main/site/cost">site/cost</a>), not by the processor. The program
   always shows the kernel the same type of processor, so the count does not depend on the machine.
-  Repeated counts of the same proof differ by about 0.05%, because Lean itself does not always do
-  exactly the same. Compared with the processor’s own counter, the difference was at most about
-  0.2%. The count is made after a record is published. It is for information only and does not
-  decide records. The exact numbers are in the tooltips of the chart and in
+  Repeated counts of the same proof differ by up to 0.1%, because Lean itself does not always do
+  exactly the same. The count is made after a record is published. It is for information only and
+  does not decide records. The exact numbers are in the tooltips of the chart and in
   <a href="{{records_json}}">records.json</a>.</p>
 '''
 

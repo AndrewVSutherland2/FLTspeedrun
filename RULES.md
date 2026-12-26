@@ -58,9 +58,10 @@ and `proof-tokens/`, and it must add or change exactly one metadata file,
 may not touch any other file. Each directory that the pull request changes is a complete proof and
 is judged separately, against the record of its own leaderboard.
 
-Each directory that is changed must contain a valid proof that strictly improves the record of its
-leaderboard. If a pull request changes more than one directory, each of them must do so, or the
-pull request does not pass. The entries share the one metadata file.
+Each directory that is changed must contain a valid proof that improves the record of its
+leaderboard by enough to become the new record (section 7). If a pull request changes more than one
+directory, each of them must do so, or the pull request does not pass. The entries share the one
+metadata file.
 
 **Source files.** These rules apply in each of the three directories, written `DIR/` here.
 
@@ -464,13 +465,23 @@ neither of them can check every seed record within these limits.
 ## 7. Records
 
 - A submission becomes a record on a leaderboard if it is valid and its score on that leaderboard
-  is **strictly smaller** than the current record there at the moment it is merged. Only records
-  count on the leaderboards. A submission that has been merged and is still being verified is listed
-  there too, and marked as such (see below). A record is also shown, for information, with the other
-  measurements of the same proof that the judge has made, such as its scores on the other
-  leaderboards.
-- If two pull requests would both beat the record, the one merged first becomes the record, and
-  the other must then beat the new record.
+  is **at least 0.5% smaller** than the current record there at the moment it is merged. In whole
+  numbers: a score `new` is small enough to replace the record `old` if `1000 * new <= 995 * old`.
+  This applies to every pull request opened at or after **2026-12-28 00:00 UTC**, by the time that
+  GitHub gives for its creation, whoever holds the record. For a pull request opened before that
+  time, however long it stays open, the score only has to be **strictly smaller** than the current
+  record. Records that were set before stay as they are. The reason for the minimum is that a tiny
+  improvement on a record that somebody else has just set should not be enough to take the top
+  spot. Small gains can be collected and submitted together.
+- Andrew Sutherland, who organizes the contest, also takes part. Submissions by the organizer that
+  are opened from the same time on will improve the record by at least 5%. This is a commitment of
+  the organizer; the judge applies the same 0.5% to everyone.
+- Only records count on the leaderboards. A submission that has been merged and is still being
+  verified is listed there too, and marked as such (see below). A record is also shown, for
+  information, with the other measurements of the same proof that the judge has made, such as its
+  scores on the other leaderboards.
+- If two pull requests would both become the record, the one merged first does, and the other is
+  then compared with the new record.
 - A pull request can be merged only while it is *current* for every leaderboard whose directory it
   changes: that directory on `main` must be as it was at the commit of `main` from which the pull
   request branched, or which it merged last. A record on another leaderboard, or a change to any
@@ -488,11 +499,12 @@ neither of them can check every seed record within these limits.
   could have been merged.
 - The judge's report on a pull request describes the proof before the merge. After the merge the
   judge builds the merged commit again, and the score of that build is the one that is published,
-  provided the proof passes every check and still beats the record. Until then the leaderboard page
-  lists the merged submission as being verified, with the score that the judge reported before the
-  merge. It becomes a record only when it is published. A merged submission that fails this
-  verification does not become a record, is listed as not verified until the directory holds a
-  record again, and its entry number is not used for another submission.
+  provided the proof passes every check and its score is still strictly smaller than the record.
+  (The minimum improvement is checked before the merge only.) Until then the leaderboard page lists
+  the merged submission as being verified, with the score that the judge reported before the merge.
+  It becomes a record only when it is published. A merged submission that fails this verification
+  does not become a record, is listed as not verified until the directory holds a record again, and
+  its entry number is not used for another submission.
 - A record builds on the proof that is in its directory at the time, or replaces it entirely.
   Either way the whole proof must be present in the pull request.
 - A participant may have at most two pull requests open at a time. GitHub enforces this for

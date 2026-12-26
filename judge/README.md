@@ -31,7 +31,7 @@ kernels re-check every declaration.
         ▼
  judge.py verify
         ├─ fltscore.py     statement, base identity, axioms, forbidden constants, both scores
-        ├─ (stop here if the score does not beat the record)
+        ├─ (stop here if the score does not beat the record by enough)
         └─ run_kernels.sh  lake comparator (Lean kernel) · con-ron
         ▼
    verdict.json, verdict.md ──► make_record.py ──► records/BOARD/NNNN.json
@@ -151,9 +151,10 @@ it.
 
 With `--current-record none` there is no record to compare with, so the judge runs both kernels,
 and the verdict `record` only means that the proof passed every check. To see whether it beats
-the published record, give the current record of your leaderboard instead of `none`: the judge
-then stops before the kernels unless the score is strictly smaller. The current records are the
-last entries of the lists in
+the published record, give the current record of your leaderboard instead of `none`, and add
+`--opened "$(date -u +%Y-%m-%dT%H:%M:%SZ)"` for a pull request that you open now, or the time at
+which yours was opened. The judge then stops before the kernels unless the score is small enough
+for a new record (RULES.md, section 7). The current records are the last entries of the lists in
 [records.json](https://andrewvsutherland2.github.io/FLTspeedrun/records.json):
 
 | Leaderboard | Directory | Number to pass | At record 17 of `main` and `axioms`, record 8 of `tokens` |
@@ -180,7 +181,7 @@ pin and limit.
 
 | File | What it does |
 |---|---|
-| `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, source limits, time and memory limits, SHA-256 of the base table and of the challenge export |
+| `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, the minimum improvement of a record and the time from which on it applies, source limits, time and memory limits, SHA-256 of the base table and of the challenge export |
 | `project/` | the judge-owned `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`; a proof directory carries identical copies and every build uses these |
 | `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`); on a tree also the source tokens, and for `proof-tokens/` the rules of that board |
 | `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
@@ -193,6 +194,7 @@ pin and limit.
 | `run_kernels.sh` (`.py`) | the required kernels, one at a time (and the optional ones on request); writes `kernels.json` |
 | `judge.py` | the orchestrator: scorer, record comparison, kernels; writes `verdict.json` and `verdict.md` |
 | `make_record.py` | turns a verdict into the record file read by the site generator |
+| `improvement.py` | the minimum improvement of a record: the largest score that would be the next one, in whole numbers |
 | `fetch_base_table.sh`, `export_local.sh`, `cfg.py`, `lib.sh`, `textclean.py` | helpers |
 | `base/` | the definition of the base and what is needed to regenerate its table |
 | `challenge/` | the statement as a Lean file, its frozen export, the comparator configuration |
@@ -487,13 +489,20 @@ declined input; `detail` says which) or `not-run`, with wall and CPU seconds and
 memory. Only `pass` is a pass. Without `--keep-going` the run stops at the first kernel
 that does not pass. Exit status 0 all passed, 1 not all, 2 the kernels could not be run.
 
-### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--tokens T] --out DIR`
+### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--opened TIME] [--tokens T] --out DIR`
 
 FILE may be zstd-compressed (`.zst`); it is decompressed with a cap on the output size.
-`N` is the score to beat on the board, or `none`; the board must be named. On the board
-`tokens` the score is `T`, the source tokens of the proof as `flttokens.py count` gives them,
+`N` is the score to beat on the board, or `none`; the board must be named. `TIME` is the time at
+which the pull request was opened, as the GitHub API gives it (`created_at`). If it is not before
+`minimum_improvement.from` of `config.json`, a score is small enough for a record if it is at most
+`floor((1000 - t) * N / 1000)`, where `t` is `minimum_improvement.thousandths` (RULES.md, section 7).
+If it is before, or if the option is not given, a score is small enough if it is strictly below N. A
+`TIME` that cannot be read is an error, and there is no verdict. The workflows give the option for a
+pull request, and not in the record run after its merge, because the rule was applied before.
+
+On the board `tokens` the score is `T`, the source tokens of the proof as `flttokens.py count` gives them,
 which the caller computes from the source (the workflows: from git objects); if `T` is not
-strictly below `N` the verdict is `not-a-record` at once, without reading the export, and
+small enough the verdict is `not-a-record` at once, without reading the export, and
 otherwise the export goes through exactly the checks and kernels of the other boards, its
 canonical bytes reported for information. On the other boards `T` is optional and only
 recorded. `--reuse-kernels VERDICT` takes the
@@ -501,7 +510,7 @@ kernel results from an earlier `verdict.json` of this judge instead of running t
 kernels again, provided that verdict was made with the same `config.json` for an export
 with the same SHA-256 and has a result for every required kernel; this is meant for
 judging one export on several boards. Otherwise the option is ignored. Steps: the scorer; if the board's score
-is not strictly below N the verdict is `not-a-record` and no kernel runs; otherwise the
+is not small enough the verdict is `not-a-record` and no kernel runs; otherwise the
 kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `error`
 (the judge could not complete, which says nothing about the submission).
 
@@ -511,10 +520,11 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 |---|---|
 | `schema` | 2 |
 | `board` | `main`, `axioms` or `tokens` |
-| `verdict` | `record` (valid, and strictly below N or N is `none`), `not-a-record`, `invalid`, `error` |
+| `verdict` | `record` (valid, and small enough for a record or N is `none`), `not-a-record`, `invalid`, `error` |
 | `valid` | true only if every check of RULES.md section 4 passed, the kernels included |
 | `record` | true only for the verdict `record` |
 | `current_record` | N or null |
+| `largest_record` | the largest score that would be a record, or null if N is `none` |
 | `score` | the number ranked on this board (`main.score`, `total.score` or the source tokens), or null |
 | `tokens` | the source tokens given with `--tokens`; present only if given |
 | `main`, `total` | the seven fields of the two boards, or null |
@@ -534,6 +544,9 @@ submission (names quoted in reasons, kernel messages) are reduced to letters, di
 a few punctuation marks before they are written into it. It gives the score and its difference
 from the current record, as a number and in percent: with three decimals, or with two significant
 digits for a change below 0.01 percent, so that a change of a few tokens does not read as zero.
+If the score is below the record, but not by the minimum improvement, the report says so and gives
+the largest score that would have been a record. The percentage is then rounded down, so that it
+never reads as the minimum.
 
 ### `make_record.py`
 

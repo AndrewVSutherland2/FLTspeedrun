@@ -11,7 +11,9 @@
 #           proof/, proof-axioms/ and proof-tokens/ and one metadata file under
 #           submissions/, the one named after the GitHub login of its author (from the
 #           API), is refused here, which also means that the build ran the workflow and the
-#           judge code of the default branch.  This job holds the token that writes
+#           judge code of the default branch.  The time at which the pull request was opened
+#           is read from the API too: it decides whether the minimum improvement holds
+#           (RULES.md, section 7).  This job holds the token that writes
 #           statuses and never reads the contents of a file of the pull request.
 #   judge   one job per changed directory (leaderboard).  Downloads that directory's export
 #           into the runner's temporary directory, unpacks it as data under size limits
@@ -146,10 +148,12 @@ jobs:
       # a missing or unreadable verdict as an error, never as a pass.  No token is in the
       # environment of the programs that read the export.  On a board ranked by source
       # tokens the report of the step above gives the count and the result of the rules.
+      # OPENED, the time at which the pull request was opened, is the API's (the gate took it).
       - name: Score and verify
         continue-on-error: true
         env:
           CURRENT_RECORD: ${{ matrix.current_score }}
+          OPENED: ${{ matrix.opened }}
           COUNT: ${{ matrix.count }}
         run: |
           report=()
@@ -157,7 +161,7 @@ jobs:
           python3 -I judge/judge.py verify --board "$BOARD" \
             --export "$RUNNER_TEMP/judge/artifact/export.ndjson" \
             --base-table "$RUNNER_TEMP/judge/base.table" \
-            --current-record "$CURRENT_RECORD" "${report[@]}" \
+            --current-record "$CURRENT_RECORD" --opened "$OPENED" "${report[@]}" \
             --build-json "$RUNNER_TEMP/judge/artifact/build.json" \
             --out "$RUNNER_TEMP/judge/verdict"
 

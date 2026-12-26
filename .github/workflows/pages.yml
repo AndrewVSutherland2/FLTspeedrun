@@ -1,7 +1,8 @@
-# Rebuilds the leaderboard page when site/ changes on main, and by hand (after creating or
-# removing record releases manually, run:  gh workflow run pages.yml).  The page is built and
-# deployed by page.yml, which record.yml also calls, after a merge and after each publication (a
-# release created with the workflow token does not start workflows by itself).
+# Rebuilds the leaderboard page when site/ changes on main, or judge/config.json, from which it takes
+# the minimum improvement of a record, and by hand (after creating or removing record releases
+# manually, run:  gh workflow run pages.yml).  The page is built and deployed by page.yml, which
+# record.yml also calls, after a merge and after each publication (a release created with the
+# workflow token does not start workflows by itself).
 name: FLTspeedrun pages
 
 on:
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'judge/config.json'
       - '.github/workflows/page.yml'
       - '.github/workflows/pages.yml'
 

@@ -237,7 +237,8 @@ def main():
                           HEAD_REPO="fork/repo", HEAD_BRANCH="pr%d" % number)
         r = dict(routes)
         r["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [
-            {"number": number, "state": "open", "title": "case", "user": {"login": "rehearsal", "type": "User"},
+            {"number": number, "state": "open", "title": "case", "created_at": "2026-12-20T09:00:00Z",
+             "user": {"login": "rehearsal", "type": "User"},
              "head": {"sha": sha, "ref": "pr%d" % number, "repo": {"full_name": "fork/repo"}},
              "base": {"ref": "main", "repo": {"full_name": REPO}}}]
         r.update(listing_routes(origin, sha))
@@ -271,6 +272,7 @@ def main():
                                 "--batch-all-objects", "--batch-check"], capture_output=True, text=True).stdout.count(" blob ")))
             cmd = [sys.executable, "-I", os.path.join(TOP, "judge", "judge.py"), "verify", "--board", m["board"],
                    "--token-report", os.path.join(work, "tokens", "report.json"), "--current-record", m["current_score"],
+                   "--opened", m["opened"],
                    "--out", os.path.join(work, "verdict"), "--base-table", a.base_table]
             have_export = bool(got["judge"] == "true" and m["built"] == "true" and a.export and a.kernels)
             cmd += ["--export", a.export if have_export else os.path.join(work, "no-export.ndjson")]

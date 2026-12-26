@@ -22,6 +22,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest import mock
 
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
@@ -878,6 +879,28 @@ class Boards(Case):
         self.assertEqual(roles(page).count("tab"), 3)
         # the tables carry every value: the overview is a picture of them
         self.assertEqual(page.count('<tbody class="rec"'), 3 + 2 + 2)
+
+    def test_the_score_that_would_be_the_next_record(self):
+        """The minimum improvement (RULES.md, section 7): the tiles give the largest score that
+        would be a record, the text under them the percentage and the time from which on it holds."""
+        rule = build.load_minimum()
+        for thousandths, start, percent, since, scores in (
+                (rule["thousandths"], rule["from"], "0.5%", None, ("796,000", "7,616,049", "1,060,314")),
+                (10, "2027-01-02T18:30:00Z", "1.0%", "2 January 2027, 18:30 UTC",
+                 ("792,000", "7,577,777", "1,054,986"))):
+            rule = {"thousandths": thousandths, "from": start}
+            with mock.patch.object(build, "load_minimum", lambda: rule):
+                page, _ = self.build(*three_boards())
+            for facts, score, unit in zip(texts_in(page, "tile-facts"), scores, ("bytes", "bytes", "tokens")):
+                self.present("To beat it%s %s or less" % (score, unit), facts.replace("\n", ""))
+            text = " ".join(texts_in(page, "cta")[0].split())
+            self.present("if it is at least %s smaller than the current one" % percent, text)
+            if since is None:
+                moment = dt.datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
+                since = "%d %s" % (moment.day, moment.strftime("%B %Y, %H:%M UTC"))
+            self.present("pull requests opened from %s on" % since, text)
+            self.present("only if its score is at least %s smaller" % percent, " ".join(page.split()))
+            self.absent("{{", page.split("<script>")[0])
 
     def test_overview_puts_boards_of_different_units_on_one_axis(self):
         main, axioms, tokens = three_boards()

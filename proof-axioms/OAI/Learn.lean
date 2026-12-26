@@ -3690,6 +3690,66 @@ def skipDelicate (g : Graph) (roots : Array Nat) (skip : Std.HashSet Nat) : Std.
       todo := Graph.pushKids todo g.key[e]!
   return skip
 
+/-- Shallow definitions used in a few places can give up their names. All uses then
+share the very same value and the graph no longer needs the definition's type.
+Do this only at the end, after the recorded transformations. -/
+def inlineSmallDefs (p : Program) (g : Graph) (maxSize work : Nat) :
+    IO (Program × Graph) := do
+  let skip := skipDelicate g p.roots (fixedNodes p g p.roots)
+  let mut g := g
+  let mut keep := #[]
+  let mut roots := #[]
+  let mut folded : NameSet := {}
+  let mut j := 0
+  for n in p.names do
+    let i := j
+    j := j + (termsOf p.store n).1.size
+    if let .defnInfo a := p.store[n]! then
+      if !p.fixed.contains n && a.levelParams.isEmpty && a.all == [n] &&
+          !Terms.isEngine n && !isStatement n then
+        let t := p.roots[i]!
+        let v := p.roots[i + 1]!
+        let x := g.leafId[mkConst n]?.map (fun l => g.tab.getD (pack 2 l 0) 0) |>.getD 0
+        if x != 0 && g.rc[x]! > 0 && !skip.contains x && !g.delicate[t]! && !g.delicate[v]! &&
+            g.size[v]! ≤ maxSize && g.size[v]! * g.rc[x]! ≤ work &&
+            (g.expr[v]!.find? fun e => e.isConst &&
+              (folded.contains e.constName! || Terms.isEngine e.constName!)).isNone then
+          g := (g.replace x v).dec #[t, v]
+          folded := folded.insert n
+          continue
+    keep := keep.push n
+    for l in [i:j] do roots := roots.push p.roots[l]!
+  -- Try a shallow call when the replacement eliminates existing nodes. Stop
+  -- at the last lambda, before any extra arguments of a returned function.
+  let mark ← IO.mkRef 0
+  for e in [1:g.key.size] do
+    if kind g.key[e]! != 3 || g.rc[e]! == 0 || g.delicate[e]! || skip.contains e then continue
+    let x := headOf g e
+    if kind g.key[x]! != 2 || g.rep[x]! == 0 then continue
+    let v := g.rep[x]!
+    if kind g.key[v]! != 4 then continue
+    let mut a := e
+    let mut args := #[]
+    let mut b := v
+    while kind g.key[b]! == 4 && kind g.key[a]! == 3 do
+      args := args.push g.expr[snd g.key[a]!]!
+      a := fst g.key[a]!
+      b := snd g.key[b]!
+    if a != x || kind g.key[b]! == 4 then continue
+    let u := g.expr[b]!.instantiate args
+    mark.set g.key.size
+    let (ids, h) := g.load #[u]
+    g := h
+    let s := ids[0]!
+    let before := g.cost
+    if s != e then
+      g := g.replace e s
+      if g.cost < before then continue
+      g := g.replace e 0
+    g := g.rewind (← mark.get)
+  let base := p.base - 18 * (p.names.size - keep.size)
+  return ({ p with names := keep, roots, base }, g)
+
 /-- State the finished proof `src` again under the name `dest`, with the names in front of terms
 that `names` has. Some functions have fewer calls after that. Those in `calls` give way to their
 values. -/
@@ -3711,7 +3771,9 @@ def nameTerms (src dest : Name) (names calls : String) : MetaM Unit := do
   let (roots, g) := s.g.rebuild roots
   let g := finishBinders g (skipDelicate g roots (fixedNodes p g roots))
   let (roots, g) := g.rebuild roots
-  writeProgram { p with roots } g src dest
+  let sizes := sizes.push (g.cost + p.base)
+  let (p, g) ← inlineSmallDefs { p with roots } g 40 1800
+  writeProgram p g src dest
   logInfo m!"{p.names.size} declarations, bytes {sizes.push (g.cost + p.base)}"
 
 open Lean.Elab.Command in

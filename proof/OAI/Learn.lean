@@ -217,10 +217,19 @@ partial def spine (g : Graph) (e : Nat) (acc : List Nat := []) : Nat × List Nat
   let k := g.view e
   if kind k == 3 && g.range[e]! != 0 then g.spine (fst k) (snd k :: acc) else (e, acc)
 
-/-- The same, with the number of arguments only. -/
-partial def headArity (g : Graph) (e n : Nat) : Nat × Nat :=
-  let k := g.view e
-  if kind k == 3 && g.range[e]! != 0 then g.headArity (fst k) (n + 1) else (e, n)
+/-- In the last round also consider calls with different closed arguments.
+Look through closed prefixes both here and in each nested application. -/
+def patternSpine (g : Graph) (e : Nat) (wide : Bool) : Nat × List Nat := Id.run do
+  let (h, args) := g.spine e
+  if !wide then return (h, args)
+  let mut h := h
+  let mut args := args
+  for _ in [0:16] do
+    let k := g.view h
+    if kind k != 3 then break
+    args := snd k :: args
+    h := fst k
+  return (h, args)
 
 /-- Whether a node can be the head of a pattern. -/
 def isHead (g : Graph) (h : Nat) : Bool :=
@@ -412,13 +421,14 @@ def unknowns (ty : Expr) (k : Nat) : MetaM (Option (Array Expr × Expr)) := do
 
 /-- If all entries of a column are applications of one closed function, that function
 and the columns of its arguments. -/
-def commonHead (g : Graph) (c : Array Nat) : Option (Nat × Array (Array Nat)) := Id.run do
-  let (h, as) := g.spine c[0]!
+def commonHead (g : Graph) (c : Array Nat) (wide : Bool) :
+    Option (Nat × Array (Array Nat)) := Id.run do
+  let (h, as) := g.patternSpine c[0]! wide
   if as.isEmpty || !g.isHead h then return none
   let r := as.length
   let mut cols := Array.replicate r (Array.mkEmpty c.size)
   for e in c do
-    let (h', as) := g.spine e
+    let (h', as) := g.patternSpine e wide
     if h' != h || as.length != r then return none
     let mut j := 0
     for a in as do
@@ -441,20 +451,6 @@ inductive Link where
   | head (f m : Nat)
   | closed (f : Nat)
   | equal (f : Nat)
-
-/-- In the last round also consider calls with different closed arguments.
-The earlier search stops at the first closed prefix. -/
-def Graph.patternSpine (g : Graph) (e : Nat) (wide : Bool) : Nat × List Nat := Id.run do
-  let (h, args) := g.spine e
-  if !wide then return (h, args)
-  let mut h := h
-  let mut args := args
-  for _ in [0:16] do
-    let k := g.view h
-    if kind k != 3 then break
-    args := snd k :: args
-    h := fst k
-  return (h, args)
 
 /-- The most specific pattern for the places `occ`, all of which are applications of `h` to
 `n` arguments, where the one with number `i` is as given by the link. -/
@@ -479,7 +475,7 @@ def findPattern (g : Graph) (types : Types) (h n i : Nat) (link : Link) (occ : A
       if j == i then
         if m != 0 then
           let mut l := n
-          for b in (g.spine a).2 do
+          for b in (g.patternSpine a wide).2 do
             cols := cols.modify l (·.push b)
             l := l + 1
       else cols := cols.modify j (·.push a)
@@ -508,7 +504,7 @@ def findPattern (g : Graph) (types : Types) (h n i : Nat) (link : Link) (occ : A
       let (y, c) := todo.back!
       todo := todo.pop
       if ← y.mvarId!.isAssigned then continue
-      let some (k, sub) := commonHead g c | continue
+      let some (k, sub) := commonHead g c wide | continue
       let fresh := sub.foldl (init := 0) fun s c =>
         if isConstant g c || table.contains c then s else s + 1
       if fresh > 1 then continue
@@ -699,22 +695,26 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
         for a in as do
           later := later.tail
           -- A place is given by the term, the argument, and for equal arguments the other one.
-          let mut found : Option (Nat × Nat) := none
-          if g.range[a]! == 0 then found := some (a * 64, 63)
+          let context := hash (h * 4096 + n * 64 + i)
+          if g.range[a]! == 0 then
+            let c := (mixHash context (hash (a * 64 + 64))).toNat / 4
+            places := places.push ((e * 64 + i) * 64 + 63)
+            codes := codes.push c
+            count := count.insert c (count.getD c 0 + 1)
           else
-            if kind (g.view a) == 3 then
-              let (f, m) := g.headArity a 0
-              if g.isHead f then found := some (f * 64 + m, 62)
             if let some j := later.idxOf? a then
-              let c := (mixHash (hash (h * 4096 + n * 64 + i)) (hash (i + j + 3))).toNat / 4
+              let c := (mixHash context (hash (i + j + 3))).toNat / 4
               places := places.push ((e * 64 + i) * 64 + (i + j + 1))
               codes := codes.push c
               count := count.insert c (count.getD c 0 + 1)
-          if let some (f, q) := found then
-            let c := (mixHash (hash (h * 4096 + n * 64 + i)) (hash (f + 64))).toNat / 4
-            places := places.push ((e * 64 + i) * 64 + q)
-            codes := codes.push c
-            count := count.insert c (count.getD c 0 + 1)
+          -- Distinct closed arguments can still have the same head.
+          if (wide || g.range[a]! != 0) && kind (g.view a) == 3 then
+            let (f, bs) := g.patternSpine a wide
+            if g.isHead f && bs.length < 64 then
+              let c := (mixHash context (hash (f * 64 + bs.length + 64))).toNat / 4
+              places := places.push ((e * 64 + i) * 64 + 62)
+              codes := codes.push c
+              count := count.insert c (count.getD c 0 + 1)
           i := i + 1
   let mut groups : Std.HashMap Nat (Array Nat) := {}
   for j in [0:places.size] do
@@ -756,7 +756,7 @@ def round (types : Types) (roots : Array Nat) (least profit : Nat) (s : State)
     let (h, as) := g.patternSpine occ[0]! wide
     let link := match places[0]! % 64 with
       | 63 => Link.closed as[i]!
-      | 62 => let (f, m) := g.headArity as[i]! 0; Link.head f m
+      | 62 => let (f, bs) := g.patternSpine as[i]! wide; Link.head f bs.length
       | j => Link.equal j
     let r ← findPattern? g types h as.length i link occ wide
     let some p := r | failed := failed.insert code (places.size, 0); continue
@@ -902,14 +902,16 @@ def outlines (p : Program) (g : Graph) (roots : Array Nat) : Std.HashSet Nat := 
     j := j + k
   return out
 
-/-- The terms of the statements and definitions. -/
+/-- Keep all inductive types, definitions and the statement of the final
+theorem. Internal theorem statements can use the same abbreviations as the proofs. -/
 def fixedRoots (p : Program) (roots : Array Nat) : Array Nat := Id.run do
   let mut out := #[]
   let mut j := 0
   for n in p.names do
     let k := (termsOf p.store n).1.size
     for i in [0:k] do
-      if i == 0 || !(p.store[n]! matches .thmInfo _) then out := out.push roots[j + i]!
+      if !(p.store[n]! matches .thmInfo _) || (i == 0 && j + k == roots.size) then
+        out := out.push roots[j + i]!
     j := j + k
   return out
 

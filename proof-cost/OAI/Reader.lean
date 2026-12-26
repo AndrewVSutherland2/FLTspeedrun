@@ -1,4 +1,5 @@
 import Lean
+import OAI.Data.Reductions
 
 /-!
 # The reader
@@ -479,11 +480,199 @@ def bytes (size : Nat) (parts : List String) : ByteArray := Id.run do
         odd := true
   return out
 
+/-- Discharge a run of local lemmas together. Only names already in this block
+may occur in a value, so substituting does not lift any outside variable. -/
+def openHere (v : Expr) : Option Expr := Id.run do
+  if !v.isLet && !(v.isApp && v.appFn!.isLambda) then return none
+  let mut e := v
+  let mut vals := #[]
+  while vals.size < 256 do
+    let some (a, body) := (match e with
+      | .letE _ _ a b _ | .app (.lam _ _ b _) a => some (a, b)
+      | _ => none) | break
+    if a.looseBVarRange > vals.size then break
+    vals := vals.push (a.instantiateRev vals)
+    e := body
+  if !vals.isEmpty then return some (e.instantiateRev vals)
+  return none
+
+def openAll (v : Expr) : Expr := v.replace openHere
+
+/-- Open a block of local lemmas in one pass. A lemma may use earlier lemmas from
+the block. Stop where a value uses a parameter from outside the block. -/
+partial def openLemmas (v : Expr) : Expr := Id.run do
+  if v.isLambda then
+    return v.updateLambdaE! v.bindingDomain! (openLemmas v.bindingBody!)
+  let mut e := v
+  let mut vals := #[]
+  while vals.size < 256 do
+    let some (a, body) := (match e with
+      | .letE _ _ a b _ | .app (.lam _ _ b _) a => some (a, b)
+      | _ => none) | break
+    if a.looseBVarRange > vals.size then break
+    vals := vals.push (a.instantiateRev vals)
+    e := body
+  if !vals.isEmpty then return e.instantiateRev vals
+  match v with
+  | .letE _ t a b _ => return v.updateLetE! t a (openLemmas b)
+  | .app f@(.lam _ t b _) a => return v.updateApp! (f.updateLambdaE! t (openLemmas b)) a
+  | _ => return v
+
+/-- Simplify a theorem proof by contraction. Mode 0 contracts projections, reflexive
+transports and eta expansions. Further modes also reduce calls or small local
+definitions, or open a leading block of local lemmas before contraction. -/
+def shrink (env : Kernel.Environment) (v : Expr) (mode : Nat) : CoreM Expr :=
+  let v := if mode == 10 then openAll v else v
+  let v := if mode == 4 || mode == 5 then openLemmas v else v
+  Core.transform v (post := fun t => do
+    let mut t := t
+    if (mode == 2 || mode == 3) && t.isLet && t.approxDepth ≤ 180 &&
+        t.letValue!.approxDepth ≤ (if mode == 2 then 4 else 48) then
+      t := t.letBody!.instantiate1 t.letValue!
+    if mode ≥ 6 && t.isLet then
+      let q := t.letValue!
+      if (mode == 6 && q.approxDepth ≤ 5 && t.approxDepth ≤ 170) ||
+          (mode == 7 && (q.isBVar || q.isConst || q.isLit || !t.letBody!.hasLooseBVar 0)) ||
+          (mode == 8 && q.approxDepth ≤ 12 && !q.hasLooseBVars) then
+        t := t.letBody!.instantiate1 q
+    if (mode == 1 || mode == 2 || mode == 3 || mode == 5) && t.isHeadBetaTarget &&
+        t.approxDepth ≤ 128 then t := t.headBeta
+    if mode == 9 then
+      if let .app (.lam n ty b _) x := t then
+        if x.isBVar || x.isConst then t := b.instantiate1 x
+        else if t.approxDepth ≤ 120 then t := .letE n ty x b false
+    if let .proj s i x := t then
+      if let .const n _ := x.getAppFn then
+        if let some (.ctorInfo a) := env.find? n then
+          if a.induct == s && i < a.numFields && x.getAppNumArgs == a.numParams + a.numFields then
+            t := x.getAppArgs[a.numParams + i]!
+    if t.isAppOfArity ``Eq.rec 6 then
+      let #[_, x, _, h, y, _] := t.getAppArgs | unreachable!
+      if x == y then t := h
+    return .done (Meta.Sym.etaReduce t))
+
+/-- Redirect a use of a previous lemma or definition to its first copy. -/
+def changeNames (old : Std.HashMap Name Name) (e : Expr) : Expr :=
+  e.replace fun
+    | .const n [] => old[n]?.map fun m => mkConst m
+    | _ => none
+
+/-- The terms are closed and monomorphic. Keep one proof of each proposition, and
+one name for each repeated definition. Every retained reference points backwards. -/
+def mergeNames (ds : Array Declaration) : Array Declaration := Id.run do
+  let mut laws : Std.HashMap Expr Name := {}
+  let mut proofs : Std.HashMap Expr Name := {}
+  let mut defs : Std.HashMap Expr Name := {}
+  let mut old : Std.HashMap Name Name := {}
+  let mut kept := #[]
+  for d in ds do
+    let f := changeNames old
+    match d with
+    | .thmDecl a =>
+      let type := f a.type
+      let value := f a.value
+      if a.name != `fermatLastTheorem then
+        if let some m := laws[type]? <|> proofs[value]? then
+          old := old.insert a.name m
+          continue
+      laws := laws.insert type a.name
+      proofs := proofs.insert value a.name
+      kept := kept.push (.thmDecl {a with type, value})
+    | .defnDecl a =>
+      let value := f a.value
+      if a.name != .num `x 0 then
+        if let some m := defs[value]? then
+          old := old.insert a.name m
+          continue
+      defs := defs.insert value a.name
+      kept := kept.push (.defnDecl {a with type := f a.type, value})
+    | .opaqueDecl a =>
+      kept := kept.push (.opaqueDecl {a with type := f a.type, value := f a.value})
+    | .inductDecl ls p ts u =>
+      let ts := ts.map fun t => {t with
+        type := f t.type, ctors := t.ctors.map fun c => { c with type := f c.type }}
+      kept := kept.push (.inductDecl ls p ts u)
+    | _ => kept := kept.push d
+  return kept
+
+/-- Inline a closed term if all its references will occur in the same
+declaration, after inlining the constants between it and that declaration.
+Compute the destination backwards, then substitute in declaration order. -/
+def inlineUnique (ds : Array Declaration) : Array Declaration := Id.run do
+  let mut dest : Std.HashMap Name Name := {}
+  let mut lemmas : NameSet := {}
+  let mut count : Std.HashMap Name Nat := {}
+  let mut fused : NameSet := {}
+  let mut keep : NameSet := {}
+  keep := keep.insert (.num `x 0)
+  -- Keep these lemmas separate to avoid costly conversions at their call sites.
+  keep := keep.insert (.num `x 28272)
+  keep := keep.insert (.num `x 28280)
+  for d in ds.reverse do
+    let name := d.getNames.head!
+    let mut root := dest.getD name .anonymous
+    let mut deps : NameSet := {}
+    match d with
+    | .inductDecl _ _ ts _ =>
+      root := .anonymous
+      for t in ts do
+        deps := deps ++ t.type.getUsedConstantsAsSet
+        for c in t.ctors do deps := deps ++ c.type.getUsedConstantsAsSet
+    | _ =>
+      let some (t, v, ok) := (match d with
+        | .thmDecl a => some (a.type, a.value, true)
+        | .defnDecl a => some (a.type, a.value, !lemmas.contains root)
+        | .opaqueDecl a => some (a.type, a.value, false)
+        | _ => none) | continue
+      deps := v.getUsedConstantsAsSet
+      let k := count.getD root 0
+      if ok && root != .anonymous && !keep.contains name && v.approxDepth ≤ 169 && k < 180 then
+        fused := fused.insert name
+        count := count.insert root (k + 1)
+      else
+        root := name
+        if let .thmDecl _ := d then lemmas := lemmas.insert name
+        deps := deps ++ t.getUsedConstantsAsSet
+    for n in deps do
+      let old := dest.getD n root
+      dest := dest.insert n (if old == root then root else .anonymous)
+  let mut proofs : Std.HashMap Name Expr := {}
+  let mut out := #[]
+  for d in ds do
+    let f := fun (e : Expr) => e.replace fun
+      | .const n [] => proofs[n]?
+      | _ => none
+    match d with
+    | .thmDecl a =>
+      let value := f a.value
+      if fused.contains a.name then
+        proofs := proofs.insert a.name value
+      else
+        out := out.push (.thmDecl {a with type := f a.type, value})
+    | .defnDecl a =>
+      let value := f a.value
+      if fused.contains a.name then
+        proofs := proofs.insert a.name value
+      else
+        out := out.push (.defnDecl {a with type := f a.type, value})
+    | .opaqueDecl a =>
+      out := out.push (.opaqueDecl {a with type := f a.type, value := f a.value})
+    | _ => out := out.push d
+  return out
+
 /-- Add the declarations of the program. The kernels that check the export check them. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   -- a line that ends with `_` goes on in the next line
   let names := (names.drop 1).toString.replace "_\n" ""
-  for d in ← program names (bytes size parts) do
+  let ds := inlineUnique (mergeNames (← program names (bytes size parts)))
+  for d in ds, choice in OAI.Data.reductions ds.size do
+    let d ← match d with
+      | .thmDecl t => do
+        if choice == 0 then pure d
+        else
+          let v ← shrink (← getEnv).toKernelEnv t.value (choice - 1)
+          pure (.thmDecl { t with value := v })
+      | _ => pure d
     withOptions (debug.skipKernelTC.set · true) (addDecl d)
 
 end OAI.Reader

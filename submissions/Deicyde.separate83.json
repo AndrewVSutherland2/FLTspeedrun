@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on Andrew Sutherland’s #83 by merging duplicates, tracing chains of lemmas to a common caller and choosing local reductions for each proof based on kernel work and expression count."
+}

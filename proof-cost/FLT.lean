@@ -26,6 +26,7 @@ It does not run a kernel on them: the kernels that check the export check all of
 
 set_option Elab.async false in
 set_option maxHeartbeats 0 in
+set_option maxRecDepth 65536 in
 run_cmd Lean.Elab.Command.liftCoreM <| OAI.Reader.declare OAI.Data.names 7490961 [OAI.Data.p00,
     OAI.Data.p01, OAI.Data.p02, OAI.Data.p03, OAI.Data.p04, OAI.Data.p05, OAI.Data.p06,
     OAI.Data.p07, OAI.Data.p08]

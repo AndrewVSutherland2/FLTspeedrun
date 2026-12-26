@@ -3,8 +3,8 @@
 judge.py -- the judge: from an export to a verdict.
 
   judge.py verify --board NAME --export FILE --base-table TABLE --current-record N --out DIR
-                  [--tokens T | --token-report FILE] [--build-json FILE] [--keep-going]
-                  [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
+                  [--opened TIME] [--tokens T | --token-report FILE] [--build-json FILE]
+                  [--keep-going] [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
 
   --export FILE         the export, as NDJSON or zstd-compressed (name ending in .zst)
   --base-table TABLE    the published base table (uncompressed; see fetch_base_table.sh)
@@ -24,6 +24,11 @@ judge.py -- the judge: from an export to a verdict.
                         flttokens.py check).  If the files could not be counted or break the
                         rules of the board, the verdict is "invalid" at once.
   --current-record N    the score to beat on that board, or "none" when there is no record yet
+  --opened TIME         when the pull request was opened: created_at from the GitHub API, such as
+                        2026-12-21T10:00:05Z.  From the time in config.json on
+                        ("minimum_improvement") a record must be smaller than N by the minimum
+                        improvement (RULES.md, section 7).  Without this option, as for a
+                        submission that is merged already, it must be strictly below N.
   --out DIR             receives verdict.json, verdict.md, score.json, kernels/
   --build-json FILE     build.json of the build that made the export (informational:
                         its timings are copied into the verdict, nothing is trusted)
@@ -39,12 +44,12 @@ judge.py -- the judge: from an export to a verdict.
 
 Steps, cheapest first; the first that fails ends the run:
   0. On a board ranked by tokens: if the token report says that the files break the
-     rules of the board, the verdict is "invalid"; if T is not strictly below N it is
-     "not-a-record".  The export is not read in either case.
+     rules of the board, the verdict is "invalid"; if T is not strictly below N, or not by
+     the minimum improvement, it is "not-a-record".  The export is not read in either case.
   1. fltscore.py: strict parse of the export, statement, base identity, axioms,
      forbidden constants, both scores (RULES.md 4.1 to 4.3 and 5).
-  2. If the board's score is not strictly below N the verdict is "not-a-record": no
-     kernel runs.
+  2. If the board's score is not strictly below N, or not by the minimum improvement, the
+     verdict is "not-a-record": no kernel runs.
   3. run_kernels.py: Lean's kernel with statement comparison and axiom walk
      (lake comparator) and con-ron (RULES.md 4.4 and 6).
 
@@ -60,6 +65,7 @@ import argparse, hashlib, json, math, os, platform, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import improvement
 from textclean import md_safe
 
 FIELDS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes", "score")
@@ -125,6 +131,12 @@ def fmt_change(d, base):
 MEASURED = (("result", "main"), ("total", "total"))
 
 
+def gain_too_small(v):
+    """Whether the score is below the record, but not by the minimum improvement."""
+    return (v["verdict"] == "not-a-record" and v["score"] is not None
+            and v["largest_record"] < v["score"] < v["current_record"])
+
+
 def render(v, cfg):
     """verdict.md.  Every string that can come from a submission goes through md_safe."""
     title = {"record": "new record" if v["current_record"] is not None else "valid",
@@ -133,7 +145,14 @@ def render(v, cfg):
     out = ["## FLTspeedrun judge, board %s: %s" % (v["board"], title), ""]
     if v["score"] is not None:
         out.append("**Score on this board: %s %s (%s).**" % (fmt(v["score"]), board["unit"], board["name"]))
-        if v["current_record"] is not None:
+        if gain_too_small(v):
+            gain = v["current_record"] - v["score"]
+            out.append("Current record: %s. This score is %s (%s) smaller. That is not enough for a new record: the "
+                       "minimum improvement is %s (RULES.md, section 7), so the largest score that would have been a "
+                       "record is %s. Small gains are not lost: they can be collected and submitted together."
+                       % (fmt(v["current_record"]), fmt(gain), improvement.percent(gain, v["current_record"]),
+                          improvement.minimum(cfg["minimum_improvement"]), fmt(v["largest_record"])))
+        elif v["current_record"] is not None:
             d = v["score"] - v["current_record"]
             out.append("Current record: %s (%s%s, %s)." % (fmt(v["current_record"]), "+" if d >= 0 else "-",
                                                          fmt(abs(d)), fmt_change(d, v["current_record"])))
@@ -192,6 +211,12 @@ def verify(a):
     current = None if a.current_record.lower() == "none" else int(a.current_record)
     if current is not None and current <= 0:
         raise JudgeError("--current-record must be a positive integer or 'none'")
+    # The largest score that would be a record.  An opening time that cannot be read is an error
+    # (a ValueError, see main): neither the old rule nor the new one is assumed.
+    largest = None
+    if current is not None:
+        largest = (current - 1 if a.opened is None else
+                   improvement.largest_record(cfg["minimum_improvement"], current, a.opened))
     if a.board not in cfg["boards"]:
         raise JudgeError("--board must be one of: %s" % ", ".join(cfg["boards"]))
     # "result" or "total": the field of the scorer's report that is ranked; "tokens": the number given by --tokens
@@ -203,8 +228,9 @@ def verify(a):
         tokens = int(a.tokens)
     t0 = time.time()
     v = {"schema": 2, "board": a.board, "verdict": "error", "valid": False, "record": False, "current_record": current,
-         "score": None, "main": None, "total": None, "reasons": [], "checks": {"export": "not-run", "kernels": "not-run"},
-         "kernels": [], "export": {}, "base_table": {}, "build": None, "seconds": {},
+         "largest_record": largest, "score": None, "main": None, "total": None, "reasons": [],
+         "checks": {"export": "not-run", "kernels": "not-run"}, "kernels": [],
+         "export": {}, "base_table": {}, "build": None, "seconds": {},
          "tools": {"config_sha256": hashlib.sha256(raw).hexdigest(), "python": platform.python_version(),
                    "judging_toolchain": cfg["judging"]["toolchain"], "build_toolchain": cfg["build"]["toolchain"],
                    "lean4export": cfg["export"]["commit"]},
@@ -274,6 +300,9 @@ def verify(a):
         if current is not None and tokens >= current:
             return finish("not-a-record", ["the source has %d tokens, not strictly fewer than the current record %d of "
                                            "board %s; the export was not checked" % (tokens, current, a.board)])
+        if largest is not None and tokens > largest:
+            return finish("not-a-record", ["the source has %d tokens, more than %d, the largest number that would be a "
+                                           "record of board %s; the export was not checked" % (tokens, largest, a.board)])
 
     # ---- the export file
     export = os.path.abspath(a.export)
@@ -337,6 +366,9 @@ def verify(a):
     if current is not None and v["score"] >= current:
         return finish("not-a-record", ["the score %d is not strictly below the current record %d of board %s; the kernels "
                                        "were not run" % (v["score"], current, a.board)])
+    if largest is not None and v["score"] > largest:
+        return finish("not-a-record", ["the score %d is above %d, the largest score that would be a record of board %s; "
+                                       "the kernels were not run" % (v["score"], largest, a.board)])
 
     # ---- 3. the kernels
     KEYS = ("id", "name", "threads", "result", "detail", "seconds", "cpu_seconds", "peak_memory_mb", "max_process_rss_mb")
@@ -398,6 +430,7 @@ def main():
     s.add_argument("--export", required=True); s.add_argument("--base-table", required=True)
     s.add_argument("--current-record", required=True); s.add_argument("--out", required=True)
     s.add_argument("--board", required=True)
+    s.add_argument("--opened", metavar="TIME")
     s.add_argument("--tokens", metavar="T")
     s.add_argument("--token-report", metavar="FILE")
     s.add_argument("--build-json"); s.add_argument("--keep-going", action="store_true")

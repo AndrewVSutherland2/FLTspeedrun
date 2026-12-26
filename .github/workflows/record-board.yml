@@ -17,7 +17,8 @@
 # Nothing a pull request ran is reused.  The proof is built again from the commit in the
 # sandbox, and the export is verified again exactly as judge.yml does.  A record is
 # published only if the export is valid and its score is strictly smaller than the
-# current record of its board.  The record is a release, tag BOARD-NNNN on the commit, with
+# current record of its board (judge.yml applied the minimum improvement of RULES.md, section 7
+# before the merge).  The record is a release, tag BOARD-NNNN on the commit, with
 # the assets record.json, export.ndjson.zst and verdict.json.  No workflow pushes to main.
 #
 # A record is credited to the submitter named in the metadata of its commit: the one file
@@ -187,6 +188,8 @@ jobs:
       # The judge's exit status is not used: the next step reads verdict.json.  No token
       # is in the environment of the programs that read the export.  TOKENS is the score of a
       # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
+      # Without --opened the judge asks for a strictly smaller score only: the minimum improvement was
+      # applied before the merge, and a record that is verified again may have been set by less.
       - name: Score and verify
         continue-on-error: true
         env:

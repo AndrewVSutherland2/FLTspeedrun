@@ -31,6 +31,10 @@
       "record_build_export_seconds": 3000
     }
   },
+  "minimum_improvement": {
+    "thousandths": 5,
+    "from": "2026-12-28T00:00:00Z"
+  },
   "entry_module": "FLT",
   "theorem": "fermatLastTheorem",
   "statement": "FermatLastTheorem",

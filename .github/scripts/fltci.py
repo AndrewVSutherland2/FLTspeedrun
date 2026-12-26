@@ -98,6 +98,12 @@ JUDGE_DIR = os.path.join(ROOT, "judge")
 SITE_DIR = os.path.join(ROOT, "site")
 FLTTOKENS = os.path.join(JUDGE_DIR, "flttokens.py")
 
+sys.path.insert(0, JUDGE_DIR)
+try:
+    import improvement                 # judge/improvement.py: the minimum improvement of a record
+finally:
+    sys.path.remove(JUDGE_DIR)
+
 
 def _board_config():
     with open(os.path.join(JUDGE_DIR, "config.json"), encoding="utf-8") as f:
@@ -889,7 +895,9 @@ def token_refusal(board, report, current):
     """(summary, details) if the directory of the board must be refused before it is built, else
     None.  current: the number of tokens of the current record of the board, or None if unknown.
     The summary is made of numbers and fixed words only; the details quote file names and words
-    of the submission and are shown only as untrusted text."""
+    of the submission and are shown only as untrusted text.
+    This check only saves work, so it leaves out the minimum improvement of RULES.md, section 7: a
+    directory with a few tokens less is built, and judge.py finds that it is not a record."""
     d = BOARDS[board] + "/"
     name = BOARD_NAMES[board]
     if report["problem"]:
@@ -1013,7 +1021,7 @@ def cmd_gate(a):
         if out["go"]:
             # strings only: a matrix value goes through GitHub's expression engine
             out["matrix"] = compact([{"board": b, "dir": v["dir"], "artifact": v["artifact"],
-                                      "current_score": str(v["current_score"]),
+                                      "current_score": str(v["current_score"]), "opened": gate["opened"],
                                       "count": str(b in TOKEN_BOARDS).lower(), "built": str(kind == "go").lower()}
                                      for b, v in gate["boards"].items()])
         set_outputs(**out)
@@ -1064,6 +1072,12 @@ def cmd_gate(a):
         # 3. How did the build end?
         if conclusion == "action_required":
             return finish("awaiting-approval")
+        # The time at which the pull request was opened says whether the minimum improvement holds for
+        # it (RULES.md, section 7).  It is the API's; without it there is no verdict, only an error.
+        opened = pr.get("created_at")
+        need(isinstance(opened, str) and TIME_RE.fullmatch(opened),
+             "GitHub does not say when the pull request was opened")
+        gate["opened"] = opened
         if conclusion != "success":
             # The build workflow refuses a directory of a board ranked by source tokens that
             # breaks the rules of the board or does not have fewer tokens than its record,
@@ -1618,13 +1632,15 @@ def summarize_verdict(v, board=None):
     """The facts the workflows take from verdict.json (schema: judge/judge.py).  Anything
     unexpected is an error: a verdict this function does not understand is never a pass.
 
-      status   record        valid, strictly below the threshold given to the judge, and
+      status   record        valid, strictly below the threshold given to the judge (and by the
+                             minimum improvement, if it holds for the pull request), and
                              accepted by every kernel: the only state that can be published
-               not-a-record  valid as far as it was checked, but not below the threshold
+               not-a-record  valid as far as it was checked, but not small enough
                invalid       a rule is violated, a kernel rejected it, or a limit was exceeded
                error         the judge could not complete; says nothing about the submission
       score    the number ranked on the board that was judged (None if not computed)
       sha256   SHA-256 of the export, as read by the scorer and by the kernels
+      largest  the largest score that would be a record (None if there is no threshold)
     """
     need(isinstance(v, dict) and v.get("schema") == 2, "verdict.json is not a verdict of schema 2")
     need(v.get("board") in BOARDS and board in (None, v["board"]), "verdict.json is about another board")
@@ -1643,7 +1659,9 @@ def summarize_verdict(v, board=None):
         need(isinstance(kernels, list) and kernels and all(isinstance(k, dict) and k.get("result") == "pass"
                                                            for k in kernels),
              "verdict.json claims a record without every kernel passing")
-    return {"status": status, "score": score, "sha256": sha}
+    largest = v.get("largest_record")
+    need(largest is None or (type(largest) is int and largest >= 0), "verdict.json has a bad largest_record")
+    return {"status": status, "score": score, "sha256": sha, "largest": largest}
 
 
 def load_verdict(work, board):
@@ -1913,6 +1931,9 @@ def cmd_decide(a):
              % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record", restore))
     need(v["status"] == "record",
          "NOT PUBLISHED: %s on the default branch is not a record (verdict: %s)" % (BOARDS[board] + "/", v["status"]))
+    # Strictly smaller is enough here.  The judge applied the minimum improvement (RULES.md, section 7)
+    # before the merge: a pull request that improves the record by too little has a failing status and
+    # cannot be merged.
     need(cur is None or v["score"] < cur["score"],
          "NOT PUBLISHED: score %d is not smaller than the current record %d" % (v["score"], cur["score"] if cur else 0))
     tag = record_tag(board, nxt)
@@ -2425,6 +2446,16 @@ def dir_list(sep=", "):
     return sep.join(TICK + d + "/" + TICK for d in BOARDS.values())
 
 
+def gain_too_small(board, info, verdict):
+    """If the score is below the record of the board, but not by the minimum improvement (RULES.md,
+    section 7): a few words for the status line that say what is missing.  Otherwise None."""
+    score, largest, cur = verdict["score"], verdict.get("largest"), info["current_score"]
+    if verdict["status"] != "not-a-record" or score is None or largest is None or not largest < score < cur:
+        return None
+    return ("%s only %s (%s) smaller, needs %s or less"
+            % (board, number(cur - score), improvement.percent(cur - score, cur), number(largest)))
+
+
 def board_outcome(board, info, verdict, verdict_md):
     """(state, a few words for the status line, comment section) for one judged board."""
     label = "**%s** (%s%s/%s)" % (BOARD_NAMES[board], TICK, BOARDS[board], TICK)
@@ -2494,9 +2525,10 @@ def verdict_outcome(gate, verdicts):
                           "logs artifacts of that run say why." % (" within the time limit" if timed_out else "")))
         # A board ranked by source tokens was counted again by its judge job.  If its count or its
         # rules refuse it, that is why nothing was built: the build workflow refuses such a pull
-        # request before it builds anything.
+        # request before it builds anything.  (Not for a gain that is too small: see token_refusal.)
         refused = [board_outcome(b, gate["boards"][b], *verdicts[b]) for b in BOARDS
-                   if b in verdicts and b in gate.get("boards", {}) and verdicts[b][0]["status"] in ("invalid", "not-a-record")]
+                   if b in verdicts and b in gate.get("boards", {}) and verdicts[b][0]["status"] in ("invalid", "not-a-record")
+                   and not gain_too_small(b, gate["boards"][b], verdicts[b][0])]
         if not refused:
             return failed
         note = heading("not built",
@@ -2513,12 +2545,18 @@ def verdict_outcome(gate, verdicts):
                         "with. A maintainer will run the judge again."
                         % plain_inline(gate.get("details", "the proof"))))
     if kind == "go" and gate.get("boards"):
-        results = [board_outcome(b, gate["boards"][b], *verdicts.get(b, (None, "")))
-                   for b in BOARDS if b in gate["boards"]]
+        judged = [b for b in BOARDS if b in gate["boards"]]
+        results = [board_outcome(b, gate["boards"][b], *verdicts.get(b, (None, ""))) for b in judged]
         states = [r[0] for r in results]
         state = "failure" if "failure" in states else "error" if "error" in states else "success"
         lead = {"success": "Valid", "failure": "Not accepted", "error": "No verdict"}[state]
-        return state, "%s: %s" % (lead, "; ".join(r[1] for r in results)), "\n\n---\n\n".join(r[2] for r in results)
+        line = "%s: %s" % (lead, "; ".join(r[1] for r in results))
+        small = [b in verdicts and gain_too_small(b, gate["boards"][b], verdicts[b][0]) for b in judged]
+        if any(small):
+            # A longer line, if it fits into the 140 characters that GitHub allows.  The comment says all of it.
+            more = "%s: %s" % (lead, "; ".join(s or r[1] for s, r in zip(small, results)))
+            line = next((x for x in (more + "; small gains can be collected", more) if len(x) <= 140), line)
+        return state, line, "\n\n---\n\n".join(r[2] for r in results)
     return ("error", "The judge could not finish; a maintainer will look at it",
             heading("no verdict", "The judge could not finish. This says nothing about the submission; "
                                   "a maintainer will look at it and run the judge again."))

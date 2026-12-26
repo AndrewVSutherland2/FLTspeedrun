@@ -235,8 +235,13 @@ build_time = "Build"
 fact_reduction = "Reduction"
 fact_record = "Record"
 fact_by = "Set by"
+fact_next = "To beat it"
 tile_reduction = "{{pct}} below the baseline of {{baseline}} {{unit}}"
 tile_record = "{{name}}, set on {{date}}"
+# The largest score that would be the next record by the minimum improvement, and the time from
+# which on that holds: both follow from judge/config.json.
+tile_next = "{{score}} {{unit}} or less"
+minimum_from = "{{date}}, {{time}} UTC"
 toggle_label = "Leaderboards"
 
 # A merged submission that has no record yet. The page marks it with one of three words: a run is
@@ -319,8 +324,10 @@ glance = '''
   <div class="wrap">
     <h2 id="glance-h">Current records</h2>
     {{tiles}}
-    <p class="cta">A proof that is smaller than the current record of a leaderboard becomes the
-      next record there. <a href="#submit">How to take part</a></p>
+    <p class="cta">A valid proof becomes the next record of a leaderboard if it is at least
+      {{minimum_pct}} smaller than the current one. Small gains can be collected and submitted
+      together. This is the rule for pull requests opened from {{minimum_from}} on. For one opened
+      before, any smaller score is enough. <a href="#submit">How to take part</a></p>
     <div class="overview">
       <figure class="figure overview-figure" aria-labelledby="overview-h">
         <h3 id="overview-h">Progress on each leaderboard</h3>
@@ -438,17 +445,17 @@ submit = '''
         <code>submissions/YOUR-GITHUB-LOGIN.json</code>, named after your GitHub user name, that
         gives your name, the AI models you used and one sentence on what you changed. If you have
         submitted before, update your own file or add another as the instructions explain. Each
-        directory you change must beat the record of its own leaderboard, or the pull request is
-        not accepted. A record on one leaderboard does not hold up submissions to the others: a
-        pull request has to be updated only when a new record changes a directory that it changes
-        too.</p>
+        directory you change must beat the record of its own leaderboard by at least
+        {{minimum_pct}}, or the pull request is not accepted. A record on one leaderboard does not
+        hold up submissions to the others: a pull request has to be updated only when a new record
+        changes a directory that it changes too.</p>
       <p>The judge builds each changed proof in a sandbox, exports it, scores it, checks the
         export with the Lean kernel and with the independent kernel con-ron, and reports on the
         pull request. A proof for Source tokens is first checked against the rules of that
         leaderboard, and its tokens are counted, in less than a minute and before anything is
-        built. A proof becomes a record only if its score is strictly smaller than the current
-        record. After the merge the judge builds and checks it once more, and until then this page
-        lists it as being verified. The
+        built. A proof becomes a record only if its score is at least {{minimum_pct}} smaller than
+        the <a href="#glance">current record</a>. After the merge the judge builds and checks it
+        once more, and until then this page lists it as being verified. The
         <a href="{{readme_url}}#how-to-submit">submission instructions</a> give the details, and
         explain how to
         <a href="{{readme_url}}#checking-a-proof-for-source-tokens">check a proof for Source

@@ -271,6 +271,7 @@ class Rehearsal:
         head = self.origin.commit(base, changes, "pr %d by %s" % (number, login))
         self.origin.git("update-ref", "refs/pull/%d/head" % number, head)
         self.gh.pulls[number] = {"number": number, "state": "open", "title": HOSTILE_TITLE,
+                                 "created_at": "2026-12-20T09:00:00Z",
                                  "user": {"login": login, "type": "User"},
                                  "head": {"sha": head, "ref": HOSTILE_REF, "repo": {"full_name": login + "/repo"}},
                                  "base": {"ref": "main", "repo": {"full_name": REPO}}}

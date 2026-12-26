@@ -5,12 +5,12 @@ before the kernels, the Markdown report with hostile strings, and the record wri
 
   python3 -I judge/tests/test_judge.py
 """
-import importlib.util, json, os, shutil, subprocess, sys, tempfile
+import datetime, importlib.util, json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUDGE = os.path.dirname(HERE)
 sys.path.insert(0, JUDGE); sys.path.insert(0, HERE)
-import judge, textclean
+import improvement, judge, textclean
 import fltscore as fs
 from test_fltscore import Builder, base, CFG, THM, STMT
 
@@ -145,6 +145,64 @@ def main():
         check("reuse is refused for " + what, v["verdict"] in ("invalid", "error") and "kernels_reused_from" not in v, (rc, v))
     rc, v, md = verify(good, table, "none", "--reuse-kernels", put("prev.json", "not json"))
     check("reuse is refused for an unreadable file", v["verdict"] in ("invalid", "error") and "kernels_reused_from" not in v, (rc, v))
+
+    # ---- the minimum improvement of a record (RULES.md, section 7)
+    rule = CFG["minimum_improvement"]
+    start = rule["from"]
+    before, after = [(improvement.read_time(start) + datetime.timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                     for s in (-1, 10**6)]
+    check("the largest score that is a record is the largest whole number with 1000 * new <= 995 * old",
+          all(1000 * n <= 995 * old < 1000 * (n + 1) for old in list(range(1, 3000)) + [590266, 13810345, 35111861, 10**15 + 1]
+              for n in [improvement.largest_record(rule, old, start)]))
+    check("the largest score for the records of December 2026, by the new rule and by the old one",
+          [(improvement.largest_record(rule, old, after), improvement.largest_record(rule, old, before))
+           for old in (13810345, 13790961, 35111861, 590266, 200, 201, 1)]
+          == [(13741293, 13810344), (13722006, 13790960), (34936301, 35111860), (587314, 590265), (199, 199), (199, 200), (0, 0)])
+
+    def tokens(score, record, *opts):
+        return verify(good, table, record, "--board", "tokens", "--tokens", str(score), "--reuse-kernels",
+                      put("prev.json", json.dumps(prev)), *opts)
+
+    # 995 * 590,267 = 587,315,665 and 995 * 590,200 = 587,249,000: with rounding and without
+    for record, limit in ((590267, 587315), (590200, 587249)):
+        for opened in (start, after):
+            rc, v, md = tokens(limit, record, "--opened", opened)
+            check("opened %s, record %d: %d is a record" % (opened, record, limit),
+                  rc == 0 and v["verdict"] == "record" and v["record"] and v["largest_record"] == limit
+                  and "minimum improvement" not in md, (rc, v))
+            rc, v, md = tokens(limit + 1, record, "--opened", opened)
+            check("opened %s, record %d: %d is not a record, and the export is not read" % (opened, record, limit + 1),
+                  rc == 1 and v["verdict"] == "not-a-record" and not v["record"] and v["largest_record"] == limit
+                  and v["checks"]["export"] == "not-run" and "more than %d, the largest number" % limit in v["reasons"][0], (rc, v))
+    for what, opts in (("opened one second before the start", ("--opened", before)), ("no opening time (a record run)", ())):
+        rc, v, md = tokens(590266, 590267, *opts)
+        check(what + ": one token less is a record", rc == 0 and v["verdict"] == "record" and v["largest_record"] == 590266, (rc, v))
+        rc, v, md = tokens(590267, 590267, *opts)
+        check(what + ": a tie is not a record", rc == 1 and v["verdict"] == "not-a-record", (rc, v))
+    for opened in ("", "none", "yesterday", "2026-12-28", "2026-12-28T00:00:00", "2026-12-28T00:00:00+01:00", "2026-13-28T00:00:00Z"):
+        rc, v, md = tokens(500000, 590267, "--opened", opened)
+        check("opening time %r: an error, and no verdict by either rule" % opened, rc == 2 and v is None, (rc, v))
+    tenth = dict(CFG, minimum_improvement={"thousandths": 100, "from": start}); tenth.pop("_sha256")
+    for board, score, record, limit in (("main", 62, 68, 61), ("axioms", 111, 123, 110)):
+        rc, v, md = verify(good, table, record, "--board", board, "--opened", start, "--config", put("tenth.json", json.dumps(tenth)))
+        check("board %s: the numbers come from the configuration, and no kernel runs for too small a gain" % board,
+              rc == 1 and v["verdict"] == "not-a-record" and v["score"] == score and v["largest_record"] == limit
+              and v["kernels"] == [] and "above %d, the largest score" % limit in v["reasons"][0]
+              and "the minimum improvement is 10.0% (RULES.md, section 7)" in md, (rc, v, md))
+    rc, v, md = tokens(589440, 590267, "--opened", start)
+    check("the report on too small a gain: how much it is, what would have been enough, and what to do",
+          "Current record: 590,267. This score is 827 (0.140%) smaller. That is not enough for a new record: the minimum "
+          "improvement is 0.5% (RULES.md, section 7), so the largest score that would have been a record is 587,315. Small "
+          "gains are not lost: they can be collected and submitted together." in md, md)
+    check("the percentage of too small a gain is rounded down, so that it never reads as the minimum",
+          [improvement.percent(*x) for x in ((69051, 13810345), (19384, 13810345), (1, 13810345), (2, 1046985), (1, 3))]
+          == ["0.499%", "0.140%", "0.0000072%", "0.00019%", "33.333%"],
+          [improvement.percent(*x) for x in ((69051, 13810345), (19384, 13810345), (1, 13810345), (2, 1046985), (1, 3))])
+    with open(os.path.join(os.path.dirname(JUDGE), "RULES.md"), encoding="utf-8") as f:
+        rules = " ".join(f.read().split())
+    for text in (improvement.read_time(rule["from"]).strftime("%Y-%m-%d %H:%M UTC"),
+                 "at least %s smaller" % improvement.minimum(rule), "1000 * new <= %d * old" % (1000 - rule["thousandths"])):
+        check("RULES.md states the numbers of config.json: " + text, text in rules)
 
     if shutil.which("zstd"):
         subprocess.run(["zstd", "-q", "-f", good, "-o", good + ".zst"], check=True)

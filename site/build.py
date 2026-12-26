@@ -13,8 +13,9 @@ index.html (plus records.json) to the output directory.
     python3 site/build.py --check --strict   # validate only, warnings are errors
 
 Standard library only; needs Python 3.11 or later (for tomllib). The output is
-a pure function of the records directory, site/content.toml, site/style.css and
-site/site.js: no clock, no environment, no network. See site/README.md.
+a pure function of the records directory, site/content.toml, site/style.css,
+site/site.js and the minimum improvement of a record in judge/config.json: no
+clock, no environment, no network. See site/README.md.
 """
 
 from __future__ import annotations
@@ -38,6 +39,13 @@ from urllib.parse import urlsplit
 
 SITE_DIR = Path(__file__).resolve().parent
 REPO_DIR = SITE_DIR.parent
+JUDGE_DIR = REPO_DIR / "judge"
+
+sys.path.insert(0, str(JUDGE_DIR))
+try:
+    import improvement                 # judge/improvement.py: the minimum improvement of a record
+finally:
+    sys.path.remove(str(JUDGE_DIR))
 
 SCHEMA_VERSION = 2
 
@@ -1655,9 +1663,10 @@ def render_table(board: Board, content: dict) -> Markup:
                       "aria-labelledby": heading}, table)
 
 
-def render_tiles(boards: list[Board], content: dict) -> Markup:
-    """One tile per leaderboard, all of equal weight: the current record at a glance, and under
-    it, apart from the record, a merged submission that is not a record yet."""
+def render_tiles(boards: list[Board], content: dict, minimum: dict) -> Markup:
+    """One tile per leaderboard, all of equal weight: the current record at a glance with the
+    largest score that would be the next one, and under it, apart from the record, a merged
+    submission that is not a record yet."""
     L = content["labels"]
     tiles = []
     for b in boards:
@@ -1683,6 +1692,10 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
             (L["fact_by"], untrusted_name(who_text(last, content))),
+            (L["fact_next"], fill(esc(L["tile_next"]), {
+                "score": el("strong", None, b.fmt(
+                    improvement.largest_record(minimum, value, minimum["from"]))),
+                "unit": C["unit_short"]}, "labels.tile_next")),
         ]
         waiting = [el("p", {"class": "tile-pending"},
                       pending_mark(p, content), " ",
@@ -1824,8 +1837,9 @@ CONTENT_SHAPE = {
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
-        "tile_reduction", "tile_record", "entry_pending", "pending_verifying", "pending_failed",
-        "pending_merged", "pending_verifying_note", "pending_failed_note", "pending_merged_note",
+        "fact_next", "tile_reduction", "tile_record", "tile_next", "minimum_from",
+        "entry_pending", "pending_verifying", "pending_failed", "pending_merged",
+        "pending_verifying_note", "pending_failed_note", "pending_merged_note",
         "pending_no_score", "not_measured", "trillion", "months_short", "months_long"),
     "html": ("checking",),
 }
@@ -2069,6 +2083,12 @@ def board_values(board: Board, content: dict) -> dict:
     }
 
 
+def load_minimum() -> dict:
+    """The minimum improvement of a record and the time from which on it holds (RULES.md, section 7)."""
+    config = json.loads((JUDGE_DIR / "config.json").read_text(encoding="utf-8"))
+    return config["minimum_improvement"]
+
+
 def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str | None,
                css: str, js: str, measured: Instructions | None = None) -> str:
     site, base, L = content["site"], content["base"], content["labels"]
@@ -2086,6 +2106,12 @@ def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str 
         "lean_version": base["lean_version"], "lean_url": base["lean_url"],
         "mathlib_rev": base["mathlib_rev"], "mathlib_url": base["mathlib_url"],
     }
+    minimum = load_minimum()
+    since = improvement.read_time(minimum["from"])
+    values["minimum_pct"] = improvement.minimum(minimum)
+    values["minimum_from"] = fill(esc(L["minimum_from"]), {
+        "date": fmt_date_long(since.date(), L["months_long"]), "time": since.strftime("%H:%M")},
+        "labels.minimum_from")
     for board in boards:
         for key, value in board_values(board, content).items():
             values["%s_%s" % (board.id, key)] = value
@@ -2093,7 +2119,7 @@ def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str 
     values["board_methods"] = Markup("\n".join(
         fill(b.conf["html"]["method"], values, "boards.%s.html.method" % b.id).strip("\n")
         for b in boards if b.conf["html"]["method"].strip()))
-    values["tiles"] = render_tiles(boards, content)
+    values["tiles"] = render_tiles(boards, content, minimum)
     values["overview"] = render_overview(boards, content)
     values["recent"] = render_recent(boards, content)
     values["boards"] = render_boards(boards, content, chart_mode, dict(values), measured)

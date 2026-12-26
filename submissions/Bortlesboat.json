@@ -1,5 +1,5 @@
 {
   "submitter": "Bortlesboat",
   "models": ["Claude Opus 5.6"],
-  "summary": "Building on Deicyde's #74, rename and reorder the variables of 57 files so that neighbouring declarations share their headers, chosen by a search over names, orders and variable commands, and drop lemmas that nothing uses."
+  "summary": "Building on Deicyde's #74, neighbouring declarations now share more of their headers: a search picks the variable names, the argument orders and where sections begin and end."
 }

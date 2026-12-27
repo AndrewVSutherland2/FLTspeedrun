@@ -12,8 +12,9 @@ abbrev _root_.Nat.calibrationCoord m := Nat.XCoord m ⊕ Fin 2
 abbrev _root_.Nat.calibrationLetter m := m.calibrationCoord ⊕ Nat.calibrationCoord m
 variable [Field «K»]
 local notation "μ" => 𝓞 «K»
+local notation "ΣK" => μ
 structure _root_.Nat.Act m where
-  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m (μ)
+  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m ΣK
   h : m.calibrationLetter → ℝ
 def _root_.Real.logScale {m} : ℝ → Nat.calibrationLetter m → ℝ := ν «w» Sum.elim J k 0 «w»
 variable [NumberField «K»] {m «K»} (s : Spectral.Input «K») (U₁ t₁)
@@ -42,7 +43,7 @@ def _root_.Spectral.Input.actMix : FinPlace «K» → s.m.Act «K» := ν v ⟨.
     s.cipherFlag v 0 1, Sum.elim W s.flagH U₁ t₁ v k 0⟩
 structure _root_.Spectral.Input.State q A where
   «P» : Nat.Packet «K» q <| A × s.m.calibrationLetter
-  «B» : Matrix A A <| (μ)
+  «B» : Matrix A A <| ΣK
   d : A → ℝ
   old : A → Multiset F Slot «K»
   κ : ℝ
@@ -83,7 +84,7 @@ structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) �
   freq x z : z ∈ S.old x → z.band.lo / S.κ ∈ Set.Icc w Real.exp g.r 49000 w Real.exp g.r 70000
 theorem _root_.Spectral.Input.State.denom_pos [Nonempty A₁] : OVal m → OVal S₁.denom := by
   intro
-  apply mul_pos p S₁.P.angle.omega_pos.mul_pos by positivity
+  apply mul_pos p S₁.P.angle.omega_pos.mul_pos By.positivity
   positivity
 theorem _root_.Spectral.Input.State.newMarks_eq_sum :
     S₁.newMarks = S x S τ S₁.P.marker fee x F .inl w .inl s.slot τ J L τ S₁.band S₁.top := by
@@ -91,7 +92,7 @@ theorem _root_.Spectral.Input.State.newMarks_eq_sum :
   apply rfl.sum_congr
   intro x _
   simp only [Spectral.Input.State.newSlots, Spectral.Input.currentSlots, Multiset.map_map]
-  change (p S i L τ _ Res S₁.P.marker)
+  change (p S i L τ _ _)
   simp [Finset.sum_filter, Finset.sum_comm]
 theorem _root_.Spectral.Input.State.oldMarks_eq_sum : S₁.oldMarks = S x ∑ z : S₁.old x, S i
     S₁.P.marker
@@ -100,10 +101,10 @@ theorem _root_.Spectral.Input.State.oldMarks_eq_sum : S₁.oldMarks = S x ∑ z 
   apply rfl.sum_congr
   intro x _
   rw [Finset.sum_comm]
-  exact rfl.sum_congr Local i congrArg Multiset.sum (Multiset.map_univ.infer2).symm
+  exact rfl.sum_congr Local i congrArg Multiset.sum Multiset.map_univ.infer2.symm
 theorem _root_.Spectral.Input.State.oldMarks_pure : S₁.oldMarks.Pure := P S₁.P.markers_pure
 theorem _root_.Spectral.Input.State.marks_pure : S₁.marks.Pure :=
-  Cone.Env.Test.all_add.infer3 |>.mpr mk S₁.oldMarks_pure T P S₁.P.markers_pure S₁.newMarks.Pure
+  Cone.Env.Test.all_add.infer3 |>.mpr mk S₁.oldMarks_pure P S₁.P.markers_pure
 theorem _root_.Spectral.Input.State.taps_taps a : S₁.taps a |>.Taps := P S₁.P.taps_taps _
 theorem _root_.Spectral.Input.State.reserve_taps a q H : S₁.reserve a q H |>.Taps := P
     S₁.P.taps_taps
@@ -152,46 +153,44 @@ def _root_.Spectral.Input.Calibrated := R U t s.band.width < t → t < U → (Q 
 structure _root_.Spectral.Input.Trans where
   N : ℕ
   pos : OVal N
-  A : P Matrix (μ)
-  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord (μ)
+  A : P Matrix ΣK
+  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord ΣK
   unit : IsUnit mat
-  row : Q i mat F .inr i = T N (μ) • s.calibrationCipher F .inr i
+  row : Q i mat F .inr i = T N ΣK • s.calibrationCipher F .inr i
       + S j A i j • s.calibrationCipher F .inl j
 variable (U t : ℝ) («T» : s.Trans)
 def _root_.Spectral.Input.actNeg := T.mat.xOnly G s.pureH J M U L t
 lemma _root_.Spectral.Input.cipher_det : G s.calibrationCipher.det := by
-  rw [Spectral.Input.calibrationCipher, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one,
-      Matrix.det_one, mul_one]
+  simp [Spectral.Input.calibrationCipher]
 variable (v) {m₁}
 lemma _root_.Calibration.cipherFlag_det : G V s.cipherFlag v det := by
   simp [Spectral.Input.cipherFlag]
   change V V Int.castRingHom _ mapMatrix _ det = 1
-  rw [RingHom.map_det.infer2.symm, s.flag v |>.det, _root_.map_one]
-lemma _root_.Spectral.Input.cipherFlag_unit : IsUnit F s.cipherFlag v := by
-    simp [Matrix.isUnit_iff_isUnit_det, Calibration.cipherFlag_det]
+  grind [RingHom.map_det.infer2.symm, s.flag v |>.det]
 def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m₁).mat := isUnit_one
 def _root_.IsUnit.xOnly_unit {«M» : P Matrix μ} (hM : IsUnit «M») (h : FnR m₁.calibrationCoord) :
     IsUnit V «M».xOnly h mat := by
   simpa [Matrix.xOnly]
 lemma _root_.Spectral.Input.pure_unit : IsUnit X s.actPure U t mat := IsUnit.xOnly_unit F ν s by
-  rw [Matrix.isUnit_iff_isUnit_det, Spectral.Input.cipher_det]
-  simp s _
+  simp [Matrix.isUnit_iff_isUnit_det, Spectral.Input.cipher_det] s _
 lemma _root_.Spectral.Input.neg_unit : IsUnit (s.actNeg U t «T»).mat := T.unit.xOnly_unit _
 lemma _root_.Nat.Act.mix_unit : IsUnit (s.actMix U t v).mat := by
   simp [Matrix.isUnit_iff_isUnit_det, Spectral.Input.actMix, Calibration.cipherFlag_det]
 lemma _root_.Nat.Act.neg_h : (s.actNeg U t «T»).h v = -X s.actPure U t h v := by
   rcases v with (v|v)|v <;> simp [Spectral.Input.actNeg, Spectral.Input.actPure, Matrix.xOnly,
       Spectral.Input.pureH]
-lemma _root_.LE.le.pure_h_mem {t U} (ht : Z t) (htu : t ≤ U) i :
+
+variable {t U}
+lemma _root_.LE.le.pure_h_mem (ht : Z t) (htu : t ≤ U) i :
     X s.actPure U t h i ∈ Set.Icc 0 U := by
   simp [Spectral.Input.actPure, Matrix.xOnly, Spectral.Input.pureH] <;> grind
-lemma _root_.Spectral.Input.mix_h_mem {t U} (ht : Z t - names V s.flag v «w») (htu : t + names V
+lemma _root_.Spectral.Input.mix_h_mem (ht : Z t - names V s.flag v «w») (htu : t + names V
     s.flag v «w» ≤ U) i : (s.actMix U t v).h i ∈ Set.Icc 0 U := by
   have := s.flag v |>.w_nonneg
   rcases i with (i|i)|i <;> (try fin_cases i) <;> simp [Spectral.Input.actMix,
       Spectral.Input.flagH] <;> grind
 def _root_.Real.idleVol : (Nat.Act.idle : Nat.Act «K» m₁).Vol H :=
-    ⟨k H.logScale, k 1, k 0, cap Matrix.one_apply_eq.infer1, by
+    ⟨_, k 1, k 0, cap Matrix.one_apply_eq.infer1, by
   simpa [Matrix.one_apply] , by
   simp [Nat.Act.idle, Matrix.one_apply, apply_ite], k rfl⟩
 variable {s}
@@ -215,7 +214,7 @@ theorem _root_.Calibration.cipherFlag_mulVec v x :
     s.cipherFlag v *ᵥ x = Sum.elim F s.cipherVal x G s.flagVal v x := by
   simp only [Spectral.Input.cipherFlag, fromBlocks_mulVec, one_mulVec, zero_mulVec, zero_add,
       neg_mulVec, sub_eq_add_neg.infer2.symm]
-  congr 1
+  congr
   ext
   simp [mulVec, Spectral.Input.flagVal]
 variable {q A s} [Fintype A] («S» : s.State q A) (j : A × q.Fin) (x a h m)
@@ -225,13 +224,13 @@ def _root_.Spectral.Input.State.Z i := S.primed j x <| .inr i
 def _root_.Spectral.Input.State.resp (a : s.m.Act «K») j x := a.mat *ᵥ S.primed j x
 def _root_.Spectral.Input.State.ask (f : S.P.Assign → 𝓞 «K») h (m := 0) :=
   Real.testTap L S.P.angle.cut f eK S.P.typed m h
-@[simp] theorem _root_.Spectral.Input.State.scale_ask h m b :
+@[simp] theorem _root_.Spectral.Input.State.scale_ask   b :
     (S.ask x h m).scale b = S.ask x M b h m := rfl
 theorem _root_.Spectral.Input.State.packet_taps_eq : S.P.taps (S.B ⊗ₖ a.mat) h m = S j S i S.ask
     (S.resp a j · i) F h fee j.1 i m := by
   have auxLemma j x i : S.P.row F (S.B ⊗ₖ a.mat) fee j.1 i j.2 x = S.resp a j x i
-  rw [Nat.Packet.row, Fintype.sum_prod_type_right]
-  simp only [kroneckerMap_apply, Spectral.Input.State.resp, mulVec, dotProduct,
+  simp only [Nat.Packet.row, Fintype.sum_prod_type_right, kroneckerMap_apply,
+      Spectral.Input.State.resp, mulVec, dotProduct,
       Spectral.Input.State.primed, Finset.mul_sum]
   grind
   rw [Nat.Packet.taps, Fintype.sum_prod_type, Fintype.sum_prod_type]
@@ -249,21 +248,20 @@ theorem _root_.Spectral.Input.State.sum_j_denom (f : FnR A) : ∑ j : A × q.Fin
   simp [← S.sum_eq_denom, Fintype.sum_prod_type, mul_assoc, mul_left_comm]
 theorem _root_.Spectral.Input.State.sum_j_const [Nonempty A] : ∑ _ : A × q.Fin, S.P.angle.ω * x =
     S.denom * x := by
-  simpa only [Finset.univ_nonempty.expect_const] using S.sum_j_denom x
+  simpa   using S.sum_j_denom x
 theorem _root_.Spectral.Input.State.denom_mul_resCost H : S.denom * S.resCost a m H = ∑ j: A ×
     q.Fin,S i S.P.angle.ω * M C H (S.d j.1 + a.h i) (Module.finrank ℚ «K» * Real.log m):= by
-  rw [Spectral.Input.State.resCost, ← Spectral.Input.State.sum_j_denom]
-  simp only [Finset.mul_sum]
+  grind [Spectral.Input.State.resCost, Spectral.Input.State.sum_j_denom, Finset.mul_sum]
 variable {v : FinPlace «K»} {κ «S»} {«L» : v.ScaledModel κ} {«W» : «L».series.World}
 theorem _root_.Spectral.Input.State.sees_ask {x m H f} : W.Sees (S.ask f H m |>.read «L») x ↔
     W.Assigns S.P.env x ∧ W.HasTapMod S.P.angle.cut H m μ i «w» f <| x i «w» := by
-  rw [Spectral.Input.State.ask, Cone.Env.Test.read_tap]
+  simp [Spectral.Input.State.ask]
   exact Cone.Env.Typed.sees_tapMod <| S.P.typed f
 theorem _root_.Spectral.Input.State.sees_taps {x a} : W.Sees (S.taps a |>.read «L») x ↔ W.Assigns
     S.P.env x ∧ R j i W.HasTapMod S.P.angle.cut (S.d j.1 + a.h i) 0 μ n «w» S.resp a j G x n «w»
     i := by
-  rw [Spectral.Input.State.taps, Spectral.Input.State.packet_taps_eq, Cone.Env.Test.read_sum,
-      Ultrafilter.Series.World.sees_finset_sup, and_congr_right_iff]
+  simp [Spectral.Input.State.taps, Spectral.Input.State.packet_taps_eq,
+      Ultrafilter.Series.World.sees_finset_sup]
   intro hx
   simp [Ultrafilter.Series.World.sees_finset_sup, Spectral.Input.State.sees_ask, hx]
 end
@@ -289,18 +287,15 @@ open Classical BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Angle.mem_leaf_of_double (a : Angle) {D r} : ν r ∈ D → r ∈ a.leaf D := by
   intro h
-  rw [Band.mem_iff, Angle.leaf_lo, Angle.leaf_hi]
+  simp [Band.mem_iff]
   constructor <;> linarith [h.1, h.2, a.pos.mul_pos D.pos, a.pos.mul_pos D.hi_pos]
 variable (D : Band) (κ) (E₁ : Band) («p» : Nat.Primes)
-def _root_.Band.echoDepth («p» : Nat.Primes) := 2 / D.lo * X F Real.log p.val p.val
+def _root_.Band.echoDepth  := 2 / D.lo * X F Real.log p.val p.val
 def _root_.Band.echoProfile (r : ℝ) :=
   if ν r ∈ E₁ ∧ ν r/M κ p.val ∈ D then κ * Real.log p.val / r else 0
 def _root_.Band.echoAmount := ∫ r, D.echoProfile κ E₁ «p» r ∂Profile.logHaar
 theorem _root_.Band.echoDepth_pos : OVal Band.echoDepth D «p» :=
   mul_pos F zero_lt_two.div_pos D.pos w w div_pos Nat.prime_log_pos «p» NumberTheory.prime_pos «p»
-theorem _root_.Echo.depth_le : Band.echoDepth D «p» ≤ 2 / D.lo := mul_le_of_le_one_right F
-  zero_lt_two.div_pos D.pos <| div_le_one F NumberTheory.prime_pos «p» K mpr
-  Real.log_le_sub_one_of_pos F NumberTheory.prime_pos «p» K trans by simp
 section
 variable {κ₁ : ℝ} (hk : OVal κ₁) («E» p₁ r)
 include hk
@@ -317,7 +312,7 @@ theorem _root_.Band.le_depth : D.echoProfile κ₁ «E» p₁ r ≤ Band.echoDep
       E.mem_pos h.1 F D.pos.mul_pos this]
   linear_combination Real.log p₁.val * le_div_iff₀ By.positivity h.2.1
 theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ₁ «E» p₁ := by
-  have : Set.IsBand {r | ν r ∈ «E»} := E.isBand.dilate zero_lt_two
+  have : Set.IsBand {r | _ ∈ «E»} := E.isBand.dilate zero_lt_two
   apply P this.window (Local r D.profile_nonneg hk ..) _ Local r D.le_depth hk ..
   exact Measurable.ite w this.measurable.inter D.measurableSet.preimage By.fun_prop
     F measurable_const.div measurable_id' measurable_const
@@ -330,8 +325,7 @@ def _root_.Real.echoPrimes «w» :=
 variable {«u» «w» ε «K»}
 theorem _root_.Echo.mem_primes : ε ∈ «u».echoPrimes «w» ↔ «u» ≤ Real.log ε.val ∧ Real.log ε.val <
     «w» := by
-  rw [Real.echoPrimes, Finset.mem_filter, PrimeEstimate.mem_primes]
-  grind
+  grind [Real.echoPrimes, PrimeEstimate.mem_primes]
 def _root_.Real.Clear ε := R x y κ ≤ x → x ≤ y →
     |∑ «p» ∈ x.echoPrimes y, Real.log p.val / p.val - C y x| ≤ ε
 theorem _root_.Real.Clear.sum_amount D (h : Real.Clear «u» ε) {κ} (hk : OVal κ) «E» : «u» ≤

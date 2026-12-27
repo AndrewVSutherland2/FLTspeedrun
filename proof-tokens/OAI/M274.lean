@@ -87,9 +87,6 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
   defect j d hd := by
     apply r.defect _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2 le_rfl |>.le.trans
     simp [Nat.SweepData.band, mul_assoc]
-def _root_.Nat.SweepData.Valid.sweepDataResidual : s.B.Residual s.depth (ν a ν V s.P.leaf a width)
-    s.len := .«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h |>.imp_right fun mk hr hd =>
-    mk hr max_le_max_left _ hd) (μ σ a hs.len .. |>.1) hs.norm_sq
 theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     OAI.NumberTheory.Beal.Rate.PrimeOK g v) d «R» (hd : g.r 10 + 1 ≤ d) (hdr : d ≤ «R») (hr : 2 *
     g.r 510000 ≤ «R») (hEnt : d.SweepEntropy «K») : s.NoiseBound v.sweepDataTile «L» μ d <| d * g.r
@@ -114,7 +111,10 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     exact Ultrafilter.Series.World.sees_tap.mpr mk hy.1 hy.2.map μ _ x s.mix v.sweepDataTile _ x _
     intro i _
     rw [← s.P.angle.mass_mid]
-    refine hEnt «L» hs.sweepDataResidual J hs.base_nonneg hs.base.2 (ν a mk F s.base_le_depth a
+    refine hEnt «L» (.«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h |>.imp_right fun mk hr
+        hd =>
+        mk hr max_le_max_left _ hd) (μ σ a hs.len .. |>.1) hs.norm_sq) J hs.base_nonneg hs.base.2 (ν
+            a mk le_max_left.infer2
         hs.depth_le a) hdr J _ (k s.context_typed ..) J
     change s.P.angle.all.hi - s.P.angle.all.lo ≤ 2
     linarith [s.P.angle.all_hi, s.P.angle.all_lo]
@@ -427,7 +427,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     assumption
   have hup : X t.padded n H cost ≤ V t.initial n cost + «L».U.asymptoticConst F s.padding H
   have hl a j (ha : j ∈ s.labels a) : s.level a j ∈ Set.Icc s.base H
-  refine mk Res s.base_le_level J
+  refine mk le_max_left.infer2 J
   have := hs.rebate j |>.inv
   rw [mul_eq_one_comm, ← hs.rebate j |>.factor] at this
   let mk b hb := (by

@@ -64,10 +64,10 @@ variable [MetricSpace E'] [CAT.Space E'] (a b : E')
 def _root_.Set.Elem.cATChord t := CAT.Space.segment a b t |>.choose
 theorem _root_.Set.Elem.between t : Dist.dist.wireGeometryBetween a b W Set.Elem.cATChord a b t t :=
   CAT.Space.segment ..|>.choose_spec.1
-theorem _root_.CAT.chord_same t : Set.Elem.cATChord a a t = a := by
+@[simp] theorem _root_.CAT.chord_same t : Set.Elem.cATChord a a t = a := by
   simpa using t.between a a |>.2
 theorem _root_.Set.Elem.dist_chord_le c d t : Dist.dist G t.cATChord a b W Set.Elem.cATChord c d t
-    ≤ B t * Dist.dist a c + t * Dist.dist b d := P P P (CAT.Space.wires («X» := E')).convex
+    ≤ B t * Dist.dist a c + t * Dist.dist b d := P P P (CAT.Space.wires).convex
         _ t.2 Set.Elem.between.infer3 Set.Elem.between.infer3
 theorem _root_.CAT.dist_chord_tip c t : Dist.dist G t.cATChord a b W Set.Elem.cATChord a c t
     ≤ t * Dist.dist b c := by
@@ -75,12 +75,11 @@ theorem _root_.CAT.dist_chord_tip c t : Dist.dist G t.cATChord a b W Set.Elem.cA
 def _root_.CAT.halfTime : I := by
   use 1 / 2
   grind
-theorem _root_.CAT.coe_halfTime : T CAT.halfTime ℝ = names 1 := rfl
+@[simp] theorem _root_.CAT.coe_halfTime : T CAT.halfTime ℝ = names 1 := rfl
 theorem _root_.CAT.chord_halfTime_symm : CAT.halfTime.cATChord a b = CAT.halfTime.cATChord b a := by
   apply dist_le_zero.mp
   refine le_of_sq_le_sq (CAT.Space.segment ..|>.choose_spec.2 _ |>.trans J) le_rfl
-  rw [Set.Elem.between.infer3 |>.2, dist_comm.infer1 a, Set.Elem.between.infer3 |>.1, dist_comm ,
-    CAT.coe_halfTime]
+  simp [Set.Elem.between.infer3 |>.2, Set.Elem.between.infer3 |>.1, dist_comm]
   grind
 variable (c d : E')
 def _root_.CAT.cross := names C (Dist.dist a d ^ 2 + Dist.dist b c ^ 2 - Dist.dist a c ^ 2) μ G
@@ -118,7 +117,7 @@ def _root_.Nat.cubeGrid [Fintype I₁] (n : ℕ) : Finset <| FnN I₁ := Fintype
 def _root_.Nat.cubeBox ι [Fintype ι] n := Nat.cubeGrid ι u n
 variable (i : E') {I₁}
 def _root_.Nat.cubeStep : I₁ → ℕ → FnN I₁ := names i «k» j W j i «k»
-lemma _root_.Schanuel.Cube.step_self «k» : Nat.cubeStep i «k» i = «k» := ite_eq_left rfl
+@[simp] lemma _root_.Schanuel.Cube.step_self «k» : Nat.cubeStep i «k» i = «k» := ite_eq_left rfl
 variable [Fintype E'] {m : ℕ} {x}
 lemma _root_.Schanuel.Cube.mem_grid : x ∈ m.cubeGrid E' ↔ Q i x i < m := by simp [Nat.cubeGrid]
 lemma _root_.Schanuel.Cube.mem_box : x ∈ m.cubeBox E' ↔ Q i x i ≤ m := by
@@ -130,20 +129,15 @@ lemma _root_.Schanuel.Cube.zero_box n : 0 ∈ Nat.cubeBox E' n := Schanuel.Cube.
 lemma _root_.Membership.mem.grid_unit_step (hx : x ∈ m.cubeGrid E') i : x + Nat.cubeStep i 1 ∈
     m.cubeBox E' :=
   Schanuel.Cube.mem_box.mpr ν j Nat.add_le_add_left (by
-    grind [Nat.cubeStep] : Nat.cubeStep .. ≤ 1) _ R Schanuel.Cube.mem_grid.mp hx j
+    grind [Nat.cubeStep] : F _) _ R Schanuel.Cube.mem_grid.mp hx j
 variable (v : E' → Schanuel.Cube.Vec)
 def _root_.Function.cubePos (n : ℕ) (x : FnN E') := S i X T F x i ℝ n • v i
 def _root_.Function.extent := S i ‖v i‖
 lemma _root_.Schanuel.Cube.pos_add n x y : v.cubePos n B x y = v.cubePos n x + v.cubePos n y := by
   simp [Function.cubePos, add_div, add_smul, sum_add_distrib]
-
-attribute [simp] CAT.chord_same CAT.coe_halfTime Schanuel.Cube.step_self
 lemma _root_.Schanuel.Cube.pos_step n i «k» : v.cubePos n G Nat.cubeStep i «k» = X T «k» ℝ n • v i
     := by
-  rw [Function.cubePos, sum_eq_single i]
-  simp
-  simp_all [Nat.cubeStep]
-  simp
+  simp_all [Function.cubePos, sum_eq_single i, Nat.cubeStep]
 lemma _root_.Membership.mem.norm_pos (hx : x ∈ m.cubeBox E') n : ‖v.cubePos n x‖ ≤ m/n *
     v.extent := by
   apply norm_sum_le.infer2 |>.trans
@@ -187,7 +181,7 @@ lemma _root_.Schanuel.Cube.L_pow : E «k» r.cubeL b = Q «k» := by
   let mk i hi := r.pow
   let mk j hj := b.pow
   use i+j
-  simp_all [Schanuel.Cube.Batch.cubeL, pow_add]
+  grind [Schanuel.Cube.Batch.cubeL]
 lemma _root_.Schanuel.Cube.Batch.n_le_N : b.n ≤ names := r.side_pos.le_mul_of_pos_left _
 lemma _root_.Schanuel.Cube.twice_L_le : 2 * r.cubeL b ≤ names := by
   rw [Schanuel.Cube.Batch.cubeN, Schanuel.Cube.Batch.side, mul_assoc]
@@ -203,9 +197,8 @@ lemma _root_.Schanuel.Cube.L_div_N : r.cubeL b / names = r.h := by
     div_self <| by exact_mod_cast Nat.mul_pos r.pos b.pos |>.ne', one_div]
   rfl
 lemma _root_.Schanuel.Cube.cell_div_N : b.n / names = μ r.h := by
-  rw [Schanuel.Cube.Batch.cubeN, Nat.cast_mul, div_mul_eq_div_div_swap, b.pos_real.ne'.div_self,
-      one_div, r.inv_side]
-def _root_.Nat.batchOf : ℕ → Schanuel.Cube.Batch := ν «k» receipt J B u «k» By.simp by grind
+  simp [Schanuel.Cube.Batch.cubeN, div_mul_eq_div_div_swap, b.pos_real.ne'.div_self, r.inv_side]
+def _root_.Nat.batchOf : ℕ → Schanuel.Cube.Batch := ν «k» receipt J B u «k» By.simp By.grind
 abbrev _root_.Nat.BP E' [Fintype E'] m := ↥ G Nat.cubeBox E' m
 def _root_.Schanuel.Cube.boxZero : m.BP E' := mk 0 Schanuel.Cube.zero_box _
 instance _root_.Schanuel.Cube.boxPointNonempty : Nonempty G Nat.cubeBox E' m := .intro
@@ -301,7 +294,7 @@ def _root_.Function.Frame.bill := S i D.loss x₁ i + S i S j μ C W D.pair x₁
     j
 lemma _root_.Function.Frame.loss_le_bill : S i D.loss x₁ i ≤ D.bill x₁:= le_add_of_nonneg_right
     By.positivity
-def _root_.Function.Frame.bill_nonneg x :=
+def _root_.Function.Frame.bill_nonneg  :=
   sum_nonneg (cap by unfold Function.Frame.loss
                      positivity) R D.loss_le_bill x
 def _root_.Function.billBound (v : k) t := S i v.lossBound i t + S i S j v.pairBound i j t
@@ -347,7 +340,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   have m i j : |𝔼 x ∈ D.m.cubeGrid ι, D.progress i j x - ν ⟪v i, v j⟫| ≤ 4*v.frameErr j t
   rw [← nn.expect_const ν _, ← expect_sub_distrib]
   let f x := D.pot j x - v.trend r b j x
-  refine Eq.trans_le (b := |𝔼 x ∈ D.m.cubeGrid ι, Q * C F f x F f B x G Nat.cubeStep i 1|) J J
+  apply Eq.trans_le (b := |𝔼 x ∈ D.m.cubeGrid ι, Q * C F f x F f B x G Nat.cubeStep i 1|)
   congr 2 with x
   unfold f Function.Frame.progress Function.trend
   rw [Schanuel.Cube.pos_add, Schanuel.Cube.pos_step, inner_add_left, real_inner_smul_left]
@@ -451,11 +444,10 @@ variable (v)
       Function.frameReach
   fun_prop
 lemma _root_.Function.Frame.billBound_zero : K v.billBound 0 := by
-  have herr i : v.frameErr i 0 = 0
+  have herr i : K v.frameErr i 0
   simp [Function.frameErr]
-  have hl i : v.lossBound i 0 = 0
-  rw [Function.lossBound]
-  grind [Function.frameReach]
+  have hl i : K v.lossBound i 0
+  grind [Function.lossBound, Function.frameReach]
   simp [Function.billBound, Function.pairBound, herr, hl]
 end
 variable {«X»} [MetricSpace «X»] [CAT.Space «X»] (E')
@@ -641,8 +633,8 @@ open Topology
 -- Revised for ShortFLT6, adapted from OpenAI.
 variable («E») [NormedAddCommGroup «E»]
 def _root_.SpectralBooks.ShiftedCrossingCost :=
-  R x y ‖x‖ = 1 → ‖y‖ = 1 → ∀ t «u» δ , OVal t → OVal «u» →
-    -(t ^ 2 + «u» ^ 2) < δ → δ < t ^ 2 + «u» ^ 2 → ∀ «p» m : «E»,
+  R x y G S x → G S y → ∀ t «u» δ , OVal t → OVal «u» →
+    -(μ t + μ «u») < δ → δ < μ t + μ «u» → ∀ «p» m : «E»,
     t + «u» ≤ Max.max (t * S C x «p» + «u» * S C y «p» + S «p» * p Real.sqrt μ t + μ «u» + δ) B B M
         t ‖x - m‖ M «u» ‖-y - m‖ M ‖m‖ p Real.sqrt μ t + μ «u» - δ
 local notation "S" => «E» →L[ℝ] ℝ
@@ -699,7 +691,7 @@ theorem _root_.SpectralBooks.ShiftedCrossingCost.innerProductSpace [NormedSpace 
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [V V V along hf const_mul t add F V along hg const_mul «u» add F V hasDerivAt_id' T
       0 ℝ mul_const this |>.hasDerivWithinAt.limsup_slope_le' F Set.notMem_Ioi.mpr le_rfl <| show _
-          < 0 by linarith [sq_nonneg C r.sqrt S z, hr.sq_sqrt], self_mem_nhdsWithin] with ε hε hpos
+          < 0 by grind [sq_nonneg C r.sqrt S z], self_mem_nhdsWithin] with ε hε hpos
   have : OVal ε := hpos
   rw [slope_def_field, sub_zero, this.div_lt_iff₀] at hε
   simpa [Pi.add_def, norm_smul, this.abs_of_pos, mul_assoc, ht.ne', hy] using hε
@@ -719,14 +711,12 @@ open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- OAI/Geometry/HyperbolicGroups/Basic
 variable {«X»} [MetricSpace «X»]
-def _root_.Function.IsSegment (γ : ℝ → «X») x y := γ 0 = x ∧ γ 1 = y ∧ ∀ s ∈ fee, ∀ t ∈ fee,
+def _root_.Function.IsSegment (γ : ℝ → «X») x y := γ 0 = x ∧ γ 1 = y ∧ J Local s fee ∀ t ∈ fee,
     Dist.dist F γ s F γ t = |s - t| * Dist.dist x y
 
 def _root_.Real.SectorFraction (a : «X») b z t :=
   Dist.dist a z = t * Dist.dist a b ∧ Dist.dist z b = B t * Dist.dist a b
 variable («X»)
-def _root_.SpectralBooks.SectorBusemann := ∀ a b a' b' z «w» : «X», ∀ t ∈ fee, t.SectorFraction a b
-    z → t.SectorFraction a' b' «w» → Dist.dist z «w» ≤ B t * Dist.dist a a' + t * Dist.dist b b'
 def _root_.Set.sectorDomain (D : Set ℝ) : Set <| ℝ × ℝ :=
     {«p» | Z «p».1 ∧ Z «p».2 ∧ «p».1 + «p».2 ∈ D}
 theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B «u» v ∈ fee := by
@@ -736,8 +726,8 @@ theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B
   use hv.div_nonneg h.le, h.div_le_one.mpr By.linarith
 theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSpace «X»]
     [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» } (H : «E» → «X») (hseg : J Local «p» «C» J
-        Local q «C» ∀ t : ℝ, t ∈ fee → Dist.dist F H «p» F H (B t • «p» + t • q) = t * Dist.dist F H
-            «p» F H q) (hcon : J Local z «C» J Local «p» «C» J Local q «C» ∀ t : ℝ, t ∈ fee →
+        Local q «C» ∀ t , t ∈ fee → Dist.dist F H «p» F H (B t • «p» + t • q) = t * Dist.dist F H
+            «p» F H q) (hcon : J Local z «C» J Local «p» «C» J Local q «C» ∀ t , t ∈ fee →
                 Dist.dist F H (B t • z + t • «p») F H (B t • z + t • q) ≤ t * Dist.dist F H «p» F H
                     q) : Convex ℝ «C» → V interior «C» Nonempty → ∃ N :
     Seminorm ℝ «E», J Local «p» «C» J Local q «C» Dist.dist F H «p» F H q = N C «p» q := by
@@ -787,7 +777,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   rcases lt_trichotomy a 0 with ha | rfl | ha
   rw [dist_comm]
   apply rep eK hkU ho G mul_pos eK hk F norm_pos_iff.mpr ha.ne v
-  rw [Real.norm_eq_abs, abs_of_neg ha]
+  simp [abs_of_neg ha]
   module
   simp
   apply rep ho eK hkU G mul_pos eK hk F norm_pos_iff.mpr ha.ne' v
@@ -853,9 +843,11 @@ theorem _root_.WireGeometry.isometry_of_dim [NormedAddCommGroup I₁] [InnerProd
 structure _root_.WireGeometry.Family.SectorLaws «F» a c d (D : W ℝ) where
   quadratic : (∀ t ∈ fee, D t ^ 2 = B t * μ a + t * μ d - t * B t * μ c)
   acute : ¬WireGeometry.Family.HasPlane «F» → d < a + c → μ d < μ a + μ c
-def _root_.WireGeometry.Family.Tight [Fintype I₁] [Nonempty I₁] («F» : WireGeometry.Family) (o :
+
+variable [Fintype I₁]
+def _root_.WireGeometry.Family.Tight [Nonempty I₁] («F» : WireGeometry.Family) (o :
     I₁) x y d := J Q e F.good e ≤ d → e o = d o → e x y = d x y → e = d
-theorem _root_.WireGeometry.Family.good.comparisons [Fintype I₁] [Nonempty I₁] {x y}
+theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
     [WireGeometry.Family.Realizable F₁] (hd : F₁.good d₁) {t} (ht : t ∈ fee) (ho :
         d₁.wireGeometryBetween x y o t) z : d₁ o z ^ 2 ≤ B t * d₁ x z ^ 2 + t * d₁ y z ^ 2 - t * B
             t *
@@ -875,7 +867,9 @@ theorem _root_.WireGeometry.Family.good.comparisons [Fintype I₁] [Nonempty I�
   exact Finset.sum_lt_sum By.tauto receipt fee i j Finset.mem_univ.infer1 hle2 .. |>.lt_of_ne hne
   have hx := F₁.laws hd |>.comm .. |>.trans ho.1
   let receipt «X» _ mk «p» receipt hX hp seg := WireGeometry.Family.Realizable.embed he
-  have hB : SpectralBooks.SectorBusemann «X» := cap cap cap P P P hX.laws.convex
+  have hB : ∀ a b a' b' z «w» : «X», ∀ t ∈ fee, t.SectorFraction a b
+      z → t.SectorFraction a' b' «w» → Dist.dist z «w» ≤ B t * Dist.dist a a' + t * Dist.dist b b'
+          := cap cap cap P P P hX.laws.convex
   have uniq {a b z «w» : «X»} {t : ℝ} ht (hz : t.SectorFraction a b z) (hw : t.SectorFraction a b
       «w») : z = «w»
   simpa using hB a b a b z «w» t ht hz hw

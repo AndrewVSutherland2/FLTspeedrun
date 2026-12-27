@@ -105,7 +105,7 @@ def _root_.WindowPrice.targets :=
 lemma _root_.WindowPrice.exists_targets : ∃ m : Mean WindowPrice.Factor, J Local f
     WindowPrice.targets Z m f := by
   refine Set.meanSolve.infer1 ⟨Real.bddConst 0, Unit, inferInstance, inferInstance, By.simp⟩
-      (fun _ hf _ hh => receipt _ (by
+      (W hf W hh receipt _ (by
       let receipt bf I mk _ receipt _ «u» hf := hf
       let receipt bh «J» mk _ receipt _ v hh := hh
       use bf.add bh, I × «J», inferInstance, inferInstance, ν «p» «u» «p».1 * v «p».2
@@ -129,7 +129,9 @@ variable {κ₁ : ℝ}
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-abbrev _root_.WindowPrice.TestPrice.At {«K»} [NFld «K»] (b : WindowPrice.TestPrice «K») v κ :=
+
+variable {«K»}
+abbrev _root_.WindowPrice.TestPrice.At [NFld «K»] (b : WindowPrice.TestPrice «K») v κ :=
     b.Transfer fun «L» : FinPlace.ScaledModel v κ => «L».testPrice
 structure _root_.WindowPrice.System «K» [Field «K»] [NumberField «K»] where
   «C» : WindowPrice.TestPrice «K»
@@ -146,7 +148,7 @@ structure _root_.WindowPrice.System «K» [Field «K»] [NumberField «K»] wher
   pf {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} {κ} (h : OVal κ)
       {s} {t : A.Test «K»} : t.Covered s → ∑ v ∈ s, v.place.weight * (C.cost t - X «W» v κ cost t) ≤
       C.cost F t.discount κ - C.cost t + κ * t.fee
-variable {«K»} [Field «K»] [NumberField «K»]
+variable [Field «K»] [NumberField «K»]
 theorem _root_.FinPlace.ScaledModel.testPrice_at {v : FinPlace «K»} («L» : v.ScaledModel κ₁) :
     «L».testPrice.At v κ₁ := rfl.transfer_of_eq
 section
@@ -164,8 +166,7 @@ theorem _root_.WindowPrice.System.pf_single v : OVal κ₁ → t.Pure → P.C.co
     κ₁
     * X t.fee v.place.weight := by
   intro h ht
-  rw [mul_div_assoc.infer3.symm, v.place.weight_pos.le_div_iff₀']
-  simpa using P.pf_pure h {v} ht
+  simpa [mul_div_assoc.infer3.symm, v.place.weight_pos.le_div_iff₀'] using P.pf_pure h {v} ht
 end
 open Topology
 structure _root_.WindowPrice.Frame «K» [Field «K»] [NumberField «K»] where
@@ -262,16 +263,16 @@ theorem _root_.Cone.Env.Test.mixScale {r s t} : t = a*r + b*s → Cone.Env.Test.
   induction x using Cone.Env.Test.induct
   tauto
   simp [h]
-  exact .run p le_of_eq by ring
+  exact .run p le_of_eq By.linarith
   rename_i hx hy
   simpa using hx.add hy
 theorem _root_.Cone.Env.Test.Mix.refl s : x.Mix C 1 s s x x := by
-  simpa using x.mixScale (r := 1) (s := 1) (t := 1) <| by ring
+  simpa using x.mixScale (r := 1) (s := 1) (t := 1) <| By.grind
 theorem _root_.Cone.Env.Test.pad_left : Cone.Env.Test.Mix 1 1 F x.scale 0 x x := by
-  simpa using x.mixScale (s := 1) (t := 1) <| by ring
+  simpa using x.mixScale (s := 1) (t := 1) <| By.simp
 end
 variable [FiniteNE «X»] {x y z : A.Test «K»}
-def _root_.WindowPrice.TestPrice.At.mix [Profiles] (hb : b₁.At v κ) hs (h : x.Mix C 1 κ₁ κ₁ y z) :=
+def _root_.WindowPrice.TestPrice.At.mix [Profiles] (hb : b₁.At v κ) hs (h : x.Mix _ κ₁ y z) :=
     hb.cost_interp hs ν «L» (by
     induction h
     exact Real.interp_refl.infer2
@@ -295,10 +296,10 @@ theorem _root_.WindowPrice.System.C_scale_nonneg (ha : Z κ) (x : names) : P.C.c
   apply Eq.trans _ <| P.C_transfer.cost_zero (A := A)
   apply P.C_transfer.cost_congr
   intro «L»
-  rw [«L».read_scale_zero_of (x := x) k By.simp, Cone.Env.Test.read_zero]
+  rw [«L».read_scale_zero_of  k By.simp, Cone.Env.Test.read_zero]
   exact P.C_scale h x
 include hκ
-open scoped Topology in
+open Topology in
 theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → X P.W v κ cost z ≤ X
     P.W v
     κ cost x + P.C.cost y := by
@@ -317,8 +318,7 @@ theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → 
   intro
   simp
   apply u.interp_read
-  rw [mul_add, ht.1.ne'.mul_inv_cancel_left₀]
-  grind
+  grind [mul_add, ht.1.ne'.mul_inv_cancel_left₀]
   intro «L»
   simp
   apply u.interp_read «L»
@@ -331,7 +331,7 @@ theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → 
   simp [rfl.slope_one («w» := «u»)]
   apply w.interp_read_top «L» mk ht.1.le ht.2
   intro r hr
-  rw [zero_div, add_zero, mul_add t, ht.1.ne'.mul_inv_cancel_left₀]
+  simp [add_zero, mul_add t, ht.1.ne'.mul_inv_cancel_left₀]
   linarith [mul_le_mul_of_nonneg_left (D.pos.div_le_div_of_nonneg_left V «L».val_glob w.ne nonneg
       hr.1 : w.slope .. / r ≤ w.slope .. / D.lo) ht.1.le]
   intro «L»
@@ -419,16 +419,16 @@ end
 open Classical
 variable [NFld «K»] {A : Cone.Env D} {J' «T» : Cone.Sector} (a : A.Tap «K») (s : J'.Bisect a.cut.J
     «T») (hi)
-def _root_.Cone.Env.Tap.Literal (a : A.Tap «K») := tail a.m ∧ a.cut.J = a.cut.I
-def _root_.Cone.Env.Test.Literal (t : A.Test «K») := R a h fee F .tap a h ∈ t → a.Literal
+def _root_.Cone.Env.Tap.Literal  := tail a.m ∧ a.cut.J = a.cut.I
+
+variable (t : A.Test «K»)
+def _root_.Cone.Env.Test.Literal := R a h fee F .tap a h ∈ t → a.Literal
 def _root_.Cone.Env.Tap.grow : Cone.Env.Tap «K» F A.prod w «T».atom a.m.ModO «K» := ⟨.«mk» a.cut.I
   J' hi, ν z V Nat.ModO.modO_surjective B w a.m.modO a.x z.1 z.2 choose, by
       intro x y e
-      dsimp
-      rw [a.typed e.1, e.2 <| s.right_le.trans hi],
+      simp_all [a.typed e.1, s.right_le.trans],
     a.m⟩
-section
-variable {Y} {«E» : Cone.Env Y} (t : A.Test «K») {f} (hf : «E».Local A f)
+variable {Y} {«E» : Cone.Env Y} {f} (hf : «E».Local A f)
 def _root_.WindowPrice.all_pull «p» : V t.pull hf All «p» ↔ t.All ν «w» «p» <| w.pull hf := by
   induction t using Cone.Env.Test.induct2 <;> simp_all
 def _root_.WindowPrice.discount_pull d : (t.pull hf).discount d = (t.discount d).pull hf := by
@@ -442,7 +442,6 @@ lemma _root_.WindowPrice.fee_left : (t.pull <| Cone.Env.local_fst («B» := «E�
       T Finset.univ F Finset D ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
   induction t using Cone.Env.Test.induct2 <;> simp_all
-end
 def _root_.Cone.Sector.gaps (I «J» : Cone.Sector) := (if J.lo = I.lo then 0 else 1) + if J.hi =
     I.hi then 0 else 1
 def _root_.Cone.Env.Cmd.windowPriceWeight : A.Cmd «K» → ℕ
@@ -452,7 +451,7 @@ def _root_.WindowPrice.fuel : A.Test «K» →+ ℕ :=
   Multiset.sumAddMonoidHom.comp F Multiset.mapAddMonoidHom ν ch ch.1.windowPriceWeight
 def _root_.WindowPrice.fuel_run (c : A.Cmd «K») h : WindowPrice.fuel F c.testRun h =
     c.windowPriceWeight := rfl
-def _root_.WindowPrice.fuel_pull (t : A.Test «K») {Y} {«E» : Cone.Env Y} {f} (hf : E.Local A f) :
+def _root_.WindowPrice.fuel_pull (hf : E.Local A f) :
     WindowPrice.fuel F t.pull hf = WindowPrice.fuel t := by
   induction t using Cone.Env.Test.induct2 <;> simp_all [WindowPrice.fuel_run,
       Cone.Env.Cmd.windowPriceWeight]
@@ -498,13 +497,12 @@ def _root_.Cone.Env.Mux.solo_scale_empty (he : D → False) g d hd :
     P.scale g d hd = P.scale g 1 one_pos := by
   have : IsEmpty D := .«mk» he
   simp [Cone.Env.Mux.scale, funext_iff]
-variable [Fintype D] {v : FinPlace «K»} («L» : v.ScaledModel κ₁)
-variable {t «P»} (h : «P».Match t)
+variable [Fintype D] {v : FinPlace «K»} («L» : v.ScaledModel κ₁) {t «P»} (h : «P».Match t)
 include h
 lemma _root_.Cone.Env.Mux.Match.scaled g : (P.scale g 1 one_pos).cost «L» 0 = «L».testPrice.cost F
     t.scale g := by
-  have := WindowPrice.Frame.discount_zero t ▸ h.read «L» g 0
-  simp [Cone.Env.Mux.cost, FinPlace.ScaledModel.testPrice, this, Cone.Env.Mux.read,
+  simp [Cone.Env.Mux.cost, FinPlace.ScaledModel.testPrice, WindowPrice.Frame.discount_zero t ▸
+      h.read «L» g 0, Cone.Env.Mux.read,
       Cone.Env.Mux.slot, Cone.Env.Mux.band, Cone.Env.Mux.windows]
 lemma _root_.Cone.Env.Mux.Match.cost₀ : P.cost «L» 0 = «L».testPrice.cost t := by
   simpa [Cone.Env.Mux.solo_scale_one] using h.scaled «L» 1

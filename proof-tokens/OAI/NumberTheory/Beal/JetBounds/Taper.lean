@@ -47,8 +47,7 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : «L».BProbe I «X�
   rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap,
       Beal.etype.worldSees_read,
     ht.sees_raise, Beal.etype.worldSees_read, Ultrafilter.Series.World.assigns_atom,
-        Ultrafilter.Series.World.shift_typed,
-     Ultrafilter.Series.World.shift_at, ht.raw_cool , Ultrafilter.Series.World.has_sup,
+        Ultrafilter.Series.World.shift_at, ht.raw_cool , Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_shift, Ultrafilter.Series.World.has_tap,
         Ultrafilter.Series.World.shift_at, zero_sub, neg_neg]
   use By.tauto, ν h L J L this h.1.2 h.2.2 F this.map g F h.1.2.map g
@@ -68,7 +67,7 @@ theorem _root_.Nat.Primes.Budget.Chart.mem {r} : r ∈ C.rel D ↔ κ₁ * r ∈
     grind [Nat.Primes.Budget.Chart.rel, Band.mem_scale]
 theorem _root_.Nat.Primes.Budget.Chart.rel_mono : Monotone C.rel := cap names h _ hr C.mem.mpr w h
     C.mem.mp hr
-theorem _root_.Nat.Primes.Budget.Chart.len : V C.rel D len = D.len := Band.len_scale ..
+@[simp] theorem _root_.Nat.Primes.Budget.Chart.len : V C.rel D len = D.len := Band.len_scale ..
 def _root_.Nat.Primes.Budget.Chart.rect D t := b.stripRect F C.rel D t
 variable (hd : D ≤ B₁) (ht : Z t) (ht' : t ≤ H₁)
 def _root_.Nat.Primes.Budget.Chart.flat : C.rect D t |>.Flat F C.rel D t :=
@@ -108,7 +107,7 @@ variable {«L» : v.ScaledModel κ} {«P» : v.resPrime.Prism
 def _root_.Ultrafilter.Series.Frame.sweepJet (i : Slot «K») t :=
   T.jet c.J fee 0 F v.jetsEmb i.σ 2 G C.rect i.band t
 def _root_.Ultrafilter.Series.Frame.sweepProbe i t := «T».sweepJet «C» c i t |>.pull T.lit
-def _root_.Jets.Sweep.cooled (s : Finset <| Slot «K») d :=
+def _root_.Jets.Sweep.cooled (s : Finset <| _) d :=
   s.sup ν i «T».sweepJet «C» c i H |>.cool d
 include hu inB apart hd hd'
 theorem _root_.Ultrafilter.Series.Frame.sweepJoint (y : v.sweepTile → 𝓞 «K») (hy : Q z
@@ -136,7 +135,7 @@ theorem _root_.Ultrafilter.Series.Frame.sweepJoint (y : v.sweepTile → 𝓞 «K
       intro i hi j hj h eq
       exact C.flat G inB i hi C.height le_rfl |>.onBand.disjoint (C.flat G inB j hj C.height
           le_rfl).onBand F Set.disjoint_left.mpr W h₁ names h₂ G Set.disjoint_left.mp w W apart hi
-              hj h v.emb_inj eq F C.mem.mp h₁ C.mem.mp: (Jets.Sweep.cooled ..).«cap» = 2 * M
+              hj h v.emb_inj eq F C.mem.mp h₁ C.mem.mp: (Jets.Sweep.cooled ..).«cap» = ν M
                 _ C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
   grind
   exact Finset.sup_le μ i hi P Ultrafilter.Series.BProbe.cool_le R Trans.trans P P T.jet_le_block V
@@ -191,13 +190,14 @@ local notation "μ" => fee 0 F v.jetsEmb τ
 def _root_.Ultrafilter.Series.Frame.Taper.layer j t := T.jet a.mid (μ) j G S.C.rect D t
 def _root_.Ultrafilter.Series.Frame.Taper.mixed t «u» := S.layer τ 1 t ⊔ S.layer τ 2 «u»
 theorem _root_.Ultrafilter.Series.Frame.Taper.stable t «u» : S.mixed τ t «u» |>.Stable :=
-  P P T.stable_jet |>.sup P P T.stable_jet
+  ν c Ultrafilter.Series.BProbe.pull_sup .. R sup_le_sup F (P P T.stable_jet) c F (P P T.stable_jet)
+      c
 theorem _root_.Ultrafilter.Series.Frame.Taper.mixed_le : H.taperFits t «u» → S.mixed τ t «u» ≤
     S.layer τ 2 H := ν fit sup_le (Trans.trans P eK T.one_le_two V T.jet_mono W S.C.mono le_rfl F
         fit.1.trans fit.2.1 fit.2.2) V T.jet_mono W S.C.mono le_rfl fit.1 F fit.2.1.trans fit.2.2
 theorem _root_.Ultrafilter.Series.Frame.Taper.unit c (hc : G w v.abv τ⁻¹ c) t «u» :
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
-  have : ‖P.ev fee 0 Res FinPlace.jetsEmb F P.of c‖ = 1
+  have : ‖P.ev fee 0 _ F P.of c‖ = 1
   simpa  [P.ev_of] using FinPlace.emb_norm .. R hc
   have aux j hj  g : T.C.star F P.of c (T.jet a.mid (μ) j g) = T.jet ..
   apply LE.le.eq_of_cap_le P P eK T.stable_jet
@@ -209,7 +209,9 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.unit c (hc : G w v.abv τ⁻¹ c) 
 variable [NeZero N]
 def _root_.Ultrafilter.Series.Frame.Taper.probe t «u» := S.mixed τ t «u» |>.pull T.lit |>.pull <|
     Dvd.dvd.jetsDown S.dvd
-theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r} c (hx : «L».RealizesProfile
+
+variable [Profiles]
+theorem _root_.Ultrafilter.Series.Frame.Taper.supply {l r} c (hx : «L».RealizesProfile
     «W» a.left.cutFull G V a.leaf D up 0 l <| τ⁻¹ • x) (hy : «L».RealizesProfile «W»
         a.right.cutFull G V a.leaf D up 0 r <| τ⁻¹ • y) (fit : H.taperFits t «u») (hl : Z l) (hr :
             Z r) (gate : t ≤ names B a.η * B l r ∧ «u» ≤ names B a.η * Min.min l r ∨ T
@@ -249,7 +251,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r} c (hx : «
   erw [Ultrafilter.Series.Frame.push_smul]
   exact this.image.congr F V T.compatible c mono μ i hi funext ν «w» congrArg (· * T.push «W» _ ..)
       hi
-def _root_.Ultrafilter.Series.Frame.Taper.pack [Profiles] : «L».TaperPack
+def _root_.Ultrafilter.Series.Frame.Taper.pack : «L».TaperPack
     a
     D H N where
   jet τ t «u» := S.probe .. |>.raw

@@ -38,7 +38,7 @@ lemma _root_.Nat.hasPrimeSumFactorization (n : ℕ) : Cyclic.HasPrimeSum (n.fact
   intro «p» hp
   have : n.factorization «p» ≠ 0
   simp_all
-  apply iff_of_true _ <| Finsupp.mem_support_iff.mpr this
+
   by_contra ; simp_all
 lemma _root_.Cyclic.HasPrimeSum.two : Cyclic.HasPrimeSum (W ·.val 2 1) <|
     Real.log 2 := by
@@ -96,7 +96,7 @@ def _root_.FinPlace.comap : FinPlace «K» :=
   letI := g.toAlgebra
   «w».under _
 omit [NumberField «K»] [NumberField «L»] in
-@[simp] lemma _root_.FinPlace.mem_comap_asIdeal (x : μ) :
+@[simp] lemma _root_.FinPlace.mem_comap_asIdeal x :
     x ∈ V w.comap g asIdeal ↔ RingOfIntegers.mapRingHom g x ∈ w.asIdeal := Iff.rfl
 lemma _root_.FinPlace.resPrime_comap : V w.comap g resPrime = w.resPrime := by
   refine Subtype.ext (w.prime_mem_iff _ By.grind J).symm
@@ -105,7 +105,6 @@ variable («K»)
 abbrev _root_.Nat.PPlace := {v : FinPlace «K» // v.resPrime.val = n}
 variable {«K» n}
 def _root_.Nat.PPlace.place : Nat.PPlace «K» n → Place «K» := ν v .fin v.val
-section
 variable (v₁ : Place «K») (w₁ : InfinitePlace «K») (z : FinPlace «K») (f : «K» →+* «L») (w₂ : Place
     «L»)
 def _root_.Place.abv := match v₁ with
@@ -139,7 +138,6 @@ attribute [simp] FinPlace.resPrime_comap Place.abv_fin Place.base_inf Place.base
     Place.isInf_inf Place.IsInf.not_isInf_fin
 @[simp] lemma _root_.Place.base_comap : V w₂.comap f base = w₂.base := by
   cases w₂ <;> simp [Place.comap]
-end
 lemma _root_.FinPlace.abv_lt_one_iff (x : μ) : v.abv x < 1 ↔ x ∈ v.asIdeal := by
   rw [← pow_lt_one_iff_of_nonneg eK v.abv.nonneg v.deg_pos.ne', v.abv_pow_deg, FinPlace.mathlib,
     FinitePlace.equivHeightOneSpectrum_symm_apply, FinitePlace.norm_lt_one_iff_mem]
@@ -201,8 +199,8 @@ lemma _root_.FinPlace.abv_resPrime : v.abv v.resPrime.val = (v.resPrime.val : �
       IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
     v.intValuation_eq_exp_neg_multiplicity By.positivity, ← (by
     simp_all [FinPlace.e, Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity <| v.asIdeal.under
-        ℤ, FinPlace.under_int, Ideal.map_span, Set.image_singleton, map_natCast,
-            Ideal.map_ne_bot_of_ne_bot] : v.e = multiplicity ..), FinPlace.valToReal_exp, zpow_neg,
+        ℤ, FinPlace.under_int, Ideal.map_span, Ideal.map_ne_bot_of_ne_bot] : v.e = multiplicity ..),
+            FinPlace.valToReal_exp, zpow_neg,
         zpow_natCast, FinPlace.step_pow_e]
 lemma _root_.FinPlace.abv_resPrime_lt_one : v.abv v.resPrime.val < 1 := by
   rw [FinPlace.abv_resPrime]
@@ -527,7 +525,7 @@ structure _root_.Spectral.Input where
   Ldummy : R i j «L» F .inr i j = 0
   narrow : band.hi ≤ 2 * band.lo
 variable (s : Spectral.Input «K») (v : FinPlace «K») {«K»}
-abbrev _root_.Spectral.Input.Rows := s.m.Fin ⊕ (Q)
+abbrev _root_.Spectral.Input.Rows := s.m.Fin ⊕ Q
 def _root_.Spectral.Input.Xi (σ : «K» →+* ℂ) :=
   let := s.L.map (σ ·)
   1 + thisᴴ * this
@@ -584,7 +582,7 @@ theorem _root_.Nat.VExact.add_of_lt [IsUltrametricDist «K»] : p.VExact x a →
     p.VExact B x y a := by
   intro hx hy h
   have := hx.norm_lt hy h
-  grind [Nat.VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne']
+  grind [Nat.VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm]
 def _root_.Nat.VExact.ne : tail x := by
   rw [norm_pos_iff.symm, hx]
   exact Real.rpow_pos_of_pos eK NumberTheory.prime_pos _
@@ -737,7 +735,7 @@ section
 variable (hx : Real.JExact x a₁ C a₁ d)
 include hx
 theorem _root_.Real.JExact.mul_loss (hy : b.JExact y C b d) : Real.JExact M x y E <| E - d := V
-    hx.bound.mul hy.bound exact F hx.val.mul hy.val K mono by grind
+    hx.bound.mul hy.bound exact F hx.val.mul hy.val K mono By.grind
 theorem _root_.Real.JExact.pow_loss (n : ℕ) : Real.JExact J G x n M n a₁ C M n a₁ d := by
   induction n
   simpa using Real.JExact.one.mono <| by linarith [hx.val.bound_iff.mp hx.bound.der_val]
@@ -779,11 +777,9 @@ theorem _root_.Nat.VExact.two : p.VExact T 2 p.PadicAlgCl W «p» 2 1 := by
   simpa [padicValNat.eq_zero_of_not_dvd <| Nat.prime_dvd_prime_iff_eq Fact.out
       Nat.prime_two |>.not.mpr h] using Nat.prime_two.ne_zero.vExactNatCast («p»:=«p»)
 local notation "tail" => p.VExact T 2 p.PadicAlgCl «w»
-theorem _root_.Nat.VExact.two_le : tail → F «w» := by
-  intro h
-  grind [h.unique Nat.VExact.two]
 theorem _root_.Nat.VExact.two_of (h: tail): «w».JExact T 2 p.PadicAlgCl fee «w» :=
-    Real.JBound.natCast 2 |>.exact h |>.mono <| sub_nonpos.mpr h.two_le
+    Real.JBound.natCast 2 |>.exact h |>.mono <| sub_nonpos.mpr (by
+        grind [h.unique Nat.VExact.two])
 local notation "S" => m-«w»
 theorem _root_.Real.JExact.peel_sq (hx : m.JExact (μ x - μ y) fee m) (hy : Real.JExact y 0 fee 0)
     (ht : «p».VExact T 2
@@ -791,8 +787,8 @@ theorem _root_.Real.JExact.peel_sq (hx : m.JExact (μ x - μ y) fee m) (hy : Rea
         Real.JExact B x y C m «w» fee
     S
     := by
-  wlog hl : ‖x-y‖ ≤ ‖x+y‖ generalizing y
-  simpa [or_comm, sub_eq_add_neg] using this (y := -y) By.simpa hy.neg (by
+  wlog hl : ‖x-y‖ ≤ _ generalizing y
+  simpa [or_comm, sub_eq_add_neg] using this  By.simpa hy.neg (by
       simpa [sub_eq_add_neg] using V not_le.mp hl le)
   left
   have he := by simpa using ht.two_of.mul_loss hy
@@ -829,7 +825,7 @@ theorem _root_.Real.JExact.peel_sq (hx : m.JExact (μ x - μ y) fee m) (hy : Rea
     ring : Real.JBound ..) |>.exact this
 theorem _root_.Real.JExact.peel_sq_one: m.JExact (fee μ x) fee m → tail → «w» < m → «w» ≤ S →
     Real.JExact C x 1 C m «w» fee S ∨ Real.JExact u x C m «w» fee S := ν hx Real.JExact.peel_sq
-    By.simp_all p Real.JExact.one.mono by norm_num
+    By.simp_all p Real.JExact.one.mono By.linarith
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -873,7 +869,7 @@ lemma _root_.LT.lt.logHaar_integrable_mul : Profile.logHaar.Integrable (f M q ·
     Profile.logHaar.Integrable f := ha.logHaar_mul.integrable_comp_emb ha.mul_me
 lemma _root_.LT.lt.logHaar_integrableOn_Ioi_inv : Profile.logHaar.IntegrableOn (·⁻¹) F Set.Ioi
     q := by
-  simpa [MeasureTheory.IntegrableOn, Profile.logHaar, Profile.exp_measurableEmbedding.restrict_map,
+  simpa [Profile.logHaar, Profile.exp_measurableEmbedding.restrict_map,
     Profile.exp_measurableEmbedding.integrable_map_iff,
     show Real.exp ⁻¹' Set.Ioi q = Set.Ioi q.log by
       grind [ha.log_lt_iff_lt_exp], MeasureTheory.IntegrableOn, Function.comp_def, Real.exp_neg]
@@ -904,8 +900,6 @@ structure _root_.Set.IsBand (s : Set ℝ) where
 variable {f g s} (hf : Real.Radial q f)
 lemma _root_.Real.radialConst a : Real.Radial a a :=
   ⟨measurable_const, cap le_rfl, mk a cap le_rfl, Filter.Eventually.of_forall k rfl⟩
-lemma _root_.Function.Window.const a : Function.Window a a :=
-  mk Real.radialConst.infer1 Filter.Eventually.of_forall k rfl
 def _root_.Real.Radial.lower : J E l J OVal r r < l → f r = q := by
   let receipt l hl h := mem_nhdsGT_iff_exists_Ioo_subset.mp hf.near
   use l, hl, By.tauto
@@ -926,7 +920,9 @@ lemma _root_.Function.Window.of_le : fee → Measurable g → (J OVal r q ≤ g 
   use hf.toRadial.of_le hg hl hu
   filter_upwards [hf.far, Filter.eventually_gt_atTop 0]
   grind
-def _root_.Real.Radial.map₂ (hg : Real.Radial t g) {φ} (hm : Measurable <| Function.uncurry φ) (h :
+
+variable (hg : Real.Radial t g)
+def _root_.Real.Radial.map₂ {φ} (hm : Measurable <| Function.uncurry φ) (h :
     ∀ {x x' y y'}, x ≤ x' → y ≤ y' → φ x y ≤ φ x' y') : Real.Radial G φ q t names r w φ f r g := by
   constructor
   exact hm.comp <| hf.measurable.prodMk hg.measurable
@@ -944,15 +940,17 @@ lemma _root_.Function.Window.map₂ (hf : fee) (hg : Function.Window t g) {φ} :
   filter_upwards [hf.far, hg.far]
   simp_all
 include hf in
-def _root_.Real.Radial.sup₂ (hg : Real.Radial t g) :=
+def _root_.Real.Radial.sup₂ :=
   hf.map₂ hg F measurable_fst.max measurable_snd max_le_max
+
+variable (hg : q.Radial g)
 include hf in
-def _root_.Real.Radial.sup (hg : q.Radial g) := max_self q ▸ hf.sup₂ hg
+def _root_.Real.Radial.sup := max_self q ▸ hf.sup₂ hg
 include hf in
 def _root_.Real.Radial.inf₂ (hg : Real.Radial t g) :=
   hf.map₂ hg F measurable_fst.min measurable_snd min_le_min
 include hf in
-def _root_.Real.Radial.inf (hg : q.Radial g) := min_self q ▸ hf.inf₂ hg
+def _root_.Real.Radial.inf := min_self q ▸ hf.inf₂ hg
 lemma _root_.Function.Window.sup : fee → Function.Window q g → Function.Window q names r w Max.max f
     r g := μ hf hg max_self q ▸ hf.map₂ hg F measurable_fst.max measurable_snd max_le_max
 def _root_.Function.Window.inf (hf : fee) (hg : Function.Window q g) :=
@@ -1008,7 +1006,7 @@ lemma _root_.MeasurableSet.integral_rise {«μ» : MeasureTheory.Measure ℝ} : 
     q.rise t s r - q ∂«μ» = μ.real s * C G Max.max q t q := by
   intro hs
   rw [(by
-    grind [Real.rise, Set.indicator] : (ν r Real.rise .. - q) =
+    grind [Real.rise, Set.indicator] : (ν r _) =
       s.indicator k max q t - q), hs.integral_indicator, MeasureTheory.setIntegral_const,
           smul_eq_mul]
 lemma _root_.Set.IsBand.compactRange : s.IsBand → ∃ l «u», OVal l ∧ l < «u» ∧ s ⊆ Set.Icc l
@@ -1055,7 +1053,7 @@ lemma _root_.Set.IsBand.window_rise a t : Function.Window a G a.rise t s := by
   exact P Real.rise_of_notMem By.grind
 lemma _root_.Set.IsBand.window (hm : Measurable f) (hout : J OVal r r ∉ s → f r = q)
     (hlo : J Local r s q ≤ f r) «M» (hhi : J Local r s f r ≤ «M») : fee := by
-  grind [h.window_rise q «M» |>.of_le hm, Real.rise]
+  grind [h.window_rise q «M» |>.of_le , Real.rise]
 end
 lemma _root_.Function.Window.band : fee → Set.IsBand {r | OVal r ∧ f r ≠ q} := by
   intro hf
@@ -1099,7 +1097,6 @@ lemma _root_.Real.Radial.logIntegrable_sub (hf : q.Radial f) (hg : q.Radial g)
   simp_all
   simp_all
 end
-section
 variable (I : Band) (a t c) {r}
 lemma _root_.Band.isBand : Set.IsBand I := V I.pos.isBand_Icc I.hi subset Set.Ico_subset_Icc_self
     measurableSet_Ico
@@ -1120,7 +1117,7 @@ lemma _root_.Band.integral_inv : ∫ r in I, r⁻¹ ∂Profile.logHaar = I.width
       Band.width, one_div, one_div]
 def _root_.Band.up (a : ℝ) t := a.rise t I
 open Classical in
-def _root_.Band.lid a t c r := if r ∈ I then Max.max a B t X c r else a
+def _root_.Band.lid    r := if r ∈ I then Max.max a B t X c r else a
 local notation "F" => I.up a t
 lemma _root_.Band.up_of_mem : r ∈ I → (F) r = Max.max a t := a.rise_of_mem t
 lemma _root_.Band.up_of_notMem : r ∉ I → (F) r = a := a.rise_of_notMem t
@@ -1137,7 +1134,7 @@ lemma _root_.Band.window_lid : Function.Window a <| I.lid a t c := by
           exact I.pos
           grind
           exact h.1
-    tauto : I.lid .. ≤ max a (t + |c| / I.lo))
+    tauto : _ ≤ max a (t + |c| / I.lo))
   exact Measurable.ite I.measurableSet By.fun_prop
     measurable_const
   intro r hr
@@ -1146,9 +1143,8 @@ lemma _root_.Band.lid_zero : I.lid a t 0 = F := by
   funext
   simp [Band.lid]
   rfl
-end
 def _root_.Real.Covers q (s : Set ℝ) := J OVal r ∃ «k» : ℤ, q ^ «k» * r ∈ s
-lemma _root_.Band.covers (I : Band) : 1 < q → q * I.lo ≤ I.hi → q.Covers I := by
+lemma _root_.Band.covers : 1 < q → q * I.lo ≤ I.hi → q.Covers I := by
   intro hq h r hr
   let receipt «k» h₁ h₂ := exists_mem_Ico_zpow F hr.div_pos I.pos hq
   have := zero_lt_one.trans hq
@@ -1185,13 +1181,15 @@ theorem _root_.Layout.ext {«L» «M» : Layout «S» «X»} (h : ∀ s x y, «L
 variable (L₁ : Layout ..)
 @[simp, refl]
 theorem _root_.Layout.refl (s : «S») (x : «X») : L₁.rel s x x := L₁.equivalence s |>.refl x
-def _root_.Layout.symm {s : «S»} {x y : «X»} (h : L₁.rel s x y) := L₁.equivalence s |>.symm h
-theorem _root_.Layout.trans {s : «S»} {x y z : «X»} : L₁.rel s x y → L₁.rel s y z → L₁.rel s x z
+
+variable {s : «S»}
+def _root_.Layout.symm {x y : «X»} (h : L₁.rel s x y) := L₁.equivalence s |>.symm h
+theorem _root_.Layout.trans {x y z : «X»} : L₁.rel s x y → L₁.rel s y z → L₁.rel s x z
     :=
   L₁.equivalence s |>.trans
 variable (s : «S»)
 def _root_.Layout.atom «X» : Layout «S» «X» where
-  rel t x y := t = s → x = y
+  rel t x y := t = s → _
   equivalence _ := ⟨cap rfl, By.tauto, By.simp_all⟩
   separate h := h s rfl
   glue := By.tauto
@@ -1202,7 +1200,7 @@ def _root_.Layout.prod («M» : Layout «S» Y) : Layout «S» <| «X» × Y whe
   rel s a b := L₁.rel s a.1 b.1 ∧ M.rel s a.2 b.2
   equivalence s := ⟨By.tauto, ν h mk F L₁.symm h.1 M.symm h.2,
     μ h «k» mk G L₁.trans h.1 «k».1 M.trans h.2 «k».2⟩
-  separate h := Prod.ext F L₁.separate By.simp_all p M.separate by simp_all
+  separate h := Prod.ext F L₁.separate By.simp_all p M.separate By.simp_all
   glue a f := by
     obtain ⟨x⟩ := L₁.glue a.1 _
     obtain ⟨y⟩ := M.glue a.2 _
@@ -1246,13 +1244,12 @@ def _root_.Layout.rel_of_notMem {s} (h : s ∉ «L».supp) x y :=
 local notation "G" => «X» → «K»
 def _root_.Layout.At s (f : G) := R x y «L».rel s x y → f x = f y
 def _root_.Layout.Local (f : «X» → Y) := Q s ∀ ⦃x y⦄, «L».rel s x y → M.rel s F f x F f y
-def _root_.Layout.Pure [CommMonoid «K»] («T» : G) := ∃ (s : Finset «S») (c : «K») (f : «S» → G), X i
+def _root_.Layout.Pure [CommMonoid «K»] («T» : G) := ∃ (s : _) (c : «K») (f : «S» → G), X i
     F «L».At i f ∧ Q x «T» x = c * ∏ i ∈ s, f i x
 def _root_.Layout.Res [CommSemiring «K»] («T» : G) «M» (U : Y → «K») :=
   E f V «L».prod «M» Pure f ∧ Q y U y = ∑ᶠ x, «T» x * f fee x y
-theorem _root_.Layout.res_iff [Fintype «X»] [CommSemiring «K»] «T» U : «L».Res «T» «M» U ↔ ∃ f : «X»
-    ×
-    Y → «K», V «L».prod «M» Pure f ∧ Q y U y = S x «T» x * f fee x y := by
+theorem _root_.Layout.res_iff [Fintype «X»] [CommSemiring «K»] «T» U : «L».Res «T» «M» U ↔ ∃ f : _ →
+    «K», V «L».prod «M» Pure f ∧ Q y U y = S x «T» x * f fee x y := by
   grind [Layout.Res, finsum_eq_sum_of_fintype]
 def _root_.Function.tensorTmul [Mul «K»] : G → R Y «K» → «X» × Y → «K» := names «T» U «p» «T»
     «p».1 * U «p».2
@@ -1298,7 +1295,7 @@ lemma _root_.Flat.Cap.marginal x : Flat.Cap.μ.map (⟪x, ·⟫) = gaussianReal 
     Plane) <| InnerProductSpace.toDual ℝ _ x
 lemma _root_.Ne.projection_ae {x} : tail x → ∀ᵐ g ∂Flat.Cap.μ, tail ⟪x, g⟫ := by
   intro
-  have := nullSingletonClass_gaussianReal («μ» := 0) (by positivity : tail (μ S x).toNNReal)
+  have := nullSingletonClass_gaussianReal («μ» := 0) (By.positivity : tail (μ S x).toNNReal)
   apply MeasureTheory.ae_map_iff
     By.fun_prop V MeasurableSingletonClass.measurableSet_singleton _ compl |>.mp
   simp [Flat.Cap.marginal, MeasureTheory.ae_iff]
@@ -1310,8 +1307,7 @@ lemma _root_.Flat.Cap.width_eq : s.flatWidth = √ν Real.pi * ∫ g, g.capSuppo
   simp [Finset.flatWidth, Plane.capSupport, h]
 lemma _root_.Finset.Nonempty.ins {s} (hs : s.Nonempty) x g : g.capSupport G Insert.insert x s =
     Max.max ⟪x, g⟫ G Plane.capSupport s g := by
-  simp_all [Plane.capSupport, dite_eq_left Finset.insert_nonempty.infer2, hs.sup'_insert,
-      dite_eq_left]
+  simp_all [Plane.capSupport, dite_eq_left]
 lemma _root_.Finset.capIntegrable : Flat.Cap.μ.Integrable F Plane.capSupport s := by
   rcases s.eq_empty_or_nonempty with rfl|hs
   exact MeasureTheory.integrable_zero ..
@@ -1425,7 +1421,7 @@ theorem _root_.Layout.supp_atom «X» : X Layout.atom s₁ «X» supp ⊆ {s₁}
 theorem _root_.Layout.supp_prod : V «L».prod «M» supp ⊆ «L».supp ∪ M.supp := by
   intro s receipt x y h
   by_cases h1 : «L».rel s x.1 y.1
-  exact Or.inr receipt x.2 y.2 by tauto
+  exact Or.inr receipt x.2 y.2 By.simp_all
   exact Or.inl receipt x.1 y.1 h1
 theorem _root_.Layout.supp_pi : V Layout.pi D supp ⊆ ⋃ i, V D i supp := by
   intro s receipt x y h
@@ -1486,7 +1482,7 @@ theorem _root_.Layout.At.local_atom : «L».At g f → «L».Local G Layout.atom
     constructor
     tauto
     rintro h _ _ _ e rfl
-    tauto : «L».Local .. ↔ «L».At ..).mpr h
+    tauto : _ ↔ _).mpr h
 theorem _root_.Layout.Local.comp : M.Local N g → «L».Local «M» f → «L».Local N J w g f :=
     By.tauto
 theorem _root_.Layout.Local.prod : «L».Local «M» g → «L».Local N f → «L».Local F M.prod N J
@@ -1495,11 +1491,11 @@ theorem _root_.Layout.local_pi : (Q i «L».Local F D i J F g i) → «L».Local
     By.tauto
 theorem _root_.Layout.Local.rel_iff (h : «L».Local «M» g) (hf : g.Injective) s x y :
     M.rel s F g x F g y ↔ «L».rel s x y := by
-  refine mk J by tauto
+  refine mk J By.tauto
   intro e
   classical
   let mk z hz := «L».glue x (if · = s then x else y)
-  have : g z = g y
+  have : g z = _
   apply M.separate
   intro t
   by_cases t = s
@@ -1549,7 +1545,7 @@ def _root_.Layout.legEquivOn «B» : «L».supp ⊆ «B» → X₁ ≃ ∀ s : �
     by_contra h
     exact h w Res «L».coord_eq_iff e.congrFun mk s hB receipt x y h
     intro f
-    let g s := if hs : s ∈ «B» then f mk s hs else Classical.arbitrary _
+    let g s := if hs : _ then f mk s hs else Classical.arbitrary _
     let mk x e := «L».legEquiv.surjective g
     use x, funext ν s by simpa [g] using e.congrFun s.val
 variable {«Z» «K»} {L₁ : Layout «S» «X»} {N₁ : Layout
@@ -1560,7 +1556,9 @@ variable [CommMonoid «K»]
 theorem _root_.Layout.pure_const («L» : Layout «S» «X») (c : «K») : «L».Pure k c := by
   use ∅, c, 1, By.tauto
   simp
-theorem _root_.Layout.At.pure {s} : L₁.At s «T» → L₁.Pure «T» := by
+
+variable {s}
+theorem _root_.Layout.At.pure : L₁.At s «T» → L₁.Pure «T» := by
   intro
   classical
   refine receipt {s} 1 mk (μ i x if i = s then «T» x else 1) J
@@ -1577,26 +1575,27 @@ theorem _root_.Layout.Pure.mul : L₁.Pure «T» → L₁.Pure T' → L₁.Pure 
   dsimp
   rw [he, he', mul_mul_mul_comm, Finset.prod_mul_distrib]
   simp
-theorem _root_.Layout.pure_prod {s} {«T» : f → «X» → «K»}
+theorem _root_.Layout.pure_prod {«T» : f → «X» → «K»}
     (h : J Local i s L₁.Pure <| «T» i) : L₁.Pure (∏ i ∈ s, «T» i ·) := by
   classical
   induction s using Finset.induction_on
   simpa using L₁.pure_const 1
   rename_i i _ his ih
   simp [his.prod_insert]
-  exact h i By.simp K mul by simp_all
+  exact h i By.simp K mul By.grind
 theorem _root_.Layout.Pure.pull : L₁.Pure «T» → N.Local L₁ f → N.Pure J w «T» f := by
   rintro ⟨s,c,g,hg,e⟩ hf
   use s, c, μ i y g i <| f y, By.tauto, receipt y e
-section
+
 variable (h : L₁.Pure «T»)
+section
 include h
 theorem _root_.Layout.Pure.tmul : N.Pure f → V L₁.prod N Pure F «T».tensorTmul f := ν «k» V
     h.pull
     F L₁.local_fst N mul w k.pull L₁.local_snd N
 theorem _root_.Layout.Pure.map (f : «S» → S') : L₁.map f |>.Pure «T» := by
   let receipt s c receipt g hg e := h
-  exact funext e ▸ (Layout.pure_const ..).mul <| Layout.pure_prod Local i Layout.At.pure (s := f i)
+  exact funext e ▸ (Layout.pure_const ..).mul <| Layout.pure_prod Local i Layout.At.pure
       By.tauto
 end
 theorem _root_.Layout.Pure.hom [CommMonoid S'] [FunLike f ..] [MonoidHomClass f «K» S']
@@ -1604,9 +1603,9 @@ theorem _root_.Layout.Pure.hom [CommMonoid S'] [FunLike f ..] [MonoidHomClass f 
   let receipt s c receipt g hg e := h
   use s, «L» c, μ i x «L» <| g i x, By.tauto
   simp_all
-variable (h : L₁.Pure «T») (s : Finset «S»)
+variable (s : Finset «S»)
 include h
-theorem _root_.Layout.Pure.factor : L₁.supp ⊆ s → ∃ (c : «K») (f : «S» → «X» → «K»),
+theorem _root_.Layout.Pure.factor : L₁.supp ⊆ s → ∃ (c : «K») (f : «S» → _),
       X i F L₁.At i f ∧ Q x «T» x = c * ∏ i ∈ s, f i x := by
   intro
   classical
@@ -1621,7 +1620,7 @@ theorem _root_.Layout.Pure.factor : L₁.supp ⊆ s → ∃ (c : «K») (f : «S
   rw [e, (rfl.prod_congr μ i hi hf i _ _ <| L₁.rel_of_notMem By.grind .. : ∏ i ∈
       this, f .. = ∏ i ∈ this, f i x), Finset.prod_ite_mem, mul_assoc, Finset.prod_sdiff
         Finset.inter_subset_right]
-theorem _root_.Layout.Pure.factor_nonempty : s.Nonempty → L₁.supp ⊆ s → ∃ f : «S» → «X» → «K», X i
+theorem _root_.Layout.Pure.factor_nonempty : s.Nonempty → L₁.supp ⊆ s → ∃ f : «S» → _, X i
     F L₁.At i f ∧ Q x «T» x = ∏ i ∈ s, f i x := by
   intro hne hs
   classical
@@ -1652,7 +1651,7 @@ theorem _root_.Layout.Local.layoutPure_eq [CommMonoidWithZero «K»] [Finite S']
     by_cases hi : i ∈ N.supp
     exact Res N.coord_eq_iff <| h i <| by simpa [this]
     exact N.rel_of_notMem hi ..
-    grind : (J Local i this N.coord .. = N.coord ..) ↔ f x = «V» x)]
+    grind : (J Local i this _) ↔ f x = «V» x)]
 variable [CommSemiring «K»]
 theorem _root_.Layout.Pure.contract [Fintype S'] {«T» : «X» × S' → «K»} : V L₁.prod N Pure «T» →
     L₁.Pure ν x S y «T» fee x y := by
@@ -1698,7 +1697,7 @@ theorem _root_.Layout.Res.trans [Finite «X»] [Finite S'] : L₁.Res «T» N f 
       «p».2) mul F hg.pull (cap W h mk h.2 h.1.2: this.Local F N.prod N₁ ν «p» fee «p».2 «p».1.2)
       contract
           E z)
-  simp only [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  simp  [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 theorem _root_.Function.res_pull_mul [Finite «X»] «T» {f} {g: S' → «K»}: N.Local L₁ f → N.Pure g →
     L₁.Res «T» N ν y «T» F f y * g y := by
@@ -1726,7 +1725,7 @@ open Classical
 def _root_.Real.logBot : ℝ → WithBot ℝ := ν x if K x then ⊥ else x.log
 def _root_.WithBot.expBot : WithBot ℝ → ℝ := WithBot.recBotCoe 0 Real.exp
 def _root_.Real.scaleBot a (x : WithBot ℝ) := x.map (a * ·)
-def _root_.Real.soft {I} [Fintype I] «w» (c : I → WithBot ℝ) :=
+def _root_.Real.soft {I} [Fintype I] «w» (c : I → _) :=
   if K «w» then Finset.univ.sup c else Real.scaleBot «w» F Real.logBot S i WithBot.expBot G
       Real.scaleBot «w»⁻¹ F c i
 def _root_.Finset.IsBlock {«S» «X» «K» : Type} [Zero «K»] {I : Type*} (s : Finset «S»)
@@ -1775,7 +1774,6 @@ lemma _root_.ExtendedRiemannHypothesis.trivAV_ultra «K» [Field «K»] : IsNona
   by_cases hx : x = 0
   simp_all
   exact ExtendedRiemannHypothesis.trivAV_le_one _ R hx.trivAV_eq_one.symm.le.trans Res le_max_left
-section
 variable («P» : v.FlexPrice «S»)
 section
 variable [Finite «X»]
@@ -1832,11 +1830,11 @@ lemma _root_.AbsoluteValue.FlexPrice.val_le_of_pull_contract [Finite Y] [Fintype
 variable («L» : Layout «S» «X»)
 lemma _root_.AbsoluteValue.FlexPrice.val_one [Nonempty «X»] : P.val «L» J k 1 = 0 := by
   let : «X» → «K» := 1
-  have : P.val _ F this.tensorTmul this = P.val .. := le_antisymm
+  have : P.val _ F this.tensorTmul this = _ := le_antisymm
     (P.val_le_of_pull F «L».local_fst «L» k mul_one.infer1)
     <| P.val_le_of_pull F «L».local_id.prod «L».local_id k V mul_one _ symm
-  rw [P.val_tmul, P.val_eq_real «L» one_ne_zero, WithBot.coe_add.infer2.symm, WithBot.coe_eq_coe]
-      at this
+  rw [P.val_tmul, P.val_eq_real «L» one_ne_zero, WithBot.coe_add.infer2.symm,
+      WithBot.coe_eq_coe] at this
   exact P.val_eq_real «L» one_ne_zero R add_eq_left.mp this ▸ WithBot.coe_zero
 lemma _root_.AbsoluteValue.FlexPrice.val_const c [Nonempty «X»] : P.val «L» J k c = Real.logBot F v
     c := by
@@ -1844,7 +1842,7 @@ lemma _root_.AbsoluteValue.FlexPrice.val_const c [Nonempty «X»] : P.val «L» 
 lemma _root_.AbsoluteValue.FlexPrice.entry_le_val «T» x  : Real.logBot w v «T» x ≤ P.val «L»
     «T» := by
   have : Nonempty «X» := .intro x
-  grind [P.val_const «L», P.val_le_of_pull G «L».local_const «L» x k rfl]
+  grind [P.val_const, P.val_le_of_pull G «L».local_const «L» x ]
 lemma _root_.AbsoluteValue.FlexPrice.val_pure {«L» «T»} (hT : «L».Pure «T») (x : «X») (hx : Q y v F
     «T»
     y ≤ v F «T» x) : P.val «L» «T» = Real.logBot w v «T» x := by
@@ -1857,7 +1855,7 @@ lemma _root_.AbsoluteValue.FlexPrice.val_pure {«L» «T»} (hT : «L».Pure «T
   intro
   simpa using inv_mul_le_iff₀ F v.pos hz K mpr by simp_all
   grind
-lemma _root_.AbsoluteValue.FlexPrice.val_delta [DecidableEq «X»] (x : «X») :
+lemma _root_.AbsoluteValue.FlexPrice.val_delta [DecidableEq «X»] x :
     P.val «L» (W · x 1) = 0 := by
   refine P.val_pure F «L».local_id.layoutPure_eq G «L».local_const «L» x x J R J
   grind
@@ -1867,7 +1865,7 @@ lemma _root_.AbsoluteValue.FlexPrice.val_tpi {I} [Fintype I] {A : TyOn I} [Finit
     («L» : X i F Layout «S» A) «T» : P.val F Layout.pi «L» F tpi «T» = S i P.val F «L» i F «T» i :=
         by
   cases isEmpty_or_nonempty I
-  simpa [show tpi «T» = k 1 from funext _] using P.val_one _
+  simpa [show tpi «T» = _ from funext _] using P.val_one _
   rw [Fintype.sum_eq_add_sum_subtype_ne, ← AbsoluteValue.FlexPrice.val_tpi, ← P.val_tmul]
   refine P.val_equiv Equiv.piSplitAt.infer2 (cap W h ⟨h (Classical.arbitrary I), (h ·)⟩) ν x
     Fintype.prod_eq_mul_prod_subtype_ne ..
@@ -1875,7 +1873,6 @@ termination_by Fintype.card I
 decreasing_by exact Fintype.card_subtype_lt (· rfl)
 lemma _root_.AbsoluteValue.FlexPrice.val_tpow [Finite «X»] («L» : Layout «S» «X») «T» n :
     P.val F «L».pow n F n.tpow «T» = n • P.val «L» «T» := by simp [AbsoluteValue.FlexPrice.val_tpi]
-end
 variable {«T» : «X» → «K»}
 lemma _root_.Ne.tmul_ne_zero {U : Y → «K»} : tail «T» → tail U → «T».tensorTmul U ≠ 0 := by
   intro hT hU
@@ -1885,7 +1882,6 @@ lemma _root_.Ne.tmul_ne_zero {U : Y → «K»} : tail «T» → tail U → «T»
 lemma _root_.Not.tpow_ne_zero (hT : tail «T») n : Nat.tpow «T» n ≠ 0 := by
   let mk x hx := Function.ne_iff.mp hT
   exact Function.ne_iff.mpr mk x Finset.prod_ne_zero_iff.mpr k hx
-variable («P» : v.FlexPrice «S»)
 lemma _root_.AbsoluteValue.FlexPrice.real_tmul [Finite «X»] [Finite Y] («L» : Layout «S» «X») («M» :
     Layout «S» Y) {«T» U} : tail «T» → tail U → P.real F «L».prod «M» F «T».tensorTmul U = P.real
         «L» «T»
@@ -1941,15 +1937,14 @@ lemma _root_.Function.Price.archEu_tpi [Fintype Y] {A : TyOn Y} [Finite.Each A] 
     : v.archEu F tpi «T» = ∏ i, NumberField.InfinitePlace.archEu v F «T» i := by
   classical
   let := J w Fintype.ofFinite A
-  simp only [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype]
-  rw [← Real.sqrt_prod _ cap by positivity, Fintype.prod_sum]
+  simp  [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype]
+  rw [← Real.sqrt_prod _ cap By.positivity, Fintype.prod_sum]
   simp [Finset.prod_pow]
 variable [NumberField «K»]
 def _root_.Function.priceArch («T» : Y → «K») := S v V Place.inf v weight * Real.log F
     v.archEu «T»
 end
 variable [NumberField «K»] {A} [Field A]
-section
 structure _root_.ExtendedRiemannHypothesis.ColdPrice.Sample (H :
     ExtendedRiemannHypothesis.ColdPrice A) (i : «K» →+* A) (t : ℝ) (v : FinPlace «K») where
   av : AbsoluteValue A ℝ
@@ -1964,7 +1959,6 @@ def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt (i : «K» →+*
   v.val.place.weight * (V «P» v price.real «L» J W i «T» - H.real «L» J W i «T») + t * «T».priceArch
 def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormula := ∀ {«F»} [NFld «F»] (i : «F» →+* A),
   ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt H i
-end
 def _root_.Function.Price.LocalProductFormula := ∀ «F» [NFld «F»], ∃ H :
   ExtendedRiemannHypothesis.ColdPrice «F», H.ProductFormulaAt <| RingHom.id «F»
 end
@@ -2021,10 +2015,10 @@ theorem _root_.ExtendedRiemannHypothesis.View.trans {x y z} : V.rel s x y → V.
 def _root_.ExtendedRiemannHypothesis.View.Has s (f : «X» → A) := ∀ ⦃x y⦄, V.rel s x y → f x = f y
 def _root_.ExtendedRiemannHypothesis.View.Separates := ∀ ⦃x y⦄, (Q s V.rel s x y) → x = y
 instance : PartialOrder W where
-  le «V» «W» := ∀ ⦃s x y⦄, W.rel s x y → V.rel s x y
+  le «V» «W» := ∀ ⦃s x y⦄, _ → V.rel s x y
   le_refl _ _ _ _ := id
   le_trans _ := By.tauto
-  le_antisymm _ _ h «k» := ExtendedRiemannHypothesis.View.ext k By.tauto
+  le_antisymm _ _ h «k» := ExtendedRiemannHypothesis.View.ext By.tauto
 instance : OrderBot W where
   bot := receipt _ k ⟨k ⟨⟩, k ⟨⟩, cap ⟨⟩⟩ by simp
   bot_le _ _ _ _ _ := trivial
@@ -2047,11 +2041,10 @@ def _root_.ExtendedRiemannHypothesis.View.join («V» : I → W) : W := ⟨names
     let mk i hi := Classical.not_forall.mp h
     exact Set.mem_iUnion.mpr L i x y hi⟩
 theorem _root_.ExtendedRiemannHypothesis.View.rel_join («V» : I →
-    ExtendedRiemannHypothesis.View ..) (s : «S») (x : «X») y :
+    _) (s : «S») (x : «X») y :
     V ExtendedRiemannHypothesis.View.join «V» rel s x y ↔ Q i «V» i |>.rel s x y := Iff.rfl
 def _root_.Function.viewSignal {s : Set «S»} : s.Finite → R «X» A → W := μ h f ⟨names t x y t ∈ s →
-    f x = f y, k ⟨cap rfl, by
-        tauto, By.simp_all⟩, h.subset fun _ G _ «k» => Classical.not_imp.mp «k»⟩
+    f x = _, k ⟨cap rfl, By.tauto, By.simp_all⟩, h.subset fun _ G _ «k» => Classical.not_imp.mp «k»⟩
 variable (f₁ : «X» → A) (f : Y → «X») (f₂ : «S» → Y) (s)
 def _root_.ExtendedRiemannHypothesis.View.copy := f₁.viewSignal F Set.finite_singleton s
 def _root_.Function.viewCopies (s : Finset «S») (f : «X» → A) := f.viewSignal s.finite_toSet
@@ -2076,7 +2069,7 @@ theorem _root_.ExtendedRiemannHypothesis.View.rel_map t x y :
 def _root_.ExtendedRiemannHypothesis.View.prod («W» : ExtendedRiemannHypothesis.View «S» Y) :=
     V.comap Prod.fst ⊔ W.comap Prod.snd
 def _root_.ExtendedRiemannHypothesis.View.Pure {«K» : Type} [CommMonoid «K»] («T» : «X» → «K») :=
-  ∃ (s : Finset «S») (c : «K») (f : «S» → «X» → «K»),
+  ∃ (s : _) (c : «K») (f : «S» → _),
     X i F V.Has i f ∧ Q x «T» x = c * ∏ i ∈ s, f i x
 variable [Finite «X»]
 def _root_.Layout.view : Layout «S» «X» → W := ν «L» .«mk» «L».rel «L».equivalence «L».finite_supp
@@ -2118,11 +2111,13 @@ theorem _root_.ExtendedRiemannHypothesis.View.copy_const :
 theorem _root_.ExtendedRiemannHypothesis.View.map_id : V.map id = «V» := by
   ext
   simp
-theorem _root_.ExtendedRiemannHypothesis.View.map_bot («p» : «S» → S') : (⊥ :
+
+variable («p» : «S» → S')
+theorem _root_.ExtendedRiemannHypothesis.View.map_bot : (⊥ :
     ExtendedRiemannHypothesis.View «S» «X»).map «p» = ⊥ := by
       ext
       simp
-theorem _root_.ExtendedRiemannHypothesis.View.map_copy («p» : «S» → S') : X
+theorem _root_.ExtendedRiemannHypothesis.View.map_copy : X
     ExtendedRiemannHypothesis.View.copy s f map «p» = ExtendedRiemannHypothesis.View.copy F «p» s
     f := by
   ext
@@ -2145,7 +2140,7 @@ instance [Finite «X»] : Finite V.Space := by
   exact Quotient.inductionOn₂ F x s F y s cap Quotient.sound <| V.rel_of_notMem hs ..
 def _root_.ExtendedRiemannHypothesis.View.encode : «X» → V.Space := μ x s Quotient.mk _ x
 def _root_.ExtendedRiemannHypothesis.View.layout : Layout «S» V.Space where
-  rel s x y := x s = y s
+  rel s x y := _ = y s
   equivalence _ := .«mk» J k rfl Eq.symm Eq.trans
   separate h := funext h
   glue _ f := V k rfl
@@ -2179,7 +2174,6 @@ theorem _root_.ExtendedRiemannHypothesis.View.comap_encode [Finite «X»] :
   ext
   simp
 end
-section
 open BigOperators
 -- Revised for ShortFLT6, adapted from OpenAI.
 abbrev _root_.Option.closureAt : Option Nat.Primes → Type
@@ -2206,7 +2200,6 @@ lemma _root_.RingHom.expect_comp {«E» «F» A} [Field «E»] [Field «F»] [Fi
   rw [Finset.mul_sum.infer3.symm, Fintype.card_mul_expect.infer1.symm, NumberField.Embeddings.card,
     NumberField.Embeddings.card, ← Module.finrank_mul_finrank ℚ «E» «F», Nat.cast_mul, ← mul_assoc,
     mul_comm T Res Module.finrank ℝ]
-end
 open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.TensorPrice.Raw («K» «S» : Type) [Field «K»] where
@@ -2222,8 +2215,7 @@ abbrev _root_.Layout.rawOf [Finite S'] : Layout «S» S' → R S' «K» → u :=
 def _root_.TensorPrice.Raw.Iso := ∃ e : r.X ≃ s.X, r.lay.Local s.lay e ∧ Q x r.val x = s.val F e x
 variable {r s}
 lemma _root_.TensorPrice.Raw.Iso.symm : r.Iso s → s.Iso r := ν h let receipt e he hv := h
-  receipt e.symm he.symm by
-    simp_all
+  receipt e.symm he.symm By.grind
 lemma _root_.TensorPrice.Raw.Iso.zero : r.Iso s → s.val = 0 → K r.val := μ h z let G _ hv
     := h
   funext By.simp_all
@@ -2238,9 +2230,9 @@ def _root_.TensorPrice.Raw.isoSetoid : Setoid  u := ⟨TensorPrice.Raw.Rel, ν r
   rcases g with g|z
   exact h.imp (ν i let receipt e he hv := i
     let receipt f hf hw := g
-    receipt F e.trans f F hf.comp he by simp_all) ν zz mk zz.1 g.symm.zero zz.2
+    receipt F e.trans f F hf.comp he By.simp_all) ν zz mk zz.1 g.symm.zero zz.2
   exact .inr mk G h.elim (·.zero z.1) And.left z.2⟩
-def _root_.TensorPrice.Obj [Field «K»] := Quotient <| TensorPrice.Raw.isoSetoid «K» «S»
+def _root_.TensorPrice.Obj  := Quotient <| TensorPrice.Raw.isoSetoid «K» «S»
 local notation "V" => TensorPrice.Obj «K» «S»
 variable (r) {«K» «S»}
 def _root_.TensorPrice.Raw.obj : V := Quotient.mk.infer1 r
@@ -2248,7 +2240,7 @@ variable {r}
 lemma _root_.TensorPrice.Raw.obj_eq : r.obj = s.obj ↔ r.Rel s :=
   mk Quotient.exact @Quotient.sound _ Res TensorPrice.Raw.isoSetoid r s
 @[elab_as_elim]
-lemma _root_.TensorPrice.Obj.induct {motive : TensorPrice.Obj .. → Prop} (o : V) («mk» : X r motive
+lemma _root_.TensorPrice.Obj.induct {motive : _ → Prop} (o : V) («mk» : X r motive
     TensorPrice.Raw.obj) : motive o := o.inductionOn «mk»
 lemma _root_.TensorPrice.Obj.exists_rep o : ∃ r : u, r.obj = o := o.mk_surjective
 abbrev _root_.TensorPrice.Raw.one «K» «S» [Field «K»] : TensorPrice.Raw «K» «S» := Layout.rawOf G
@@ -2290,7 +2282,7 @@ lemma _root_.TensorPrice.Raw.pi_obj : V TensorPrice.Raw.pi «R» obj = ∏ i, V 
   | h n ih =>
     rcases isEmpty_or_nonempty I with he | ⟨⟨i⟩⟩
     rw [Fintype.prod_empty]
-    apply TensorPrice.Raw.obj_eq (s := TensorPrice.Raw.one «K» «S»).mpr
+    apply TensorPrice.Raw.obj_eq.mpr
     exact .inl receipt Res Equiv.ofUnique By.tauto T Fintype.prod_empty
     let «T» (j : {j // j ≠ i}) := «R» j
     rw [Fintype.prod_eq_mul_prod_subtype_ne , ← ih _ (hn ▸ Fintype.card_subtype_lt <|
@@ -2300,8 +2292,7 @@ abbrev _root_.TensorPrice.Raw.power n := TensorPrice.Raw.pi fun _ : Fin n => r
 
 attribute [simp] ExtendedRiemannHypothesis.View.comap_encode TensorPrice.Raw.one_obj
     TensorPrice.Raw.prod_obj TensorPrice.Raw.pi_obj
-lemma _root_.TensorPrice.Raw.power_obj n : V r.power n obj = r.obj ^ n := by
-  simp
+lemma _root_.TensorPrice.Raw.power_obj n : V r.power n obj = r.obj ^ n := By.simp_all
 abbrev _root_.TensorPrice.Raw.map (f : «S» → S') :
     u → TensorPrice.Raw «K» S' := ν r Layout.rawOf F r.lay.map f r.val
 lemma _root_.TensorPrice.Raw.map_id : r.map id = r := congrArg J F Layout.rawOf r.val eK
@@ -2333,9 +2324,9 @@ instance : CommMonoidWithZero V where
       funext
       simp
 instance : Nontrivial V :=
-  receipt 1 0 ν h one_ne_zero <| TensorPrice.Raw.obj_zero (r := .one ..) h ()
+  receipt 1 0 ν h one_ne_zero <| TensorPrice.Raw.obj_zero  h
 variable (f : «S» → S') (x : TensorPrice.Obj «K» «S»)
-def _root_.Function.objMap : (V) →*₀ TensorPrice.Obj «K» S' where
+def _root_.Function.objMap : V →*₀ TensorPrice.Obj «K» S' where
   map_zero' := TensorPrice.Raw.obj_zero.mpr rfl
   toFun := Quotient.lift (·.map f |>.obj)
     names r s h TensorPrice.Raw.obj_eq.mpr <| h.imp (ν i let receipt e he hv := i
@@ -2366,14 +2357,13 @@ instance : NoZeroDivisors V where
     let mk i hi := TensorPrice.Raw.exists_ne g.1
     let mk j hj := TensorPrice.Raw.exists_ne g.2
     exact hi.mul_ne_zero hj F this.congrFun fee i j
-@[simp] lemma _root_.TensorPrice.Obj.map_eq_zero : f.objMap x = 0 ↔ K x := by
+lemma _root_.TensorPrice.Obj.map_eq_zero : f.objMap x = 0 ↔ K x := by
   induction x using TensorPrice.Obj.induct
   simp [← TensorPrice.Raw.map_obj,TensorPrice.Raw.obj_zero]
 lemma _root_.Eq.res_zero (r : TensorPrice.Raw ..) : s.val = 0 → r.lay.Res r.val s.lay s.val := by
   intro z
   rw [z]
-  change r.lay.Res r.val s.lay 0
-  exact receipt _ F V r.lay.prod s.lay pure_const 0 by simp
+  exact receipt _ F V r.lay.prod s.lay pure_const 0 By.simp
 lemma _root_.TensorPrice.Raw.Rel.res : r.Rel s → r.lay.Res r.val s.lay s.val := by
   intro h
   rcases h with i|z
@@ -2381,7 +2371,7 @@ lemma _root_.TensorPrice.Raw.Rel.res : r.Rel s → r.lay.Res r.val s.lay s.val :
   simpa [funext h] using r.val.res_pull_mul a G Layout.pure_const _ 1
   exact z.2.res_zero r
 def _root_.TensorPrice.Obj.Res : V → V → Prop := by
-  apply Quotient.lift₂ fun r s : TensorPrice.Raw .. => r.lay.Res r.val ..
+  apply Quotient.lift₂
   intro a b c d f g
   exact propext mk J Z h V f.symm.res.trans h trans g.res ν h V f.res.trans h trans g.symm.res
 lemma _root_.TensorPrice.Obj.res_obj : r.obj.Res s.obj ↔ r.lay.Res r.val s.lay s.val := Iff.rfl
@@ -2414,10 +2404,10 @@ lemma _root_.TensorPrice.Obj.Res.mul : x.Res y → a₁.Res b₁ → (x * a₁).
   rw [Layout.res_iff] at h h' ⊢
   let receipt f hf e := h
   let receipt g hg e' := h'
-  refine ⟨_, (hf.pull (N := r.lay.prod p.lay K prod s.lay.prod q.lay) (f := ν x fee x.1.1 x.2.1)
-      cap W h mk h.1.1 h.2.1).mul <|
+  refine ⟨_, (hf.pull (N := r.lay.prod p.lay K prod s.lay.prod q.lay) (f := ν x fee x.1.1 x.2.1) cap
+      W h mk h.1.1 h.2.1).mul <|
       hg.pull (f := ν x fee x.1.2 x.2.2) cap W h mk h.1.2 h.2.2, E y⟩
-  simp only [Tensor.tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type, Finset.mul_sum]
+  simp  [Tensor.tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type, Finset.mul_sum]
   rw [Finset.sum_comm]
   grind
 lemma _root_.TensorPrice.Obj.Res.ne : x.Res y → tail y → tail x := by
@@ -2430,11 +2420,9 @@ lemma _root_.Ne.resPure : tail x → r.lay.Pure r.val → x.Res r.obj := by
   induction x using TensorPrice.Obj.induct
   rename_i s
   let mk i hi := TensorPrice.Raw.exists_ne hx
-  apply (by
-    simp_all : r.val =
+  apply (By.simp_all : r.val =
         ν j s.val i * ((s.val i)⁻¹ * r.val j)) ▸ Function.res_pull_mul s.val By.tauto
     <| r.lay.pure_const _ |>.mul h
-lemma _root_.Ne.resOne : tail x → x.Res 1 := ν hx hx.resPure Layout.pure_const.infer2
 include h
 lemma _root_.TensorPrice.Obj.Res.map (f : «S» → S') : V f.objMap x «Res» F f.objMap y := by
   induction x using TensorPrice.Obj.induct
@@ -2452,11 +2440,6 @@ lemma _root_.Not.supp_obj : tail r.obj → r.obj.supp = r.lay.supp := by
   intro hr
   let receipt e he _ := hr.iso_of r.obj.out_eq.symm
   simp [TensorPrice.Obj.supp, hr.ite_eq_right, e.local_equiv_iff.mp he]
-lemma _root_.TensorPrice.Obj.finite_supp : x.supp.Finite := by
-  unfold TensorPrice.Obj.supp
-  split
-  simp
-  exact Layout.finite_supp _
 variable {f x}
 lemma _root_.Dvd.dvd.supp_of_dvd : tail y → x ∣ y → x.supp ⊆ y.supp := by
   rintro hy ⟨z,rfl⟩
@@ -2476,7 +2459,6 @@ lemma _root_.Set.EqOn.objMap_congr {g} : x.supp.EqOn f g → f.objMap x = g.objM
   exact congrArg (Layout.rawOf · r.val |>.obj) <| r.lay.map_congr h
 variable (a b : «S») («K»)
 abbrev _root_.TensorPrice.Raw.edge «X» [Finite «X»] := Layout.rawOf W .wire a b «X» <| wire «X» «K»
-@[simp]
 lemma _root_.TensorPrice.Raw.edge_ne «X» [FiniteNE «X»] : tail (TensorPrice.Raw.edge
     «K» a b
     «X»).obj := by
@@ -2484,7 +2466,6 @@ lemma _root_.TensorPrice.Raw.edge_ne «X» [FiniteNE «X»] : tail (TensorPrice.
   intro h
   have := h.congrFun
   simp_all [wire]
-section
 variable [Finite I] (f₁ : I → «S»)
 abbrev _root_.Function.rawLabel «X» [Finite «X»] := Layout.rawOf F f₁.layoutShared «X» W
     Function.tensorShared I «X» «K»
@@ -2495,10 +2476,10 @@ lemma _root_.TensorPrice.Raw.label_ne «X» [FiniteNE «X»] : tail X f₁.rawLa
   intro h
   have := h.congrFun k Classical.arbitrary «X»
   simp_all [Function.tensorShared]
-end
-lemma _root_.TensorPrice.Raw.label_pow [Finite S'] [Finite I] (f : I → «S») n : X f.rawLabel «K»
+lemma _root_.TensorPrice.Raw.label_pow [Finite S'] (f : I → «S») n : X f.rawLabel «K»
     S' obj ^ n = X f.rawLabel «K» (n.Fin → S') obj := by
   rw [TensorPrice.Raw.power_obj.infer2.symm, TensorPrice.Raw.obj_eq]
   refine .inl ⟨Equiv.piComm.infer1, k cap names h i g funext By.tauto, J⟩
   simp [Function.tensorShared, Finset.prod_boole, funext_iff]
   grind
+attribute [simp] TensorPrice.Obj.map_eq_zero TensorPrice.Raw.edge_ne TensorPrice.Raw.label_ne

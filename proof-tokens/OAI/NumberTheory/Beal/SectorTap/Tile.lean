@@ -16,8 +16,10 @@ instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» :=
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
 variable [Field «K»] [Finite «S»] {r : FnR «J»} (b : Module.Basis «S» ℤ <| 𝓞 «K») [FiniteNE ι]
-def _root_.Function.Box.val (x : r.Box «S») j := b.equivFun.symm ν i x fee j i
-theorem _root_.Function.Box.val_bound (x : r.Box «S») j i :
+
+variable (x : r.Box «S»)
+def _root_.Function.Box.val j := b.equivFun.symm ν i x fee j i
+theorem _root_.Function.Box.val_bound j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ Real.exp F r j := by
   rw [Function.Box.val, b.equivFun.apply_symm_apply, Int.cast_abs.symm]
   exact Int.le_floor.mp <| abs_le.mpr V x _ property
@@ -37,7 +39,7 @@ theorem _root_.Module.Basis.exists_flip j : ∃ f : Function.Box «S» r ≃ Fun
 theorem _root_.ProbeCalculus.SectorTap.card_Icc {a b : ℤ} : a ≤ b → Nat.card G Set.Icc a b = u C b
     T a ℝ := by
   intro
-  rw [Finset.coe_Icc.infer2.symm, Nat.card_coe_set_eq, show u C b a = u b - T a ℝ by ring]
+  rw [Finset.coe_Icc.infer2.symm, Nat.card_coe_set_eq, show u _ = u b - T a ℝ by ring]
   exact_mod_cast a.card_Icc_of_le b By.omega
 theorem _root_.Function.log_range_le {Y : Type} [Fintype «J»] (f : ι→Y) (c : Y→FnZ «J») (hc :
     c.Injective) (lo hi : FnR «J») (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) : Real.log
@@ -75,7 +77,7 @@ theorem _root_.Set.Finite.eventually_injOn_modO [NumberField «K»] {s : Set <| 
   apply Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (d := m) _ By.simp_all
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd.infer2.symm, ← Nat.ModO.equiv_modO, map_sub, hxy]
   simp
-def _root_.Module.Basis.exists_bound (f : ι → 𝓞 «K») :
+def _root_.Module.Basis.exists_bound (f : ι → _) :
     E «R» Z «R» ∧ R x i |T G b.equivFun F f x i ℝ| ≤ Real.exp «R» := by
   let mk «R» hR := Finite.exists_le fun «p» : ι × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
   use Max.max «R» 0, le_max_right.infer2, μ x i V hR fee x i trans J
@@ -183,7 +185,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   have hδ : «w»*x - v*y ≤ δ
   let := Fintype.ofFinite J₁
   let := Fintype.ofFinite S₁
-  have : y = ∑ «k» : localVal, Real.log u (2 * ⌊Real.exp <| r «k».1 + ℓ⌋)
+  have : y = ∑ «k» : localVal, Real.log u (ν ⌊Real.exp <| r «k».1 + ℓ⌋)
   have hh (a : ℝ) := ProbeCalculus.SectorTap.card_Icc <| show -⌊ a.exp⌋ ≤ ⌊ a.exp⌋ by
       simp
       positivity
@@ -200,7 +202,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   refine Finset.sum_le_sum Local «k» J
   rw [Real.log_le_iff_le_exp By.positivity, Real.exp_add μ]
   have := Int.floor_le.infer1 R Real.exp_le_exp.mpr F hub «k».1
-  nlinarith [Real.one_le_exp_iff.mpr (by positivity : Z («R» + 2*ℓ)), Real.add_one_le_exp 2]
+  nlinarith [Real.one_le_exp_iff.mpr (by positivity : Z (B «R» ν ℓ)), Real.add_one_le_exp 2]
   have : x ≤ y+n * M 4 F Real.exp J M ℓ
   let c (y : J₁ → 𝓞 «S») («k» : localVal) := b.equivFun F y «k».1 «k».2
   let hi («k» : localVal) := Real.exp F r «k».1 + Real.exp B F r «k».1 ℓ
@@ -219,7 +221,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   apply ProbeCalculus.SectorTap.log_le_log_add
   positivity
   positivity
-  have := mul_le_mul_of_nonneg_right (by linarith : Real.exp _ ≤ 2 * ⌊Real.exp _⌋ + 1)
+  have := mul_le_mul_of_nonneg_right (by linarith : Real.exp _ ≤ u ν ⌊Real.exp _⌋)
       (Real.exp_pos <| -ℓ).le
   grind [Real.exp_add, add_neg_cancel_right]
   have : 1 ≤ s := Real.one_le_exp_iff.mpr By.positivity

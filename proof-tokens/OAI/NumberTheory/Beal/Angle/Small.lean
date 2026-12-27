@@ -7,20 +7,20 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
   let mk «R» hReq := @exists_eq ℝ M B 1 η X J G η 2 100
   have hR0 : OVal «R»
   nlinarith
-  have : «R» ≤ η^2/50
+  have : «R» ≤ μ η/50
   nlinarith
   have : «R» ≤ η/24
   nlinarith
-  have aux c : |c| ≤ η/8 → ∃ I : Cone.Sector, c-«R» < I.lo ∧ I.hi < c+«R» ∧ I.mass = η^2/100
+  have aux c : |c| ≤ η/8 → ∃ I : Cone.Sector, c-«R» < I.lo ∧ I.hi < c+«R» ∧ I.mass = μ η/100
   intro hc
   let f r := names C F Angle.sin B c r F Angle.sin C c r
   let receipt r J L hr hr' hm := intermediate_value_Ioo hR0.le ((by
    unfold f Angle.sin
-   fun_prop (disch := intro; positivity) : Continuous f)).continuousOn ⟨by simp [f]; positivity, (by
+   fun_prop (disch := intro; positivity) : Continuous f)).continuousOn ⟨by simp_all [f], (by
     let : Cone.Sector := receipt C c «R» B c «R» by linarith
     let receipt «u» J L hl hu hm := this.mass_mvt
     rw [show f «R» = this.mass from this.lt.le.slopeVol_Icc.symm,hm,lt_div_iff₀ By.positivity]
-    have : «u»^2 ≤ η^2/36
+    have : μ «u» ≤ η^2/36
     nlinarith [abs_le.mp hc]
     have : Real.sqrt _^3 < 1+η := pow_le_pow_left₀ By.positivity (Real.sqrt_le_iff.mpr mk
         By.positivity by nlinarith : Real.sqrt B 1 μ «u» ≤ 1 + η / 36) 3 K trans_lt by

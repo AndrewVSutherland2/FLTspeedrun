@@ -19,8 +19,7 @@ def _root_.RingHom.System.Zoom.coldLab v :=
       Q.tendsto_b_real Q.tendsto_t By.simp ν j S.av_base F Q.t_pos j Res Q.cold
 def _root_.RingHom.System.Zoom.thermalLab {v κ} (hκ : OVal κ) (z : Q.Z v κ) := v.ofPrices κ F
   S.arena.emb.comp i S.hasQbar Q.U (ν j S.lab _) _ (κ / Q.b ·) Q.b_pos_real J w hκ.div_pos
-  Q.b_pos_real Q.tendsto_b_real (by simp only [Q.thermal_bt]
-                                    simp) F Q.thermal_bt κ ν j S.av_base w
+  Q.b_pos_real Q.tendsto_b_real (by norm_num [Q.thermal_bt]) F Q.thermal_bt κ ν j S.av_base w
   hκ.div_pos Q.b_pos_real j G Q.pr z j
 def _root_.FinPlace.ScaledModel.scale {v : FinPlace K₁} {κ} («L» : v.ScaledModel κ) g hg := by
   apply v.ofPrices κ «L».emb F «L».u.toFilter.nonempty_of_neBot.elim J V «L».lab hasQbar «L».u (ν i
@@ -43,7 +42,7 @@ theorem _root_.FinPlace.ScaledModel.rate {«K»} [NFld «K»] {v : FinPlace «K�
 -- Revised for ShortFLT9, adapted from OpenAI.
 def _root_.Function.Rig.rest {«S»} [Fintype «S»] {A «B»} [Field A] [Field «B»] {ι : TyOn «S»}
     [Fintype.Each ι] {«X»} [Finite «X»] («R» : ι.Rig A «X») («p» : Cone.PriceAt «B») e z s (a : «S»
-    → FnR ℕ) [DecidableEq «S»] := Cone.PriceModel.bodyView _ R.tap + ∑ t ∈ Finset.univ.erase s,
+    → _) [DecidableEq «S»] := Cone.PriceModel.bodyView _ R.tap + ∑ t ∈ Finset.univ.erase s,
     (R.leg «p» e z t <| a t).atSite w Real.coneUp R.top t
 section
 -- From OAI/NumberTheory/Beal/WindowProtocol/Balance.lean:
@@ -52,9 +51,11 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
 variable {«K» «X» «J» D} [NFld «K»] {A : Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N)
+
+variable [Finite «X»]
 section
 open Classical
-variable [Finite «X»] («σ» : «K» →+* ℂ) («w» : A.Win «K»)
+variable («σ» : «K» →+* ℂ) («w» : A.Win «K»)
 def _root_.Cone.Env.Mux.rad i (j : Fin u N) :=
   Real.log w j.prob P.base i/2 - V P.win i rms - Real.log ‖σ V P.win i d‖
 def _root_.Cone.Env.Mux.radius i (t : P.Term i) :=
@@ -135,7 +136,6 @@ variable [Fintype D]
 def _root_.Cone.Env.Mux.dues κ (v : FinPlace «K») :=
   S i P.weight i * M κ L w Real.log v.abv V P.win i d
 def _root_.Cone.Env.Mux.duesInf κ (σ : «K» →+* ℂ) := S i P.weight i * M κ F Real.log ‖σ V P.win i d‖
-variable [Finite «X»]
 def _root_.Cone.Env.Mux.offset κ α σ := S i P.weight i * S j j.prob F P.base i * P.beta κ α σ i j
 variable {J₁ D₁} [FiniteNE «J»] [Fintype J₁] [Fintype D₁] {A₂ : Cone.Env «J»} (P₁ : A₂.Mux «K» J₁
     D₁ N) {«F»} [FieldZero «F»] [IsAlgClosed «F»] {v κ} (h δ β live) {e : «K» →+* «F»} {S₁ :
@@ -295,8 +295,8 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
     funext
     simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight];
         ring: (P.scale g 1 one_pos).score M g 1 «T» 0 0
-        = g • P.score 1 «T» 0 0)]
-  rw [RingHom.System.Zoom.powerPriceFrozen, RingHom.System.Zoom.powerPriceFrozen, ←
+        = g • P.score 1 «T» 0 0), RingHom.System.Zoom.powerPriceFrozen,
+            RingHom.System.Zoom.powerPriceFrozen, ←
       Ultrafilter.Asymptotic.mk_const_mul]
   apply congrArg
   funext
@@ -355,12 +355,11 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
     have h («B» ) N : Real.log B «B».ratio + «B».ratio * «B».ratio.log / B «B».ratio ≤ ∑ j : Fin u
         N, j.prob «B» * Real.log F j.prob «B» := by
       have hq := «B».sensorRatio_pos
-      have hq' := «B».ratio_lt
-      have := sub_pos.mpr hq'
+      have := sub_pos.mpr «B».ratio_lt
       induction N
       simpa [Fin.prob] using add_nonpos F this.le.log_nonpos By.linarith G
           div_nonpos_of_nonpos_of_nonneg w hq.le.mul_nonpos_of_nonneg_of_nonpos hq.le.log_nonpos
-          hq'.le this.le
+          «B».ratio_lt.le this.le
       rename_i ih
       rw [Fin.sum_univ_succ, Sensor.prob_zero]
       simp_rw [Sensor.prob_succ, hq.ne'.log_mul (Sensor.prob_pos.infer2).ne', mul_assoc, ←

@@ -15,7 +15,7 @@ include hf
 theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
       ∀ {ι «u»} {«L» : Ultrafilter.Series «u»}
         {«G» : TyOn ι} [Function.Each Finite «G»] [Function.Each AddCommGroup «G»]
-        (φ : Q i 𝓞 K₂ →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
+        (φ : Q i _ →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
         ∀ {H } [Function.Each Finite H] [Function.Each AddCommGroup H]
           (ψ : Q i 𝓞 K₂ →+ H i),
           ((Plane.probeMask (I := c.I) c.J 0 <| Real.coneUp d).read μ i x ψ i <| f x :
@@ -83,7 +83,7 @@ theorem _root_.Cone.Env.Typed.sees_tapMod {x} : W.Sees (c.tapMod (A := A) d m f)
   simp [Ultrafilter.sectorTapSeq, Fact.out]
   have : NeZero m := .«mk» hm
   exact hf₁.sees_tapMod_ne_zero
-omit [Fact ¬CountableInterFilter u.toFilter] in
+omit [Fact _] in
 theorem _root_.Cone.Env.Typed.tapMod_le_tap :
     (c.tapMod d m f : «L».Read k A) ≤ d.coneUp.readTap k f := by
   intro «W» x hx
@@ -96,7 +96,7 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.at_exact {c d} {«W» : «L».
     K₂}
     : W.HasTapMod c d 0 x → W.Typed c.J x → W.At F Real.coneUp d x := by
   intro hx ht
-  have hex i : (J E m V Set.range F x i Finite → Set.InjOn ..)
+  have hex i : J E m _ → _
   by_cases h : V Set.range F x i Finite
   let receipt m hm hi := (Filter.eventually_gt_atTop 0 K and Set.Finite.eventually_injOn_modO
       h).exists
@@ -143,7 +143,7 @@ def _root_.Int.bin : ℤ → ℕ := Int.rec id id
 def _root_.Real.sectorTapCharge s n := s + Real.log 2 + u F Int.bin n * Real.exp L s
 theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype «X»] [Nonempty «X»] {«E»
     «J» a b s} (hab : a ≤ b) (hs : Z s) (z : «X» → ℂ) :
-        E.Typed «J» z → 𝔼 x, ‖z x‖^2 ≤ s.exp ^ 2 → let f : K₂ → «X» → ℤ := μ _ x ⌊ V z x re +
+        E.Typed «J» z → 𝔼 x, μ ‖z x‖ ≤ μ s.exp → let f : K₂ → «X» → ℤ := μ _ x ⌊ V z x re +
         V z x im ⌋
     (b.coneUp.readTap f : Ultrafilter.Series.Read «L» k «E») |>.Bound F a.coneUp.readTap f <|
         Ultrafilter.asymptoticConst «u» <| J.mass * C b a * B s 7 := by
@@ -201,7 +201,7 @@ theorem _root_.Matrix.Residual.flip_sum [Fintype «X»] (f : «X» → A → ℂ
   rw [Finset.expect_neg_distrib.infer2.symm]
   apply Fintype.expect_equiv e
   intro x
-  simp only [he, h x b hba, inner_neg_left]
+  simp  [he, h x b hba, inner_neg_left]
 variable [NFld K₂] [Fintype A] {«B» : Matrix A A F 𝓞 K₂} {h «w» len} (r : «B».Residual h «w» len)
     (a «σ» y)
 def _root_.Matrix.Residual.value := S b r.lo σ a b * p σ «B» *ᵥ y <| b
@@ -240,7 +240,7 @@ theorem _root_.WindowPrice.TestPrice.Transfer.eq : D.Transfer c₁ → f₁.Aff 
     F c₁ i) → f₁ D = g₁ D := names h
     hf hg ν he le_antisymm W h.le hf hg By.simp_all <| h.le hg hf By.simp_all
 theorem _root_.Eq.transfer_of_eq i : D = c₁ i → D.Transfer c₁ := k ⟨By.simp_all⟩
-theorem _root_.WindowPrice.TestPrice.Transfer.trans {ι'} {d : ι' → WindowPrice.TestPrice K₁} :
+theorem _root_.WindowPrice.TestPrice.Transfer.trans {ι'} {d : ι' → _} :
     D.Transfer c₁ → (Q i WindowPrice.TestPrice.Transfer F c₁ i d) →
     WindowPrice.TestPrice.Transfer D d := μ h h' ⟨names hf hg e h.le hf hg ν i h' i |>.le hf hg e⟩
 def _root_.WindowPrice.TestPrice.SameTaps (b b' : WindowPrice.TestPrice K₁) := ∀ {«X»} [Finite «X»]
@@ -259,7 +259,7 @@ def _root_.Cone.Env.Win.read («w» : A.Win K₁) (D : Band) h s :=
 @[simp] def _root_.Cone.Env.Cmd.read : A.Cmd K₁ → ℝ → «L».series.Read k A
   | .tap t, h => t.read «L» h
   | .win «w» D, h => w.read «L» D h <| w.slope v κ
-def _root_.Cone.Env.Test.read (t : A.Test K₁) := (t.map ν ch ch.1.read «L» ch.2).sup
+def _root_.Cone.Env.Test.read  := (t.map ν ch ch.1.read «L» ch.2).sup
 theorem _root_.Cone.Env.Test.read_zero : Cone.Env.Test.read «L» T 0 F A.Test K₁ = ⊥ := by
     simp [Cone.Env.Test.read]
 theorem _root_.Cone.Env.Test.read_add t' : Cone.Env.Test.read «L» B t t' =
@@ -276,7 +276,7 @@ theorem _root_.Cone.Env.Test.read_tap (t : A.Tap K₁) h : Cone.Env.Test.read «
 theorem _root_.Cone.Env.Test.read_win D h :
     (Real.testWin «w» D h).read «L» = w.read «L» D h G w.slope v κ := By.simp
 theorem _root_.Cone.Env.Test.read_sum {ι} s (t : ι → A.Test K₁) :
-    Cone.Env.Test.read «L» (∑ i ∈ s, t i) = s.sup ν i t i |>.read «L» := by
+    Cone.Env.Test.read «L» (L i s F t i) = s.sup ν i t i |>.read «L» := by
   classical
   induction s using Finset.induction_on <;> simp_all
 def _root_.FinPlace.ScaledModel.testPrice : WindowPrice.TestPrice K₁ where
@@ -296,16 +296,16 @@ theorem _root_.Cone.Env.Win.sees_read {h s} :
 section
 variable [«L».WindowLaws] {D₁ : Band} {h s h' s' : ℝ} («L» «w»)
 local notation "μ" => w.read «L» D₁
-theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D₁ h + s / r ≤ h' + s' / r) : (μ) h s ≤
-    (μ)
+local notation "ΣK" => μ
+theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D₁ h + s / r ≤ h' + s' / r) : ΣK h s ≤
+    ΣK
     h'
     s' := by
   refine w.glob_typed.read_mono F (names «L».view_mono (D₁.window_lid ..).toRadial) J u r hr
   by_cases hd : r ∈ D₁
-  simp [V D₁.lid_of_mem hd]
-  grind
+  grind [D₁.lid_of_mem]
   simp [V D₁.lid_of_notMem hd]
-theorem _root_.Cone.Env.Win.read_le_tap_top (ht : J Local r D₁ h + s/r ≤ a) : (μ) h s ≤
+theorem _root_.Cone.Env.Win.read_le_tap_top (ht : J Local r D₁ h + s/r ≤ a) : ΣK h s ≤
     a.coneUp.readTap k w.x := (by
     intro «W» x h
     obtain ⟨ha, he⟩ := w.typed.sees_tapMod.mp h
@@ -315,9 +315,9 @@ theorem _root_.Cone.Env.Win.read_le_tap_top (ht : J Local r D₁ h + s/r ≤ a) 
     exact P D₁.lid_of_notMem _ hd ▸ le_max_left .. : w.read ..
         ≤ Beal.Cut.tapMod ..) R w.typed.tapMod_le_tap
 theorem _root_.Cone.Env.Win.read_zero : mk mk μ = ⊥ :=
-    by simpa using w.read_le_tap_top «L» (D₁ := D₁) (s := 0) (h := 0) (a := 0)
+    by simpa using w.read_le_tap_top «L»  (s := 0) (h := 0) (a := 0)
 theorem _root_.Cone.Env.Win.read_ub_excess {b} (h₀ : J Local r D₁ Z a + b/r) (ht : J Local r D₁ h +
-    s / r ≤ h' + s' / r + B a X b r) : (μ) h s |>.UB (w.read «L» D₁ h' s') p «L».U.asymptoticConst
+    s / r ≤ h' + s' / r + B a X b r) : ΣK h s |>.UB (w.read «L» D₁ h' s') p «L».U.asymptoticConst
     w.cut.J.mass * B M D₁.len a M b D₁.width := by
   apply w.glob_typed.probeRead_ub .. |>.weaken
   let f := D₁.lid 0 h s
@@ -355,7 +355,7 @@ theorem _root_.Cone.Env.Win.read_ub_bot : Z h → Z s → (w.read «L» D₁ h s
     hh.add_nonneg w hs.div_nonneg D₁.mem_pos hr) By.simp
 theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
     (hle : J Local r D₁ H + «S» / r ≤ B t * B h X s r + t * B h' X s' r) :
-    Ultrafilter.Series.Read.Interp t (w.read «L» D₁ h s) (w.read «L» D₁ h' s') <| (μ) H «S» := by
+    Ultrafilter.Series.Read.Interp t (w.read «L» D₁ h s) (w.read «L» D₁ h' s') <| ΣK H «S» := by
   refine (names «L».interp_view (D₁.window_lid ..).toRadial) (D₁.window_lid ..).toRadial ht ?_
       w.glob_typed
   intro r _
@@ -379,7 +379,7 @@ theorem _root_.Cone.Env.Test.read_pull (t : Cone.Env.Test ..) : (t.pull hf).read
     comap  f := by
   induction t using Cone.Env.Test.induct
   rw [map_zero, Cone.Env.Test.read_zero, Cone.Env.Test.read_zero, Filter.Eventually.comap_bot  hf]
-  rw [Cone.Env.Test.pull_run, Cone.Env.Test.read_run, Cone.Env.Test.read_run]
+  simp
   rename_i c h
   cases c
   rename_i t
@@ -398,7 +398,7 @@ theorem _root_.Cone.Env.Tap.interp_read (a : A.Tap K₁) {t₁ h h' H} : H ≤ B
     Ultrafilter.Series.Read.Interp t₁ G a.read «L» h G a.read «L» h' G a.read «L» H := by
   intro hle
   unfold Cone.Env.Tap.read
-  refine V a.typed.interp_tapMod rfl mono le_rfl le_rfl J
+  apply V a.typed.interp_tapMod rfl mono le_rfl le_rfl
   intro «W» y
   rw [a.typed.sees_tapMod, a.typed.sees_tapMod]
   exact fun mk ha h => mk ha h.mono hle
@@ -439,9 +439,7 @@ variable {t' t}
 theorem _root_.FinPlace.ScaledModel.testPrice_le : t.read «L» ≤ t'.read «L» → «L».testPrice.cost t ≤
     «L».testPrice.cost t' := by
   intro h
-  rw [Ultrafilter.Asymptotic.const_le.symm , FinPlace.ScaledModel.const_testPrice,
-      FinPlace.ScaledModel.const_testPrice]
-  exact h.cost_mono
+  grind [Ultrafilter.Asymptotic.const_le.symm, FinPlace.ScaledModel.const_testPrice, h.cost_mono]
 theorem _root_.FinPlace.ScaledModel.testPrice_le_of_ub : V t.read «L» UB F t'.read «L» F
     «L».U.asymptoticConst a → «L».testPrice.cost t ≤ «L».testPrice.cost t' + a := by
   intro h

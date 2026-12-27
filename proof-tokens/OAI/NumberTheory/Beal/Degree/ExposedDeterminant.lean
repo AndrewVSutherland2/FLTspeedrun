@@ -28,7 +28,7 @@ theorem _root_.Nat.Primes.Trial.large : Filter.Tendsto T.zoom T.full Filter.atTo
     Filter.curry_le_prod comp Filter.tendsto_fst.mono_left Filter.curry_le_prod
 def _root_.Nat.Primes.Trial.pos := T.large.eventually mk Filter.eventually_gt_atTop
 abbrev _root_.Nat.Primes.Trial.scores := names ω i j T.s i j / T.b ω
-abbrev _root_.Nat.Primes.Trial.scene (z : Nat.Primes.Trial.Sample ..) := z.1.2.rearScene F T.L
+abbrev _root_.Nat.Primes.Trial.scene  := z.1.2.rearScene F T.L
     z.1.1 T.S T.d T.h z.2
 abbrev _root_.Nat.Primes.Trial.raw := T.L.degreePlain T.b T.s
 abbrev _root_.Nat.Primes.Trial.cost «M» := T.u.multiCost T.L T.S T.d T.h «M»
@@ -54,7 +54,8 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   rw [Ultrafilter.Asymptotic.mk_eq_const]
   let «L» := T.L i.1
   have this N : Filter.atTop.Tendsto (ν r V (i.2.rearScene «L» T.S T.d T.h r).body N ord - r * X
-      «L».rearRows i.2 T.S base) <| 𝓝 <| «L».rearCost i.2 T.S T.d T.h N
+      «L».rearRows i.2 T.S base) <| 𝓝 <| («L».rearFront i.2 T.d T.h N |>.cost F Function.Each.envPi
+          receipt i w Cone.Sector.atom T.S i)
   apply X Cone.Rows.costsTendsto_cost Res Nat.Primes.LocalModel.rearRows eK V Plane.sep_tap _
       add_right congr
   simp [Cone.PriceModel.Scene.body, Cone.PriceModel.Scene.base, Nat.Primes.LocalModel.ι.rearScene,
@@ -228,7 +229,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     exact V g i injective F funext (he · a' ha i hi) s
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
-  bound {«B»} _ _ {«p» Ω} «u» «L» b rate _ _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
+  bound «B» _ _ {«p» Ω} «u» «L» b rate _ _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
     let «T» : p.Trial «B» Ω Unit Unit := ⟨«u», «L», b, rate, «S», d.coneUp, h.coneUp, s, hs,
         cap C h d*S.mass/s, k by
           have auxLemma s : OVal s () → «u».oneCost «L» b «S» d.coneUp h.coneUp s =

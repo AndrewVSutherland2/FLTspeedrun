@@ -1,7 +1,6 @@
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
-section
 open Finset
 variable {M₁} (Q₁ : ℕ)
 section
@@ -13,16 +12,16 @@ def _root_.Fin.Hit («k» : Separator.Trial) d x below mass := (d = 0 → x =
 def _root_.Function.separatorBelow x := S j if j < x then «w» j else 0
 theorem _root_.Separator.below_plus x : «w».separatorBelow x + «w» x = S j if j ≤ x then «w» j else
     0 := by
-  rw [Function.separatorBelow, show («w» x = S j W j x F «w» j)
+  rw [Function.separatorBelow, show «w» x = S j W j x F «w» j
       by simp, ←sum_add_distrib]
   grind
 theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w» j) x F «w».separatorBelow
     x F «w» x := by
-  have {x y} (h : x < y) : Function.separatorBelow .. + «w» x ≤ «w».separatorBelow y
+  have {x y} (h : x < y) : _ + «w» x ≤ «w».separatorBelow y
   rw [Separator.below_plus]
   apply sum_le_sum
   grind
-  by_cases hd : S j «w» j = 0
+  by_cases hd : K S j «w» j
   simp [Fin.Hit, hd]
   obtain ⟨x, hx, hx'⟩ := P Separator.Parent.window <| by
     rw [← mul_sum]
@@ -36,8 +35,8 @@ theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w�
   grind
   assumption
   grind
-def _root_.Fin.quantile i «k» := «w».separatorHit i «k» |>.exists.choose
-theorem _root_.Separator.hit_iff i «k» x : i.Hit «k» (S j «w» j) x F «w».separatorBelow x F «w» x ↔
+def _root_.Fin.quantile  «k» := «w».separatorHit i «k» |>.exists.choose
+theorem _root_.Separator.hit_iff  «k» x : i.Hit «k» (S j «w» j) x F «w».separatorBelow x F «w» x ↔
     x = Fin.quantile «w» i «k» := by
   have := «w».separatorHit i «k»
   exact mk (ν h this.unique h this.exists.choose_spec) ν e e.symm ▸ this.exists.choose_spec
@@ -46,7 +45,7 @@ def _root_.Fin.Pick (q : Separator.Trial → M₁.Fin) («P» : FnP Separator.Tr
 abbrev _root_.Fin.Before j (h : ℕ) h' := h' < h ∨ h = h' ∧ i < j
 def _root_.Map.separatorTargets : M₁.Fin → Separator.Trial → M₁.Fin :=
     names i i.quantile G Map.separatorWt «G» «p»
-def _root_.Map.separatorOk i j := j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p»
+def _root_.Map.separatorOk  j := j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p»
     «Q» i ∧ f j = j ∧ G «G».separatorLoad «p» «Q» i < 1024 * «Q» * Map.separatorWt «G» «p» i j
 def _root_.Map.Rule := Q i Fin.Pick i G «G».separatorTargets «p» i (Map.separatorOk «G» «p» «Q» f i
   <| Map.separatorTargets «G» «p» i ·) F f i
@@ -108,7 +107,7 @@ def _root_.Separator.Block.mask (e : Env <| Fin M₁ × A₁) : Env A₁ :=
 theorem _root_.Function.Injective.fiberRoot (hn : n₁.Injective) (hp : Map.Led G₁ n₁ «p») i : {v //
     «p» v = i} → ∃! y : {v // «p» v = i}, Decidable.decide <| n₁ y = «p» y := by
   intro x
-  simp [show ∀ y : {v // «p» v = i}, «p» y = i from Subtype.property]
+  simp [show ∀ y : {v // «p» v = i}, _ from Subtype.property]
   let receipt y hy hy' := hp.leader x
   use mk y hy.trans x.property, hy'.trans x.property, By.grind
 section
@@ -117,10 +116,10 @@ def _root_.Nat.SumScheme.Checks (a : «V» → S.alphabet) :=
   X v G S.test w Separator.Block.mask (G.env J tail v p₁ a v) v (n v = p₁ v) «w»
 def _root_.Nat.SumScheme.onFiber i (b : {v // p₁ v = i} → S.alphabet) :=
   X x G S.test G V G.induce _ env b x (n x = p₁ x) «w»
-theorem _root_.Separator.Block.checks_iff («w» : FnN «V») a :
+theorem _root_.Separator.Block.checks_iff  a :
     «S».Checks «G» n p₁ «w» a ↔ Q i «S».onFiber «G» n p₁ «w» i ν v a v.val := by
-  have auxLemma i (x : {v // p₁ v = i}) : (Separator.Block.mask F (G.env J tail v p₁ a v) x = V
-      G.induce _ env (a ·) x)
+  have auxLemma i (x : {v // p₁ v = i}) : Separator.Block.mask F (G.env J tail v p₁ _) x = V
+      G.induce _ env (a ·) x
   refine Env.ext rfl J
   funext
   simp [Separator.Block.mask]
@@ -144,11 +143,9 @@ variable {«B» St} («S» : M₁.SumScheme «B») («R» : M₁.System «B» A�
     M₁.Fin)
 def _root_.Nat.System.blockPay (a : «V» → A₁) s v := R.weight F
     (G.env J tail «u» n a «u») v s
-section
 variable [Fintype «V»]
 def _root_.Map.tot a i s := S v W F n v i G W «R».blockPay «G» n a s v
 def _root_.Map.Solution h := Q i R.check i F h i <| «G».tot «R» n J W h n i
-end
 abbrev _root_.Nat.SumScheme.Label (A St : Type) := A × R St S.alphabet
 def _root_.Nat.SumScheme.blockTest (e : Env <| M₁.Fin × M₁.Fin × Nat.SumScheme.Label ..) :=
   let := e.map ν r fee r.2.1 r.2.2.1
@@ -156,15 +153,15 @@ def _root_.Nat.SumScheme.blockTest (e : Env <| M₁.Fin × M₁.Fin × Nat.SumSc
       Separator.Block.mask (e.map ν r fee r.2.1 F r.2.2.2 s) (e.self.1 = this.self.1) F R.weight
           this ∧ R.check this.self.1 this.self.2 J w S.total e.self.2.2.2
 def _root_.Nat.SumScheme.Valid («p» : «V» → M₁.Fin) (c : «V» →
-    Nat.SumScheme.Label ..) := X v F «S».blockTest «R» F G.env J tail «u» n («p» «u», c «u»)
-variable {c «S» «R»} [Fintype «V»]
+    _) := X v F «S».blockTest «R» F G.env J tail «u» n («p» «u», c «u»)
+variable {c «S» «R»}
 theorem _root_.Nat.SumScheme.Valid.solution : «S».Valid «R» G₁ n₁ «p» c → n₁.Injective → G₁.Led n₁
     «p» → (E h G₁.Solution «R» «p» h) → E h G₁.Solution «R» «p» h ∧ J T c = h ∘ «p» := by
   intro hc hn hp exists_sol
   let mk h₀ h₀ok := exists_sol
   let h i := if e : E v «p» v = i then w c e.choose else h₀ i
   have eq v : w c v = h F «p» v
-  have e : E «u» «p» «u» = «p» v := .intro v rfl
+  have e : E «u» _ = «p» v := .intro v rfl
   simpa [show p eK h from dite_eq_left e] using by
     apply hp.part _ ⟨v, e.choose_spec.symm⟩ ⟨e.choose, rfl⟩ |>.const J T c
     intro d
@@ -219,8 +216,7 @@ def _root_.Separator.Round.Check a (z : FnN Separator.Round.Stat) := a.volOf = z
   Nat.roundHeader.loadOf Q₁ a < 1024 * Q₁ * z w Option.some Separator.Round.eligible «k») a.1
 def _root_.Nat.system («Q» : ℕ) : Q₁.System 4 Q₁.roundHeader Separator.Round.Stat :=
     ⟨Separator.Round.Stat.roundWeight «Q», by
-    intro e s
-    cases s
+    rintro e ⟨⟩
     tauto
     exact show 4 = ∑ _t : Port, 1 by
         simp ▸ sum_le_sum Local t by split <;> omega, Separator.Round.Check «Q»⟩
@@ -615,7 +611,6 @@ def _root_.LE.le.separatorScheme M₁ «Q» b {a «K»}: ν a ≤ «Q» → 4 * 
         exact «G».certificate n hn «Q» b ha hb hK |>.1) fun {«V»} _ «G» n hn => by
         let := Fintype.ofFinite
         exact «G».certificate n hn «Q» b ha hb hK |>.2
-end
 theorem _root_.HasSeparator.assemblyStep : HasSeparator where
   scheme a := by
     have auxLemma «M» t : Nat.card F «M».separatorLabel t ≤ B «M» 2^ B u t M Separator.Round.expn t
@@ -623,10 +618,10 @@ theorem _root_.HasSeparator.assemblyStep : HasSeparator where
       Nat.card_fin, Nat.card_fin, Nat.card_fin, pow_add B «M» 2, pow_mul]
     gcongr
     omega
-    rw [Nat.card_prod, Nat.card_fun, (by
-      simp : Nat.card Separator.Round.Stat = 3074), Separator.Round.expn, pow_add, pow_mul]
+    rw [Nat.card_prod, Nat.card_fun, (By.norm_num : Nat.card Separator.Round.Stat = 3074),
+        Separator.Round.expn, pow_add, pow_mul]
     apply Nat.mul_le_mul
-    simp only [ Nat.card_prod, Nat.card_fin, Nat.card_fun]
+    simp
     rw [show 1028 = 1 + B 1 B 2 1024 from rfl, pow_add, pow_add, pow_add, pow_one]
     generalize 1024 = z
     apply Nat.mul_le_mul _ <| Nat.mul_le_mul By.omega

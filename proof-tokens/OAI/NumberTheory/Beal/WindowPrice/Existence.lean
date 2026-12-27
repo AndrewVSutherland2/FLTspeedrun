@@ -38,6 +38,8 @@ def _root_.RingHom.System.Zoom.scaledWarm v hk (g : WindowPrice.Factor) (z : Z.Z
   Z.thermalLab hk z |>.scale g.val g.property
 def _root_.RingHom.System.Zoom.poolThermal v (hk : OVal κ) g :=
   Mean.testPriceMean Res Z.mean (RingHom.System.Zoom.scaledWarm «Z» v hk g · |>.testPrice)
+
+variable {«X»} [FiniteNE «X»] {A : Cone.Env «X»}
 section
 variable [pr : Profiles]
 def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame «K» := by
@@ -49,12 +51,12 @@ def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame «K» := by
         Mean.mean_transfer _ k FinPlace.ScaledModel.testPrice_at _
   intro v «k» hk
   exact dite_eq_left hk ▸ WindowPrice.TestPrice.mean_at _ k μ
-variable {«X»} [FiniteNE «X»] {A : Cone.Env «X»} (t : A.Test «K»)
+variable (t : A.Test «K»)
 def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g := L v s M v.place.weight C F
     («Z».poolFrozen v₀ g).testPrice.cost t F («Z».poolThermal v hk g).cost t - C w («Z».poolFrozen
         v₀ g).testPrice.cost t.discount κ F («Z».poolFrozen v₀ g).testPrice.cost t
 end
-variable {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {D} [Fintype D] («P» : A.Mux «K» Unit
+variable {D} [Fintype D] («P» : A.Mux «K» Unit
   D 1) [Cone.Costs] [Bose] [Profiles] (hs : «S».Valid) {t} (m : «P».Match t)
 local notation "names" => «P».covary e _ S.arena rfl receipt «k» S.generic_lab
 lemma _root_.WindowPrice.Pool.stretch g δ : V P.stretch g cost F Z.coldLab v₀ δ = g.val * P.cost G
@@ -72,7 +74,7 @@ set_option maxHeartbeats 400000 in
 theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
     [Bose] (g : Gauss.Existence) «K» [NFld «K»] : Nonempty <| WindowPrice.System «K» :=
         by
-  have := Algebra.IsAlgebraic.trans ℚ «K» <| AlgebraicClosure «K»
+  have := Algebra.IsAlgebraic.trans ℚ «K»
   let mk «S» hs := g <| Algebra.algebraMap «K» <| AlgebraicClosure «K»
   obtain ⟨«Z»⟩ := «S».exists_zoom
   let v₀ : Nat.PPlace «K» 2 := Classical.ofNonempty
@@ -81,7 +83,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       F.OK t by
     exact ⟨F.C, F.W, F.v₀, F.ice.trans (ν i Eq.transfer_of_eq (mk _ h _ |>.same i) rfl), F.warm, μ
         hg t h t |>.hom
-        hg, fun v _ hk _ => h _ |>.dom v hk, names hk _ _ h _ |>.pf hk⟩
+        hg, Local v Local hk h _ |>.dom v hk, names hk _ _ h _ |>.pf hk⟩
   intro «X» _ _ A t
   induction he : WindowPrice.fuel t using Nat.strong_induction_on generalizing «X» with
   | _ n ih =>

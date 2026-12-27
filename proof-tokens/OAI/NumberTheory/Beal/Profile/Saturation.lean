@@ -20,11 +20,11 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
   have hu : «L».av («L».lift i G (μ) i x - «L».lift i G (μ) i y - this) < 1
   apply lt_of_le_of_lt _ <| «L».threshold_lt i
   apply X «L».red_eq_iff G sub_mem eK «L».lift_mem eK «L».lift_mem w w sub_mem hi x hi y mp
-  simp [names «L».red_sub eK «L».lift_mem, «L».red_sub F hi x <| hi y,
-      Nat.Primes.LocalModel.red_lift]
+  rw [names «L».red_sub eK «L».lift_mem, «L».red_sub F hi x <| hi y,
+      Nat.Primes.LocalModel.red_lift, Nat.Primes.LocalModel.red_lift]
   rfl
   have : «L».av this = 1 := hl.sep x y hxy
-  simpa only [sub_add_cancel, hu.le.max_eq_right, this]
+  simpa  [hu.le.max_eq_right, this]
     using «L».ultra.add_eq_max_of_ne «L».av.map_neg V hu.trans_eq this.symm ne
 
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
@@ -132,7 +132,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     intro «W» x
     rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap, this.worldSees_read,
         this.worldSees_read]
-    intro receipt ⟨hy, ht⟩ _ hx
+    intro receipt J L hy ht _ hx
     use hy
     let p₀ j := W.Has G ΣK P a j μ i «w» (μ) i <| x i «w»
     have hx : p₀ G a.rise b s := V Ultrafilter.Series.World.has_sup.mpr ⟨hx,

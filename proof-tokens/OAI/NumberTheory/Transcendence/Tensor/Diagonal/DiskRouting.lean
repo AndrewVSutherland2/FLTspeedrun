@@ -10,7 +10,7 @@ structure _root_.Map.Routing (l : List _) where
       route x F route y = List.mapArea w l.map x.mapPair y
 variable {«G»}
 set_option maxHeartbeats 400000 in
-theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» : Dart I → Prop)
+theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» : _ → Prop)
     (fixed : J Q d «p» G.flip d = d) : E l l.Nodup ∧ (Q d d ∈ l ↔ «p» d) ∧ Nonempty F G.Routing
     l := by
   classical
@@ -53,7 +53,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   induction n
   simpa
   rename_i n ih
-  rw [pow_succ', Equiv.Perm.mul_apply]
+  simp [pow_succ']
   by_cases h : J G σ n F σ d = d
   rwa [h]
   simpa [τ, Equiv.swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa : _ ≠ G.flip d)] using
@@ -171,15 +171,17 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
         r.agree d hd, P r.area_eq hx this⟩
 def _root_.Function.Skew (x : I → I → ℚ) := R i j x j i = -x i j
 def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i K V l i map F x i |>.sum
-def _root_.Function.LowRank [Fintype I] l «k» := ∃ r : (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, R x y
+def _root_.Function.LowRank [Fintype I] l «k» := ∃ r : (I → _) →ₗ[ℚ] Fin «k» → ℚ, R x y
     Function.Skew x → Function.Skew y → Function.minorBalanced l x → Function.minorBalanced l y → r
         x = 0 → K S i p List.mapArea l i K map Function.mapPair F x i F y i
-def _root_.Function.minorSlots (c : I → Fin 3) (i : I) : List I → ℕ
+
+local notation "B" => Fin 3
+def _root_.Function.minorSlots (c : I → B) (i : I) : List I → ℕ
   | []
   | [_] => 0
   | a :: b :: l =>
     Function.minorSlots c i l + μ (c i = 0 ∧ c a = 1 ∧ c b = 2) 1
-structure _root_.Function.RowOk (c : I → Fin 3) (l : List I) {n}
+structure _root_.Function.RowOk (c : I → B) (l : List I) {n}
     (r : (Fin n → ℚ) →ₗ[ℚ] I → Map.Plane) where
   green t j : c j ≠ 1 → (r t j).1 = 0
   blue t j : c j ≠ 2 → (r t j).2 = 0
@@ -296,9 +298,9 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
             simp_all,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]
     rw [← s.subset_univ.sum_subset By.simp_all]
-    apply Nat.le_of_mul_le_mul_left _ <| Fintype.card_pos (α := I → Fin 3)
-    have many i l : l.Nodup → i ∉ l → Fintype.card (I → Fin 3) * l.length ≤
-      54 * ∑ c : I → Fin 3, c.minorSlots i l + Fintype.card (I → Fin 3)
+    apply Nat.le_of_mul_le_mul_left _ <| Fintype.card_pos (α := I → B)
+    have many i l : l.Nodup → i ∉ l → Fintype.card (I → B) * l.length ≤
+      54 * ∑ c : I → B, c.minorSlots i l + Fintype.card (I → B)
     induction l using List.twoStepInduction
     simp
     simp
@@ -307,9 +309,9 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
     simp at nod hi
     have := ih nod.2.2 hi.2.2
     simp only [List.length_cons, Function.minorSlots, sum_add_distrib]
-    let success (c : I → Fin 3) := c i = 0 ∧ c a = 1 ∧ c b = 2
-    have : Fintype.card (I → Fin 3) ≤ 27 * S c μ F success c 1 := by
-      let force (c : I → Fin 3) j :=
+    let success (c : I → B) := c i = 0 ∧ c a = 1 ∧ c b = 2
+    have : Fintype.card (I → B) ≤ 27 * S c μ F success c 1 := by
+      let force (c : I → B) j :=
         if j = i then 0 else if j = a then 1 else if j = b then 2 else c j
       let f c : _ × Subtype success := ((c i,c a,c b),mk _ (by grind : success F force c))
       simpa [Fintype.card_subtype,success] using Fintype.card_le_of_injective f <| by

@@ -1,5 +1,5 @@
 {
   "submitter": "Moiseis Cecconello",
   "models": ["Claude Opus 5.6"],
-  "summary": "Building on Deicyde's #88, an automatic search joins neighbouring tactics, puts single-use steps in place and closes the ends of proofs with one tactic, and simp attributes are declared in groups."
+  "summary": "Continuing #90, an automatic search shortens proof steps with the existing global notations, inlines lemmas used once or twice, moves repeated binders into variable commands, drops section markers that are not needed, and names repeated terms with local notations."
 }

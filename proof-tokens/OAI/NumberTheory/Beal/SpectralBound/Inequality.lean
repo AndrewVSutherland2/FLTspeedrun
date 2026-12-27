@@ -15,12 +15,12 @@ open BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {I : Type} [Fintype I] [DecidableEq I] {«X» : TyOn I} [Fintype.Each «X»] [Nonempty.Each
     «X»] (i) (f : «X» i → ℝ)
-def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, «X» j) : 𝔼 x : Q j «X» j, f F x i * g
+def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, _) : 𝔼 x : Q j _, f F x i * g
     (x ·) = (𝔼 y, f y) * 𝔼 z, g z := by
   apply (Fintype.expect_equiv Equiv.piSplitAt.infer2 _ (ν «p» f «p».1 * g «p».2) k rfl).trans
   rw [Finset.univ_product_univ.symm, Finset.expect_product]
   simp only [Finset.mul_expect.infer3.symm, Finset.expect_mul]
-theorem _root_.Degree.Segre.marginal : 𝔼 x : Q j «X» j, f F x i = 𝔼 y, f y := by
+theorem _root_.Degree.Segre.marginal : 𝔼 x : Q j _, f F x i = 𝔼 y, f y := by
   simpa using Degree.Segre.split i f 1
 abbrev _root_.Nat.segreInputs «K» := Bool × Fin «K»
 variable {«K»}
@@ -28,7 +28,7 @@ def _root_.Nat.segreInputs.segreSign : Nat.segreInputs «K» → ℝ := ν i if 
 def _root_.Real.segreBound e (x : ℝ × R F Nat.segreInputs «K» ℝ) := names e * (S i x.2 i - √B (μ S i
     i.segreSign * x.2 i) S i x.2 i * B F x.2 i x.1 - ν K.segreLoss * x.1)
 theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
-  bound {«B»} _ _ {«p» Ω} «u» «L» b rate {«J»} _ _ {«K»} «S» d h s a e «M» hs hes he ha ex bonus :=
+  bound «B» _ _ {«p» Ω} «u» «L» b rate rfl _ _ «K» «S» d h s a e «M» hs hes he ha ex bonus :=
       by
     let «T» : Nat.Primes.Trial .. := .«mk» «u» «L» b rate «S» d h _ hs _ ex
     rw [Finset.mul_sum]
@@ -39,8 +39,8 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
     apply Ultrafilter.Asymptotic.const_le.mpr
     apply Finset.sum_le_sum
     intro j _
-    simp [«T»,Real.segreBound,Fintype.sum_prod_type,Nat.segreInputs.segreSign]
-    rw [Real.sqrt_mul_self F ha j]
+    simp [«T»,Real.segreBound,Fintype.sum_prod_type,Nat.segreInputs.segreSign, Real.sqrt_mul_self F
+        ha j]
     linarith
     filter_upwards [rate.1.eventually mk Filter.eventually_gt_atTop] with ω hb
     intro j
@@ -143,10 +143,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
 variable {«K» ι}
+
+variable [NFld «K»] {s : Spectral.Input «K»}
 section
 open Matrix NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable [NFld «K»] {s : Spectral.Input «K»} {«u» : Ultrafilter ι} {«L» : «u».Series} {«X»} {A :
+variable {«u» : Ultrafilter ι} {«L» : «u».Series} {«X»} {A :
     Cone.Env «X»}
 structure _root_.Spectral.Input.Row (s : Spectral.Input «K») (A : Cone.Env «X») where
   c : Beal.Cut
@@ -222,10 +224,9 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
     all_goals
       refine Finset.sup_le Local i J
       intro «W» x hx
-      have := hx.assigns
       simp [Spectral.Input.Row.endpt, Spectral.Input.Row.path, Spectral.Input.Row.taps,
           Ultrafilter.Series.World.sees_finset_sup, Cone.Env.Typed.sees_tapMod Res r.typed_ans,
-          this, Spectral.Input.Row.bundle, Cone.Env.Typed.sees_tapMod eK r.typed_hybrid,
+          hx.assigns, Spectral.Input.Row.bundle, Cone.Env.Typed.sees_tapMod eK r.typed_hybrid,
           and_assoc, -Sum.forall] at hx ⊢
     let mk hp hm := hx
     have hc := (hp w .inl .inl ·)
@@ -315,7 +316,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable [NFld «K»] {s : Spectral.Input «K»} {q} [Fintype ι] {«S» : s.State q ι} {z m H} [IsGalois
+variable {q} [Fintype ι] {«S» : s.State q ι} {z m H} [IsGalois
     ℚ «K»] [JetAPI «K»] [Profiles]
 set_option maxHeartbeats 500000 in
 theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
@@ -372,7 +373,8 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     simpa  [Spectral.Input.State.archivePlus, Spectral.Input.State.archive, S.taps_taps _ |>.«fee»,
         P S.reserve_taps _ |>.«fee»]
         using
-      P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H, by
+      P.pf_pure S.κ_pos {v} <| Cone.Env.Test.all_add.infer3 |>.mpr mk «S».archive_pure V P
+          «S».reserve_taps _ pure, by
     intro v «T» ht l h0 hl
     simp  [Spectral.Input.State.cost, ← mul_div_assoc, ← add_div,
         add_comm S.marks]
@@ -528,7 +530,8 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
       change «W».Has _ (μ n a m.spectralBoundResidue G y n a)
       rw [← add_sub_cancel_left («W».evalX j μ n a S.swapZ G x n a |>.1) y]
       simp only [Pi.sub_apply, map_sub]
-      have hb := IsUnit.hasTapMod_mulVec_iff G Spectral.Input.cipherFlag_unit s v ν i
+      have hb := IsUnit.hasTapMod_mulVec_iff (by
+          simp [Matrix.isUnit_iff_isUnit_det, Calibration.cipherFlag_det]) ν i
           Ultrafilter.Series.World.HasTapMod.mono F h i <|
           le_add_of_nonneg_right (s.mix_h_mem v F sub_nonneg.mpr V z.flag_lt v le V z.flag_add_lt v
               le F .inl i).1

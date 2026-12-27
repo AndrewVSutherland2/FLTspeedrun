@@ -11,7 +11,7 @@ local notation "μ" => Gal(«K»/ℚ)
 def _root_.AlgEquiv.tapped_conj (σ : μ) {y : W.Val k 𝓞 «K»} {t} (hy : W.HasTapMod c t 0 y) :=
     hy.map k ⟨mk (σ • ·) smul_zero _, smul_add.infer1⟩
 def _root_.Ultrafilter.Series.World.RealizesRow («W» : «L».series.World) c (D : Band) t (χ :
-    NeutralSubstitution.Row «K») (y : Fin 2 → W.Val k 𝓞 «K») := «L».RealizesProfile «W» c W D.lid 0
+    NeutralSubstitution.Row «K») (y : _ → W.Val k 𝓞 «K») := «L».RealizesProfile «W» c W D.lid 0
         t
         M κ J M w Real.log v.abv χ.clearRow.d μ j ω S i χ.clearRow.num i * y i j ω
 variable {y D t} {χ : NeutralSubstitution.Row «K»} [«L».WindowLaws]

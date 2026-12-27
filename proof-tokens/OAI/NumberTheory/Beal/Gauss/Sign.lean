@@ -39,7 +39,7 @@ theorem _root_.Real.tendsto_log_linear : Z «L» → Filter.atTop.Tendsto J S n 
   simpa [Function.comp_def, mul_add, mul_comm , h.ne'.inv_mul_cancel_left₀] using
     (Real.tendsto_pow_log_div_mul_add_atTop.infer1 (-«L»⁻¹) 1 h.ne'.inv_ne_zero).comp (P
         Filter.tendsto_atTop_add_const_right
-      <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Filter.Tendsto (fun n : ℕ => u M n «L») ..)
+      <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Filter.Tendsto (J S n ℕ u M n «L») ..)
 end
 noncomputable section
 variable {A : Type} {B₁ ν₃ «X»} [Field A] [Field B₁] [Finite ν₃] [Finite «X»] {«P» : «X» →
@@ -63,23 +63,21 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
   intro hε
   let := Insert.insert 0 «L».finite_supp.toFinset
   have hs : this.Nonempty := Finset.insert_nonempty.infer2
-  let c := this.flatWidth
-  have hc := p.price.width_nonneg _ hs
   let _ := Fintype.ofFinite «X»
   let _ := Fintype.ofFinite ν₃
   let m := Finset.univ.sup J V «P» totalDegree
-  have hl := X Real.tendsto_log_linear m By.positivity const_mul M c F Fintype.card ν₃
+  have hl := X Real.tendsto_log_linear m By.positivity const_mul M this.flatWidth F Fintype.card ν₃
   simp at hl
   let receipt n hn hl := (Filter.eventually_gt_atTop 0 K and hl.eventually_le_const hε).exists
   let D := Finset.univ.biUnion (Nat.tpow «P» n · |>.support)
   have hD : Q x (Nat.tpow «P» n x).support ⊆ D := By.grind
-  have hsmall : c * Real.log D.card ≤ n * ε := by
+  have hsmall : this.flatWidth * Real.log D.card ≤ n * ε := by
     rcases D.eq_empty_or_nonempty with hd | hd
     simp [hd]
     positivity
     rw [mul_div_assoc.infer3.symm, mul_assoc, div_le_iff₀' By.positivity] at hl
     apply le_trans _ hl
-    apply mul_le_mul_of_nonneg_left _ hc
+    apply mul_le_mul_of_nonneg_left _ (p.price.width_nonneg _ hs)
     rw [Real.log_pow.infer2.symm]
     apply Real.log_le_log
     positivity
@@ -181,16 +179,13 @@ theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : S₁.Core) {n
   intro s
   change n * C c _ ≤ b - _
   linarith [hfg _ F hs.good s d.w]
-  rw [Finset.mul_expect]
-  apply Finset.expect_le_expect
-  intro σ _
-  rw [mul_add, mul_add, mul_left_comm , mul_left_comm n d.q]
-  exact add_le_add F le_rfl.add_le_add W hfg _ hs.cold_good _ G mul_le_mul_of_nonneg_left W hfg _
-      hs.cold_good _ d.hq
+  grind [Finset.mul_expect, Finset.expect_le_expect, mul_add, mul_left_comm, mul_left_comm n d.q,
+      add_le_add F le_rfl.add_le_add W hfg _ hs.cold_good _ G mul_le_mul_of_nonneg_left W hfg _
+      hs.cold_good _ d.hq]
 theorem _root_.Gauss.pf_eps («R» : ℝ → FnR _) (hR : Q σ Filter.Tendsto J F «R» σ (𝓝[>] 0) w 𝓝 «M»
     σ) (h : J OVal ε S₁.PolynomialFormula d F «R» ε f C c ε) : S₁.PolynomialFormula d «M» f c := by
   have := tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ioi 0) F V continuous_sub_left c tendsto 0
-  simp only [RingHom.System.PolynomialFormula, Mean.sub, Mean.const, sub_zero] at *
+  simp  [RingHom.System.PolynomialFormula, Mean.sub, sub_zero] at *
   refine le_of_tendsto_of_tendsto
     (tendsto_finsetSum.infer1 Local v V this.sub tendsto_const_nhds const_mul _) ?_ <|
     eventually_nhdsWithin_of_forall h
@@ -218,7 +213,7 @@ def _root_.Function.gaussReflect (s : FnB «ν») : MvPolynomial «ν» A →+* 
 
 variable [Fintype «J»] {i₁ : ν₁ →+* A}
 def _root_.RingHom.SignArch i («P» : X₁ → MvPolynomial «ν» A) (r : (ν₁ →+* ℂ) → FnR «ν») («M» :
-    FnR _) (sign : «J» → FnB «ν») := R σ z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) → ∏ j,
+    FnR _) (sign : «J» → _) := R σ z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) → ∏ j,
     RingHom.anorm σ G Function.gaussSigned F sign j z «P» ≤ Real.exp M F Fintype.card «J» w «M»
     σ.comp i
 set_option maxHeartbeats 400000 in

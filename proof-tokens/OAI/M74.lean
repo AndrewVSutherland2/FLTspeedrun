@@ -19,21 +19,23 @@ open Classical
 
 variable [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» : «W».Price v) [Finite
     R₁] {«X»} [Finite «X»]
-lemma _root_.Function.Price.Joint.val_flipWire («L» : Layout ..) a b («V» : «X» × R₁ × R₁ → «K») :
+
+variable («L» : Layout ..)
+lemma _root_.Function.Price.Joint.val_flipWire a b («V» : «X» × _ → «K») :
     p.val F «L».prod W Layout.wire a b R₁ «V».flipWire =
     p.val F «L».prod W Layout.wire b a R₁ «V» := p.val_equiv G Equiv.prodCongr Equiv.refl.infer1 Res
     Equiv.prodComm k by simp_all k rfl
 variable [DecidableEq «S»]
-lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × R₁ × R₁ → «K») a b x z :
+lemma _root_.Function.Price.move_wire («V» : «X» × _ → «K») a b x z :
     p.real
     F «L».prod W Layout.wire a b R₁ «V» ≤ p.real F «L».prod W Layout.wire x z R₁ «V» + («W» {a, x}
         +
     «W» {z, b}) * Real.log F Nat.card R₁ := by
   have h x z b «V» :
       p.real F «L».prod W Layout.wire x b R₁ «V» - p.real F «L».prod W Layout.wire x z R₁ «V»
-      ≤ «W» .. * Real.log ..
-  have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod F «L».prod G Layout.atom x
-      R₁ comap F (Equiv.prodAssoc.infer3).symm.trans Equiv.prodComm.infer2
+      ≤ _
+  have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod F «L».prod _ comap F
+      Equiv.prodAssoc.infer3.symm.trans Equiv.prodComm.infer2
   ext
   exact and_assoc.symm.trans and_comm
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
@@ -59,7 +61,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     ∃ (R₁ : Type) (_ : Finite R₁) («L» : Layout ..) («T» : R₁ → «K») («k» r : ℝ),
       OVal «k» ∧ Q z p.val F «L».jointPlaced z «T» = ↑ B M «k» F f z r
   have splits {f} (hb : Billable f) i a b z₀ c {ε} (hε : OVal ε) :
-      let Slopes a b c := E g Billable g ∧ f z₀ ≤ g z₀ + ε ∧ R z t t ≤ 1 →
+      let Slopes a b c := E g Billable g ∧ f z₀ ≤ g z₀ + ε ∧ R z t F t →
         «W» {a,z i} = t * «W» {a,b} ∧ «W» {z i,b} = C 1 t * «W» {a,b} →
         g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
       Slopes a b c ∨ Slopes b a J M c

@@ -27,7 +27,7 @@ lemma _root_.Function.charges_mono m α {b ε} (hb : OVal b) (hε : Z ε) (s : S
     Monotone <| Function.powerPriceCharges m α b ε s := by
   intro «k» l h
   unfold Function.powerPriceCharges Real.pen
-  by_cases hk : «k» = 0
+  by_cases hk : K «k»
   simp [hk]
   positivity
   gcongr
@@ -40,7 +40,7 @@ include ha
 variable {a}
 lemma _root_.Function.Rig.price_eq {f} (hf : Q s K f s 0) : R₁.trial.price a p₁ W
     Function.Var.powerPriceExtend X₁ w₁ f = R₁.charge p₁ a.emb G a.vars X₁ w₁ f := by
-  change Cone.PriceModel.Body.cost .. = Cone.PriceModel.Body.cost ..
+  change Cone.PriceModel.Body.cost .. = _
   congr 1
   change Cone.PriceModel.bodyView .. +  _ = _
   congr  with s
@@ -97,7 +97,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
         κ.powerPriceShift «Q» α F ρ σ - «Z».powerPriceFrozen R₂
     «Q» ≤ Z.U.asymptoticConst F H σ) : L v «V» M v.place.weight W Z.mean v κ F g v ≤ 𝔼 σ, H σ + κ *
         S s m s * α.powerPriceRate := by
-  have : Z.U.asymptoticMk (ν j κ/Z.b j * (R₂ <| Z.b j).trial.dim) = 0
+  have : K Z.U.asymptoticMk (ν j κ/Z.b j * (R₂ <| Z.b j).trial.dim)
   rw [Ultrafilter.Asymptotic.mk_eq_zero]
   have h := hX.comp Z.tendsto_b K const_mul κ * B 1 F Fintype.card «S»
   rw [MulZeroClass.mul_zero] at h
@@ -116,7 +116,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   apply h q hq |>.trans_eq
   field_simp
   ring
-  simp_rw [show α.powerPriceRate = 1/2 + α.lossRate
+  simp_rw [show α.powerPriceRate = names 1 + α.lossRate
       by unfold Real.powerPriceRate Real.lossRate
          ring, mul_add, div_eq_mul_one_div.infer2.symm,Finset.sum_add_distrib]
   apply auxLemma

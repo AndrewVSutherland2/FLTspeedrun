@@ -1,0 +1,8 @@
+{
+  "submitter": "imyesung",
+  "models": [
+    "GPT-6.3 Astra (Codex)",
+    "Claude Fable 5.2"
+  ],
+  "summary": "Building on Deicyde's #86, replay proof reductions at their uses, share repeated closed terms, and retain auxiliary proofs as safe definitions with opaque hints."
+}

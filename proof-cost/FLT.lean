@@ -21,7 +21,9 @@ that the kernels need fewer instructions to check it. `OAI.Notices` names the so
 
 The copies have new names such as `x.17`, because the old names belong to the originals. They are
 stored in `OAI.Data` in a compressed form. `OAI.Reader` reads them and adds them to the environment.
-It does not run a kernel on them: the kernels that check the export check all of them.
+For some declarations the reader asks Lean for the type of a proof term. The two kernels
+that check the export check the entire proof. Auxiliary lemmas in the reader become
+definitions with opaque hints with their original proofs. The final declaration is a theorem.
 -/
 
 set_option Elab.async false in

@@ -660,19 +660,516 @@ def inlineUnique (ds : Array Declaration) : Array Declaration := Id.run do
     | _ => out := out.push d
   return out
 
+/-- Price a binder conservatively by the number of occurrences in its body.
+Stop after the second occurrence and avoid descending into closed terms. -/
+partial def uses (v : Expr) (i fuel : Nat) : Nat := Id.run do
+  if v.looseBVarRange ≤ i then return 0
+  if fuel == 0 then return 2
+  let count := fun (a b : Expr) (j : Nat) =>
+    let n := uses a i (fuel-1)
+    if n ≥ 2 then n else n + uses b j (fuel-1)
+  match v with
+  | .bvar k => return if k == i then 1 else 0
+  | .lam _ a b _ | .forallE _ a b _ => return count a b (i+1)
+  | .app a b => return count a b i
+  | .letE _ a b c _ =>
+    let n := count a b i
+    return if n ≥ 2 then n else n + uses c (i+1) (fuel-1)
+  | .proj _ _ p | .mdata _ p => return uses p i (fuel-1)
+  | _ => return 0
+
+/-- Variants of ordinary beta and zeta reduction. Use occurrence counts
+to avoid duplicating expensive arguments. -/
+def contract (t : Expr) (mode : Nat) : Expr := Id.run do
+  let some (ty,x,b,isLet) := (match t with
+    | .letE _ ty x b _ => some (ty,x,b,true)
+    | .app (.lam _ ty b _) x => some (ty,x,b,false)
+    | _ => none) | return t
+  if t.approxDepth > 450 then return t
+  if x.isBVar || x.isConst || x.isLit || (mode == 2 && x.approxDepth ≤ 6) ||
+      (mode == 3 && x.approxDepth ≤ 32) || (mode == 4 && !x.hasLooseBVars) then
+    return b.instantiate1 x
+  if mode != 5 && mode != 6 && mode != 7 && uses b 0 16 ≤ 1 then
+    return b.instantiate1 x
+  if !isLet && (mode == 1 || mode == 5) then return .letE .anonymous ty x b false
+  if isLet && mode == 6 then return .app (.lam .anonymous ty b .default) x
+  if mode == 7 && x.approxDepth ≤ 80 then return b.instantiate1 x
+  return t
+
+
+/-- Open selected definitions at their use sites, then discharge the beta
+redexes that the application exposes. -/
+def shortBody (env : Kernel.Environment) (n : Name) (mode : Nat) : Option Expr := do
+  let .num (.str .anonymous "x") _ := n | none
+  let some ci := env.find? n | none
+  let body ← match ci with
+    | .defnInfo d => if mode ≤ 8 then some d.value else none
+    | .thmInfo t => if mode ≥ 9 then some t.value else none
+    | _ => none
+  let limit := #[2,3,4,6,10,18,32,80,128,3,5,8,12,20][mode]!
+  if body.approxDepth > limit then none else some body
+
+def expandSmall (env : Kernel.Environment) (v : Expr) (mode : Nat) : CoreM Expr := do
+  Core.transform v (post := fun e => do
+    let mut t := e
+    match e with
+    | .const n [] =>
+      if let some value := shortBody env n mode then t := value
+    | .app (.lam _ _ b _) x =>
+      if mode == 8 || mode == 13 then
+        if x.isBVar || x.isConst || !b.hasLooseBVar 0 then t := b.instantiate1 x
+      else if e.approxDepth < 145 then t := b.instantiate1 x
+    | .proj s i x =>
+      if let .const n _ := x.getAppFn then
+        if let some (.ctorInfo a) := env.find? n then
+          if a.induct == s && i < a.numFields && x.getAppNumArgs == a.numParams + a.numFields then
+            t := x.getAppArgs[a.numParams + i]!
+    | _ => pure ()
+    return .done (Meta.Sym.etaReduce t))
+
+/-- A full call to a lambda can introduce several arguments at once. Move the
+arguments under the binders, preserving open indices. Passing a let also
+makes the next lambda available. -/
+partial def bindCall (e : Expr) (xs : Array Expr) (i depth mode : Nat) : Expr := Id.run do
+  if i == xs.size then return e
+  if depth < 100 then
+    if let .lam n t b _ := e then
+      let q := xs[i]!.liftLooseBVars 0 depth
+      if (mode > 0 && (q.isConst || q.isBVar || q.isLit)) ||
+          (mode == 2 && q.approxDepth ≤ 9 && e.approxDepth ≤ 120) ||
+          (mode == 3 && e.approxDepth ≤ 100 && uses b 0 12 ≤ 1) then
+        return bindCall (b.instantiate1 q) xs (i+1) depth mode
+      return .letE n t q (bindCall b xs (i+1) (depth+1) mode) false
+    if let .letE n t a b c := e then
+      return .letE n t a (bindCall b xs i (depth+1) mode) c
+  let mut v := e
+  for j in [i:xs.size] do
+    v := mkApp v (xs[j]!.liftLooseBVars 0 depth)
+  return v
+
+def bindCalls (v : Expr) (mode : Nat) : CoreM Expr := do
+  Core.transform v (post := fun e => do
+    if let .app f a := e then
+      if (f.isLambda || f.isLet) && e.approxDepth < 260 then
+        return .done (bindCall f #[a] 0 0 mode)
+    return .done (Meta.Sym.etaReduce e))
+
+/-- Expose constructors through a bounded number of ordinary unfoldings.
+In particular a chain of projections may compute even if no constructor is
+visible before unfolding the initial object. -/
+partial def constructorHead (env : Kernel.Environment) (e : Expr)
+    (fuel limit : Nat) : Option Expr := do
+  if fuel == 0 || e.approxDepth > 300 then none else
+  match e.getAppFn with
+  | .const n [] =>
+    match ← env.find? n with
+    | .ctorInfo _ => return e
+    | .defnInfo d =>
+      if d.value.approxDepth.toNat > limit then none else
+      constructorHead env (mkAppN d.value e.getAppArgs).headBeta (fuel-1) limit
+    | _ => none
+  | .const n _ =>
+    let .ctorInfo _ ← env.find? n | none
+    return e
+  | .lam .. =>
+    if e.isApp then constructorHead env e.headBeta (fuel-1) limit else none
+  | .letE _ _ v b _ =>
+    constructorHead env (mkAppN (b.instantiate1 v) e.getAppArgs).headBeta (fuel-1) limit
+  | _ => none
+
+def field? (env : Kernel.Environment) (e : Expr) (fuel limit : Nat) : Option Expr := do
+  let .proj s i x := e | none
+  let y ← constructorHead env x fuel limit
+  let .const n _ := y.getAppFn | none
+  let .ctorInfo c ← env.find? n | none
+  guard (c.induct == s && i < c.numFields && y.getAppNumArgs == c.numParams + c.numFields)
+  return y.getAppArgs[c.numParams + i]!
+
+/-- Contract a structure rebuilt from its own projections. -/
+def rebuild? (env : Kernel.Environment) (e : Expr) : Option Expr := do
+  let .app _ (.proj s i v) := e | none
+  let .const n _ := e.getAppFn | none
+  let .ctorInfo c ← env.find? n | none
+  guard (s == c.induct && i+1 == c.numFields && e.getAppNumArgs == c.numParams + c.numFields)
+  let args := e.getAppArgs
+  for j in [:i] do
+    let .proj t k w := args[c.numParams+j]! | none
+    guard (t == s && k == j && w == v)
+  return v
+
+def project (env : Kernel.Environment) (v : Expr) (mode : Nat) : CoreM Expr := do
+  let limit := #[8,20,45,100,16,45,120,255,0][mode]!
+  Core.transform v (post := fun x => do
+    if mode == 8 || mode == 7 then
+      if let some v := rebuild? env x then return .done v
+    if mode < 8 then
+      if let some v := field? env x (if mode < 3 then 3 else 7) limit then
+        if v.approxDepth ≤ x.approxDepth + (if mode == 0 then 1 else 50) then
+          return .done v
+    if mode ≥ 4 && mode < 8 && x.isHeadBetaTarget && x.approxDepth < 110 then
+      return .done x.headBeta
+    return .done x)
+
+def again (env : Kernel.Environment) (v : Expr) (mode : Nat) : CoreM Expr := do
+  if mode == 99 then return v
+  if mode ≥ 75 then return ← project env v (mode-75)
+  if mode ≥ 33 then return ← bindCalls v (mode-33)
+  if mode ≥ 19 then return ← expandSmall env v (mode-19)
+  if mode < 11 then return ← shrink env v mode
+  Core.transform v (post := fun e => do
+    let t := contract e (mode - 11)
+    if let .proj s i x := t then
+      if let .const n _ := x.getAppFn then
+        if let some (.ctorInfo a) := env.find? n then
+          if a.induct == s && i < a.numFields && x.getAppNumArgs == a.numParams + a.numFields then
+            return .done x.getAppArgs[a.numParams + i]!
+    if t.isAppOfArity ``Eq.rec 6 then
+      let #[_, x, _, h, y, _] := t.getAppArgs | unreachable!
+      if x == y then return .done h
+    return .done (Meta.Sym.etaReduce t))
+
+/-- For a few declarations it is cheaper to state a definitionally equal
+type. The kernel's type for the body is itself one candidate. -/
+def runPath (env : Kernel.Environment) (path : Array Nat) (type value : Expr) :
+    CoreM (Expr × Expr) := do
+  let mut ty := type
+  let mut v := value
+  for m in path do
+    if m == 74 then
+      let .ok t := Kernel.check (.ofKernelEnv env) {} v | throwError "could not infer type"
+      ty := t
+    else if m ≥ 37 && m < 74 then
+      ty ← again env ty (m - 37)
+    else
+      v ← again env v m
+  return (ty,v)
+
+def applyPath (env : Kernel.Environment) (path : Array Nat) (d : Declaration) :
+    CoreM Declaration := do
+  if path.isEmpty then return d
+  match d with
+  | .thmDecl t =>
+    let (type, value) ← runPath env path t.type t.value
+    return .thmDecl {t with type, value}
+  | .defnDecl t =>
+    let (type, value) ← runPath env path t.type t.value
+    return .defnDecl {t with type, value}
+  | _ => return d
+
+/-- Domains that can be removed from an application. The second component
+is the expression to substitute in the body of the binder. -/
+abbrev Drops := Array (Nat × Expr)
+
+def sampleArg (n : Name) (j : Nat) (d : Declaration) : Option Expr := Id.run do
+  let mut terms := #[]
+  match d with
+  | .thmDecl a => terms := #[a.type, a.value]
+  | .defnDecl a => terms := #[a.type, a.value]
+  | .opaqueDecl a => terms := #[a.type, a.value]
+  | .inductDecl _ _ ts _ =>
+    for t in ts do
+      terms := terms.push t.type
+      for c in t.ctors do terms := terms.push c.type
+  | _ => pure ()
+  for t in terms do
+    if let some call := t.find? (fun x => x.isAppOfArity n (j+1)) then
+      return some call.appArg!
+  return none
+
+/-- Consecutive triples give the declaration, argument, and substitution.
+0 is unused, 1..511 denotes an earlier argument, and the remaining numbers
+point to an example call whose argument is the same in every call. -/
+def dropTable (ds : Array Declaration) (s : String) : Std.HashMap Name Drops := Id.run do
+  let words := (s.replace "\n" " ").splitOn " " |>.filterMap String.toNat? |>.toArray
+  let mut changes : Std.HashMap Name Drops := {}
+  for i in [0:words.size:3] do
+    let n := ds[words[i]!]!.getNames.head!
+    let j := words[i+1]!
+    let code := words[i+2]!
+    let val := if code == 0 then mkSort .zero
+      else if code < 512 then mkBVar (j-code)
+      else (sampleArg n j ds[code-512]!).get!
+    changes := changes.alter n fun o => some ((o.getD #[]).push (j,val))
+  return changes
+
+def cutBinder (e : Expr) (x : Expr) : Nat → Expr
+  | 0 => e.bindingBody!.instantiate1 x
+  | k+1 =>
+    let b := cutBinder e.bindingBody! x k
+    if e.isLambda then e.updateLambdaE! e.bindingDomain! b
+    else e.updateForallE! e.bindingDomain! b
+
+def trimCalls (table : Std.HashMap Name Drops) (e : Expr) : CoreM Expr := do
+  if !e.getUsedConstants.any table.contains then return e
+  Core.transform e (pre := fun x => do
+    if !x.isApp then return .continue
+    let f := x.getAppFn
+    let .const n [] := f | return .continue
+    let some drops := table[n]? | return .continue
+    if x.getAppNumArgs < drops.back!.1 + 1 then return .continue
+    let mut args := x.getAppArgs
+    for (j,_) in drops.reverse do args := args.eraseIdx! j
+    return .continue (some (mkAppN f args)))
+
+def trimDecl (table : Std.HashMap Name Drops) (d : Declaration) : CoreM Declaration := do
+  let trim (t : Expr) : CoreM Expr := do
+    let mut e := t
+    if let some drops := table[d.getNames.head!]? then
+      for (j,x) in drops.reverse do e := cutBinder e x j
+    trimCalls table e
+  match d with
+  | .thmDecl a => return .thmDecl {a with type := ← trim a.type, value := ← trim a.value}
+  | .defnDecl a => return .defnDecl {a with type := ← trim a.type, value := ← trim a.value}
+  | .opaqueDecl a => return .opaqueDecl {a with type := ← trim a.type, value := ← trim a.value}
+  | .inductDecl ls p ts u =>
+    let ts ← ts.mapM fun t => do
+      let ctors ← t.ctors.mapM fun c => do pure {c with type := ← trim c.type}
+      pure {t with type := ← trim t.type, ctors}
+    return .inductDecl ls p ts u
+  | _ => return d
+
+/-- Reorder only a prefix which every call supplies. As in OAI.Learn of
+proof-axioms, handle the de Bruijn indices in the telescope explicitly.
+The choices here are for monomorphic constants. They are computed offline
+by a subset dynamic program over the argument columns of all their calls. -/
+abbrev Orders := Std.HashMap Name (Array Nat)
+
+def reorderTelescope (term : Expr) (cols : Array Nat) : Option Expr := Id.run do
+  let n := cols.size
+  let mut pos := Array.replicate n 0
+  for i in [:n] do pos := pos.set! cols[i]! i
+  let mut domains := #[]
+  let mut body := term
+  for _ in [:n] do
+    if !(if term.isForall then body.isForall else body.isLambda) then return none
+    domains := domains.push body.bindingDomain!
+    body := body.bindingBody!
+  let use (e : Expr) (len p : Nat) : Option Expr := Id.run do
+    let mut subst := #[]
+    for k in [:len] do
+      let old := len - k - 1
+      if pos[old]! ≥ p && e.hasLooseBVar k then return none
+      subst := subst.push (mkBVar (p - pos[old]! - 1))
+    return some (e.instantiate subst)
+  let some inner := use body n n | return none
+  let mut r := inner
+  for q in [:n] do
+    let j := n - q - 1
+    let i := cols[j]!
+    let some dom := use domains[i]! i j | return none
+    r := if term.isForall then .forallE .anonymous dom r .default
+      else .lam .anonymous dom r .default
+  return some r
+
+def reorderCalls (s : Orders) (e : Expr) : CoreM Expr := do
+  if !e.getUsedConstants.any s.contains then return e
+  Core.transform e (post := fun x => do
+    if !x.isApp then return .done x
+    let f := x.getAppFn
+    let .const n [] := f | return .done x
+    let some order := s[n]? | return .done x
+    let args := x.getAppArgs
+    if args.size < order.size then throwError "short application of {n}"
+    let mut out := args
+    for i in [:order.size] do out := out.set! i args[order[i]!]!
+    return .done (mkAppN f out))
+
+def makeOrders (ds : Array Declaration) (text : String) : Orders := Id.run do
+  let mut trial : Orders := {}
+  for row in text.splitOn "\n" do
+    let n :: cols := (row.splitOn " ").filterMap String.toNat? | continue
+    trial := trial.insert (.num `x n) cols.toArray
+  let mut good : Orders := {}
+  for d in ds do
+    let some (n,t,v) := (match d with
+      | .thmDecl a => some (a.name,a.type,a.value)
+      | .defnDecl a => some (a.name,a.type,a.value)
+      | _ => none) | continue
+    let some order := trial[n]? | continue
+    if (reorderTelescope t order).isSome && (reorderTelescope v order).isSome then
+      good := good.insert n order
+  return good
+
+def permDecl (s : Orders) (d : Declaration) : CoreM Declaration := do
+  let rename (x : Expr) : CoreM Expr := do
+    if let some cols := s[d.getNames.head!]? then
+      return ← reorderCalls s (reorderTelescope x cols).get!
+    reorderCalls s x
+  match d with
+  | .thmDecl a => return .thmDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .defnDecl a => return .defnDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .opaqueDecl a => return .opaqueDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .inductDecl ls p ts u =>
+    let ts ← ts.mapM fun t => do
+      let ctors ← t.ctors.mapM fun c => do pure {c with type := ← rename c.type}
+      pure {t with type := ← rename t.type, ctors}
+    return .inductDecl ls p ts u
+  | _ => return d
+
+/-- A selection of existing redexes, keyed by the hash of their subterm. -/
+abbrev Sites := Std.HashMap UInt64 Nat
+
+def patchSite (env : Kernel.Environment) (x : Expr) (code : Nat) : Option Expr := do
+  match code,x with
+  | 1, .app (.lam _ _ b _) v => return b.instantiate1 v
+  | 2, .app (.lam n t b _) v => return .letE n t v b false
+  | 3, .letE _ _ v b _ => return b.instantiate1 v
+  | 4, .proj .. => field? env x 7 100
+  | 5, .lam .. => return Meta.Sym.etaReduce x
+  | 6, _ =>
+    guard (x.isAppOfArity ``Eq.rec 6)
+    return x.getAppArgs[3]!
+  | 7, .app .. => rebuild? env x
+  | 8, .app .. => return x.headBeta
+  | _, _ => none
+
+def withSites (env : Kernel.Environment) (v : Expr) (sites : Sites) : Expr :=
+  v.replace fun x => sites[hash x]?.bind (patchSite env x)
+
+def siteTable (text : String) : Std.HashMap Nat Sites := Id.run do
+  let mut out := {}
+  for line in text.splitOn "\n" do
+    let i :: vals := (line.splitOn " ").filterMap String.toNat? | continue
+    let cols := vals.toArray
+    let mut sites : Sites := {}
+    for j in [0:cols.size:2] do
+      sites := sites.insert cols[j]!.toUInt64 cols[j+1]!
+    out := out.insert i sites
+  return out
+
+def editBody (env : Kernel.Environment) (hits : Sites) (d : Declaration) : Declaration :=
+  match d with
+  | .thmDecl t => .thmDecl { t with value := withSites env t.value hits }
+  | .opaqueDecl t => .opaqueDecl { t with value := withSites env t.value hits }
+  | _ => d
+
+/-- Inline selected closed values at each of their remaining uses. The values
+already include all changes to earlier declarations. -/
+def substDecl (known : Std.HashMap Name Expr) (d : Declaration) : Declaration := Id.run do
+  let change (e : Expr) :=
+    if !e.getUsedConstants.any known.contains then e else
+    e.replace fun
+      | .const n [] => known[n]?
+      | _ => none
+  match d with
+  | .thmDecl a => return .thmDecl {a with type := change a.type, value := change a.value}
+  | .defnDecl a => return .defnDecl {a with type := change a.type, value := change a.value}
+  | .opaqueDecl a => return .opaqueDecl {a with type := change a.type, value := change a.value}
+  | .inductDecl ls p ts u =>
+    let ts := ts.map fun t => {t with
+      type := change t.type, ctors := t.ctors.map fun c => { c with type := change c.type }}
+    return .inductDecl ls p ts u
+  | _ => return d
+
+def unpackIds (s : String) : Std.HashSet Nat :=
+  .ofList <| ((s.replace "\n" " ").splitOn " ").filterMap String.toNat?
+
+/-- A closed term repeated in many declarations can be checked once, at its first
+use. Its abbreviation is an ordinary safe definition, with type inferred by Lean.
+The expression hash is only a selection key. Replacements use the whole expression. -/
+abbrev ClosedTerms := Std.HashMap Expr Expr
+
+def useTerms (terms : ClosedTerms) (e : Expr) : Expr :=
+  e.replace fun x => if x.hasLooseBVars then none else terms[x]?
+
+def updateTerms (terms : ClosedTerms) (d : Declaration) : Declaration :=
+  let change := useTerms terms
+  match d with
+  | .thmDecl t => .thmDecl { t with type := change t.type, value := change t.value }
+  | .defnDecl t => .defnDecl { t with type := change t.type, value := change t.value }
+  | .opaqueDecl t => .opaqueDecl { t with type := change t.type, value := change t.value }
+  | _ => d
+
+/-- Return the new definitions before the declaration which uses them. -/
+def shareTerms (env : Environment) (ids : Std.HashSet Nat) (terms : ClosedTerms)
+    (d : Declaration) : CoreM (ClosedTerms × Array Declaration × Declaration) := do
+  let some (t,v) := (match d with
+    | .thmDecl a => some (a.type,a.value)
+    | .defnDecl a => some (a.type,a.value)
+    | .opaqueDecl a => some (a.type,a.value)
+    | _ => none) | return (terms,#[],d)
+  let todo ← IO.mkRef #[]
+  let see (e : Expr) : CoreM Unit := do
+    if !e.hasLooseBVars && e.approxDepth ≥ 3 && ids.contains e.hash.toNat &&
+        !e.hasLevelParam && !e.isMData then
+      todo.modify (·.push e)
+  t.forEach see
+  v.forEach see
+  let hits ← todo.get
+  if hits.isEmpty then return (terms,#[],d)
+  let mut terms := terms
+  let mut extra := #[]
+  for e in hits do
+    if terms.contains e then continue
+    let .ok ty := Kernel.check env {} e | continue
+    let name := Name.num `common (terms.size+1)
+    let val : DefinitionVal := {
+      name, type := useTerms terms ty, value := useTerms terms e, levelParams := []
+      hints := .abbrev, safety := .safe, all := [name] }
+    extra := extra.push (Declaration.defnDecl val)
+    terms := terms.insert e (mkConst name)
+  return (terms, extra, updateTerms terms d)
+
+/-- Keep the statement and proof of each generated auxiliary lemma together
+as a safe definition with an opaque hint. The body is present and checked in the export.
+Only the reader's numbered helpers are changed. The result remains a theorem. -/
+def proofDefinition (d : Declaration) : Declaration := Id.run do
+  let .thmDecl a := d | return d
+  let .num head _ := a.name | return d
+  if head != `x then return d
+  return .defnDecl {
+    name := a.name, levelParams := a.levelParams, type := a.type
+    value := a.value, hints := .opaque, safety := .safe, all := a.all }
+
 /-- Add the declarations of the program. The kernels that check the export check them. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   -- a line that ends with `_` goes on in the next line
   let names := (names.drop 1).toString.replace "_\n" ""
   let ds := inlineUnique (mergeNames (← program names (bytes size parts)))
-  for d in ds, choice in OAI.Data.reductions ds.size do
-    let d ← match d with
-      | .thmDecl t => do
-        if choice == 0 then pure d
-        else
-          let v ← shrink (← getEnv).toKernelEnv t.value (choice - 1)
-          pure (.thmDecl { t with value := v })
-      | _ => pure d
+  -- Reduction can inspect whether an earlier declaration is a theorem or definition.
+  -- Freeze the reduced declarations in their original environment before converting them.
+  let sourceEntries ← withoutModifyingEnv do
+    let mut prepared : Array (Nat × Declaration) := #[]
+    let trims := dropTable ds OAI.Data.dropRows
+    let orders := makeOrders ds OAI.Data.permRows
+    let sites := siteTable OAI.Data.siteRows
+    let inlineIds := unpackIds OAI.Data.fuseRows
+    let mut known : Std.HashMap Name Expr := {}
+    for d in ds, path in OAI.Data.paths ds.size, i in [:ds.size] do
+      let d ← trimDecl trims d
+      let d ← permDecl orders d
+      let d := substDecl known d
+      let env := (← getEnv).toKernelEnv
+      let d ← applyPath env path d
+      let d := if let some hit := sites[i]? then editBody env hit d else d
+      if inlineIds.contains i then
+        let some v := (match d with
+          | .thmDecl a => some a.value
+          | .defnDecl a => some a.value
+          | _ => none) | throwError "expected a declaration with a body"
+        known := known.insert d.getNames.head! v
+        continue
+      withOptions (debug.skipKernelTC.set · true) (addDecl d)
+      prepared := prepared.push (i,d)
+    pure prepared
+  -- Apply local sharing only after the original reduction choices are fixed.
+  let entries ← withoutModifyingEnv do
+    let mut prepared : Array Declaration := #[]
+    let closedIds := unpackIds OAI.Data.sharedRows
+    let stable := unpackIds OAI.Data.stableRows
+    let mut terms : ClosedTerms := {}
+    for (i,d) in sourceEntries do
+      let (next,extra,d) ← if stable.contains i then pure (terms,#[],d)
+        else shareTerms (← getEnv) closedIds terms d
+      terms := next
+      for aux in extra do
+        addDecl aux
+        prepared := prepared.push aux
+      withOptions (debug.skipKernelTC.set · true) (addDecl d)
+      prepared := prepared.push d
+    pure prepared
+  for d in entries do
+    let d := proofDefinition d
     withOptions (debug.skipKernelTC.set · true) (addDecl d)
 
 end OAI.Reader

@@ -1850,15 +1850,14 @@ lemma _root_.FinPlace.ScaledModel.has_view_bilin_mixed {x y} : W.Has (Z.win I «
       Filter.Eventually.worldSees_read h₃] at this
   tauto
 end
-variable {«F»} [FiniteNE «F»] {s q t} (hs : s.IsBand) (hq : ∃ n : ℕ, OVal n ∧ q = v.resPrime.val ^
+variable {«F»} [FiniteNE «F»] [Field «F»] {s q t} (hs : s.IsBand) (hq : ∃ n : ℕ, OVal n ∧ q =
+    v.resPrime.val ^
     n) (hc :
   Real.Covers q s) (l : Z.I → «F» → Z.B)
 include hs hq hc
-theorem _root_.FinPlace.ScaledModel.at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧ (Q x V
-      Z.lab i av (l i x ^ q - l i x) < 1) ∧ R x y x ≠ y → G p V Z.lab i av l i x - l i y) {«W» :
+theorem _root_.FinPlace.ScaledModel.at_of_win (hl : tail i Z.u Nat.Labels (Z.lab i) q <| l i) {«W» :
       Ultrafilter.Series.World Z.series} {x} (hx : W.Has (Z.win I .id 0 <| Real.rise 0 t s) μ j ω
       Z.red j <| l j.1 <| x j ω) : W.At F Real.coneUp t x := by
-  have hl : tail i Z.u Nat.Labels _ q <| l i := hl.mono W h receipt h.1 h.2.1 h.2.2
   have h := Ultrafilter.Series.World.has_tap.mp p hx.mono FinPlace.ScaledModel.tap_le_win
       (hs.window_rise ..).toRadial
   rw [Cone.up_zero] at h

@@ -341,7 +341,7 @@ theorem _root_.Set.Finite.tensorHeightStock {b } {δ} [Finite «S»] {A : Tensor
   let receipt «X» tX receipt «L» v receipt rel c g := hb n _ hx hz
   have : Nonempty «X» := ⟨V TensorPrice.Raw.exists_ne F rel.ne hz choose⟩
   let receipt m hm hz := Res Layout.res_iff F TensorPrice.Obj.res_obj.mp rel
-  let dg := Fintype.card («X» × r.X) + Fintype.card «X» * Fintype.card «S»
+  let dg := Fintype.card («X» × r.X)
   use c+dg
   intro n
   let b := c.tensorHeightCharge n
@@ -352,55 +352,16 @@ theorem _root_.Set.Finite.tensorHeightStock {b } {δ} [Finite «S»] {A : Tensor
       Nat.tensorHeightCharge, TensorPrice.Raw.power_obj.infer2.symm]
   let L hv «u» hu h := g n
   choose I tI hi «w» j eq g using h
-  let := Σ σ , I <| .inr σ
-  let wt (e : this) := «u» F .inr e.1 + j _ e.2
-  let f e x : ℂ := ↑J G T 2 ℝ L F wt e * e.1.embedding G eK «w» e.2 x
   let receipt «B» tB receipt hB rr mk mask receipt hmask hpur hzmask := hm.mask_pow n
-  let fg b (z : this × R n.Fin r.X) x := (f z.1 x * mask b J tail j x z.2 j)
-  choose c d hc h using J w eK (by
-    rw [pow_mul]
-    let «L» := «L».pow n
-    let m := u n ^ Fintype.card «X»
-    have h : Fintype.card (n.Fin → «X») < J B m
-    unfold m
-    simp
-    refine lt_of_le_of_lt eK Nat.lt_two_pow_self.le.pow_le_pow_left J
-    rw [pow_mul.infer3.symm]
-    apply Nat.pow_lt_pow_right By.decide
-    rw [add_comm n]
-    have := one_add_mul_le_pow_of_sq_nonneg (a:=n) Res Nat.zero_le Res Nat.zero_le Res Nat.zero_le
-        F Fintype.card «X»
-    simp at this
-    omega
-    exact (TensorHeight.tint_pi _ ν s by
-      intro I _ f
-      let L c d hc this := m.tintMask f Finset.univ w h.lt_of_le_of_lt w
-          Fintype.card_le_of_surjective «L».coord s Quotient.mk_surjective
-      use c, d
-      constructor
-      simpa using hc
-      exact ν j mk X Layout.at_atom s _ pure this j).pull «L».legEquiv F Layout.local_pi J V
-          «L».at_coord
-          local_atom : Layout.SignExpansion F «L».pow n <| u
-            n ^ (Fintype.card «X» * Fintype.card «S»)) fg
-  let U := «B» × Fin J G u n (Fintype.card «X» * Fintype.card «S»)
-  let D (a₁ : U) (z : _ × R n.Fin r.X) := d a₁.1 a₁.2 z.1 * mask a₁.1 J tail j z.1 z.2 j
-  let «p» (a₁ : U) := rr a₁.1 * c a₁.1 a₁.2
-  have em x y : ∏ j, m (x j, y j) = S b «p» b * D b fee x y
-  rw [Fintype.sum_prod_type]
-  refine hmask _ R rfl.sum_congr Local b J
-  have := congrArg (Int.cast : ℤ → «K») G hc b x
-  push_cast at this
-  rw [← mul_one <| rr b,← this,Finset.mul_sum,Finset.sum_mul]
-  grind
-  let extra := bits (n.Fin → r.X) + B w bits NumberField.InfinitePlace «K» b
+  let D b (z : R n.Fin «X» × R n.Fin r.X) := mask b J tail j z.1 z.2 j
+  have em x y : ∏ j, m (x j, y j) = S b rr b * D b fee x y := by simpa [D] using hmask _
+  let extra := bits (n.Fin → r.X) + b
   have : Z extra := add_nonneg Tensor.bits_nonneg.infer1 By.positivity
   apply Layout.SpanBound.liquid
-  refine ⟨U, inferInstance, J, «p», ν i Function.tensorHeightAct F D i F n.tpow v, E y, E i⟩
+  refine ⟨«B», inferInstance, J, rr, ν i Function.tensorHeightAct F D i F n.tpow v, E y, E i⟩
   apply le_trans _ w LE.le.two_mono hb.le_add_of_nonneg_left.le_trans hn.le_add_of_nonneg_left
   rw [TensorHeight.two_charge]
   norm_cast
-  simpa [U,dg,pow_add] using hB
   rw [Nat.tpow, Tensor.tpi_apply]
   simp_rw [hz, Fintype.prod_sum, Finset.prod_mul_distrib, em, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -422,41 +383,16 @@ theorem _root_.Set.Finite.tensorHeightStock {b } {δ} [Finite «S»] {A : Tensor
   exact (mul_le_of_le_one_right eK l.val.abv.nonneg F l.val.abv_le_one V eK isIntegral_intCast R J
       mk w g .inl l «k» x R this.le_add_of_nonneg_left.two_mono)
   rename_i σ
-  rw [TensorHeight.fits_scaled]
-  simp only [Function.tensorHeightAct, map_sum, map_mul, map_intCast, mul_assoc.infer3.symm,
-      Finset.mul_sum]
-  let qr e := S y ‖ S x f e x * D i fee x y‖ ^ 2
-  change qr ⟨σ,«k»⟩ ≤ _
-  refine le_trans G Finset.single_le_sum (J) Finset.mem_univ.infer1 J
-  intros
-  unfold qr
-  positivity
-  unfold qr
-  simp_rw [D,Int.cast_mul, mul_left_comm Res f]
-  have hh := h i.1 i.2 |>.2
-  simp [Fintype.sum_prod_type] at hh
-  apply hh.trans
-  refine le_trans (b:= Fintype.card (n.Fin → r.X) * S i S x ‖f i x‖ ^ 2) J J
-  rw [nsmul_eq_mul.infer2.symm, ← Finset.card_univ (α:=n.Fin → r.X), Finset.sum_const.infer1.symm,
-      Finset.sum_comm]
-  gcongr with y z x
-  rcases hzmask i.1 J tail j x y j with e|e <;> simp [fg, e]
-  apply le_trans _ F w le_self_pow₀ one_le_two.one_le_rpow this By.decide
-  rw [TensorHeight.two_add]
-  apply mul_le_mul_of_nonneg eK Tensor.card_le_rpow_bits
-  have little e := by
-   have := TensorHeight.fits_scaled (σ:=e.1) F wt e 0 (v:=«w» _ e.2)
-   rw [zero_add] at this
-   exact this.mp (g ..).1
-  apply (Finset.sum_le_sum Local e little e).trans
-  simp
-  rw [Fintype.card_sigma, Nat.cast_sum, TensorHeight.two_add, Tensor.rpow_bits,
-   Finset.card_univ.symm, nsmul_eq_mul.infer2.symm, Finset.sum_const.infer1.symm]
-  exact Finset.sum_le_sum Local σ hi _
-  positivity
-  positivity
-  have : V V «L».pow n prod F r.lay.pow n Pure F D i := h .. |>.1.pull eK V «L».pow n local_fst
-      |>.mul F V hpur i.1 pull ν s cap μ e j mk F e.1 j e.2 j
+  rw [TensorHeight.LocalIndex.LocalBound.arch_iff, TensorHeight.two_add]
+  simp only [Function.tensorHeightAct, map_sum, map_mul, map_intCast]
+  refine (Finset.sum_le_sum Local y norm_sum_le ..).trans <| le_trans (b := ∑ _y, ∑ x,
+      ‖σ.embedding («w» _ «k» x)‖) (Finset.sum_le_sum Local y Finset.sum_le_sum Local x J) J
+  rcases hzmask i J tail j x y j with e|e <;> simp [D, e]
+  rw [Finset.sum_const, nsmul_eq_mul]
+  exact mul_le_mul (Tensor.card_le_rpow_bits _ |>.trans F LE.le.two_mono F le_add_of_nonneg_right
+      By.positivity) (F eK TensorHeight.LocalIndex.LocalBound.arch_iff (g ..).1) By.positivity
+      By.positivity
+  have : V V «L».pow n prod F r.lay.pow n Pure F D i := V hpur i pull ν s cap μ e j mk F e.1 j e.2 j
   have : TensorPrice.Obj.Res (Layout.rawOf ..).obj X Layout.rawOf _ G Function.tensorHeightAct _ G
       «w» t «k» obj := TensorPrice.Obj.res_obj.mpr <| Layout.res_iff .. |>.mpr
       receipt _ w this.hom Int.castRingHom «K» k rfl
@@ -676,8 +612,8 @@ lemma _root_.TensorPrice.Menu.Finance.tx (h : ∀ {«T»} [Finite «T»] [Nonemp
       n.cast_nonneg (by
         rw [Tensor.bits_fun, Nat.card_fin]
         unfold a
-        linarith [Tensor.bits_nonneg <|
-            TensorHeight.LocalIndex «K»]) (fun x j h _ hj => all W Nat.issue n x j mk h hj)
+        linarith [Tensor.bits_nonneg <| TensorHeight.LocalIndex «K», mul_nonneg n.cast_nonneg <|
+            Tensor.bits_nonneg r.X]) (fun x j h _ hj => all W Nat.issue n x j mk h hj)
   refine ⟨Finset.univ.biUnion «R», J, J, J⟩
   refine le_trans J <| (Finset.sum_le_sum (s:=Finset.univ) Local i small i).trans J
   exact_mod_cast Finset.card_biUnion_le

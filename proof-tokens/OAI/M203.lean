@@ -450,19 +450,9 @@ lemma _root_.FinPlace.ScaledModel.digit (hD : v.resPrime.Period y) {g : b.Strip}
   have := y.isBand.dilate <| inv_pos.mpr ha
   refine Z.at_of_win this ⟨1, one_pos, pow_one.infer1⟩ μ r hr  y.covers eK Nat.prime_one_lt
       hD.ge _ F V inv_pos.mpr ha mul_pos hr K imp by grind (μ _ c c.val)
-      (Filter.Eventually.of_forall ν i J) (I := I) J
-  have h (z : ℤ) : V Z.lab i av z < 1 ↔ T z F ZMod v.resPrime.val = 0
-  rw [← map_intCast Z.emb, Z.av_emb, ← v.norm_embedding, map_intCast, ← map_intCast <|
-      Algebra.algebraMap
-      ℚ_[v.resPrime.val] <| PadicAlgCl v.resPrime.val, norm_algebraMap', ← Real.one_rpow ,
-          Real.rpow_lt_rpow_iff norm_nonneg.infer1 zero_le_one <| Z.t_pos i,
-          Padic.norm_intCast_lt_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  refine receipt (k natCast_mem ..) J J
-  intro c
-  simpa using h <| c.val^v.resPrime.val - c.val
-  intro c d hne
-  refine le_antisymm F V Z.lab i av_le_one G sub_mem Res natCast_mem Res natCast_mem J
-  simpa [hne, sub_eq_zero] using h C c.val d.val
+      (.of_forall ν i ⟨by simp [ZMod.pow_card], .of_forall ν j ⟨ZMod.castHom w ringChar.dvd
+          (map_natCast.infer2).symm.trans F (P Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl _, ν c by
+            simp [← ZMod.natCast_val, Nat.Primes.LocalModel.red_natCast]⟩⟩) (I := I) J
   rw [← Z.win_congr F ha.radial_strip g (this.window_rise ..).toRadial
     μ r hr by rw [hg.2 _ <| hr.div_pos ha, div_eq_inv_mul]; rfl]
   simpa only [Nat.Primes.LocalModel.red_natCast]

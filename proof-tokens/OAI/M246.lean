@@ -730,11 +730,10 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
               Nat.cast_nonneg.infer1
           rw [TensorHeight.LocalIndex.LocalBound.arch_iff]
           rw [Set.ncard_eq_toFinset_card] at sp
-          have e x : (μ S w σ.embedding d.scaffold.val x = μ (d.scaffold.val x ≠ 0) 1)
+          have e x : (S w σ.embedding d.scaffold.val x = μ (d.scaffold.val x ≠ 0) 1)
           rcases ind x with h|h <;> simp [h]
           simp_rw [e]
           rw [Finset.sum_boole]
-          apply le_trans _ F w le_self_pow₀ one_le_two.one_le_rpow By.positivity By.decide
           norm_cast
           simpa [Function.support] using sp
           refine V this.mul F aux Finset.univ mono J ν «p» J
@@ -880,37 +879,19 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   rename_i «X» _ «L» «T» hn hi «M» h
   classical
   obtain ⟨«E»,_,_,j,«k»,U,rfl,rfl⟩ := i.gaussDown «T»
-  have inj : Function.Injective fun z : Σ v : «V», RingHom.finPlaceAbove j v => z.2.val
-  intro x y
-  grind
   have : U ≠ 0
   rintro rfl
   simp_all
   have hui x := isIntegral_algHom_iff k.toIntAlgHom k.injective (x := U x) F hi x
-  let mk «P» hP := Layout.query F pf «k» «L» this hui inj ht
-  rw [Fintype.sum_sigma] at hP
-  choose «w» hw using ν v Finite.exists_max ν «w» («P» mk v «w»).price.real «L» _
-  let q (v : «V») : H.Sample F k.comp j .. :=
-    ⟨_, _,
-      ν x by
-    apply «P» _ |>.av_map _ |>.trans
-    rw [FinPlace.abv_comap.infer3.symm, «w» v |>.property],
-      «P» ⟨v,_⟩ |>.upper⟩
+  let mk «P» hP := pf (k.comp j) «k» «L» this hui «V» ht
   let «p» v  :=
-    if hv : v ∈ «V» then q mk v hv else (LT.lt.sample_nonempty eK pf ht v).some
+    if hv : v ∈ «V» then «P» mk v hv else (LT.lt.sample_nonempty P pf ht v).some
   choose s _ hs using ν v hb v («p» v)
   use s
   simp only [Real.gaussCharge, ExtendedRiemannHypothesis.ColdPrice.Box.loss,hs]
   rw [sub_eq_add_neg, add_comm, Finset.sum_attach.infer2.symm, Finset.sum_neg_distrib.infer1.symm]
   refine hP.trans <| add_le_add (Finset.sum_le_sum Local v J) <| mul_le_mul_of_nonneg_left (by
-    have expect (f : NumberField.InfinitePlace «E» → ℝ) : 𝔼 σ, f F .«mk» σ = S v V Place.inf v
-        weight * f v
-    rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
-      Finset.sum_fiberwise'.infer3.symm, Finset.sum_div]
-    congr with v
-    rw [Finset.sum_const, NumberField.InfinitePlace.card_filter_mk_eq, nsmul_eq_mul]
-    apply mul_div_right_comm
-    rw [Function.priceArch, ← expect _, ← j.expect_comp]
+    rw [Function.priceArch, ← Function.Price.expect_mk _, ← j.expect_comp]
     gcongr with τ
     rw [Real.log_le_iff_le_exp eK this.archEu_pos]
     let := k.toAlgebra
@@ -919,14 +900,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     let σ : A →ₐ[«E»] ℂ := IsAlgClosed.lift
     rw [← show σ.toRingHom.comp «k» = τ from σ.comp_algebraMap]
     apply le_trans _ <| h σ.toRingHom
-    rw [NumberField.InfinitePlace.archEu,finsum_eq_sum_of_fintype]
-    exact Real.sqrt_le_iff.mpr ⟨by positivity, Finset.sum_sq_le_sq_sum_of_nonneg
-       <| by simp⟩) ht.le
-  rw [mul_neg.infer2.symm, neg_sub, ← j.sum_weight_above v.val.place,
-    ← FinPlace.aboveEquiv.infer2 |>.sum_comp, Finset.sum_mul,
-    show «p» v.val = q v from dite_eq_left v.property]
-  exact Finset.sum_le_sum Local z mul_le_mul_of_nonneg_left
-    G sub_le_sub Res hw le_rfl z.val.place.weight_pos.le
+    simp [NumberField.InfinitePlace.archEu,finsum_eq_sum_of_fintype]) ht.le
+  rw [mul_neg.infer2.symm, neg_sub, show «p» v.val = «P» v from dite_eq_left v.property]
   let «u» (t : ℝ) := if OVal t then t else 1
   have hu t : OVal «u» t := by grind
   have sl t v : ∃ b : ExtendedRiemannHypothesis.ColdPrice.Box H a, b.Covers i v F «u» t ∧ b.Base i

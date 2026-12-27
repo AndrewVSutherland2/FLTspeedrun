@@ -277,12 +277,6 @@ structure _root_.PrimeEstimate.Result where
       ≤ p
       Real.exp x - c
       * √x)
-  mertens: (J E c tail x Filter.atTop Q y x ≤ y → Q s (∀ «p»: Nat.Primes, x < Real.log p.val →
-      Real.log p.val < y → «p» ∈ s) → (J Local «p» s x ≤ Real.log p.val ∧ Real.log p.val ≤ y) →
-      |L
-          «p» s X F Real.log p.val p.val - C y x| ≤ p Real.exp -c * √x)
-  exists_prime: J E c tail x Filter.atTop ∃ «p»: Nat.Primes, x < Real.log p.val ∧ Real.log
-      p.val < x + p Real.exp -c * √x
 open Classical BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Angle.mem_leaf_of_double (a : Angle) {D r} : ν r ∈ D → r ∈ a.leaf D := by
@@ -326,64 +320,63 @@ variable {«u» «w» ε «K»}
 theorem _root_.Echo.mem_primes : ε ∈ «u».echoPrimes «w» ↔ «u» ≤ Real.log ε.val ∧ Real.log ε.val <
     «w» := by
   grind [Real.echoPrimes, PrimeEstimate.mem_primes]
-def _root_.Real.Clear ε := R x y κ ≤ x → x ≤ y →
-    |∑ «p» ∈ x.echoPrimes y, Real.log p.val / p.val - C y x| ≤ ε
-theorem _root_.Real.Clear.sum_amount D (h : Real.Clear «u» ε) {κ} (hk : OVal κ) «E» : «u» ≤
-    Real.log X E.lo κ - D.hi.log → Real.log X E.lo κ - D.lo.log + E.len ≤ «w» → C E.len ε * ν
-        D.width ≤ ∑ «p» ∈ «u».echoPrimes «w», Band.echoAmount D κ «E» «p» := by
-  intro hlo hhi
-  let s := «u».echoPrimes «w»
-  let f «p» «u» := D.echoProfile κ «E» «p» <| names M κ p.val *«u»
-  have hc («p» : Nat.Primes) := div_pos w hk.mul_pos NumberTheory.prime_pos «p» zero_lt_two
-  have hi «p» (_ : «p» ∈ s) := LT.lt.logHaar_integrable_mul F hc «p» _ K mpr
-    by simpa using hk.echoWindow D «E» «p» |>.logIntegrable
-  let := T D F Set ℝ
+def _root_.Real.Clear δ := Q v κ ≤ v → |L «p» v.primeEstimatePrimes F Real.log p.val - v.exp| ≤ δ *
+    Real.exp v
+theorem _root_.Real.Clear.sum_amount D (h : Real.Clear «u» ε) {κ} (hk : OVal κ) «E» {η} : «u» ≤
+    Real.log X E.lo κ - D.hi.log → Real.log X E.lo κ - D.lo.log + E.len ≤ «w» → E.len * ε * (D.lo⁻¹
+        +
+        D.hi⁻¹) ≤ η * D.width → C E.len η * ν D.width ≤ ∑ «p» ∈ «u».echoPrimes «w», Band.echoAmount
+            D κ
+            «E» «p» := by
+  intro hlo hhi hη
+  have hi «p» (_ : «p» ∈ «u».echoPrimes «w») : Profile.logHaar.Integrable (D.echoProfile κ «E»
+      «p») := by simpa using hk.echoWindow D «E» «p» |>.logIntegrable
+  have := D.pos
+  have := D.hi_pos
   calc
-    _ = ∫ «u», this.indicator .. ∂Profile.logHaar := by
-      rw [D.measurableSet.integral_indicator, MeasureTheory.integral_const_mul,
-          MeasureTheory.integral_const_mul, D.integral_inv]
-    _ ≤ ∫ «u», L «p» s Res f ∂Profile.logHaar := by
-      apply MeasureTheory.integral_mono w D.measurableSet.integrable_indicator_iff.mpr V
-          D.integrable_inv.const_mul _ const_mul _
-      fun_prop
-      intro t
-      by_cases ht : t ∈ this
-      rw [ht.indicator_of_mem]
-      have ht0 := D.mem_pos ht
-      have : E.len - ε ≤ ∑ «p» ∈ s.filter ν «p» p.val*M κ t ∈ «E», Real.log p.val / p.val
-      let localVal := κ.log + t.log
-      let x := E.lo.log - localVal
-      let y := E.hi.log - localVal
-      have he : y-x = E.len
-      rw [E.len_eq]
-      grind
-      rw [E.pos.ne'.log_div hk.ne'] at hlo hhi
-      have : «u» ≤ x
-      linarith [ht.2.le.log_le_log ht0]
-      have : y ≤ «w»
-      linarith [ht.1.log_le_log D.pos]
-      rw [show s.filter _ = x.echoPrimes y by
-        ext «p»
-        rw [Finset.mem_filter, (by
-          let localVal' := NumberTheory.prime_pos «p»
-          have := localVal'.mul_pos F hk.mul_pos ht0
-          rw [Band.mem_iff, ← Real.log_le_log_iff E.pos this, ← Real.log_lt_log_iff this E.hi_pos,
-            localVal'.ne'.log_mul By.positivity, hk.ne'.log_mul ht0.ne',
-            sub_le_iff_le_add, lt_sub_iff_add_lt] : p.val * M κ t ∈ «E» ↔
-            Real.log E.lo - localVal ≤ Real.log p.val ∧ Real.log p.val <  _),
-                Echo.mem_primes, Echo.mem_primes]
-        grind, ← he]
-      have := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
-      exact sub_le_comm.mp p le_of_abs_le by
-        rw [abs_sub_comm]
-        tauto
-      apply V this.mul_le_mul_of_nonneg_right By.positivity trans_eq
-      simp only [Finset.sum_mul, Finset.sum_filter, f]
-      simp_rw [Band.echoProfile]
-      have : t ∈ D := ht
-      grind
-      grind [Set.indicator_of_notMem, Finset.sum_nonneg, Band.profile_nonneg]
-    p _ := MeasureTheory.integral_finsetSum s hi ▸ rfl.sum_congr Local «p»
-        LT.lt.logHaar_integral_mul F hc «p» _
+    _ ≤ ∫ r, Set.indicator «E» (k ν C D.width M ε B D.lo⁻¹ D.hi⁻¹) (ν r) ∂Profile.logHaar := by
+      rw [zero_lt_two.logHaar_integral_mul, E.measurableSet.integral_indicator,
+          MeasureTheory.setIntegral_const, E.logHaar_real, smul_eq_mul]
+      linarith
+    _ ≤ ∫ r, ∑ «p» ∈ «u».echoPrimes «w», D.echoProfile κ «E» «p» r ∂Profile.logHaar := by
+      apply MeasureTheory.integral_mono (zero_lt_two.logHaar_integrable_mul _ K mpr
+          E.measurableSet.integrable_indicator_iff.mpr E.logHaar_lt_top.ne.integrableOn_const) <|
+            MeasureTheory.integrable_finsetSum _ hi
+      intro r
+      beta_reduce
+      by_cases hr : ν r ∈ «E»
+      rw [hr.indicator_of_mem]
+      have hr0 := w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos hr
+      have hx : «u» ≤ Real.log (ν r / κ / D.hi)
+      rw [Real.log_div By.positivity By.positivity, Real.log_div By.positivity By.positivity]
+      linarith [hr.1.log_le_log E.pos, E.pos.ne'.log_div hk.ne']
+      have hy : Real.log (ν r / κ / D.lo) < «w»
+      rw [Real.log_div By.positivity By.positivity, Real.log_div By.positivity By.positivity]
+      linarith [Real.log_lt_log (E.mem_pos hr) hr.2, E.pos.ne'.log_div hk.ne', E.len_eq]
+      have hxy : Real.log (ν r / κ / D.hi) ≤ Real.log (ν r / κ / D.lo) := Real.log_le_log
+          By.positivity <| D.pos.div_le_div_of_nonneg_left By.positivity D.lt.le
+      have h1 := abs_le.mp <| h _ hx
+      have h2 := abs_le.mp <| h _ <| hx.trans hxy
+      rw [Real.exp_log By.positivity] at h1 h2
+      have hs : V Real.log (ν r / κ / D.lo) primeEstimatePrimes \ V Real.log (ν r / κ / D.hi)
+          primeEstimatePrimes ⊆ «u».echoPrimes «w»
+      intro «p» hp
+      simp only [Finset.mem_sdiff, PrimeEstimate.mem_primes, not_le] at hp
+      exact Echo.mem_primes.mpr ⟨hx.trans hp.2.le, hp.1.trans_lt hy⟩
+      refine le_trans J <| Finset.sum_le_sum_of_subset_of_nonneg hs k cap D.profile_nonneg hk ..
+      refine le_trans J <| Finset.sum_le_sum μ «p» hp (if_pos ⟨hr, J⟩).ge
+      rw [← Finset.sum_div, ← Finset.mul_sum, Finset.sum_sdiff_eq_sub μ «p» hp
+          PrimeEstimate.mem_primes.mpr <| (PrimeEstimate.mem_primes.mp hp).trans hxy,
+              hr0.le_div_iff₀,
+          ← hk.div_le_iff₀', Band.width]
+      linear_combination h2.1 + h1.2
+      simp only [Finset.mem_sdiff, PrimeEstimate.mem_primes, not_le] at hp
+      rw [Real.log_le_log_iff (NumberTheory.prime_pos «p») By.positivity, Real.log_lt_log_iff
+          By.positivity <| NumberTheory.prime_pos «p»] at hp
+      rwa [Band.mem_iff, ← div_div, ← le_div_comm₀ (NumberTheory.prime_pos «p») D.pos,
+          ← div_lt_comm₀ D.hi_pos <| NumberTheory.prime_pos «p»]
+      rw [hr.indicator_of_notMem]
+      exact Finset.sum_nonneg cap D.profile_nonneg hk ..
+    _ = _ := MeasureTheory.integral_finsetSum _ hi
 def _root_.Spectral.Input.State.rebate [NFld «K»] {s : Spectral.Input «K»} [Fintype «w»] («S» :
     s.State «u» «w») «p» := 2 * 𝔼 x , ∑ z : S.old x, s.band.echoAmount S.κ z.1.band «p»

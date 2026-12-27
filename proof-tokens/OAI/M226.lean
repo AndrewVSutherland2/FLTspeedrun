@@ -1750,21 +1750,33 @@ lemma _root_.Function.priceBound x : ∃ («M» : ℝ) (s : Finset «S»), ∀ �
       Quotient.mk_surjective
   rw [TensorPrice.Obj.map_id,p.colocate,zero_add] at «k»
   exact k.trans G mul_le_mul_of_nonneg_right F Finset.sum_le_sum By.simp_all eK Tensor.bits_nonneg
+theorem _root_.Schanuel.Cube.Geodesic.proper : IsProperMap (TensorPrice.Price.d : TensorPrice.Price
+    «K» «S» → _) := by
+  refine isProperMap_iff_ultrafilter_of_t2.mpr ⟨continuous_pi k continuous_pi receipt
+      TensorPrice.Obj.continuous_eval, J⟩
+  intro l d hd
+  let D a b := u d a b
+  have h a b := tendsto_pi_nhds.mp G tendsto_pi_nhds.mp hd a b w ge_mem_nhds lt_add_one _
+  let := @id G TensorPrice.Price «K» «S»
+  have lim x : E v Filter.Tendsto J F this x l F nhds v := by
+    let receipt «M» s hM := D.priceBound x
+    have : tail i l J Local a s J Local b s V this i d a b ≤ D .. :=
+      V Filter.eventually_all_finset _ mpr Local a Filter.eventually_all_finset _ K mpr by tauto
+    let := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds (s := Set.Icc 0 «M») eK l.map F
+        Filter.le_principal_iff.mpr (this.mono μ i hi mk eK i.nonneg hM _ hi)
+    tauto
+  choose v hv using lim
+  have := tendsto_pi_nhds.mpr hv
+  exact ⟨mk v TensorPrice.Price.closed.mem_of_tendsto this p Filter.Eventually.of_forall by grind,
+  tendsto_subtype_rng.mpr this⟩
 lemma _root_.TensorPrice.Price.compact : IsCompact
     {«p» : TensorPrice.Price «K» «S» | R a b p.d a b ≤
     D a b} := by
-  choose «M» _ h using D.priceBound («K» := «K»)
-  have : Topology.IsClosedEmbedding J S «p» Res TensorPrice.Price («p» : TensorPrice.Obj «K» «S» →
-      ℝ) :=
-    TensorPrice.Price.closed.isClosedEmbedding_subtypeVal
-  rw [this.isEmbedding.isCompact_iff]
-  apply (isCompact_univ_pi ν x CompactIccSpace.isCompact_Icc).of_isClosed_subset <|
-      this.isClosedMap _ J
-  rintro _ ⟨«p»,hp,rfl⟩ x _
-  use p.nonneg _, h x _ By.tauto
-  simp  [Set.ofPred_forall]
-  exact isClosed_iInter ν a isClosed_iInter ν b isClosed_le TensorPrice.Obj.continuous_eval.infer1
-      continuous_const
+  convert Schanuel.Cube.Geodesic.proper.isCompact_preimage <| isCompact_univ_pi ν a
+      isCompact_univ_pi ν b
+      CompactIccSpace.isCompact_Icc (a := 0) (b := D a b)
+  ext
+  simp [Pi.le_def, TensorPrice.Price.d, TensorPrice.Price.nonneg]
 def _root_.TensorPrice.Raw.tensorPriceMask (r s : TensorPrice.Raw «K» «S») := ∃ «k» : _ → ℤ,
   V r.lay.prod s.lay Pure «k» ∧ (Q «p» «k» «p» = 0 ∨ «k» «p» = 1) ∧ Q j s.val j = ∑ᶠ i, r.val i *
   «k» fee i j

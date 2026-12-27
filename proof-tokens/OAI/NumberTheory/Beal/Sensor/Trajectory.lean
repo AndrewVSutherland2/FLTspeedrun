@@ -10,7 +10,7 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField Classical BigOperators
 def _root_.Real.windowPricePsi z :=
-  names C (B Real.eulerMascheroniConstant - Real.log B z) X M z z.log B z
+  names C (B Real.eulerMascheroniConstant + Real.exp (-2 * 400) - Real.log B z) X M z z.log B z
 variable («K») [Field «K»] {«X»} (A : Cone.Env «X»)
 @[ext] structure _root_.Cone.Env.Tap where
   cut : Beal.Cut

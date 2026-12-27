@@ -336,14 +336,6 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
   let «C» := P.cost F Z.coldLab v₀ 0
   let g v (z : Z.Z v κ) := «C» - P.cost G Z.thermalLab hk z 0 + P.dues κ v
   let localVal := P.cost F Z.coldLab v₀ F P.discount κ
-  apply ge_of_tendsto' (by
-    simpa using (Real.tendsto_exp_atBot.comp p Filter.tendsto_id.const_mul_atTop_of_neg by
-        norm_num :
-      Filter.Tendsto (Real.exp <| -2*·) ..).div_const 2 |>.const_mul _ |>.const_add _ :
-          Filter.Tendsto
-      (ν α (localVal - «C») + κ*P.fee + κ * (S i P.weight i) * J C F Real.exp (-2*α) 2)
-      ..)
-  intro α
   have := Finset.expect_le_expect (s := Finset.univ) Local σ (by
     simp [Cone.Env.Mux.offset, Cone.Env.Mux.fee, Cone.Env.Mux.duesInf, mul_assoc.infer3,
         Finset.sum_mul, P Finset.mul_sum κ, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
@@ -372,16 +364,16 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
     unfold Real.windowPricePsi Real.powerPriceRate
     rw [neg_mul]
     linear_combination P.weight i * κ * h F P.base i N / 2 : κ * S i P.weight i *
-        Real.powerPriceRate α - P.offset κ α σ ≤
-      κ * P.fee + κ * (S i P.weight i) * J C F Real.exp (-2*α) 2 + P.duesInf κ σ)
+        Real.powerPriceRate 400 - P.offset κ 400 σ ≤
+      κ * P.fee + P.duesInf κ σ)
   simp only [Finset.expect_sub_distrib, Finset.expect_add_distrib, Fintype.expect_const] at this
-  let H σ := localVal - «C» - P.offset κ α σ
+  let H σ := localVal - «C» - P.offset κ 400 σ
   let := nhdsWithin_le_nhds (s := Set.Ioi T 0 ℝ) (a := 0)
   have hl' := (by
     fun_prop : Continuous ν ε ∑ v ∈ «V», v.place.weight * C W Z.mean v κ F g v ε).tendsto
       0 |>.mono_left this
   have := (by fun_prop: Continuous ν ε 𝔼 σ,H σ + ε + κ * S i P.weight i
-      * Real.powerPriceRate α).tendsto 0 |>.mono_left this
+      * Real.powerPriceRate 400).tendsto 0 |>.mono_left this
   simp [g, Mean.add, Mean.sub, Mean.const] at hl' this
   have h := le_of_tendsto_of_tendsto hl' this <| by
     filter_upwards [self_mem_nhdsWithin] with ε hε
@@ -390,7 +382,8 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
     simp [Cone.Env.Mux.correction] at h₀
     let receipt «T» hp receipt h₀ hv hσ := (P.eventually_payable «Z» v₀ hs K and h₀ _
         this |>.and w (V.eventually_all.mpr Local v «Z».melt «P» hs v₀ v hk 0 this).and
-        Filter.eventually_all.mpr ν σ «Z».ice «P» hs v₀ F P.discount κ W P.beta κ α σ _ this).exists
+        Filter.eventually_all.mpr ν σ «Z».ice «P» hs v₀ F P.discount κ W P.beta κ 400 σ _
+            this).exists
     let (b : ℝ) : Fintype <| P.Assign b := Fintype.ofFinite _
     simpa [g, Mean.add, Mean.sub,
         Finset.expect_add_distrib] using P «Z».powerPricePf hs P.weight_pos hp (by
@@ -399,7 +392,7 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
         simp only [Nat.card_fun (α := P.Noise), Nat.cast_pow, Real.log_pow, add_div, mul_div_assoc]
         simpa using V tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop add eK V
             Real.Seed.tends_log_card.comp tendsto_natCast_atTop_atTop const_mul) (k P.rms_rig ..)
-            «V» hk α (μ v z g v z - ε) (Local v by
+            «V» hk 400 (μ v z g v z - ε) (Local v by
         choose «M» hM using P.read_bounded v κ 0
         refine V V V Real.bddConst _ sub J add Real.bddConst.infer1 sub Real.bddConst.infer1
         use S s «M» s, ν z Ultrafilter.Asymptotic.const_le («u» := X Z.thermalLab hk z U) J

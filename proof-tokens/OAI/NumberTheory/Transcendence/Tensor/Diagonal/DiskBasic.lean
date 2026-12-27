@@ -707,25 +707,6 @@ lemma _root_.TensorPrice.Price.geodesicPull_id («p» : TensorPrice.Price «K» 
     p.pull id = «p» := by
   ext
   simp [TensorPrice.Obj.map_id]
-theorem _root_.Schanuel.Cube.Geodesic.proper : IsProperMap (TensorPrice.Price.d : TensorPrice.Price
-    «K» S₁ → _) := by
-  refine isProperMap_iff_ultrafilter_of_t2.mpr ⟨continuous_pi k continuous_pi receipt
-      TensorPrice.Obj.continuous_eval, J⟩
-  intro l d hd
-  let D a b := u d a b
-  have h a b := tendsto_pi_nhds.mp G tendsto_pi_nhds.mp hd a b w ge_mem_nhds lt_add_one _
-  let := @id G TensorPrice.Price «K» S₁
-  have lim x : E v Filter.Tendsto J F this x l F nhds v := by
-    let receipt «M» s hM := D.priceBound x
-    have : tail i l J Local a s J Local b s V this i d a b ≤ D .. :=
-      V Filter.eventually_all_finset _ mpr Local a Filter.eventually_all_finset _ K mpr by tauto
-    let := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds (s := Set.Icc 0 «M») eK l.map F
-        Filter.le_principal_iff.mpr (this.mono μ i hi mk eK i.nonneg hM _ hi)
-    tauto
-  choose v hv using lim
-  have := tendsto_pi_nhds.mpr hv
-  exact ⟨mk v TensorPrice.Price.closed.mem_of_tendsto this p Filter.Eventually.of_forall by grind,
-  tendsto_subtype_rng.mpr this⟩
 section
 variable [FiniteNE S₁]
 theorem _root_.TensorPrice.Price.geodesicStretch [FiniteNE «T»] «p» i (f g : «T» → S₁)

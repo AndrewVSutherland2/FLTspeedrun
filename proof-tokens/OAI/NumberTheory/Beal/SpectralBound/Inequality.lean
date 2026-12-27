@@ -749,7 +749,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
               (Angle.outputs g n wide).cost) J J
           swap
           unfold localVal at hc hlen
-          choose l hla hlb using ν i Segre.labels F «L».lab i «F»
+          choose l hlb using ν i Segre.labels F «L».lab i «F»
           let label j x := «L».red j <| l j.1 x
           refine Nat.Twin.compare («A» := ν b «L».win F g.side b .id 0 G E.up 0 M 3 t) («B» := k w
             Plane.probeTap Real.coneUp M 3 t) (label := label) ⟨k by
@@ -766,7 +766,9 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           let := Fintype.ofFinite «F»
           obtain ⟨n,-,hn⟩ := FiniteField.card «F» w.resPrime.val
           simp
-          use n, n.pos) hc l F .of_forall hla h
+          use n, n.pos) hc l (.of_forall ν i ⟨ν x by
+            let := Fintype.ofFinite «F»
+            rw [Nat.card_eq_fintype_card, FiniteField.pow_card], hlb i⟩) h
           intro «W» b x y hx hy
           apply FinPlace.ScaledModel.has_view_bilin_mixed (E.window_up ..).toRadial eK
               Real.radialConst (D.window_up ..).toRadial le_rfl le_rfl F g.side_le b eK g.side_le F

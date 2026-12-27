@@ -297,8 +297,11 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
             rw [Real.log_div By.positivity By.positivity, Real.log_pow, Real.log_pow] at this
             linarith [ (by
               rw [div_le_iff₀ By.positivity]
-              nlinarith [Real.pi_gt_d2]: J B 5 / localVal ≤ 0.812),Real.log_two_gt_d9]: 3.65 ≤ 2
-                  * Real.log M 2 π), Real.one_half_lt_eulerMascheroniConstant] : 2 * X
+              nlinarith [Real.pi_gt_d2]: J B 5 / localVal ≤ 0.812),Real.log_two_gt_d9]: 3.653 ≤ 2
+                  * Real.log M 2 π), Real.one_half_lt_eulerMascheroniConstant, (by
+                    rw [Real.exp_neg, inv_le_comm₀ By.positivity By.positivity]
+                    norm_num
+                    linarith [Real.add_one_le_exp 800] : Real.exp (-(2 * 400)) ≤ 0.0015)] : 2 * X
                       Real.cyclicFreq q hq
                       len + 4
                       * Band.spectralTheta G

@@ -1846,15 +1846,7 @@ open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- From OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Global.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable [NFld «R»] («T» : «S» → «R»)
-def _root_.Function.logArch : Place «R» → ℝ
-  | .inf v => Real.log F v.archEu «T»
-  | .fin _ => 0
-lemma _root_.Function.finite_arch : «T».logArch.HasFiniteSupport := by
-  apply Set.finite_range Place.inf |>.subset
-  rintro (_ | _)
-  tauto
-  tauto
+variable [NFld «R»]
 open IntermediateField
 variable [FieldZero «S»] [Algebra.IsAlgebraic ℚ «S»] {«F» : TyOn X₁} [Field.Each «F»] {«u»} {«φ»
     : Q i «S» → «F» i} (s : Finset «S»)
@@ -1881,7 +1873,7 @@ lemma _root_.Ultrafilter.Grows.model : Ultrafilter.Grows «u» φ → Filter.Mod
 abbrev _root_.Real.towerLocal («p» : ExtendedRiemannHypothesis.ColdPrice «R») t := Σ «w», p.Sample F
     .id «R» t «w»
 lemma _root_.Ultrafilter.Grows.pf [X i NumberField «F»] (g : Ultrafilter.Grows «u» φ) (h : Q i ∃
-    q : ExtendedRiemannHypothesis.ColdPrice F «F» i, q.ProductFormulaAt eK .id) : ∃ q :
+    q : ExtendedRiemannHypothesis.ColdPrice F «F» i, q.ProductFormulaAt eK .id eK .id) : ∃ q :
     ExtendedRiemannHypothesis.ColdPrice «S», q.ProductFormula := by
   choose «p» hp using h
   let mk «Q» hQ := g.model.price_limit (by
@@ -1895,26 +1887,23 @@ lemma _root_.Ultrafilter.Grows.pf [X i NumberField «F»] (g : Ultrafilter.Grows
   exact tendsto_nhds_unique_of_eventuallyEq Res hQ F V ha.continuous_scaleBot.tendsto _ comp Res
       hQ F .of_forall ν i P V «p» i hom ha)
   use this
-  intro «K» _ j «X» _ «L» «T» hn hi s t ht
+  intro «K» «E» _ _ j «k» «X» _ «L» «T» hn hi s t ht
   obtain ⟨«B», hB, h⟩ := Filter.eventually_iff_exists_mem.mp (by
-    filter_upwards [g j] with i mk e he
-    rw [Function.comp_assoc.infer3.symm, he]
+    filter_upwards [g j, g «k»] with i (mk e he) mk f hf
+    rw [Function.comp_assoc.infer3.symm, he, hf]
     have auxLemma v : ∑ «w» : e.finPlaceAbove v, w.val.place.weight = v.place.weight
     rw [← e.sum_weight_above v.place, ← FinPlace.aboveEquiv.infer2 |>.sum_comp]
     rfl
     have : Function.Injective fun «k» : Σ v : s, RingHom.finPlaceAbove e v => «k».2.val
     intro _ _
     grind
-    let mk «P» hP := Layout.query F hp i («T» := e ∘ «T») «L»
-        (by simpa [funext_iff] using hn) (ν x V hi x map_of_comp_eq F .id ℤ e Res
+    let mk «P» hP := Layout.query F hp i («T» := f ∘ «T») «L»
+        (by simpa [funext_iff] using hn) (ν x V hi x map_of_comp_eq F .id ℤ f Res
             Subsingleton.elim) this ht
-    have arch {«K»} [NFld «K»] («T» : «X» → «K») : «T».priceArch = ∑ᶠ v, v.weight * «T».logArch v
-    erw [Place.finsum_split F «T».finite_arch.mul_right Place.weight]
-    simp [Function.logArch, Function.priceArch]
-    have : Function.priceArch J W e «T» = «T».priceArch
-    rw [arch, arch, ← e.weighted_comap «T».finite_arch]
-    congr with «w»
-    cases «w» <;> rfl
+    have : Function.priceArch J W f «T» = «T».priceArch
+    unfold Function.priceArch
+    rw [← Function.Price.expect_mk, ← Function.Price.expect_mk, ← f.expect_comp]
+    rfl
     rw [this, Fintype.sum_sigma] at hP
     choose «w» hw using ν v Finite.exists_max ν «w» «P» ⟨v, «w»⟩ |>.price.real «L» _
     use ν v mk _ «P» mk v «w» v
@@ -1929,9 +1918,9 @@ lemma _root_.Ultrafilter.Grows.pf [X i NumberField «F»] (g : Ultrafilter.Grows
     exact z.val.place.weight_pos.le
     tauto
     rfl : tail i «u» ∃ «P» : s → Real.towerLocal .., (R v x («P» v).2.av F (φ i ∘ j) x = v.val.abv
-      x ^ t) ∧ Z S v v.val.place.weight * ((«P» v).2.price.real «L» (φ i ∘ j ∘ «T») - V «p» i real
+      x ^ t) ∧ Z S v v.val.place.weight * ((«P» v).2.price.real «L» (φ i ∘ «k» ∘ «T») - V «p» i real
           «L»
-      (φ i ∘ j ∘ «T»)) + t * Function.priceArch «T»)
+      (φ i ∘ «k» ∘ «T»)) + t * Function.priceArch «T»)
   have aux i : Nonempty G Real.towerLocal F «p» i t
   let mk «w» h := Place.base_surjective («K» := «F» i) <| Option.some mk 2 Nat.prime_two
   cases «w»

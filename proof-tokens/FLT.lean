@@ -154,7 +154,10 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       exact Real.JExact.mul_loss (hx.2.mono By.grind) <| hy.2.inv.mono <| by
         grind : Real.JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := Nat.wild l.val) Nat.VExact.two
     rw [sub_sub.infer3] at this
-    refine .inactive this rfl J
+    refine .inactive this rfl J J
+    grind
+    rw [hr, div_sub_one hy.1.val.ne, div_eq_mul_inv]
+    convert ht.val.mul hy.1.val.inv using 1
     grind
     refine ⟨_, _, H hr, H By.grind, J⟩
     grind [Nat.wild]

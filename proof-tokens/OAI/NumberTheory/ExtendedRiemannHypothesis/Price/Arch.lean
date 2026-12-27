@@ -495,8 +495,8 @@ def _root_.Function.spectralStable (flag : FinPlace «K» → Spectral.Flag) := 
 def _root_.Function.spectralDelta (z : Q → «K») := -log G Max.max w v₁.abv z 0 w v₁.abv z 1
 def _root_.Band.spectralTheta :=
   let := band₁.hi / band₁.lo
-  names (B eulerMascheroniConstant + this / fee this * this.log - log fee this) - names p log ν π *
-      exp 1
+  names (B eulerMascheroniConstant + exp (-2 * 400) + this / fee this * this.log - log fee this) -
+      names p log ν π * exp 1
 variable («K»)
 structure _root_.Spectral.Input where
   band : Band
@@ -634,10 +634,6 @@ section
 variable {j : p₁.Jet} {dx dy} (hx : j.Proxy x dx a₁)
 theorem _root_.Nat.Jet.Proxy.mono : j.Proxy x dx a₁ → b ≤ a₁ → j.Proxy x dx b := μ hx h mk F
     hx.val.mono h hx.err.mono h
-theorem _root_.Nat.Jet.Proxy.one : j.Proxy 1 0 0 := by
-  use Nat.VExact.one.bound
-  simp
-  exact j.D_one
 include hx
 theorem _root_.Nat.Jet.Proxy.add : j.Proxy y dy a₁ → j.Proxy B x y B dx dy a₁ := by
   intro hy
@@ -1872,17 +1868,17 @@ end
 variable {«K» : Type} [Field «K»]
 section
 /-!
-# Euclidean magnitude at infinity
+# Magnitude at infinity: the sum of the absolute values
 
 Basic API, in particular multiplicativity under tensor products.
 Compare the corresponding complex Euclidean lemmas in OpenAI's
 `OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice.Operator`.
 -/
 def _root_.NumberField.InfinitePlace.archEu {«X» : Type} (v : NumberField.InfinitePlace «K») («T» :
-    «X» → «K») := Real.sqrt <| ∑ᶠ x, μ w v «T» x
+    «X» → «K») := ∑ᶠ x, w v «T» x
 variable {«X» Y : Type} (v) («T» : «X» → «K»)
 lemma _root_.Function.Price.archEu_nonneg : Z NumberField.InfinitePlace.archEu v «T» :=
-    Real.sqrt_nonneg.infer1
+    finsum_nonneg ν x v.1.nonneg _
 lemma _root_.Function.Price.archEu_neg : v.archEu L «T» = NumberField.InfinitePlace.archEu
     v «T» := by
   simp [NumberField.InfinitePlace.archEu, NumberField.InfinitePlace.coe_apply]
@@ -1895,26 +1891,36 @@ lemma _root_.Ne.archEu_pos {«T» : «X» → «K»} : tail «T» → OVal Numbe
   intro h
   let := Fintype.ofFinite
   let mk x hx := Function.ne_iff.mp h
-  rw [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype, Real.sqrt_pos]
+  rw [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype]
   exact Finset.sum_pos' By.simp
-    receipt x Finset.mem_univ.infer1 pow_pos F NumberField.InfinitePlace.pos_iff.mpr hx _
+    receipt x Finset.mem_univ.infer1 NumberField.InfinitePlace.pos_iff.mpr hx
 lemma _root_.Function.Price.archEu_tmul [Finite Y] («T» : «X» → «K») (U : Y → «K») :
     v.archEu F «T».tensorTmul U = v.archEu «T» * NumberField.InfinitePlace.archEu v U := by
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite Y
   simp [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype, Fintype.sum_prod_type,
-   mul_pow, ← Finset.mul_sum]
-  rw [Finset.sum_mul.infer3.symm, Real.sqrt_mul By.positivity]
+   ← Finset.mul_sum]
+  rw [Finset.sum_mul.infer3.symm]
 lemma _root_.Function.Price.archEu_tpi [Fintype Y] {A : TyOn Y} [Finite.Each A] («T» : J Q i A «K»)
     : v.archEu F tpi «T» = ∏ i, NumberField.InfinitePlace.archEu v F «T» i := by
   classical
   let := J w Fintype.ofFinite A
-  simp  [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype]
-  rw [← Real.sqrt_prod _ cap By.positivity, Fintype.prod_sum]
-  simp [Finset.prod_pow]
+  simp only [NumberField.InfinitePlace.archEu, finsum_eq_sum_of_fintype]
+  rw [Fintype.prod_sum]
+  simp
 variable [NumberField «K»]
 def _root_.Function.priceArch («T» : Y → «K») := S v V Place.inf v weight * Real.log F
     v.archEu «T»
+open BigOperators in
+lemma _root_.Function.Price.expect_mk (f : FnR <| NumberField.InfinitePlace «K») : 𝔼 σ, f F .«mk» σ
+    =
+    S v V Place.inf v weight * f v := by
+  classical
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
+    Finset.sum_fiberwise'.infer3.symm, Finset.sum_div]
+  congr with v
+  rw [Finset.sum_const, NumberField.InfinitePlace.card_filter_mk_eq, nsmul_eq_mul]
+  apply mul_div_right_comm
 end
 variable [NumberField «K»] {A} [Field A]
 structure _root_.ExtendedRiemannHypothesis.ColdPrice.Sample (H :
@@ -1924,24 +1930,27 @@ structure _root_.ExtendedRiemannHypothesis.ColdPrice.Sample (H :
   av_map x : av F i x = v.abv x ^ t
   upper {«X»} [Finite «X»] «L» {«T» : «X» → A} : (Q x av F «T» x ≤ 1) → price.val «L» «T» ≤ H.val
       «L» «T»
-variable (H)
-def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt (i : «K» →+* A) := ∀ {«X»} [Finite
-  «X»] «L» {«T» : «X» → «K»}, «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) → ∀ (s : Finset <| FinPlace «K»)
+variable (H) {«E» : Type} [NFld «E»]
+def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt (i : «K» →+* A) («k» : «E» →+* A) :=
+    ∀ {«X»} [Finite
+  «X»] «L» {«T» : «X» → «E»}, «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) → ∀ (s : Finset <| FinPlace «K»)
   {t}, OVal t → ∃ «P» : ∀ v : s, ExtendedRiemannHypothesis.ColdPrice.Sample H i t v, Z S v
-  v.val.place.weight * (V «P» v price.real «L» J W i «T» - H.real «L» J W i «T») + t * «T».priceArch
-def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormula := ∀ {«F»} [NFld «F»] (i : «F» →+* A),
-  ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt H i
+  v.val.place.weight * (V «P» v price.real «L» J W «k» «T» - H.real «L» J W «k» «T») + t *
+      «T».priceArch
+def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormula := ∀ {«F» «E»} [NFld «F»] [NFld «E»]
+    (i : «F» →+* A)
+  («k» : «E» →+* A), ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt H i «k»
 def _root_.Function.Price.LocalProductFormula := ∀ «F» [NFld «F»], ∃ H :
-  ExtendedRiemannHypothesis.ColdPrice «F», H.ProductFormulaAt <| RingHom.id «F»
+  ExtendedRiemannHypothesis.ColdPrice «F», H.ProductFormulaAt eK .id eK .id
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K» A «X»} [NFld «K»] [Field A] [Finite «X»] {H : ExtendedRiemannHypothesis.ColdPrice A}
 lemma _root_.LT.lt.sample_nonempty {i} (h :
-    H.ProductFormulaAt i) {t} (ht : OVal t) (v : FinPlace «K») : Nonempty <| H.Sample i t v := by
+    H.ProductFormulaAt i i) {t} (ht : OVal t) (v : FinPlace «K») : Nonempty <| H.Sample i t v := by
   obtain ⟨«P»⟩ := h G Layout.atom 0 Unit one_ne_zero F eK Function.const isIntegral_one _ ht
   exact ⟨«P» mk v Finset.mem_singleton_self v⟩
-lemma _root_.Layout.query {i : «K» →+* A} (h : H.ProductFormulaAt i) «L» {«T» : «X» → «K»} (hn :
+lemma _root_.Layout.query {i : «K» →+* A} (h : H.ProductFormulaAt i i) «L» {«T» : «X» → «K»} (hn :
     «T» ≠ 0) (hi : Q x IsIntegral ℤ <| «T» x) {I : Type} [Fintype I] {v: I → FinPlace «K»} (hv :
     v.Injective) {t} : OVal t → ∃ «P» : Q j ExtendedRiemannHypothesis.ColdPrice.Sample H i t <| v j,
     Z S j V v j place.weight * (V «P» j price.real «L» J W i «T» - H.real «L» J W i «T») + t *

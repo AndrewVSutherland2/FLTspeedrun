@@ -501,8 +501,7 @@ abbrev _root_.Nat.Primes.Modp («p» : Nat.Primes) («R» : Type) [CommRing «R�
 abbrev _root_.Nat.Primes.modp «p» {«R»} [CommRing «R»] : «R» →+* Nat.Primes.Modp «p» «R» :=
     Ideal.Quotient.mk _
 lemma _root_.Segre.labels {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B»
-    «p») («F» : Type) [Field «F»] [Finite «F»] [p.val.CharP «F»] : ∃ l : «F» → «B», ((Q x l x ∈
-        «L».O) ∧ (Q x «L».av (l x ^ Nat.card «F» - l x) < 1) ∧ R x y x ≠ y → G p «L».av l x - l y) ∧
+    «p») («F» : Type) [Field «F»] [Finite «F»] [p.val.CharP «F»] : ∃ l : «F» → «B»,
             tail i F Nat.Primes.LocalModel.U «B» ∃ φ : «F» →+* _, Q x p.modp G
                 «L».red i F l x = φ x := by
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
@@ -541,29 +540,6 @@ lemma _root_.Segre.labels {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.
   rw [hs, Polynomial.aeval_map_algebraMap] at this
   exact eval «G» .. R this.symm
   use l
-  constructor
-  let L r φ hr hφ := special «L».O this eK .id
-  simp at hφ
-  simp only [hr]
-  have aux (z : «L».O) (hz : K p.modp z) : «L».av z < 1
-  obtain ⟨z',rfl⟩ := Ideal.Quotient.eq_zero_iff_dvd.infer2 hz
-  simp
-  exact mul_le_of_le_one_right eK «L».av.nonneg F «L».av_le_one z'.prop R «L».av_p_lt
-  refine receipt By.simp (ν y J) names y z hyz J
-  let := Fintype.ofFinite «F»
-  apply aux <| r y ^ Nat.card «F» - r y
-  simp [map_pow, hφ, map_pow.infer3.symm, Nat.card_eq_fintype_card, FiniteField.pow_card, sub_self]
-  let a := r y - r z
-  let := r (y-z)⁻¹
-  apply le_antisymm <| «L».av_le_one a.prop
-  exact (by
-    simpa using «L».ultra.add_eq_right_of_lt eK AbsoluteValue.map_neg
-      <| (aux C M a this 1 <| by
-        simp only [a,this,map_sub,map_mul,hφ,map_one]
-        rw [map_sub.infer3.symm, map_mul.infer3.symm, mul_inv_cancel₀ <| sub_ne_zero.mpr hyz,
-            map_one,sub_self]).trans_eq V map_one «L».av symm :
-          ).ge.trans <|
-        mul_le_of_le_one_right eK «L».av.nonneg <| «L».av_le_one this.prop
   filter_upwards [«L».eventually_mem_S this] with i hi
   let L r φ hr hφ := special _ hi F «L».π i
   exact mk φ by simpa [hr] using hφ

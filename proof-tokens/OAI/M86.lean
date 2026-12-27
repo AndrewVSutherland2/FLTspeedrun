@@ -1197,18 +1197,8 @@ theorem _root_.Cone.PriceModel.Leg.Gen.proofSend [B] (hf : M.Gen f) (d : κ → 
         ·)
     ≤ r → V M.atSite «p» FrameLE F N.atSite a r := by
   intro hr
-  have : «L».price.val W Layout.wire a «p» κ (ν v _) =
-    Real.soft (E) (Real.logBot p «L».av d ·)
-  rw [(by
-    funext mk x y
-    simp [ite_and, eq_comm] : (ν v if v.1 = v.2 then d v.1 else 0) =
-      S i d i • (W · fee i i 1)), «L».price.direct (s := {a,«p»}) By.simp]
-  simp [«L».price.val_smul,«L».price.val_delta,Plane.width_pair]
-  exact Layout.supp_prod.infer2 R Set.union_subset (Layout.supp_atom.infer2 K trans by simp) <|
-      Layout.supp_atom.infer2 K trans by simp
-  intro c hc i j v «w»
-  simp
-  grind
+  have := «L».price.val_diag a «p» d
+  rw [Plane.width_pair] at this
   apply Cone.PriceModel.Body.Gen.frame_contract F hf.atSite «p» (by
     let G _ h := N.exists_gen
     exact N.atSite a |>.out_gen.sim V h.atSite a mem |>.trans <| h.sim a hg) _ _

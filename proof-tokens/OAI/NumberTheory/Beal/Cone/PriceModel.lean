@@ -592,6 +592,19 @@ def _root_.Function.Price.val_sum_le_soft («T» : E) :
   funext
   simp [Finset.sum_comm]
 
+lemma _root_.Function.Price.val_diag [DecidableEq «S»] a b (d : I₁ → «K») :
+    P.val W Layout.wire a b I₁ (ν v W v.1 v.2 F d v.1) =
+    Real.soft F «W» {a,b} (Real.logBot p v₁ d ·) := by
+  rw [(by
+    funext mk x y
+    simp [ite_and, eq_comm] : (ν v if v.1 = v.2 then d v.1 else 0) =
+      S i d i • (W · fee i i 1)), P.direct (s := {a,b}) By.simp]
+  simp [P.val_smul,P.val_delta]
+  exact Layout.supp_prod.infer2 R Set.union_subset (Layout.supp_atom.infer2 K trans by simp) <|
+      Layout.supp_atom.infer2 K trans by simp
+  intro c hc i j v «w»
+  simp
+  grind
 variable [Nonempty I₁]
 lemma _root_.Function.Price.val_shared [DecidableEq «S»] f «X» [FiniteNE «X»]
     : P.val F f.layoutShared «X» W Function.tensorShared I₁ «X» «K» = ↑ M w «W»
@@ -618,17 +631,10 @@ lemma _root_.Function.Price.val_shared [DecidableEq «S»] f «X» [FiniteNE «X
 lemma _root_.Function.Price.val_wire [DecidableEq «S»] a b «X» [FiniteNE «X»] :
     P.val W Layout.wire a b «X» G wire «X» «K» =
       ↑M F «W» {a,b} w Real.log Nat.card «X» := by
-  let := Fintype.ofFinite
-  rw [(by
-    funext mk y z
-    simp [wire, ite_and, eq_comm] : wire «X» «K» = S x (W · fee x x 1)),
-        P.direct (s := {a,b}) By.simp]
-  simp [P.val_delta, ExtendedRiemannHypothesis.soft_const]
-  exact Layout.supp_prod.infer2 R Set.union_subset (Layout.supp_atom.infer2 K trans
-      By.simpa) <| Layout.supp_atom.infer2 K trans by simp
-  intro c hc i j x y hr hx hy
-  simp_all
-  tauto
+  let := Fintype.ofFinite «X»
+  unfold wire
+  simpa [Real.logBot,ExtendedRiemannHypothesis.soft_const] using
+    P.val_diag a b (k (1 : «K») : «X» → «K»)
 include  hL in
 def _root_.Function.Price.val_sum_le {«T» : E} {b} (h : Q i P.val «L» _ ≤ b) :=
     P.val_sum_le_soft hs hL «T» R LE.le.soft_le_add_log_card G P.width_nonneg _ hs h

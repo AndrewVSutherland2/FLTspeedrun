@@ -1,0 +1,8 @@
+{
+  "submitter": "Rudy Alvarez",
+  "models": [
+    "GPT-6.3 Astra (Codex)",
+    "GPT-6 (Codex)"
+  ],
+  "summary": "Used LeanBoost to shorten proofs in Fermion, Comparison, Arch and Refine, and factored a shared diagonal valuation lemma out of PriceModel and M86."
+}

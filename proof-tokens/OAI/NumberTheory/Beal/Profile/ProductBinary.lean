@@ -361,11 +361,8 @@ structure _root_.Cone.Sector.Law I (d : ℝ) (φ : Q i S₁.X F «L».R i →+ �
   homogeneous {«k»} : OVal «k» → ∃ c c', «L».Score c «k» ∧ «L».Score c' X «k» d ∧
       tail i F Nat.Primes.LocalModel.U «B» Q x φ i F W «L».sc S₁ c' i x = «L».sc «S» c i G φ i x
 variable [Bose]
-section
-variable (law : Cone.Sector.Law I₁ d₁ φ₁) (hf : Real.Radial a₁ f₁)
-include law
-include hf
-lemma _root_.Cone.Sector.Law.le : X (fee) a₁ f₁ pull a₁.coneUp φ₁ ≤ (S) a₁ F d₁.hRe f₁ := by
+lemma _root_.Cone.Sector.Law.le (law : Cone.Sector.Law I₁ d₁ φ₁) (hf : Real.Radial a₁ f₁) : X (fee)
+    a₁ f₁ pull a₁.coneUp φ₁ ≤ (S) a₁ F d₁.hRe f₁ := by
   apply Cone.Sector.Probe.defect_le_zero.mp
   apply Ultrafilter.Asymptotic.le_of_forall_le_add_const
   intro ε hε
@@ -427,7 +424,6 @@ lemma _root_.Cone.Sector.Law.le : X (fee) a₁ f₁ pull a₁.coneUp φ₁ ≤ (
   intro j receipt hj hj' hc
   refine receipt _ hj' J
   rwa [hf₁.raster_defect hj, Ultrafilter.Asymptotic.const_le]
-end
 variable {m n} (hm : OVal m) (hn : OVal n)
 def _root_.LT.lt.unary_law (g : S₁.Unary m n «S») : Cone.Sector.Law («L» := «L») I₁ J C n m k g.f
     where
@@ -551,7 +547,7 @@ lemma _root_.Cone.Sector.EnergyLe.dilate (e : Cone.Sector.EnergyLe I «J» «K»
     I.EnergyLe «J» «K» (ν r f M t r) (g M t ·) (h M t ·) :=
   by
   intro ht x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
-  apply ht.le_of_mul_le_mul_left 
+  apply ht.le_of_mul_le_mul_left
   simp  [mul_add, ← mul_assoc]
   apply e x hx y hy z hz _ _ _ F ht.le.mul_nonneg h₁ F ht.le.mul_nonneg h₂ F ht.mul_pos hr
   grind

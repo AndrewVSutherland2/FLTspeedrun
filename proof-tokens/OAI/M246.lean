@@ -427,11 +427,9 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   linarith
 end
 variable {ν₁} {«S» : i₁.System} [Fintype «X»] [Nonempty «X»] {«T» : Gauss.Trial A₁ ν₁ «X»}
-section
-variable [Cone.Costs] (hs : «S».Core) [Finite ν₁] {«J»} [Fintype «J»] [Nonempty «J»] {sign : «J» →
-    FnB ν₁} {d «M»}
-include hs
-theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i₁ d.radius «M» sign →
+theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [Finite ν₁] {«J»}
+    [Fintype «J»] [Nonempty «J»] {sign : «J» →
+    FnB ν₁} {d «M»} : T.Arch i₁ d.radius «M» sign →
     «S».PolynomialFormula d («M» · + T.dim) F T.price S.arena G S.coldPrice «T» d.w := by
   intro h
   apply Gauss.pf_eps.infer1
@@ -533,7 +531,6 @@ theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i₁ d.radius «M» sig
     <| funext k by simp [Gauss.Trial.batchTape,Gauss.Trial.tape,Cone.Fam.total_apply,apply_ite]
   simp only [← ord, f, Gauss.Trial.stage]
   exact sub_le_sub G P Cone.Costs.ord_batch_le _ hne hcold R le_of_eq <| by ring
-end
 variable [CharZero A₁] [Algebra.IsAlgebraic ℚ A₁] [Cone.Costs] in
 theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   hom := by

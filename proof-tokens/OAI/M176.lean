@@ -262,7 +262,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.sees_transcript f : W.Sees F
       Filter.Eventually.worldSees_read eK R.mix_typed,
       h.assigns,
     Finset.mem_univ, forall_true_left, true_and]
-  congr! 
+  congr!
   simp [Cone.Env.Mux.Schedule.Run.mix, Cone.Env.Mux.Schedule.Run.nMix,
       Cone.Env.Mux.Schedule.Run.nBlock, Cone.Env.Mux.Schedule.Run.sMix,
       Cone.Env.Mux.Schedule.Run.nIn, Cone.Env.Mux.Schedule.Run.nOut,
@@ -388,9 +388,9 @@ theorem _root_.Cone.Env.Mux.read_bounded s : E «M» ∀ «L» : FinPlace.Scaled
   simp
   rename_i a
   filter_upwards [Filter.eventually_ge_atTop a]
-  simp_all 
+  simp_all
   rename_i hs hr
-  filter_upwards [hs, hr]  
+  filter_upwards [hs, hr]
   simp_all
   obtain ⟨t, ht, hb, hw⟩ := (Filter.eventually_ge_atTop.infer1 K and this.and
       <| Filter.eventually_all.mpr J w Filter.eventually_all.mpr auxLemma).exists
@@ -599,7 +599,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   dsimp
   let := S.curve «T» i a
   rw [Finset.sum_eq_single_of_mem F this.pivot r Finset.mem_univ.infer1]
-  have := hc.line_nonneg hr 
+  have := hc.line_nonneg hr
   rw [Nat.Curve.resid, Nat.Curve.cap, Nat.Curve.lid_eq]
   grind [Function.sensorListen, Nat.Curve.comp, Nat.Curve.line]
   grind [Function.sensorListen, Nat.Curve.comp]

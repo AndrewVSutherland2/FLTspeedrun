@@ -33,7 +33,7 @@ lemma _root_.Filter.GermRing.cast_zero {n : ℕ} : (Q i T n F «X» i = 0) → T
 def _root_.Filter.GermRing.map : «u».GermRing «X» →+* Filter.GermRing «u» Y :=
   Ideal.Quotient.lift _ F «u».germRingMk.comp (RingHom.pi ν i V f i comp Res Pi.evalRingHom) μ _ hx
       Filter.GermRing.eq_zero.mpr p hx.mono by simp_all
-@[simp] lemma _root_.Filter.GermRing.map_mk x :
+lemma _root_.Filter.GermRing.map_mk x :
     Filter.GermRing.map f F «u».germRingMk x = Filter.germRingMk «u» ν i f i <| x i := rfl
 def _root_.Filter.GermRing.witt {«p» : ℕ} [Fact p.Prime] {n} : p.WittVector F «u».GermRing «X» →+*
     Filter.GermRing «u» ν i p.wittW n F «X» i := RingHom.liftOfSurjective F WittVector.map
@@ -146,7 +146,8 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
         Filter.GermRing.eq]
     apply Filter.Eventually.of_forall
     intro
-    have h j x : Z.glob j x = Z.sec b.n F v.embedding x j := by simp [FinPlace.ScaledModel.sec]
+    have h j x : Z.glob j x = Z.sec b.n F v.embedding x j := by simp [FinPlace.ScaledModel.sec,
+        FinPlace.ScaledModel.cp_embedding]
     simp only [Jets.Build.listen_r, FinPlace.ScaledModel.buildBranch, RingHom.comp_apply, h]
     rfl
     intro x hx
@@ -165,7 +166,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
             v.jetsEmb τ
   rw [RingHom.comp_apply, ← hf, Filter.GermRing.map_mk, Jets.Build.evalHom_def, Filter.GermRing.eq]
       at this
-  simpa
+  simpa [Nat.Primes.Prism.ev_eta_self]
 end
 section
 variable {«u»} {«L» : Ultrafilter.Series «u»} {I «p»} {b : Nat.Primes.Budget «p»} {«X» Y : ι →

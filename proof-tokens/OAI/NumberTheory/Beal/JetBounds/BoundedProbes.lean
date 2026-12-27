@@ -33,7 +33,7 @@ instance : OrderBot μ where
   bot := receipt _ le_rfl mk 0 by simp
   bot_le := Ultrafilter.Series.BProbe.floor
 local notation "u" => Ultrafilter.Series.BProbe «L» I «X»
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.raw_bot : (⊥ : u).raw = Plane.probeTap 0 := rfl
+theorem _root_.Ultrafilter.Series.BProbe.raw_bot : (⊥ : u).raw = Plane.probeTap 0 := rfl
 theorem _root_.LE.le.bd_of_le : a ≤ P.raw → E r a.len ≤ «u».asymptoticConst r :=
     ν h let .intro r hr := P.bd
   mk r h.len_mono.trans hr
@@ -52,8 +52,8 @@ instance : Max μ where
 instance : Lattice μ :=
   names G eK Eq.raw_injective.lattice Ultrafilter.Series.BProbe.raw_le .rfl cap rfl
 variable {κ : Type*} {s : Finset κ} (u₁ : Ultrafilter ι) («Q»)
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.raw_sup : («P» ⊔ «Q»).raw = P.raw ⊔ Q.raw := rfl
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.raw_inf : («P» ⊓ «Q»).raw = P.raw ⊓ Q.raw := rfl
+theorem _root_.Ultrafilter.Series.BProbe.raw_sup : («P» ⊔ «Q»).raw = P.raw ⊔ Q.raw := rfl
+theorem _root_.Ultrafilter.Series.BProbe.raw_inf : («P» ⊓ «Q»).raw = P.raw ⊓ Q.raw := rfl
 theorem _root_.Finset.Nonempty.raw_finset_sup hne («p» : κ → μ) :
     V s.sup «p» raw = s.sup' hne J V «p» raw := by
   rw [Finset.sup'_eq_sup.infer2.symm]
@@ -70,12 +70,15 @@ theorem _root_.Ultrafilter.scale_inj I : Function.Injective F u₁.bProbeScale
 theorem _root_.Ultrafilter.Series.BProbe.scale_le I {r s} : u₁.bProbeScale I
     r ≤ u₁.bProbeScale I s ↔ r ≤ s := Ultrafilter.Series.BProbe.scale_strictMono.le_iff_le
 def _root_.Ultrafilter.Series.BProbe.cap := Ultrafilter.Asymptotic.st P.raw.len / I.mass
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.scale_cap : «u».bProbeScale
+theorem _root_.Ultrafilter.Series.BProbe.scale_cap : «u».bProbeScale
     I P.cap = P.raw.len := by
   let V hb := P.bd
   rw [Ultrafilter.Series.BProbe.cap, Ultrafilter.Series.BProbe.scale_apply,
       I.mass_pos.ne'.mul_div_cancel₀]
   exact P.len_nonneg.const_st_of_nonneg hb
+
+attribute [simp] Ultrafilter.Series.BProbe.raw_bot Ultrafilter.Series.BProbe.raw_sup
+    Ultrafilter.Series.BProbe.raw_inf Ultrafilter.Series.BProbe.scale_cap
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.cap_bot : K T ⊥ u |>.«cap» := by simp
     [Ultrafilter.Series.BProbe.cap]
 variable {«P» «Q»}
@@ -93,7 +96,7 @@ theorem _root_.LE.le.eq_of_cap_le : «P» ≤ «Q» → Q.cap ≤ P.cap → «P�
   rw [← Ultrafilter.Series.BProbe.scale_le , Ultrafilter.Series.BProbe.scale_cap,
       Ultrafilter.Series.BProbe.scale_cap] at hc
   exact Eq.raw_injective F h.eq_of_len_le hc
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.cap_le_zero : P.cap ≤ 0 ↔ «P» = ⊥ := by
+theorem _root_.Ultrafilter.Series.BProbe.cap_le_zero : P.cap ≤ 0 ↔ «P» = ⊥ := by
   constructor
   exact ν h V bot_le.eq_of_cap_le By.simpa symm
   simp_all
@@ -101,7 +104,7 @@ theorem _root_.LE.le.eq_of_cap_le : «P» ≤ «Q» → Q.cap ≤ P.cap → «P�
   rw [Ultrafilter.Series.BProbe.cap_le_zero.symm, le_antisymm_iff, and_iff_left P.cap_nonneg]
 variable («P» «Q»)
 def _root_.Ultrafilter.Series.BProbe.defect := («P» ⊔ «Q»).«cap» - Q.cap
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.scale_defect :
+theorem _root_.Ultrafilter.Series.BProbe.scale_defect :
     «u».bProbeScale I F P.defect «Q» = P.raw.defect Q.raw := by
   rw [Ultrafilter.Series.BProbe.defect, map_sub, Ultrafilter.Series.BProbe.scale_cap,
       Ultrafilter.Series.BProbe.scale_cap, Ultrafilter.Series.BProbe.raw_sup,
@@ -230,7 +233,7 @@ theorem _root_.Ultrafilter.Series.BProbe.cap_tuple [Fintype a] («Q» : a → μ
   suffices Q i W.Has F «p» i μ j «w» x j «w» i by
     simp only [Cone.Sector.Probe.pi, Ultrafilter.Series.World.has_mk,
         Ultrafilter.Series.World.known_pi, Ultrafilter.Series.World.supplies_pi]
-    simpa only [Ultrafilter.Series.World.has_iff, forall_and] 
+    simpa only [Ultrafilter.Series.World.has_iff, forall_and]
   intro i
   exact J receipt Ultrafilter.Series.BProbe.has_pull.mp F hx.mono p
       Ultrafilter.Series.BProbe.raw_mono Finset.le_sup (f := receipt i V «Q» i pull) F
@@ -247,7 +250,7 @@ theorem _root_.Ultrafilter.Series.World.Has.tap_map (hx : W.Has T a.probeTap W
       hx
       |>.2.map f
 variable («P»)
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.pull_id : P.pull receipt i .id = «P» := by
+theorem _root_.Ultrafilter.Series.BProbe.pull_id : P.pull receipt i .id = «P» := by
   apply Ultrafilter.Series.BProbe.eq_semantic
   simp_all [Ultrafilter.Series.BProbe.has_pull]
 theorem _root_.Ultrafilter.Series.BProbe.pull_pull [Finite.Each a] [AddCommGroup.Each a] («F» :
@@ -269,7 +272,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_zero : F.pull (0 : Q i «X» i →
 variable (f₁ g)
 theorem _root_.Ultrafilter.Series.BProbe.pull_add_le : F.pull B f₁ g ≤ F.pull f₁ ⊔ F.pull g := by
   intro «W» x hx
-  simp [ 
+  simp [
       Ultrafilter.Series.BProbe.has_pull] at hx
   exact Ultrafilter.Series.BProbe.has_pull.mpr mk hx.1.1 hx.1.2.add hx.2.2
 def _root_.Ultrafilter.Series.BProbe.Ceil t := P.raw ≤ Plane.probeTap F Real.coneUp t
@@ -326,7 +329,7 @@ theorem _root_.Ultrafilter.Series.BProbe.cool_le t : P₂.cool t ≤ P₂ := by
 theorem _root_.LE.le.raw_cool : k → V P₂.cool t raw = P₂.raw.shift L t.coneUp ⊔ Plane.probeTap 0
     := by
     simp_all [Ultrafilter.Series.BProbe.cool]
-@[simp] theorem _root_.Ultrafilter.Series.BProbe.cool_bot t : (⊥ : u).cool t = ⊥ := le_bot_iff.mp P
+theorem _root_.Ultrafilter.Series.BProbe.cool_bot t : (⊥ : u).cool t = ⊥ := le_bot_iff.mp P
     Ultrafilter.Series.BProbe.cool_le
 theorem _root_.Ultrafilter.Series.BProbe.cool_sup «Q» t : (P₂ ⊔ «Q»).cool t
     = P₂.cool t ⊔ Q.cool t := by

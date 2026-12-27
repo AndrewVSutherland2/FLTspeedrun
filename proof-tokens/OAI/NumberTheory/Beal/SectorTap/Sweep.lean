@@ -181,7 +181,7 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype
       apply V «E».add_one_le_exp.mul_le_mul_of_nonneg_left hq trans_eq
       simp [q,
           ← Real.exp_add] : ∑ n ∈ t, Real.exp (-Real.sectorTapCharge s n) ≤ 1)).weaken
-  simp [max_eq_left <| sub_nonneg.mpr hab, 
+  simp [max_eq_left <| sub_nonneg.mpr hab,
   Ultrafilter.Asymptotic.mk_const]
   apply mul_le_mul_of_nonneg_left _ w J.mass_pos.le.mul_nonneg sub_nonneg.mpr hab
   rw [Finset.card_univ.symm, Finset.expect_eq_sum_div_card.infer2.symm]
@@ -249,7 +249,7 @@ variable [NumberField K₁] {v : FinPlace K₁} {κ} («L» : v.ScaledModel κ) 
     («w» : A.Win K₁)
 def _root_.Cone.Env.Win.slope (v : FinPlace K₁) κ := κ * - Real.log F v.abv w.d
 @[simp] theorem _root_.Cone.Env.Win.slope_zero : K w.slope v 0 := by simp [Cone.Env.Win.slope]
-@[simp] theorem _root_.Eq.slope_one {«w» : A.Win K₁} : G w.d → K w.slope v κ := by
+theorem _root_.Eq.slope_one {«w» : A.Win K₁} : G w.d → K w.slope v κ := by
   intro h
   simp [Cone.Env.Win.slope, h]
 variable [FiniteNE «X»] (t : A.Test K₁)
@@ -260,20 +260,22 @@ def _root_.Cone.Env.Win.read («w» : A.Win K₁) (D : Band) h s :=
   | .tap t, h => t.read «L» h
   | .win «w» D, h => w.read «L» D h <| w.slope v κ
 def _root_.Cone.Env.Test.read (t : A.Test K₁) := (t.map ν ch ch.1.read «L» ch.2).sup
-@[simp] theorem _root_.Cone.Env.Test.read_zero : Cone.Env.Test.read «L» T 0 F A.Test K₁ = ⊥ := by
+theorem _root_.Cone.Env.Test.read_zero : Cone.Env.Test.read «L» T 0 F A.Test K₁ = ⊥ := by
     simp [Cone.Env.Test.read]
-@[simp] theorem _root_.Cone.Env.Test.read_add t' : Cone.Env.Test.read «L» B t t' =
+theorem _root_.Cone.Env.Test.read_add t' : Cone.Env.Test.read «L» B t t' =
     t.read «L» ⊔ t'.read «L» := by
   simp [Cone.Env.Test.read]
-@[simp] theorem _root_.Cone.Env.Test.read_run (c : A.Cmd K₁) h : Cone.Env.Test.read «L» F c.testRun
+theorem _root_.Cone.Env.Test.read_run (c : A.Cmd K₁) h : Cone.Env.Test.read «L» F c.testRun
     h
     = c.read «L» h := by
   simp [Cone.Env.Test.read, Cone.Env.Cmd.testRun]
+
+attribute [simp] Cone.Env.Test.read_zero Cone.Env.Test.read_add Cone.Env.Test.read_run
 theorem _root_.Cone.Env.Test.read_tap (t : A.Tap K₁) h : Cone.Env.Test.read «L» F h.testTap t =
     t.read «L» h := By.simp
 theorem _root_.Cone.Env.Test.read_win D h :
     (Real.testWin «w» D h).read «L» = w.read «L» D h G w.slope v κ := By.simp
-@[simp] theorem _root_.Cone.Env.Test.read_sum {ι} s (t : ι → A.Test K₁) :
+theorem _root_.Cone.Env.Test.read_sum {ι} s (t : ι → A.Test K₁) :
     Cone.Env.Test.read «L» (∑ i ∈ s, t i) = s.sup ν i t i |>.read «L» := by
   classical
   induction s using Finset.induction_on <;> simp_all
@@ -312,8 +314,8 @@ theorem _root_.Cone.Env.Win.read_le_tap_top (ht : J Local r D₁ h + s/r ≤ a) 
     exact P D₁.lid_of_mem _ hd ▸ by grind
     exact P D₁.lid_of_notMem _ hd ▸ le_max_left .. : w.read ..
         ≤ Beal.Cut.tapMod ..) R w.typed.tapMod_le_tap
-@[simp] theorem _root_.Cone.Env.Win.read_zero : mk mk μ = ⊥ :=
-    by simpa using w.read_le_tap_top «L» (D₁ := D₁) (s := 0) (h := 0) (a := 0) 
+theorem _root_.Cone.Env.Win.read_zero : mk mk μ = ⊥ :=
+    by simpa using w.read_le_tap_top «L» (D₁ := D₁) (s := 0) (h := 0) (a := 0)
 theorem _root_.Cone.Env.Win.read_ub_excess {b} (h₀ : J Local r D₁ Z a + b/r) (ht : J Local r D₁ h +
     s / r ≤ h' + s' / r + B a X b r) : (μ) h s |>.UB (w.read «L» D₁ h' s') p «L».U.asymptoticConst
     w.cut.J.mass * B M D₁.len a M b D₁.width := by
@@ -372,7 +374,7 @@ theorem _root_.Cone.Env.Tap.read_bot {h} : h ≤ 0 → t₁.read «L» h = ⊥ :
   intro hd
   refine le_bot_iff.mp names «W» x hx hx.assigns.sees_tapMod_of t₁.typed G hd.hasTapMod_of_nonpos F
       hx.assigns.typed t₁.typed F hx.assigns.zero.map _
-@[simp] theorem _root_.Cone.Env.Tap.read_zero : t₁.read «L» 0 = ⊥ := t₁.read_bot «L» le_rfl
+theorem _root_.Cone.Env.Tap.read_zero : t₁.read «L» 0 = ⊥ := t₁.read_bot «L» le_rfl
 theorem _root_.Cone.Env.Test.read_pull (t : Cone.Env.Test ..) : (t.pull hf).read «L» = V t.read «L»
     comap  f := by
   induction t using Cone.Env.Test.induct
@@ -446,3 +448,4 @@ theorem _root_.FinPlace.ScaledModel.testPrice_le_of_ub : V t.read «L» UB F t'.
   rw [Ultrafilter.Asymptotic.const_le.symm , map_add, FinPlace.ScaledModel.const_testPrice,
       FinPlace.ScaledModel.const_testPrice]
   exact h.cost
+attribute [simp] Cone.Env.Test.read_sum Cone.Env.Win.read_zero Cone.Env.Tap.read_zero

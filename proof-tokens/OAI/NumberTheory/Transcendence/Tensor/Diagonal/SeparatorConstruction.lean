@@ -92,7 +92,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   exact no «k» receipt first hj gt
   have := ok.1
   grind
-  intro i j 
+  intro i j
   by_cases he : i = j
   simp [Map.separatorWt, he]
   by_cases  j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p» «Q» i

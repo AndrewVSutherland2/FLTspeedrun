@@ -8,12 +8,12 @@ section
 variable {«u» : Ultrafilter ι} («L» : «u».Series) {«X»} [FiniteNE «X»] (A : Cone.Env «X»)
 def _root_.WindowPrice.TapList.read : WindowPrice.TapList «X» → «L».Read k A :=
     ν t (t.map ν b b.h.coneUp.readTap k b.f).sup
-@[simp] theorem _root_.WindowPrice.TapList.read_zero : (0 : WindowPrice.TapList «X»).read «L» A = ⊥
+theorem _root_.WindowPrice.TapList.read_zero : (0 : WindowPrice.TapList «X»).read «L» A = ⊥
     := rfl
-@[simp] theorem _root_.WindowPrice.TapList.read_ask {Y} (f : «X» → Y) h :
+theorem _root_.WindowPrice.TapList.read_ask {Y} (f : «X» → Y) h :
     WindowPrice.TapList.read «L» A F f.tapListAsk h = h.coneUp.readTap k f := by
         simp [WindowPrice.TapList.read, Function.tapListAsk]
-@[simp] theorem _root_.WindowPrice.TapList.read_add (s : WindowPrice.TapList «X») t :
+theorem _root_.WindowPrice.TapList.read_add (s : WindowPrice.TapList «X») t :
     (s + t).read .. = s.read .. ⊔ t.read «L» A := by simp [WindowPrice.TapList.read]
 end
 open Classical
@@ -271,10 +271,8 @@ theorem _root_.Cone.Env.Test.pad_left : Cone.Env.Test.Mix 1 1 F x.scale 0 x x :=
   simpa using x.mixScale (s := 1) (t := 1) <| by ring
 end
 variable [FiniteNE «X»] {x y z : A.Test «K»}
-section
-variable [Profiles] (hb : b₁.At v κ)
-include hb
-def _root_.WindowPrice.TestPrice.At.mix hs (h : x.Mix C 1 κ₁ κ₁ y z) := hb.cost_interp hs ν «L» (by
+def _root_.WindowPrice.TestPrice.At.mix [Profiles] (hb : b₁.At v κ) hs (h : x.Mix C 1 κ₁ κ₁ y z) :=
+    hb.cost_interp hs ν «L» (by
     induction h
     exact Real.interp_refl.infer2
     rename_i c _ _ _ h
@@ -284,7 +282,6 @@ def _root_.WindowPrice.TestPrice.At.mix hs (h : x.Mix C 1 κ₁ κ₁ y z) := hb
     rename_i hx hy
     simpa using hx.sup hy : Ultrafilter.Series.Read.Interp κ₁ F x.read «L» F y.read «L» <| z.read
         «L»)
-end
 theorem _root_.FinPlace.ScaledModel.read_scale_zero_of [«L».WindowLaws] : x.All (ν «w» K w.slope v
     κ) → Cone.Env.Test.read «L» mk x.scale = ⊥ := by
   induction x using Cone.Env.Test.induct2 <;> simp_all
@@ -562,3 +559,5 @@ def _root_.Cone.Env.Mux.limit_gridFee [Nonempty «X»] {t} (hm : P.Match t) : Fi
     exact hasSum_geometric_of_lt_one V Band.sensorRatio_pos _ le Band.ratio_lt.infer1
         |>.tendsto_sum_nat.comp F Filter.tendsto_add_atTop_nat 1)) F inv_ne_zero V sub_pos.mpr eK
             Band.ratio_lt ne'
+attribute [simp] WindowPrice.TapList.read_zero WindowPrice.TapList.read_ask
+    WindowPrice.TapList.read_add

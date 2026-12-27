@@ -69,7 +69,7 @@ abbrev _root_.FinPlace.ScaledModel.red : «L».B → «L».R j := «L».lab j.1 
 def _root_.FinPlace.ScaledModel.glob : 𝓞 «K» →+* «L».R j := «L».lab j.1 |>.π j.2 |>.comp <|
     «L».emb.comp _
   |>.codRestrict _ ν x «L».emb_mem ..
-@[simp] theorem _root_.FinPlace.ScaledModel.red_emb (x : 𝓞 «K») : «L».red j F «L».emb x = «L».glob j
+theorem _root_.FinPlace.ScaledModel.red_emb (x : 𝓞 «K») : «L».red j F «L».emb x = «L».glob j
     x :=
   «L».lab _ |>.red_of_mem _
 end
@@ -344,14 +344,14 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   rw [dist_eq_norm, mul_sub.infer3.symm, norm_mul]
   exact mul_le_of_le_one_left norm_nonneg.infer1 (val x R hi x R hx) R err y
 def _root_.FinPlace.ScaledModel.cp := X «L».exists_spec i₁ n₁ choose
-@[simp] theorem _root_.FinPlace.ScaledModel.cp_embedding x :
+theorem _root_.FinPlace.ScaledModel.cp_embedding x :
     «L».cp i₁ n₁ F v.embedding x = «L».emb x := «L».exists_spec .. |>.choose_spec.emb x
-@[simp] theorem _root_.FinPlace.ScaledModel.av_cp x : V «L».lab i₁ av W «L».cp i₁ n₁ x = S x ^
+theorem _root_.FinPlace.ScaledModel.av_cp x : V «L».lab i₁ av W «L».cp i₁ n₁ x = S x ^
     «L».t i₁
     :=
     «L».exists_spec ..
     |>.choose_spec.val x
-@[simp] theorem _root_.FinPlace.ScaledModel.cp_one : «L».cp i₁ n₁ 1 = 1 := by
+theorem _root_.FinPlace.ScaledModel.cp_one : «L».cp i₁ n₁ 1 = 1 := by
   simpa [PadicComplex.coe_eq] using «L».cp_embedding i₁ n₁ 1
 theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : F S x → «L».cp i₁ n₁ x ∈ V «L».lab i₁ O := by
   intro hx
@@ -360,7 +360,7 @@ theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : F S x → «L».cp i₁ n₁ 
       eK
       this.alg
 def _root_.FinPlace.ScaledModel.sec x j := «L».red j <| «L».cp j.1 n₁ x
-@[simp] theorem _root_.FinPlace.ScaledModel.sec_zero j : K «L».sec n₁ 0 j := by
+theorem _root_.FinPlace.ScaledModel.sec_zero j : K «L».sec n₁ 0 j := by
   simpa [FinPlace.ScaledModel.sec] using congrArg F «L».red j W «L».cp_embedding j.1 n₁ 0
 theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V «L».lab i av b ≤ V
     «L».lab i
@@ -388,6 +388,9 @@ def _root_.FinPlace.ScaledModel.Val (x : Q j «L».R j) d := ∃ c : «L».I →
   i O ∧ c i ≠ 0) ∧ (tail j «L».U «L».red j F c j.1 = x j) ∧ Filter.Tendsto (ν i «L».b i * -
       Real.log w V
   «L».lab i av c i) «L».u F 𝓝 d
+
+attribute [simp] FinPlace.ScaledModel.red_emb FinPlace.ScaledModel.av_cp
+    FinPlace.ScaledModel.cp_one FinPlace.ScaledModel.sec_zero
 lemma _root_.FinPlace.ScaledModel.val_glob {a} : a ≠ 0 → «L».Val J F «L».glob a (κ * - Real.log F
     v.abv a) := by
   intros

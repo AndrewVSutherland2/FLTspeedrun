@@ -116,10 +116,9 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   apply h q hq |>.trans_eq
   field_simp
   ring
-  rw [show α.powerPriceRate = 1/2 + α.lossRate
+  simp_rw [show α.powerPriceRate = 1/2 + α.lossRate
       by unfold Real.powerPriceRate Real.lossRate
-         ring]
-  simp_rw [mul_add, div_eq_mul_one_div.infer2.symm,Finset.sum_add_distrib]
+         ring, mul_add, div_eq_mul_one_div.infer2.symm,Finset.sum_add_distrib]
   apply auxLemma
   intro q hq
   apply Ultrafilter.Asymptotic.const_le («u» := Z.U).mp

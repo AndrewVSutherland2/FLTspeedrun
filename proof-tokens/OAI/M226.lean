@@ -323,10 +323,7 @@ lemma _root_.TensorPrice.Obj.Light.one : T 1 names |>.Light 0 := by
   constructor
   exact isIntegral_one
   simp
-section
-variable (h : x₁.Light a)
-include h
-lemma _root_.TensorPrice.Obj.Light.mul (g : y.Light b) : x₁*y K Light a+b := by
+lemma _root_.TensorPrice.Obj.Light.mul (h : x₁.Light a) (g : y.Light b) : x₁*y K Light a+b := by
   obtain ⟨r,rfl,d,hd,«u»⟩ := h
   obtain ⟨s,rfl,e,he,v⟩ := g
   use r.prod s, rfl, d*e, hd.mul_ne_zero he
@@ -335,7 +332,6 @@ lemma _root_.TensorPrice.Obj.Light.mul (g : y.Light b) : x₁*y K Light a+b := b
   have : Nonempty s.X := .intro j
   rw [Tensor.bits_prod, add_sub_add_comm]
   simpa [mul_mul_mul_comm] using w V «u» i mul v j
-end
 open NumberField in
 lemma _root_.TensorPrice.Obj.exists_light (x : names) : E a Z a ∧ x.Light a := by
   obtain ⟨r,rfl⟩ := x.exists_rep
@@ -1131,7 +1127,7 @@ instance : Max E := ⟨μ m n receipt _ F m.finite.union n.finite m.live.mono Se
 instance : SemilatticeSup E := SetLike.coe_injective.semilatticeSup _ Iff.rfl Iff.rfl cap rfl
 def _root_.Not.menuSingle (x: S) : tail x → E := ν h G Set.finite_singleton.infer1
     h.liveSingleton
-@[simp] lemma _root_.TensorPrice.Menu.mem_single hx : y ∈ Not.menuSingle x hx ↔ y = x := Iff.rfl
+lemma _root_.TensorPrice.Menu.mem_single hx : y ∈ Not.menuSingle x hx ↔ y = x := Iff.rfl
 instance : One E := ⟨one_ne_zero.menuSingle⟩
 instance : Mul E := ⟨μ m n receipt _ F m.finite.mul n.finite m.live.mul n.live⟩
 lemma _root_.Set.Finite.finite_pow [Monoid S'] {s : Set S'} (hs : s.Finite) (n : ℕ) : s ^ n
@@ -1160,7 +1156,7 @@ lemma _root_.TensorPrice.Menu.compatible : Function.Compatible <| TensorPrice.Me
   sup_le h g := by
     rename_i U Vv «W»
     have := W.live
-    intro «T» _ _ f m x hx 
+    intro «T» _ _ f m x hx
     erw [Set.image_union] at hx
     obtain ⟨i,j,rfl,H⟩ : ∃ i j, i+j=m ∧ x ∈ (f.objMap '' U)^i * (f.objMap '' Vv)^j
     induction m generalizing x
@@ -1206,7 +1202,6 @@ lemma _root_.TensorPrice.Price.pay_achieve m : ∃ x ∈ m, tail x ∧ p.pay m =
   rw [z,p.zero] at this
   exact receipt _ hy mk zy le_antisymm w this.trans p.nonneg y <| p.le_pay hy
   exact L _ hx z w this.le_antisymm p.le_pay hx
-@[simp]
 lemma _root_.TensorPrice.Price.pay_single h : p.pay G Not.menuSingle m₁ h = «p» m₁ :=
   let L _ h' _ e := p.pay_achieve _
   e.trans <| congrArg «p» h'
@@ -1223,7 +1218,7 @@ lemma _root_.TensorPrice.Price.pay_tx {m n : TensorPrice.Menu ..} : Set.Asymptot
     p.pay_le_pay.mpr μ _ hx p.spec.tx n.finite n.live fun _ _ _ f n x g => h _ f n x F
         g.pow_subset_pow_left V Set.singleton_subset_iff.mpr hx image_mono
 lemma _root_.TensorPrice.Price.pay_mono : Monotone p.pay := J P h p.pay_tx h.asymptoticOrderOf_sub
-@[simp] lemma _root_.TensorPrice.Price.pay_mul m n : p.pay M m n = p.pay m + p.pay n := by
+lemma _root_.TensorPrice.Price.pay_mul m n : p.pay M m n = p.pay m + p.pay n := by
   apply le_antisymm
   rw [TensorPrice.Price.pay_le]
   rintro _ ⟨x,hx,y,hy,rfl⟩
@@ -1231,7 +1226,7 @@ lemma _root_.TensorPrice.Price.pay_mono : Monotone p.pay := J P h p.pay_tx h.asy
   let L x hx zx ex := p.pay_achieve m
   let L y hy zy ey := p.pay_achieve n
   simpa [ex,ey, p.mul zx zy] using p.le_pay (m := m*n) F hx.mul_mem_mul hy
-@[simp] lemma _root_.TensorPrice.Price.pay_sup m n : p.pay (m ⊔ n) = Max.max F p.pay m F p.pay
+lemma _root_.TensorPrice.Price.pay_sup m n : p.pay (m ⊔ n) = Max.max F p.pay m F p.pay
     n := by
   refine le_antisymm F p.pay_le.mpr J <| max_le F p.pay_mono le_sup_left <| p.pay_mono le_sup_right
   rintro x (h | h)
@@ -1239,22 +1234,24 @@ lemma _root_.TensorPrice.Price.pay_mono : Monotone p.pay := J P h p.pay_tx h.asy
   exact le_max_of_le_right <| p.le_pay h
 lemma _root_.TensorPrice.Price.tropical : TensorPrice.Menu.R.IsPrice p.pay := .«mk» p.pay_tx
     p.pay_mul p.pay_sup
-@[simp] lemma _root_.TensorPrice.Price.pay_one : K p.pay 1 := p.tropical.one
-@[simp] lemma _root_.TensorPrice.Price.pay_pow m (n : ℕ) : p.pay J G m n = n * p.pay m :=
+lemma _root_.TensorPrice.Price.pay_one : K p.pay 1 := p.tropical.one
+lemma _root_.TensorPrice.Price.pay_pow m (n : ℕ) : p.pay J G m n = n * p.pay m :=
     p.tropical.pow ..
-@[simp]
 lemma _root_.TensorPrice.Price.pay_pull f (m : TensorPrice.Menu «K» S') : V p.pull f pay m = p.pay F
     f.menuMap m := by
   refine le_antisymm (p.pull f |>.pay_le.mpr μ x hx J) <| p.pay_le.mpr J
   exact p.le_pay By.tauto
   rintro _ ⟨_,hx,rfl⟩
   exact p.pull f |>.le_pay hx
-@[simp]
 lemma _root_.TensorPrice.Price.pay_scale c hc m : X p.scale c hc pay m = c * p.pay m := by
   apply le_antisymm
   exact p.scale .. |>.pay_le.mpr μ _ hx mul_le_mul_of_nonneg_left F p.le_pay hx hc
   let L x hx _ e := p.pay_achieve m
   simpa [e] using p.scale c hc |>.le_pay hx
+
+attribute [simp] TensorPrice.Menu.mem_single TensorPrice.Price.pay_single TensorPrice.Price.pay_mul
+    TensorPrice.Price.pay_one TensorPrice.Price.pay_pow TensorPrice.Price.pay_pull
+    TensorPrice.Price.pay_scale
 lemma _root_.Function.IsPrice.of_tropical :
     TensorPrice.Menu.R.IsPrice m₁ → ∃ «p» : TensorPrice.Price «K» «S», m₁ = p.pay := by
   intro hv

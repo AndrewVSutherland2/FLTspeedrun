@@ -629,7 +629,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
       ν r by
     apply e.2 r |>.trans
     diag_bound s, e.1.mono <| by diag_bound s, V post.sumElim w ((by
-        
+
         refine .dense J J J
         rintro (_ | d)
         exact amt (μ F E.Anchor · 1)K mono s.B_pos _

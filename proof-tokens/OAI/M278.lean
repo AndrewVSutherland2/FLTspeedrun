@@ -372,7 +372,7 @@ theorem _root_.Spectral.Input.Run.Valid.child [Fintype K₁] [Nonempty A] (hx : 
     grind [Spectral.Input.Run.child],J,J,μ σ i dv Res hx.len
       Res ha.len,ν i dv F hx.h i.1 F ha.h i.2,J,J⟩
   intro i
-  simp [Spectral.Input.Run.child, Calibration.Tree.Frame.tensor, 
+  simp [Spectral.Input.Run.child, Calibration.Tree.Frame.tensor,
       hx.scale, r.width_add, mul_add]
   rfl
   ·

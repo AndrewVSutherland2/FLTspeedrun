@@ -70,17 +70,20 @@ def _root_.NeutralSubstitution.Box.UnitDet := v.abv B.det = 1
 def _root_.NeutralSubstitution.Box.Exact := Q i E a v.abv a = Real.exp F B.w i
 def _root_.NeutralSubstitution.Box.Contains x :=
   ∃ c : Fin 2 → ι, (Q i v.abv F c i ≤ Real.exp F B.w i) ∧ x = S i c i • B.b i
-@[simp] lemma _root_.NeutralSubstitution.Box.unitDet_std : NeutralSubstitution.Box.std.UnitDet
+lemma _root_.NeutralSubstitution.Box.unitDet_std : NeutralSubstitution.Box.std.UnitDet
     v := by
       simp [NeutralSubstitution.Box.UnitDet, NeutralSubstitution.Box.det,
           NeutralSubstitution.Box.std]
-@[simp] lemma _root_.NeutralSubstitution.Box.vol_std : K (NeutralSubstitution.Box.std :
+lemma _root_.NeutralSubstitution.Box.vol_std : K (NeutralSubstitution.Box.std :
     NeutralSubstitution.Box ι).vol := by
       simp [NeutralSubstitution.Box.std, NeutralSubstitution.Box.vol]
-@[simp] lemma _root_.NeutralSubstitution.Box.exact_std : NeutralSubstitution.Box.std.Exact v := by
+lemma _root_.NeutralSubstitution.Box.exact_std : NeutralSubstitution.Box.std.Exact v := by
   intro
   use 1
   simp [NeutralSubstitution.Box.std]
+
+attribute [simp] NeutralSubstitution.Box.unitDet_std NeutralSubstitution.Box.vol_std
+    NeutralSubstitution.Box.exact_std
 lemma _root_.FinPlace.boxTriangle (hd: B.UnitDet v) {«E»}: «E» = v.step.log ∨ «E» = 0 ∧ B.Exact v →
     ∃ l t z, («E» = 0 → «B» = NeutralSubstitution.Box.std → l = 0 ∧ t = 0 ∧ K z) ∧ B.vol ≤ l + t + ν
         «E» ∧ (E a v.abv a = l.exp) ∧ (E a v.abv a = t.exp) ∧ Q x v.abv mk x ≤ l.exp → v.abv C F x 1
@@ -291,10 +294,7 @@ lemma _root_.Spectral.Input.Admits.rowHeight_upper : Z d₁ → s.band.denLog D�
     x₁.rowHeight ≤ D₁.lo * B M 2 s.band.width F s.flagTotal «S» := by
   intro hd hden
   apply hx.height_estimate _ hx.flag_sup |>.trans
-  rw [mul_add, Spectral.Input.flagTotal, Finset.mul_sum]
-  apply add_le_add
-  linarith [D₁.hi_pos.le.mul_nonneg hd]
-  grind
+  grind [Spectral.Input.flagTotal, Finset.mul_sum, D₁.hi_pos.le.mul_nonneg hd]
 end
 def _root_.NeutralSubstitution.Row.neutralSubstitutionSigned := if K F.cross x₂ then names L F.w
     else names F.w
@@ -1012,7 +1012,7 @@ theorem _root_.Nat.Packet.sees_markers_iff : W.Sees (P.markers slots h |>.read �
 theorem _root_.Nat.Packet.read_marker («L» : v.ScaledModel κ) a s h : (P.marker a s h).read «L» =
     Finset.univ.sup ν b Finset.univ.sup ν i P.markerWin a s b i |>.read «L» F P.angle.leaf s.band h
     0:= by
-  simp only [Nat.Packet.marker, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, rfl.slope_one («w»
+  simp [Nat.Packet.marker, rfl.slope_one («w»
       := P.markerWin ..)]
 theorem _root_.Nat.Packet.sees_marker : W.Sees F (P.marker slots s h).read «L» x ↔ W.Assigns P.env
     x ∧ R
@@ -1056,7 +1056,7 @@ theorem _root_.LT.lt.ramp_le (h : OVal H) (i : q.Fin) : Real.ramp H i ≤ H := b
 theorem _root_.Angle.tops (h : OVal H) (i : q.Fin) :
     Z a.top₂ H i ∧ a.top₂ H i ≤ a.top₁ H i ∧ Angle.top₁ a H i ≤ H := by
   have : Z H.ramp i
-  rw [Real.ramp, sub_nonneg]
+  simp [Real.ramp]
   have := i.pos
   field_simp
   gcongr
@@ -1278,8 +1278,8 @@ theorem _root_.Spectral.Input.eventually_old_fee :
     OAI.NumberTheory.Beal.Rate.big_r s₁.band.spectralTheta] with
     g hcard hdisc htheta q A _ _ «S» ε hr hε
   classical
-  refine le_trans (b := S.h * M F Fintype.card s₁.m.calibrationLetter M M 2 J C 3 w exp g.r 49000 G
-      Max.max 0 B F g.r 510000 (ABC.logRootDiscriminant K₂ / 2 + s₁.band.spectralTheta + ε)) J J
+  apply le_trans (b := S.h * M F Fintype.card s₁.m.calibrationLetter M M 2 J C 3 w exp g.r 49000 G
+      Max.max 0 B F g.r 510000 (ABC.logRootDiscriminant K₂ / 2 + s₁.band.spectralTheta + ε))
   · rw [hr.denom_pos.div_le_iff₀', Spectral.Input.State.h, Finset.expect_mul, ← S.sum_eq_denom,
       S.oldMarks_eq_sum]
     simp only [map_sum, Finset.mul_sum]
@@ -1694,9 +1694,8 @@ variable {«J»} [Fintype «J»] {f}
 theorem _root_.Ultrafilter.Series.Read.Afford.sum {c : FnR «J»} (h : X j F w
     Ultrafilter.Series.Read.Afford f j «B» c) :
     Ultrafilter.Series.Read.Afford F Finset.univ.sup f «B» S j c j := by
-  rw [Ultrafilter.Series.Read.Afford, map_sum]
-  apply V Ultrafilter.Series.Read.ub_finset_sup By.tauto mono le_rfl
-  simp
+  simp_all [Ultrafilter.Series.Read.Afford, V Ultrafilter.Series.Read.ub_finset_sup By.tauto mono
+      le_rfl]
 end
 open NumberField
 variable {q₁} {S₁ : s₁.State q₁ A₁}

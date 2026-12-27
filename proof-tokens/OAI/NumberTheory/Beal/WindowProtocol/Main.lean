@@ -261,7 +261,7 @@ lemma _root_.Cone.Env.Mux.covary e («L» : FinPlace.ScaledModel v κ) (a : Gaus
   rw [smul_sub]
   suffices aux : Q live P.bid 1 δ 0 live e G «L».scale g hg F a.scale g «L».b «T» = g⁻¹ • (P.scale g
       g⁻¹ <| inv_pos.mpr hg).bid M g 1 δ 0 live e «L» a «L».b «T» by simp  [aux]; rfl
-  intro 
+  intro
   unfold Cone.Env.Mux.bid Function.Rig.bid
   rw [Ultrafilter.Asymptotic.mk_const_mul.infer2.symm]
   apply congrArg
@@ -269,7 +269,7 @@ lemma _root_.Cone.Env.Mux.covary e («L» : FinPlace.ScaledModel v κ) (a : Gaus
   change P Gauss.Trial.price F V «L».lab i toPriceAt.scale hg
     W Function.Var.powerPriceExtend _ G Real.powerPriceWt _ M g F «L».b i 0 = _
   rw [Gauss.Trial.price_scale, Cone.Env.Mux.rig_scale, Function.Rig.trial_scale]
-  congr 
+  congr
   ext («p»|«p»)
   simp [Function.Var.powerPriceExtend, Real.powerPriceWt, Cone.Env.Mux.score,
       Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore,
@@ -290,7 +290,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   rw [smul_sub]
   suffices Q live (P.scale g 1
       one_pos).frozen M g 1 0 0 live «Z» «T» = g • P.frozen 1 0 0 live «Z» «T» by simp_all
-  intro 
+  intro
   simp only [Cone.Env.Mux.frozen, Cone.Env.Mux.rig_scale, (by
     funext
     simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight];
@@ -299,9 +299,9 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   rw [RingHom.System.Zoom.powerPriceFrozen, RingHom.System.Zoom.powerPriceFrozen, ←
       Ultrafilter.Asymptotic.mk_const_mul]
   apply congrArg
-  funext 
+  funext
   erw [Function.Rig.cold, Function.Rig.bid, Function.Rig.trial_scale, ← P hs.hom hg]
-  congr 
+  congr
   ext («p»|«p»)
   simp [Function.Var.powerPriceExtend, Real.powerPriceWt, mul_div_assoc]
   simp [Function.Var.powerPriceExtend]

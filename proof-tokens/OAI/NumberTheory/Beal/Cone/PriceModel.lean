@@ -30,9 +30,12 @@ abbrev _root_.Cone.PriceModel.int := «L».core.int
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_bot : K WithBot.expBot ⊥ := rfl
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_coe (x : ℝ) : WithBot.expBot x = x.exp := rfl
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_zero : G mk WithBot.expBot := Real.exp_zero
+lemma _root_.ExtendedRiemannHypothesis.expBot_bot : K WithBot.expBot ⊥ := rfl
+lemma _root_.ExtendedRiemannHypothesis.expBot_coe (x : ℝ) : WithBot.expBot x = x.exp := rfl
+lemma _root_.ExtendedRiemannHypothesis.expBot_zero : G mk WithBot.expBot := Real.exp_zero
+
+attribute [simp] ExtendedRiemannHypothesis.expBot_bot ExtendedRiemannHypothesis.expBot_coe
+    ExtendedRiemannHypothesis.expBot_zero
 lemma _root_.ExtendedRiemannHypothesis.expBot_add x y : WithBot.expBot B x y = x.expBot *
     y.expBot := by
   induction x <;> induction y <;> simp [← WithBot.coe_add, Real.exp_add]
@@ -42,23 +45,28 @@ lemma _root_.ExtendedRiemannHypothesis.expBot_strictMono : StrictMono WithBot.ex
 def _root_.ExtendedRiemannHypothesis.expBot_injective :=
     ExtendedRiemannHypothesis.expBot_strictMono.injective
 variable {x y} {a : ℝ}
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_le_expBot : x.expBot ≤ WithBot.expBot y ↔ x ≤
+lemma _root_.ExtendedRiemannHypothesis.expBot_le_expBot : x.expBot ≤ WithBot.expBot y ↔ x ≤
     y := ExtendedRiemannHypothesis.expBot_strictMono.le_iff_le
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_eq_expBot : x.expBot = WithBot.expBot y ↔ x =
+lemma _root_.ExtendedRiemannHypothesis.expBot_eq_expBot : x.expBot = WithBot.expBot y ↔ x =
     y := ExtendedRiemannHypothesis.expBot_injective.eq_iff
-@[simp] lemma _root_.WithBot.expBot_nonneg x : Z WithBot.expBot x :=
+lemma _root_.WithBot.expBot_nonneg x : Z WithBot.expBot x :=
     ExtendedRiemannHypothesis.expBot_le_expBot.mpr bot_le
-@[simp] lemma _root_.ExtendedRiemannHypothesis.expBot_eq_zero : WithBot.expBot x = 0 ↔ x = ⊥ := by
+lemma _root_.ExtendedRiemannHypothesis.expBot_eq_zero : WithBot.expBot x = 0 ↔ x = ⊥ := by
     rw [ExtendedRiemannHypothesis.expBot_bot.symm, ExtendedRiemannHypothesis.expBot_eq_expBot]
-@[simp] lemma _root_.ExtendedRiemannHypothesis.logBot_zero : Real.logBot 0 = ⊥ := by
+lemma _root_.ExtendedRiemannHypothesis.logBot_zero : Real.logBot 0 = ⊥ := by
     simp [Real.logBot]
 lemma _root_.Ne.logBot_of_ne_zero : tail a → a.logBot = a.log := ν ha ha.ite_eq_right
-@[simp] lemma _root_.ExtendedRiemannHypothesis.logBot_eq_bot : a.logBot = ⊥ ↔ K a := by
+lemma _root_.ExtendedRiemannHypothesis.logBot_eq_bot : a.logBot = ⊥ ↔ K a := by
     simp [Real.logBot]
-@[simp] lemma _root_.ExtendedRiemannHypothesis.logBot_one : K Real.logBot 1 := by
+lemma _root_.ExtendedRiemannHypothesis.logBot_one : K Real.logBot 1 := by
     simp [Real.logBot]
-@[simp] lemma _root_.ExtendedRiemannHypothesis.logBot_exp a : Real.logBot F Real.exp a = a := by
+lemma _root_.ExtendedRiemannHypothesis.logBot_exp a : Real.logBot F Real.exp a = a := by
     simp [Real.logBot]
+
+attribute [simp] ExtendedRiemannHypothesis.expBot_le_expBot WithBot.expBot_nonneg
+    ExtendedRiemannHypothesis.expBot_eq_zero ExtendedRiemannHypothesis.logBot_zero
+    ExtendedRiemannHypothesis.logBot_eq_bot ExtendedRiemannHypothesis.logBot_one
+    ExtendedRiemannHypothesis.logBot_exp
 @[simp] lemma _root_.WithBot.logBot_expBot x : Real.logBot x.expBot = x := by induction x <;> simp
 section
 variable (ha : Z a)
@@ -80,11 +88,11 @@ lemma _root_.ExtendedRiemannHypothesis.logBot_mul a b : Real.logBot M a b = a.lo
 @[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_bot a : Real.scaleBot a ⊥ = ⊥ := rfl
 lemma _root_.Real.scaleBot_coe (a b : ℝ) : a.scaleBot b = ↑ M a b := rfl
 attribute [local simp] Real.scaleBot_coe
-@[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_eq_bot : a.scaleBot x = ⊥ ↔ x = ⊥ := by
+lemma _root_.ExtendedRiemannHypothesis.scaleBot_eq_bot : a.scaleBot x = ⊥ ↔ x = ⊥ := by
   induction x <;> simp [-WithBot.coe_mul]
-@[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_one x : Real.scaleBot 1 x = x := by
+lemma _root_.ExtendedRiemannHypothesis.scaleBot_one x : Real.scaleBot 1 x = x := by
     induction x <;> simp
-@[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_zero a : K Real.scaleBot a 0 := by
+lemma _root_.ExtendedRiemannHypothesis.scaleBot_zero a : K Real.scaleBot a 0 := by
     simpa using a.scaleBot_coe 0
 lemma _root_.ExtendedRiemannHypothesis.scaleBot_add a x y : a.scaleBot B x y = a.scaleBot x +
     Real.scaleBot a y := by
@@ -104,6 +112,9 @@ variable {I : Type*} [Fintype I]
 local notation "μ" => I → WithBot ℝ
 lemma _root_.ExtendedRiemannHypothesis.soft_zero (c : μ) : Real.soft 0 c =
     Finset.univ.sup c := ite_eq_left rfl
+
+attribute [simp] ExtendedRiemannHypothesis.scaleBot_eq_bot ExtendedRiemannHypothesis.scaleBot_one
+    ExtendedRiemannHypothesis.scaleBot_zero
 lemma _root_.Not.expBot_soft (hw : tail a) (c : μ) : WithBot.expBot G Real.scaleBot a⁻¹ G
     Real.soft a c = S i WithBot.expBot G Real.scaleBot a⁻¹ F c i := by
   simp_all [Real.soft, ExtendedRiemannHypothesis.scaleBot_scaleBot, LE.le.expBot_logBot,
@@ -442,16 +453,16 @@ instance (i) : Nontrivial <| «L».R i := nontrivial_of_ne G «L».π i 1 0 ν h
   simpa [Nat.Primes.LocalModel.threshold] using «L».π_eq_zero _ h
 def _root_.Nat.Primes.LocalModel.red i x := if h : x ∈ «L».S i then «L».π i mk x h else 0
 theorem _root_.Nat.Primes.LocalModel.red_of_mem : «L».red i x = «L».π i mk x hx := dite_eq_left hx
-@[simp] theorem _root_.Nat.Primes.LocalModel.red_coe (x : «L».S i) : «L».red i x = «L».π i x :=
+theorem _root_.Nat.Primes.LocalModel.red_coe (x : «L».S i) : «L».red i x = «L».π i x :=
     «L».red_of_mem x.property
 def _root_.Nat.Primes.LocalModel.red_eq_iff : «L».red i x = «L».red i y ↔ «L».av C x y ≤
     «L».threshold i := by
   simpa only [«L».red_of_mem hx, «L».red_of_mem hy] using by
     rw [sub_eq_zero.symm, map_sub.infer3.symm]
     exact «L».π_eq_zero _
-@[simp] theorem _root_.Nat.Primes.LocalModel.red_zero i : K «L».red i 0 :=
+theorem _root_.Nat.Primes.LocalModel.red_zero i : K «L».red i 0 :=
   «L».red_of_mem _ R map_zero.infer1
-@[simp] theorem _root_.Nat.Primes.LocalModel.red_one i : «L».red i 1 = 1 := «L».red_of_mem _ R
+theorem _root_.Nat.Primes.LocalModel.red_one i : «L».red i 1 = 1 := «L».red_of_mem _ R
     map_one.infer1
 def _root_.Nat.Primes.LocalModel.red_add : «L».red i B x y = «L».red i x + «L».red i y := by
   rw [«L».red_of_mem , «L».red_of_mem , «L».red_of_mem]
@@ -466,8 +477,11 @@ include hx in
 theorem _root_.Nat.Primes.LocalModel.red_pow n : «L».red i J G x n = «L».red i x ^ n := by
   rw [«L».red_of_mem hx, map_pow.infer3.symm]
   exact «L».red_of_mem _
-@[simp] theorem _root_.Nat.Primes.LocalModel.red_natCast i (n : ℕ) : «L».red i n = n :=
+theorem _root_.Nat.Primes.LocalModel.red_natCast i (n : ℕ) : «L».red i n = n :=
     V «L».red_coe _ trans map_natCast.infer2
+
+attribute [simp] Nat.Primes.LocalModel.red_coe Nat.Primes.LocalModel.red_zero
+    Nat.Primes.LocalModel.red_one Nat.Primes.LocalModel.red_natCast
 theorem _root_.Nat.Primes.LocalModel.lift_aux i x : ∃ y ∈ «L».S i, «L».red i y = x ∧ (x = 0 → K y)
     := by
   by_cases x = 0
@@ -671,10 +685,8 @@ end
 def _root_.AbsoluteValue.Tracks l (φ : Q i A → «F» i) («w» : Q i AbsoluteValue F «F» i ℝ) (v :
     AbsoluteValue A ℝ) := Q x tail i l «w» i G φ i x = v x
 variable {v : AbsoluteValue A ℝ} {«w» : Q i AbsoluteValue F «F» i ℝ}
-section
-variable [l.NeBot] (m : l.Model «φ»)
-include m
-lemma _root_.Filter.Model.av_of_tendsto {f : FnR A} (hf : Q x l.Tendsto (ν i «w» i <| φ i x) w 𝓝 f
+lemma _root_.Filter.Model.av_of_tendsto [l.NeBot] (m : l.Model «φ») {f : FnR A} (hf : Q x l.Tendsto
+    (ν i «w» i <| φ i x) w 𝓝 f
     x) : ∃ v : AbsoluteValue .., Q x v x = f x := by
   have fm x y : f M x y = f x * f y :=
     tendsto_nhds_unique_of_eventuallyEq eK hf w V hf x mul hf y <| m.mul x y K mono by simp_all
@@ -692,7 +704,6 @@ lemma _root_.Filter.Model.av_of_tendsto {f : FnR A} (hf : Q x l.Tendsto (ν i «
   intro x y
   refine le_of_tendsto_of_tendsto eK hf w V hf x add hf y <| m.add x y |>.mono μ i hi J
   simpa [hi] using «w» i |>.add_le ..
-end
 def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr : Q x l.Tendsto (ν i
     «w» i <| φ i x) w 𝓝 v x) («P» : Q i AbsoluteValue.FlexPrice «S» <| «w» i) («p» : ∀ {«X»} [Finite
     «X»], Layout .. → R «X» A → WithBot ℝ) (hp : ∀ {«X»} [Finite «X»] «L» («T» : «X» → A),

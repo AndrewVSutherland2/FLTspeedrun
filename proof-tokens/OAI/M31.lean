@@ -23,7 +23,7 @@ begins with an ascending left half and a descending right half.
 -/
 abbrev _root_.Nat.batcherWires (α : Type*) := Fin Q site → α
 def _root_.Nat.partner x := x ^^^ J B site
-@[simp] theorem _root_.Batcher.partner_partner x : Nat.partner site F site.partner x = x :=
+theorem _root_.Batcher.partner_partner x : Nat.partner site F site.partner x = x :=
   Nat.xor_xor_cancel_right.infer2
 theorem _root_.LT.lt.partner_local {h j off} (ho : off < Q h) : j < h → j.partner B M site J
     B h off = site * Q h + j.partner off := by
@@ -197,12 +197,10 @@ theorem _root_.LE.le.sort_monotone : Monotone x.sort := by
   grind
 def _root_.Nat.batcherWires.logbook (i : Fin u b.layers.length) :=
   Nat.layers b |>.take i |>.foldl Nat.batcherWires.advance x
-@[simp] theorem _root_.Batcher.logbook_first : x.logbook 0 = x := rfl
+theorem _root_.Batcher.logbook_first : x.logbook 0 = x := rfl
 theorem _root_.Batcher.logbook_succ i :
     x.logbook i.succ = Nat.batcherWires.advance F x.logbook i.castSucc F b.layers.get i := by
-  simp only [Nat.batcherWires.logbook, Fin.val_succ,
-    List.take_succ_eq_append_getElem i.isLt, List.foldl_append]
-  rfl
+  grind [Nat.batcherWires.logbook, List.take_succ_eq_append_getElem i.isLt]
 end
 -- From OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostNetwork.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -460,9 +458,7 @@ open Classical
 def _root_.Nat.Pos.cargoStep i (curr before : s.Bundle) :=
   curr.2.val = curr.1.amt.val + (if Nat.Pos.cargoCut i curr.1 before.1 then 0 else before.2.val) ∧
     (i.cargoCut curr.1 before.1 → before.2.val ≤ before.1.addr.hostLimit)
-section
-variable (a : s.cargoB.Block s.Letter) (ha : Monotone a)
-def _root_.Nat.Block.running (i : s.cargoB.Pos) : s.Acc := by
+def _root_.Nat.Block.running (a : s.cargoB.Block s.Letter) (i : s.cargoB.Pos) : s.Acc := by
   use ∑ j ∈ Finset.Iic i, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge F a
       j V a i addr
   apply Int.natAbs_sum_le.infer2 |>.trans
@@ -471,8 +467,6 @@ def _root_.Nat.Block.running (i : s.cargoB.Pos) : s.Acc := by
   intro j
   rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Diagonal.postAt_apply]
   split <;> simp [a j |>.amt.property]
-include ha
-end
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.sortNet s := Nat.sorter B s.L
     s.ch F OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Letter s
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.shiftNet s :=
@@ -881,8 +875,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_state :
               Codec.Fast.pi T OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_letter).prod
                   Codec.Fast.pi receipt Codec.fast_signed |>.prod F Codec.Fast.pi k Codec.Fast.pi T
                       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_bundle).mono
-  simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
-  rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.seat_card,
+  simp only [Nat.card_eq_fintype_card, Fintype.card_fin,
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.seat_card,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pow_qh, show p Q s.ch from V
       s.B_eq _ symm]
   diag_bound s [this, s.sort_depth]
@@ -908,9 +902,8 @@ def _root_.Codec.idx.hostIndex : s.stateCodec.idx → s.n.Fin := by
   omega
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pair_index b «k» :
     a₁.hostPair b «k».hostIndex = s.stateCodec.val a₁ «k» := by
-  simp only [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState.hostPair,
-      Codec.idx.hostIndex, dite_eq_left Fin.isLt.infer1, Fin.eta,
-      Equiv.symm_apply_apply]
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState.hostPair,
+      Codec.idx.hostIndex, dite_eq_left Fin.isLt.infer1]
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pair_rev_index b «k» :
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState.hostPair a₁ b «k».hostIndex.rev =
     s.stateCodec.val b «k» := by
@@ -1173,8 +1166,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.not
   have : S.box.Injective := J P h Eq.patch_injective _ <| congrArg Prod.snd h
   rw [r.apply]
   apply rfl.sum_congr
-  simp [Diagonal.postAt_apply,OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes]
-  grind
+  grind [Diagonal.postAt_apply,OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes]
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.easy_notes :
     s.notesCodec.Easy s.arityGate D F s.B J G 10 615 F S.notes r := by
   refine Codec.easy_pi_iff.mpr ν j Codec.easy_prod_iff.mpr mk J Codec.easy_signed_iff.mpr J

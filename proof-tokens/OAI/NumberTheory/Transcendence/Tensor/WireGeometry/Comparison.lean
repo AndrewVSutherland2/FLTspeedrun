@@ -64,7 +64,7 @@ variable [MetricSpace E'] [CAT.Space E'] (a b : E')
 def _root_.Set.Elem.cATChord t := CAT.Space.segment a b t |>.choose
 theorem _root_.Set.Elem.between t : Dist.dist.wireGeometryBetween a b W Set.Elem.cATChord a b t t :=
   CAT.Space.segment ..|>.choose_spec.1
-@[simp] theorem _root_.CAT.chord_same t : Set.Elem.cATChord a a t = a := by
+theorem _root_.CAT.chord_same t : Set.Elem.cATChord a a t = a := by
   simpa using t.between a a |>.2
 theorem _root_.Set.Elem.dist_chord_le c d t : Dist.dist G t.cATChord a b W Set.Elem.cATChord c d t
     ≤ B t * Dist.dist a c + t * Dist.dist b d := P P P (CAT.Space.wires («X» := E')).convex
@@ -75,7 +75,7 @@ theorem _root_.CAT.dist_chord_tip c t : Dist.dist G t.cATChord a b W Set.Elem.cA
 def _root_.CAT.halfTime : I := by
   use 1 / 2
   grind
-@[simp] theorem _root_.CAT.coe_halfTime : T CAT.halfTime ℝ = names 1 := rfl
+theorem _root_.CAT.coe_halfTime : T CAT.halfTime ℝ = names 1 := rfl
 theorem _root_.CAT.chord_halfTime_symm : CAT.halfTime.cATChord a b = CAT.halfTime.cATChord b a := by
   apply dist_le_zero.mp
   refine le_of_sq_le_sq (CAT.Space.segment ..|>.choose_spec.2 _ |>.trans J) le_rfl
@@ -118,30 +118,26 @@ def _root_.Nat.cubeGrid [Fintype I₁] (n : ℕ) : Finset <| FnN I₁ := Fintype
 def _root_.Nat.cubeBox ι [Fintype ι] n := Nat.cubeGrid ι u n
 variable (i : E') {I₁}
 def _root_.Nat.cubeStep : I₁ → ℕ → FnN I₁ := names i «k» j W j i «k»
-@[simp] lemma _root_.Schanuel.Cube.step_self «k» : Nat.cubeStep i «k» i = «k» := ite_eq_left rfl
+lemma _root_.Schanuel.Cube.step_self «k» : Nat.cubeStep i «k» i = «k» := ite_eq_left rfl
 variable [Fintype E'] {m : ℕ} {x}
 lemma _root_.Schanuel.Cube.mem_grid : x ∈ m.cubeGrid E' ↔ Q i x i < m := by simp [Nat.cubeGrid]
 lemma _root_.Schanuel.Cube.mem_box : x ∈ m.cubeBox E' ↔ Q i x i ≤ m := by
     simp [Nat.cubeBox, Schanuel.Cube.mem_grid]
-section
-variable (hn : OVal m)
-include hn
-lemma _root_.LT.lt.grid_nonempty : V m.cubeGrid E' Nonempty := mk 0 Schanuel.Cube.mem_grid.mpr hn
-end
+lemma _root_.LT.lt.grid_nonempty (hn : OVal m) : V m.cubeGrid E' Nonempty := mk 0
+    Schanuel.Cube.mem_grid.mpr hn
 lemma _root_.Schanuel.Cube.zero_box n : 0 ∈ Nat.cubeBox E' n := Schanuel.Cube.mem_grid.mpr
     n.succ_pos
-section
-variable (hx : x ∈ m.cubeGrid E')
-include hx
-lemma _root_.Membership.mem.grid_unit_step i : x + Nat.cubeStep i 1 ∈ m.cubeBox E' :=
+lemma _root_.Membership.mem.grid_unit_step (hx : x ∈ m.cubeGrid E') i : x + Nat.cubeStep i 1 ∈
+    m.cubeBox E' :=
   Schanuel.Cube.mem_box.mpr ν j Nat.add_le_add_left (by
     grind [Nat.cubeStep] : Nat.cubeStep .. ≤ 1) _ R Schanuel.Cube.mem_grid.mp hx j
-end
 variable (v : E' → Schanuel.Cube.Vec)
 def _root_.Function.cubePos (n : ℕ) (x : FnN E') := S i X T F x i ℝ n • v i
 def _root_.Function.extent := S i ‖v i‖
 lemma _root_.Schanuel.Cube.pos_add n x y : v.cubePos n B x y = v.cubePos n x + v.cubePos n y := by
   simp [Function.cubePos, add_div, add_smul, sum_add_distrib]
+
+attribute [simp] CAT.chord_same CAT.coe_halfTime Schanuel.Cube.step_self
 lemma _root_.Schanuel.Cube.pos_step n i «k» : v.cubePos n G Nat.cubeStep i «k» = X T «k» ℝ n • v i
     := by
   rw [Function.cubePos, sum_eq_single i]

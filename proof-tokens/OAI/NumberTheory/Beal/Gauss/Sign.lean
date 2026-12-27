@@ -123,10 +123,8 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
       by funext; simp, P Gauss.real_tpow <| Ne.eval_ne F hg.inj w' ν h by
     simp_all] at this
   exact this.trans F le_rfl.add_le_add hsmall
-section
-variable (h : a₁.Dominates p₁ b₁ q₁)
-include h
-theorem _root_.Gauss.Arena.Dominates.eval (hg : a₁.Good p₁) «L» (hi : Q x «P» x ∈ Gauss.intPoly ..)
+theorem _root_.Gauss.Arena.Dominates.eval (h : a₁.Dominates p₁ b₁ q₁) (hg : a₁.Good p₁) «L» (hi : Q
+    x «P» x ∈ Gauss.intPoly ..)
     z «w» : (Q j q₁.av F z j = p Real.exp -«w» j) → b₁.emb.eval₂Hom z ∘ «P» ≠ 0 → q₁.price.real «L»
         J W F
         b₁.emb.eval₂Hom z «P» ≤ a₁.poly p₁ «L» «P» «w» := by
@@ -136,7 +134,6 @@ theorem _root_.Gauss.Arena.Dominates.eval (hg : a₁.Good p₁) «L» (hi : Q x 
   let L n d e h₁ := P P Gauss.extract_eval hz «L» hne hε.half_pos
   apply le_of_mul_le_mul_left _ F Nat.cast_pos.mpr e.pos
   linarith [h F «L».pow n G n.int_coeff_pow hi d, e.le hg «w»]
-end
 theorem _root_.Gauss.Arena.Good.scale (h : a₁.Good p₁) {g} (hg : OVal g) : Gauss.Arena.Good F
     a₁.scale g <| p₁.scale hg := ⟨ν «w» h.inj _, h.generic.scale hg, by
     intro «ν» «X» _ _ «w» «L» s hs hL «P» D hD d hd
@@ -218,9 +215,6 @@ def _root_.Function.gaussSigned [Neg «J»] : FnB «ν» → W («ν» → «J»
     names s z j if s j then -z j else z j
 def _root_.Function.gaussReflect (s : FnB «ν») : MvPolynomial «ν» A →+* MvPolynomial «ν» A :=
     MvPolynomial.C.eval₂Hom G Function.gaussSigned s MvPolynomial.X
-
-
-
 
 variable [Fintype «J»] {i₁ : ν₁ →+* A}
 def _root_.RingHom.SignArch i («P» : X₁ → MvPolynomial «ν» A) (r : (ν₁ →+* ℂ) → FnR «ν») («M» :

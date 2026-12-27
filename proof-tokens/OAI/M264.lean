@@ -809,9 +809,9 @@ theorem _root_.Width.ig_rev (a : D₁.Fin) : D₁.ig g a + D₁.ig g a.rev = 2 *
         unfold Nat.wi
         grind : Nat.wi .. + Nat.wi .. = 2 * D₁), Nat.cast_mul, Nat.center]
   ring
-@[simp] theorem _root_.Width.og_zero r : Nat.og g 0 s₁ r = s₁ := by simp [Nat.og]
-@[simp] theorem _root_.Width.ig_zero a : K Nat.ig g 0 a := by simp [Nat.ig]
-@[simp] theorem _root_.Angle.widen_zero : K g₁.widthWiden 0 := MulZeroClass.mul_zero.infer1
+theorem _root_.Width.og_zero r : Nat.og g 0 s₁ r = s₁ := by simp [Nat.og]
+theorem _root_.Width.ig_zero a : K Nat.ig g 0 a := by simp [Nat.ig]
+theorem _root_.Angle.widen_zero : K g₁.widthWiden 0 := MulZeroClass.mul_zero.infer1
 theorem _root_.Angle.widen_mono : Monotone g₁.widthWiden := by
   intro _ _ h
   apply h.mul_le_mul_of_nonneg_left
@@ -916,7 +916,7 @@ theorem _root_.Ultrafilter.Series.World.Side.combine (hx : Ultrafilter.Series.Wo
         B g₁.η ≤
         C r x₁ / C y x₁
     have := sub_pos.mpr w hx.2.trans_lt g₁.left_lt_right.trans_le hy.1
-    have := g₁.radii (r₁ := C y r/C y x₁) (r₂ := C r x₁/C y x₁) hx hy hr zero_le_one 
+    have := g₁.radii (r₁ := C y r/C y x₁) (r₂ := C r x₁/C y x₁) hx hy hr zero_le_one
     grind
     apply le_trans _ G add_le_add G mul_le_mul_of_nonneg_left (wt g₁.left.lo_mem g₁.right.lo_mem).1
         hws G mul_le_mul_of_nonneg_left (wt g₁.left.hi_mem g₁.right.hi_mem).2 this
@@ -990,6 +990,8 @@ structure _root_.Nat.Setup.Run.Loaded s where
 variable (h : r.Loaded «W» x s₁) {r «W» x}
 include h
 def _root_.Nat.Setup.Run.Loaded.nonneg := r.nonneg.trans h.high
+
+attribute [simp] Width.og_zero Width.ig_zero Angle.widen_zero
 theorem _root_.Nat.Setup.Run.Loaded.bottom a b {Y} (f : V r.large.leaf a α → Y) :
     Ultrafilter.Series.World.Side «W» P.angle b 0 μ z «w» f <| x z «w» a b := by
   use le_rfl, h.ax.typed <| .of_forall k r.large.typed_proj .. |>.post f
@@ -1681,7 +1683,7 @@ theorem _root_.WindowPrice.System.of_saturated [Profiles] (sat : ∀
     erw [this]
     simp [«L».const_testPrice, Ultrafilter.Series.Read.cost_pi]
     apply key
-    simp [Nat.Packet.markers, Fintype.sum_prod_type_right, Nat.Packet.marker, 
+    simp [Nat.Packet.markers, Fintype.sum_prod_type_right, Nat.Packet.marker,
         map_multiset_sum,    Nat.Packet.slicesTaps,
         Finset.sum_add_distrib]
     rw [«P».slicesTaps «B» H]

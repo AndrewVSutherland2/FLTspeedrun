@@ -11,10 +11,8 @@ structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «
 def _root_.Nat.Primes.LocalModel.saturationCode («L» : «p».LocalModel «B») (l : «F» → «B») i x :=
     «L».red i <| l x
 local notation "μ" => Nat.Primes.LocalModel.saturationCode «L» l₁
-section
-variable (hl : q₁.Labels «L» l₁)
-include hl
-lemma _root_.Nat.Labels.sep_code : tail i F Nat.Primes.LocalModel.U «B» Pairwise μ x y G p «L».av
+lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Primes.LocalModel.U «B»
+    Pairwise μ x y G p «L».av
     «L».lift
     i G (μ) i x - «L».lift i G (μ) i y := by
   filter_upwards [Filter.eventually_all.mpr J w «L».eventually_mem_S hl.mem] with i hi x y hxy
@@ -22,13 +20,12 @@ lemma _root_.Nat.Labels.sep_code : tail i F Nat.Primes.LocalModel.U «B» Pairwi
   have hu : «L».av («L».lift i G (μ) i x - «L».lift i G (μ) i y - this) < 1
   apply lt_of_le_of_lt _ <| «L».threshold_lt i
   apply X «L».red_eq_iff G sub_mem eK «L».lift_mem eK «L».lift_mem w w sub_mem hi x hi y mp
-  rw [names «L».red_sub eK «L».lift_mem, «L».red_sub F hi x <| hi y,
-      Nat.Primes.LocalModel.red_lift, Nat.Primes.LocalModel.red_lift]
+  simp [names «L».red_sub eK «L».lift_mem, «L».red_sub F hi x <| hi y,
+      Nat.Primes.LocalModel.red_lift]
   rfl
   have : «L».av this = 1 := hl.sep x y hxy
   simpa only [sub_add_cancel, hu.le.max_eq_right, this]
     using «L».ultra.add_eq_max_of_ne «L».av.map_neg V hu.trans_eq this.symm ne
-end
 
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
 def _root_.Nat.Cover (q : ℕ) (s : Set ℝ) (A : ℝ) := Q r A ≤ r → E n r / q ^ n ∈ s

@@ -34,8 +34,8 @@ theorem _root_.Ultrafilter.Series.Frame.lit_mulBy (A : «L».BProbe I T.X) a :
     V A.pull T.lit pull a.mulBy = X T.C.star F P.of a A pull T.lit := T.lit_star .. |>.symm
 theorem _root_.Jets.down_mulBy {n} [NeZero t] [NeZero n] (hd : t ∣ n) («Q» : «L».BProbe I _) (a : 𝓞
     «K») : V Q.pull hd.jetsDown pull a.mulBy = V Q.pull a.mulBy pull hd.jetsDown := by
-  rw [Ultrafilter.Series.BProbe.pull_pull, Ultrafilter.Series.BProbe.pull_pull]
-  refine Ultrafilter.Series.BProbe.pull_congr _ J
+  simp [Ultrafilter.Series.BProbe.pull_pull]
+  apply Ultrafilter.Series.BProbe.pull_congr
   simp [NumberField.RingOfIntegers.mulBy, Dvd.dvd.jetsDown]
 theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : «L».BProbe I «X») : Z t → V V P.cool t
     read g raise t = L t.coneUp.readTap id ⊔ P.read g := by
@@ -65,17 +65,17 @@ structure _root_.Nat.Primes.Budget.Chart (b : p.Budget) (κ : ℝ) («B» : Band
 variable («C» : b.Chart κ₁ B₁ H₁)
 def _root_.Nat.Primes.Budget.Chart.rel (D : Band) := D.scale _ <| inv_pos.mpr C.pos
 theorem _root_.Nat.Primes.Budget.Chart.mem {r} : r ∈ C.rel D ↔ κ₁ * r ∈ D := by
-    rw [Nat.Primes.Budget.Chart.rel, Band.mem_scale, div_inv_eq_mul, mul_comm]
+    grind [Nat.Primes.Budget.Chart.rel, Band.mem_scale]
 theorem _root_.Nat.Primes.Budget.Chart.rel_mono : Monotone C.rel := cap names h _ hr C.mem.mpr w h
     C.mem.mp hr
-@[simp] theorem _root_.Nat.Primes.Budget.Chart.len : V C.rel D len = D.len := Band.len_scale ..
+theorem _root_.Nat.Primes.Budget.Chart.len : V C.rel D len = D.len := Band.len_scale ..
 def _root_.Nat.Primes.Budget.Chart.rect D t := b.stripRect F C.rel D t
 variable (hd : D ≤ B₁) (ht : Z t) (ht' : t ≤ H₁)
 def _root_.Nat.Primes.Budget.Chart.flat : C.rect D t |>.Flat F C.rel D t :=
   ht.rect_flat <| mul_le_mul w Band.le_iff.mp C.rel_mono hd ht' ht V C.rel B₁ hi_pos.le R C.room
 theorem _root_.Nat.Primes.Budget.Chart.full : C.rect B₁ H₁ |>.Simple := by
   apply (C.flat le_rfl C.height le_rfl).onBand.simple
-  rw [Nat.Primes.Budget.Chart.rel, Band.lo_scale, mul_left_comm ]
+  simp [Nat.Primes.Budget.Chart.rel, mul_left_comm]
   exact C.short.mul_le_mul_of_nonneg_left F inv_pos.mpr C.pos
 theorem _root_.Nat.Primes.Budget.Chart.mono {D'} : D ≤ D' → Z t → t ≤ «u» → C.rect
     D t ≤ C.rect D' «u» := names h ht hle let .intro ho hc := ht.le_rect.mp le_refl.infer1
@@ -204,8 +204,8 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.unit c (hc : G w v.abv τ⁻¹ c) 
   apply le_trans _ <| T.le_cap_star_jet _ Nat.zero_le.infer1 hj p norm_ne_zero_iff.mp
       by positivity g
   simp [T.cap_jet (s := μ) _ Nat.zero_le.infer1 hj, Nat.Primes.Prism.w, this]
-  simp [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
-      Ultrafilter.Coeff.star_sup, aux]
+  grind [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
+      Ultrafilter.Coeff.star_sup]
 variable [NeZero N]
 def _root_.Ultrafilter.Series.Frame.Taper.probe t «u» := S.mixed τ t «u» |>.pull T.lit |>.pull <|
     Dvd.dvd.jetsDown S.dvd
@@ -226,7 +226,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r} c (hx : «
   rw [Jets.freq_zero]
   exact S.C.wants hs
   have one s hs ht : W.SuppliesAtCut a.cut W S.layer τ 1 s G T.push «W» M x y
-  simp 
+  simp
   have := b.shifts.zero_le
   apply T.gate_one this _ G S.ready.leaf this hx <| S.ready.leaf this hy
   exact X hw s hs gate ht eK hl.lit_leaf eK hr.lit_leaf

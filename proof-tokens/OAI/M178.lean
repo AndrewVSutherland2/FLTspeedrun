@@ -40,7 +40,7 @@ theorem _root_.IsNonarchimedean.av_sum_le {v : AbsoluteValue ..} (hv : IsNonarch
   exact hv.apply_sum_le_sup hs R P Finset.sup'_le h
 def _root_.AbsoluteValue.sp (x : «K»ˣ) := Real.log <| v x
 theorem _root_.Degree.exp_sp x : Real.exp F v.sp x = v x := Real.exp_log <| v.pos x.ne_zero
-@[simp] theorem _root_.Degree.sp_one : K v.sp 1 := by simp [AbsoluteValue.sp]
+theorem _root_.Degree.sp_one : K v.sp 1 := by simp [AbsoluteValue.sp]
 theorem _root_.Degree.sp_mul x y : v.sp M x y = v.sp x + v.sp y := by
   apply Real.exp_injective
   rw [Real.exp_add, Degree.exp_sp, Degree.exp_sp, Degree.exp_sp, Units.val_mul, map_mul]
@@ -114,7 +114,7 @@ theorem _root_.IsNonarchimedean.isoMk : names → v.Size A 1 → v A.val.det = 1
   rw [← mul_one eK v, ← h, map_mul.infer3.symm, smul_eq_mul.infer2.symm,
     ← A.val.det_updateCol_sum i (A⁻¹ · j), h,
     ← Finset.prod_const_one ]
-  apply v.av_det_le hv 
+  apply v.av_det_le hv
   intro «k» l
   rw [updateCol_apply]
   split
@@ -132,10 +132,8 @@ theorem _root_.Matrix.Tri.det {«M» : Matrix n n «K»} : «M».Tri → M.det =
   apply mul_eq_zero_of_right
   by_contra hn
   exact hσ G h σ Local i Finset.prod_ne_zero_iff.mp hn i Finset.mem_univ.infer1
-section
-variable (hv : IsNonarchimedean v)
-include hv
-theorem _root_.IsNonarchimedean.iso_rank_one x y : (Q i v F x i ≤ 1) → (Q i v F y i ≤ 1) → v (1 + y
+theorem _root_.IsNonarchimedean.iso_rank_one (hv : IsNonarchimedean v) x y : (Q i v F x i ≤ 1) → (Q
+    i v F y i ≤ 1) → v (1 + y
     ⬝ᵥ x) = 1 → ∃ U : μ, v.Iso U ∧ U.val = 1 + vecMulVec x y := by
   intro hx hy hd
   have : v (1 + vecMulVec x y).det = 1
@@ -144,7 +142,6 @@ theorem _root_.IsNonarchimedean.iso_rank_one x y : (Q i v F x i ≤ 1) → (Q i 
       hv .. R max_le Res Degree.size_one J) this,rfl⟩
   rw [vecMulVec_apply, map_mul]
   exact mul_le_of_le_one_left eK v.nonneg F hx i R hy j
-end
 variable (v₁ : AbsoluteValue «K» ℝ) (A₂ : GL n «K») {d}
 def _root_.AbsoluteValue.Sing d := ∃ «P» «Q», v₁.Iso «P» ∧ v₁.Iso «Q» ∧ A₂ = «P» * Degree.dia d *
     «Q»
@@ -629,8 +626,8 @@ theorem _root_.Matrix.eval_mat x m :
   exact this.property
   simp [ne, (by
   apply Eq.mp <| congrArg _ m.property
-  apply MvPolynomial.IsHomogeneous.prod 
-  intro i 
+  apply MvPolynomial.IsHomogeneous.prod
+  intro i
   have : Matrix.lin A i |>.IsHomogeneous 1 :=
     MvPolynomial.IsHomogeneous.sum.infer2 _ cap MvPolynomial.isHomogeneous_C_mul_X.infer2
   simpa using this.pow _ : Nat.WeakComposition.homogMon d F Matrix.lin A m |>.IsHomogeneous
@@ -855,13 +852,11 @@ def _root_.Function.Load [Fintype I] («M» : Cone.PriceModel.Leg ..) (z : I →
     <| FnN I) := Q «k» L₁.scl F pen «k» • ∏ i, z i ^ «k» i ∈ M.space
 section
 variable [Fintype I]
-section
-variable {«M»} {z : I → «X» → L₁.K} {pen} (h : z.Load «M» pen)
-include h
-theorem _root_.Function.Load.translate (hm : Monotone pen) {«E»} (hc : E.Closed) {y} (hy : Q i y i
+theorem _root_.Function.Load.translate {«M»} {z : I → «X» → L₁.K} {pen} (h : z.Load «M» pen) (hm :
+    Monotone pen) {«E»} (hc : E.Closed) {y} (hy : Q i y i
     - z i ∈ E.space) : Function.Load B «M» «E» y pen := by
   classical
-  intro 
+  intro
   have e i := by
     simpa only [add_sub_cancel, mul_assoc, Fin.sum_univ_eq_sum_range.infer2.symm] using
       add_pow F z i <| y i - z i
@@ -874,7 +869,6 @@ theorem _root_.Function.Load.translate (hm : Monotone pen) {«E»} (hc : E.Close
       h
   exact hc.subring.prod_mem Local i hc.mul_mem eK w hc.subring.pow_mem hy i G natCast_mem
       hc.subring _
-end
 def _root_.Function.degreeNet (s : I → FnR «J») (g : «J» → FnR F FnN I) j «k» :=
   S i «k» i * s i j - g j «k»
 theorem _root_.Degree.load_net «M» (z : I → «X» → L₁.K) s g (j : «J») : z.Load «M» W

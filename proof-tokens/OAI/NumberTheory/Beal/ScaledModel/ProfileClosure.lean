@@ -37,10 +37,8 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c y 0 x
       FinPlace.ScaledModel.win_le_tap hf h
   simp
   apply (by
-    rcases le_total 0 y
-    grind
-    apply LE.le.hasTapMod_of_nonpos hx.typed hx.floor
-    grind : W.HasTapMod c _ 0 x).send J V «L».glob toAddMonoidHom
+    grind [LE.le.hasTapMod_of_nonpos hx.typed hx.floor] : W.HasTapMod c _ 0 x).send J V «L».glob
+        toAddMonoidHom
   simp
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMod c y 0 x) (D :
     Band) : (μ) G D.up 0 y x := by
@@ -82,7 +80,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _
   have : Z d := «L».val_glob b_ne |>.nonneg
   let f' r := if OVal g r then g r + d / r else 0
   have hf' : Real.Radial 0 f' := by
-    refine ⟨J, J, J, J⟩
+    constructor
     exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
       w hg.measurable.add measurable_const.div measurable_id' measurable_const
     intro r hr

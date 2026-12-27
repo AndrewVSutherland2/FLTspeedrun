@@ -738,7 +738,7 @@ theorem _root_.Ultrafilter.Coeff.row_mod {x y x' y' a} : C.star a «Q» = ⊥ �
   rw [C.kill_dvd h hx, C.kill_dvd h hy] at this
   apply Ultrafilter.Series.BProbe.pull_congr _ _ R Ultrafilter.Series.BProbe.pull_add_le.infer2 _ R
       sup_le F this.trans J le_rfl
-  filter_upwards [C.add C x x' x', C.add C y y' y']  
+  filter_upwards [C.add C x x' x', C.add C y y' y']
   simp [Ultrafilter.Coeff.row, Ultrafilter.Coeff.act_apply]
   grind
   simp_all
@@ -1070,7 +1070,7 @@ def _root_.LT.lt.buildAssemble : Z.series.Frame «P» b where
     use Ultrafilter.Series.World.has_tap.mpr ⟨ht.map μ j z T z.val F Z.R j,
       ha.map μ j z T z.val F Z.R j⟩
     exact Ultrafilter.Series.BProbe.has_pull.mp hx |>.2.congr F Filter.Eventually.of_forall ν j
-        funext ν ω eK p map_natCast «Z».buildListen b s.1 F v₂.buildReindex.symm s.2 j 
+        funext ν ω eK p map_natCast «Z».buildListen b s.1 F v₂.buildReindex.symm s.2 j
 lemma _root_.LT.lt.buildRealized : Ultrafilter.Series.Frame.Realized <|
     LT.lt.buildAssemble hκ hC := by
   intro n hn τ g «W» c x ht ha
@@ -1266,7 +1266,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
         simp only [Nat.Primes.Budget.Strip.tilt, Nat.Primes.Budget.Strip.lower]
         gcongr
         exact h.2 hx _
-        
+
         refine P P T.C.row_le _ R sup_le J J
         apply le_sup_of_le_right
         apply ha

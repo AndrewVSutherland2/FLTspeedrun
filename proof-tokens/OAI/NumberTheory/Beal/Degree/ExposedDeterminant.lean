@@ -67,9 +67,8 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
       const_div_atTop tendsto_const_nhds
   filter_upwards [T.pos, V V Filter.tendsto_fst.mono_left Filter.curry_le_prod comp F
       Filter.tendsto_fst.mono_left Filter.curry_le_prod eventually hC] with z hz h
-  rw [Function.comp_apply, div_le_iff₀' <| Real.sqrt_pos.mpr hz,
-    mul_assoc.infer3.symm, Real.mul_self_sqrt hz.le, neg_le]
-  simpa using h
+  simpa [Function.comp_apply, div_le_iff₀' <| Real.sqrt_pos.mpr hz,
+    mul_assoc.infer3.symm, Real.mul_self_sqrt hz.le, neg_le] using h
   exact Filter.Eventually.of_forall ν z mul_nonpos_of_nonneg_of_nonpos
     Real.sqrt_nonneg.infer1 <| Real.log_nonpos By.simp V T.L _ av_p_lt.le
   let good z (r : PNat × («J» → FnN I)) :=

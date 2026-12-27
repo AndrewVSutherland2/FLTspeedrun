@@ -355,7 +355,7 @@ def _root_.Nat.patchAllowed a b :=
 variable {s chord}
 def _root_.Nat.patchInterval (s a b : ℕ) : List s.Fin := List.ofFn id |>.take b |>.drop a
 theorem _root_.Patch.mem_interval i : i ∈ Nat.patchInterval w₁ N₁ s ↔ N₁ ≤ i.val ∧ i.val < s := by
-  simp [Nat.patchInterval, List.mem_drop_iff_getElem,  
+  simp [Nat.patchInterval, List.mem_drop_iff_getElem,
   Fin.ext_iff]
   constructor
   omega
@@ -541,7 +541,6 @@ lemma _root_.Nat.patchLocal.pair {g : X₁.el → β} : N₁.patchLocal f₂ →
   beta_reduce
   rw [hf,hg]
   grind
-
 
 @[ext] structure _root_.Nat.Edge N where
   src : ℕ

@@ -13,14 +13,9 @@ noncomputable section
 -- Revised for ShortFLT9, adapted from OpenAI.
 abbrev _root_.Nat.Level «Q» b := {«S» : Nat.FockState «Q» // S.val.card = b}
 
-
-
 def _root_.Function.flipWire {«X» «R» «K»} (U : «X» × «R» × «R» → «K») :=
   U ∘ Prod.map id Prod.swap
 open Classical
-
-
-
 
 variable [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» : «W».Price v) [Finite
     R₁] {«X»} [Finite «X»]
@@ -44,9 +39,7 @@ lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × R₁
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
   have := h b x a «V».flipWire
   have h := h x z b «V»
-  simp only [AbsoluteValue.FlexPrice.real,Function.Price.Joint.val_flipWire] at this h ⊢
-  rw [Finset.pair_comm z]
-  linarith
+  grind [AbsoluteValue.FlexPrice.real, Function.Price.Joint.val_flipWire, Finset.pair_comm z]
 
 def _root_.Layout.jointPlaced («L» : Layout _ «X») (z : «M» → «S») := «L».map <| Sum.elim
     id z
@@ -105,7 +98,6 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   rintro (x|j) hj
   rfl
   grind
-
 
   let «Q» := Fintype.card A
   let e := Fintype.equivFin A

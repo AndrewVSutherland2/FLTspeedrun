@@ -71,7 +71,7 @@ noncomputable def _root_.Finset.pascalMinor := Finset.stateMinor μ «B» j «B�
 def _root_.Finset.pairingSign := ν ^ B F I₂.card.choose 2 L i I₂ i
 noncomputable def _root_.Finset.pairing := I₂.pairingSign * I₂.stateMinor (μ i j i+j |>.choose i)
     «J»
-@[simp] theorem _root_.SpectralBooks.Fermion.pascalMinor_self : G names Finset.pascalMinor I₂ := by
+theorem _root_.SpectralBooks.Fermion.pascalMinor_self : G names Finset.pascalMinor I₂ := by
   rw [Finset.pascalMinor, Finset.stateMinor, dite_eq_left rfl, Matrix.det_of_isLowerTriangular]
   simp
   intro i j hij
@@ -436,7 +436,7 @@ theorem _root_.SpectralBooks.Fermion.creation_mul_apply («B» : Matrix ..) (α 
   simp [Matrix.mul_apply, SpectralBooks.Fermion.creation_apply]
 theorem _root_.SpectralBooks.Fermion.creation_mul_creation (j : N.Fin) :
     K r₁.creation «k» * j.creation «k» + j.creation «k» * r₁.creation «k» := by
-  ext α 
+  ext α
   simp [SpectralBooks.Fermion.creation_mul_apply, SpectralBooks.Fermion.creation_apply]
   have herase r s : V α.erase r erase s = V α.erase s erase r := Subtype.ext erase_right_comm
   have hval r :  α.erase r = α.val.erase r := rfl

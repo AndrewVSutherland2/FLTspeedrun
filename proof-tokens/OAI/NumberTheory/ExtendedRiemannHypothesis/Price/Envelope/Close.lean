@@ -358,8 +358,7 @@ def _root_.AbsoluteValue.FlexPrice.Masks := ∀ {«X»} [Finite «X»] [Nonempty
 lemma _root_.AbsoluteValue.FlexPrice.push_le {«X» Y} [Fintype «X»] [Fintype Y] {«L» «M»} {«T» : «X»
     →
     «S»} {U : Y → «S»} : «L».Push «T» «M» U → p.val «M» U ≤ p.val «L» «T» := by
-  intro h
-  let receipt f hf e := h
+  intro receipt f hf e
   apply p.mono_kernel <| Layout.Local.layoutPure_eq w hf.comp «L».local_fst «M» <| «L».local_snd «M»
   grind
   intro y
@@ -1184,8 +1183,7 @@ theorem _root_.ExtendedRiemannHypothesis.Envelope.Setting.win {f} : f ∈ C.scor
   filter_upwards [self_mem_nhdsWithin] with δ hδ
   apply C.height «L» hT ht C.s _ hδ
   refine Filter.Eventually.frequently <| Filter.eventually_all.mpr ν v J
-  filter_upwards [hp v δ hδ] with n hn
-  let receipt «Z» hZ he := hn
+  filter_upwards [hp v δ hδ] with n receipt «Z» hZ he
   use «Z», hZ
   intro x
   rw [mul_div_assoc.infer3.symm]

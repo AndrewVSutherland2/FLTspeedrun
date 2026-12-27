@@ -40,8 +40,8 @@ lemma _root_.Function.Price.move_wire («V» : «X» × _ → «K») a b x z :
   exact and_assoc.symm.trans and_comm
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
   have := h b x a «V».flipWire
-  have h := h x z b «V»
-  grind [AbsoluteValue.FlexPrice.real, Function.Price.Joint.val_flipWire, Finset.pair_comm z]
+  have h := h x z b
+  grind [AbsoluteValue.FlexPrice.real, Function.Price.Joint.val_flipWire, Finset.pair_comm]
 
 def _root_.Layout.jointPlaced («L» : Layout _ «X») (z : «M» → «S») := «L».map <| Sum.elim
     id z
@@ -123,8 +123,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       iterate 2
         refine Fintype.sum_of_injective.infer1 Subtype.val_injective _ _ (μ x hx J) k J
         · simp at hx
-          grind [SpectralBooks.Fermion.creation_apply, Finset.card_erase_add_one,
-            Nat.FockState.erase]
+          grind [SpectralBooks.Fermion.creation_apply, Nat.FockState.erase]
         · first | rfl | apply mul_comm
       by_cases he : i = j <;> simp [he, Matrix.one_apply, Subtype.val_inj, eq_comm]
     simp [Function.flipWire, U, ← Finset.sum_add_distrib, ← mul_add, aux, wire,
@@ -185,7 +184,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     have := key b
     rw [Finset.pair_eq_singleton,p.width_singleton, hbt.1, hbt.2] at h this
     have := hr W Function.update z i b
-    rw [heq, Function.update_self] at this
+    simp [heq] at this
     rw [hr] at h
     constructor <;> apply hk.mul_le_mul_iff_right₀.mp <;>
       linarith [hg z, V hB Classical.ofNonempty
@@ -193,15 +192,15 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   refine h₁.imp (aux a b c c₂ (k cap Res hv) J) J
   · intro x
     have := hm x.1
-    push_cast [x.2, «R»] at this ⊢
+    push_cast [x.2] at this ⊢
     linarith
   rw [Finset.pair_comm a]
   refine aux b a (-c) c₁ (k cap Res hv) ν x J
   have := hm x.1
-  push_cast [Finset.pair_comm b, ← x.2, add_left_inj, «R»] at this ⊢
+  push_cast [Finset.pair_comm b, ← x.2, «R»] at this ⊢
   linarith
   intro ht h
-  by_cases hT : «T» = 0
+  by_cases hT : K «T»
   simp_all
   let modify x := «L».supp.piecewise x z
   have he x : «L».map F modify x = «L».map x := «L».map_congr G «L».supp.piecewise_eqOn x z
@@ -215,7 +214,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     simp [← funext_iff,forall_and] at hstatic
     grind
     rename_i i _ _ ih
-    let := 1 - t
+    let := B t
     let «u» := (this * t * J C 1 2 ^ ·)
     let localVal := Function.update y i <| x i
     let localVal' := Function.update x i <| y i
@@ -236,7 +235,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       simp at this
       obtain ⟨g, _, h, hp⟩ | ⟨g, _, h, hp⟩ := splits hf i F x i F y i z
         (f W Function.update z i F x i - f W Function.update z i F y i) hε
-      linarith [hp z t ht.2 F hz i]
+      grind
       linarith [hp z _ F ht.1.sub_le_self _ <| by
         simp_all [Finset.pair_comm]]
     · rename_i n hn
@@ -247,7 +246,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       · have h₀ z := hp z 0 By.simp
         have h₁ z := hp z 1 By.simp
         let receipt hp hq hc : g x ≤ f x ∧ g y ≤ f y ∧ g localVal + g localVal' ≤
-            (f x + f y + f localVal + f localVal') / 2 := by
+            names (f x + f y + f localVal + f localVal') := by
           grind [Finset.pair_eq_singleton,p.width_singleton,Function.update_idem,
             Function.update_eq_self]
         simp only [avg,pow_succ]

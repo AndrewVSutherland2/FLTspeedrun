@@ -440,8 +440,8 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
   let mk «R» hR := T.env.rows_exists
   have ht «p» «w» : Filter.atTop.Tendsto (T.stage S.arena «R» · «p» «w») F 𝓝 W T.price S.arena «p»
       «w»
-  rw [Gauss.Trial.price, ← hR]
-  exact «R».costsTendsto_cost Res T.body_sep
+  rw [Gauss.Trial.price]
+  exact hR ▸ «R».costsTendsto_cost Res T.body_sep
   let f := T.stage S.arena «R»
   suffices he : tail j Filter.atTop «S».PolynomialFormula d (ν x (1 + ε) * «M» x + T.dim) F f j <|
       f j S.cold d.w - ε by

@@ -25,9 +25,7 @@ lemma _root_.Function.Bdd.smul (hf : f₂.Bdd) (c : ℝ) : Function.Bdd <| c •
   let mk a ha := hf
   use |c| * a
   simp
-  intro
-  gcongr
-  tauto
+  bound
 instance : FunLike F Mean «X» (FnR «X») ℝ where
   coe m := m.toLinearMap
   coe_injective := by

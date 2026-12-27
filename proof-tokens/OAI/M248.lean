@@ -273,8 +273,8 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal r) (hL : OVal x) (hf : Differe
     simp at this
     exact this.trans <| (div_le_iff₀ By.linarith).mpr
       <| mul_le_mul_of_nonneg_left By.linarith By.positivity
-  rw [← X hg z F hsub this deriv, show 16 * x / r = 4 * x / J C r 4 by ring]
-  apply Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| By.positivity
+  apply X hg z F hsub this deriv ▸ show 16 * x / r = 4 * x / J C r 4
+      by ring ▸ Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| By.positivity
   intro «w» hw
   rw [Metric.mem_closedBall, dist_eq_norm_sub]
   linarith [hnorm z this, hnorm «w» hw, norm_sub_le F g «w» <| g z]

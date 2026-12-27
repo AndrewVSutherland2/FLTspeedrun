@@ -805,8 +805,7 @@ theorem _root_.Ultrafilter.Series.Frame.Ready.mul_two (hm : m ≤ b.shifts) (hx 
   let hy := h.leaf hm hy
   let receipt x' e receipt hx' he ex := T.correct hm (h.leaf hm hx)
   let receipt y' z receipt hy' hz ey := T.correct hm hy
-  rw [T.mul_expand ex ey]
-  refine V (T.gate_F W hg.gate By.linarith eK hl.lit_leaf this hx' <| by
+  refine T.mul_expand ex ey ▸ V (T.gate_F W hg.gate By.linarith eK hl.lit_leaf this hx' <| by
       simpa using hy'.mono Ultrafilter.Series.BProbe.floor.infer1).mono P P T.jet_le add F
           T.supply_eta J
   rw [Ultrafilter.Series.Frame.cancel]
@@ -1077,8 +1076,7 @@ def _root_.Nat.Primes.Fontaine.norm_ev_xi_succ σ : ‖F.ev u s σ G F.xi «K» 
   rw [Nat.Primes.Fontaine.xi, Nat.Primes.Fontaine.ev_incl, F.norm_succ_ξ]
 lemma _root_.Nat.Primes.Fontaine.xi_dvd (h : Q σ K F.ev s σ x) : F.xi «K» s ∣ x := by
   classical
-  rw [← F.basis «K» |>.sum_repr x]
-  apply Finset.dvd_sum
+  apply F.basis «K» |>.sum_repr x ▸ Finset.dvd_sum
   intro τ _
   rw [_root_.Algebra.smul_def _ <| F.basis «K» τ]
   apply dvd_mul_of_dvd_left

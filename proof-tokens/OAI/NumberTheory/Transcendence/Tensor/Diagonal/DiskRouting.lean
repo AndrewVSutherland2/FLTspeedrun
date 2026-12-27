@@ -31,10 +31,10 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   exact ⟨[], By.simp, isEmptyElim, 0, By.simp, cap mk isEmptyElim isEmptyElim,
     by simp [Map.totalArea_eq]⟩
   let a : Dart I := (Classical.arbitrary I,0)
-  let legal (σ : Equiv.Perm _) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
+  let  (σ : Equiv.Perm _) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
   let orbit (σ : Equiv.Perm _) := Finset.univ.filter <| σ.SameCycle a
-  let receipt σ hσ hmax := Finset.univ.filter legal |>.exists_max_image
-    J V orbit card mk Map.Euler.rot (by simp [legal])
+  let receipt σ hσ hmax := Finset.univ.filter this |>.exists_max_image
+    J V orbit card mk Map.Euler.rot (by grind)
   replace hσ := Finset.mem_filter.mp hσ |>.2
   have choice d : σ d = Map.Euler.rot d ∧ σ F G.flip d = Map.Euler.rot F G.flip d ∨
       σ d = Map.Euler.rot F G.flip d ∧ σ F G.flip d = Map.Euler.rot d
@@ -55,20 +55,17 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   rename_i n ih
   simp [pow_succ']
   by_cases h : J G σ n F σ d = d
-  rwa [h]
-  simpa [τ, Equiv.swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa : _ ≠ G.flip d)] using
+  grind
+  simpa [τ, Equiv.swap_apply_of_ne_of_ne h (ν e he <| e ▸ By.simpa : _ ≠ G.flip d)] using
     ih.apply_right
   have inc x hx := wide a Res .refl |>.symm.trans G wide x hx
   apply (hmax τ F Finset.mem_filter.mpr mk Finset.mem_univ.infer1 by
     intro x
     simp only [τ,Equiv.Perm.mul_apply,Equiv.swap_apply_def]
-    have := choice x
-    have := choice d
-    have := G.flip_flip d
-    grind only).not_gt
+    grind [choice x, choice d, G.flip_flip d]).not_gt
   apply Finset.card_lt_card
   simp only [Finset.ssubset_def, Finset.subset_iff,orbit,Finset.mem_filter,Finset.mem_univ,true_and]
-  exact mk inc ν h he F h X wide a Res .refl symm
+  exact mk inc ν h he F h X wide a By.tauto symm
   have vertex d (hd : σ.SameCycle a d) r := by
     simpa using Fin.cycle_induction («P» := fun i : Port => σ.SameCycle a (d.1,d.2+i))
       By.simpa (μ i hi by
@@ -80,26 +77,26 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have full d : σ.SameCycle a d := conn .. |>.induct («P» := ν v Q r σ.SameCycle ..)
     By.tauto (names «u» i hu vertex _ <| By.tauto) d.2
   have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart I :=
-    ⟨σ.bijOn By.simp, fun x _ y _ => full x K symm.trans full y⟩
+    ⟨By.simp, fun x _ y _ => full x K symm.trans By.tauto⟩
   let f (i : Fin F Fintype.card F Dart I) := J G σ i.val a
   let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr ⟨by
     intro b
-    let receipt m hm h := this.exists_pow_eq F Finset.mem_univ a <| Finset.mem_univ b
-    exact .intro ⟨m,by simpa using hm⟩ h, By.simp⟩
+    let _ := this.exists_pow_eq F Finset.mem_univ a <| Finset.mem_univ b
+    tauto, By.simp⟩
   have next_eq i : e u i = σ F e i
   change (σ ^ (u i).val) a = σ F J G σ i.val a
   simp [← Equiv.Perm.mul_apply, ← pow_succ',
-      this.pow_apply_eq_pow_apply F Finset.mem_univ a,
-      Nat.ModEq,Fin.add_def,Fin.val_one']
+      this.pow_apply_eq_pow_apply By.simp,
+      Nat.ModEq,Fin.add_def]
   let l := List.ofFn e |>.filter («p» ·)
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
   have mem d : d ∈ l ↔ «p» d
   simp only [l,List.mem_filter,decide_eq_true_eq,List.mem_ofFn, e.surjective d,true_and]
   let «Z» d : (Dart I → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj d else 0
   have z d x : «Z» d x = if «p» d then x d else 0
-  unfold «Z»; split <;> rfl
-  have sumZ x (hx : V l.map x sum = 0) : S i «Z» F e i x = 0
-  simpa only [z,List.map_ofFn,List.sum_ofFn,Function.comp_apply] using sums .. R hx
+  unfold «Z»; bound
+  have sumZ x (hx : V l.map x sum = 0) : K S i «Z» F e i x
+  grind [List.sum_ofFn]
   let mk «C» hC := Map.Euler.linear_potential ν i «Z» <| e i
   let c d := «C» <| e.symm d
   have arc x (hx) i : c F e u i x - c F e i x = «Z» F e i x
@@ -112,7 +109,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have grad x (hx) d : c F Map.Euler.rot d x - c d x = this x d
   by_cases hd : «p» d
   have := by simpa [fixed d hd] using hσ d
-  simpa [this, z, hd, agree ..] using delta x hx d
+  simpa [this, z, hd, agree ] using delta x hx d
   simp [this,hd]
   have edge d (hd : d ∉ l) x (hx) : c F σ d x = c d x ∧ c F σ F G.flip d x = c F G.flip d x
   have := delta x hx d
@@ -130,7 +127,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have := choice d
   simp only [← grad x hx]
   grind only
-  refine ⟨l,hl,mem,this, names x d hd agree x d G mem d hd,flow,J⟩
+  refine ⟨l,hl,mem,this, By.grind,flow,J⟩
   intro x y hx hy
   let g d := (2*c d x + this x d)*this y d
   have neg d (hd) : g F G.flip d = -g d
@@ -139,18 +136,18 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have := choice d
   simp only [g,← grad x hx,← grad y hy]
   grind only
-  rw [Nat.eulerNet.totalFormula.infer2 J F c x F funext G grad x hx <| flow y hy,
+  rw [Nat.eulerNet.totalFormula.infer2 J F c x F funext G grad x hx <| By.tauto,
       Fintype.sum_prod_type]
-  apply hl.sum_boundary_eq (μ d hd fixed d G mem d hd) neg |>.symm.trans
+  apply hl.sum_boundary_eq By.grind neg |>.symm.trans
   rw [← sums, ← auxLemma, (by
-    funext ; rw [z,z]; split <;> rfl : (if «p» · then Function.mapPair .. else 0) = ν d («Z» d x,
+    funext ; simp [z]; bound : (if «p» · then Function.mapPair .. else 0) = ν d («Z» d x,
         «Z»
         d
       y)), List.map_ofFn, List.map_ofFn,
       List.sum_ofFn]
-  apply Eq.trans _ (Map.Euler.area_formula.infer2 (ν i c _ x) G arc x hx <| sumZ y hy).symm
+  apply Eq.trans _ (Map.Euler.area_formula.infer2 (ν i c _ x) By.tauto <| By.tauto).symm
   congr with i
-  by_cases h : «p» F e i <;> simp [g,z,h,agree x,agree y]
+  by_cases h : «p» F e i <;> simp [g,z,h,agree ,agree y]
 theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
   order «G» h «S» fixed := by
     let mk l receipt hl mem ⟨r⟩ := h.exists_routing «S» fixed

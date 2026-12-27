@@ -1286,14 +1286,15 @@ def _root_.Real.Radial.cost_int := hf.cost_int_of_le «μ» hg le_rfl
 lemma _root_.Real.Radial.cost_triangle : a.Radial j → f.gCost «μ» j ≤ E + g.gCost «μ» j := by
   intro hj
   unfold Function.gCost
-  rw [← MeasureTheory.integral_add G hf.cost_int «μ» hg G hg.cost_int «μ» hj]
-  apply «μ».integral_le G hf.cost_int «μ» hj F X hf.cost_int «μ» hg add G hg.cost_int «μ» hj
+  apply MeasureTheory.integral_add G hf.cost_int «μ» hg G hg.cost_int «μ» hj ▸ «μ».integral_le G
+      hf.cost_int «μ» hj F X hf.cost_int «μ» hg add G hg.cost_int «μ» hj
   grind [Pi.add_apply]
 lemma _root_.Real.Radial.cost_eq_sub : E = Function.gCost «μ» (f ⊔ g) a - g.gCost «μ» a := by
   have : a.Radial <| f ⊔ g := hf.sup hg
-  rw [this.cost_base «μ», hg.cost_base «μ»,← MeasureTheory.integral_sub F this.integrable_base «μ» F
-      hg.integrable_base «μ»]
-  refine MeasureTheory.integral_congr_ae F MeasureTheory.Measure.Spectrum.positive.mono J
+  refine this.cost_base «μ» ▸ hg.cost_base «μ» ▸ MeasureTheory.integral_sub F this.integrable_base
+      «μ» F
+      hg.integrable_base «μ» ▸ MeasureTheory.integral_congr_ae F
+          MeasureTheory.Measure.Spectrum.positive.mono J
   grind [Pi.sup_apply]
 end
 variable [Bose] in
@@ -1560,8 +1561,8 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
   have h₃ := hf.radial.cost_int_of_le (G) Real.radialConst.infer1 hb'
   have := hf.radial.cost_int_of_le (G) Real.radialConst.infer1 w hb'.trans eK sub_le_self hd.le
   unfold Function.gCost
-  rw [← MeasureTheory.integral_sub h₁ h₂, ← MeasureTheory.integral_sub h₃ this]
-  refine MeasureTheory.Measure.integral_le _ F h₁.sub h₂ F h₃.sub this μ r hr J
+  refine MeasureTheory.integral_sub h₁ h₂ ▸ MeasureTheory.integral_sub h₃ this ▸
+      MeasureTheory.Measure.integral_le _ F h₁.sub h₂ F h₃.sub this μ r hr J
   rcases le_total r⁻¹ «u» with hl | hr
   have : h ≤ b.gClip f r := hu.ge.trans F hf.anti hl R le_max_right.infer2
   grind
@@ -1873,8 +1874,8 @@ lemma _root_.LT.lt.approx_of_countable (hsup : ∀ {g h}, a.Radial g → a.Radia
     Finset.sup'_induction («p» := ν x a.Radial x ∧ «p» x) _ g (k names hx _ hy mk F hx.1.sup hy.1 by
         tauto) By.simp_all
   have : Filter.atTop.Tendsto names n F f.gCost «μ» j <| 𝓝 0 := by
-    rw [MeasureTheory.Measure.cost_self.infer2.symm]
-    refine hf.gTendsto_cost «μ» (Filter.Eventually.of_forall ν n mk (hj n).1.measurable μ _ hr hj n
+    refine MeasureTheory.Measure.cost_self.infer2.symm ▸ hf.gTendsto_cost «μ»
+        (Filter.Eventually.of_forall ν n mk (hj n).1.measurable μ _ hr hj n
         |>.1.le hr) J u r hr
     rw [sub_self, max_self, tendsto_order]
     constructor

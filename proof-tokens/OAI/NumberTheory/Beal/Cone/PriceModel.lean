@@ -793,8 +793,7 @@ theorem _root_.Filter.Model.price_limit_of_tendsto (tr : Q x Filter.Tendsto (ν 
   let r := φ i ∘ «T»
   let «E» x := r x • (W · x 1)
   change q.val «L» r ≤ _
-  rw [(funext ν y by simp [«E»] : r = S x «E» x)]
-  apply q.val_sum_le Finset.insert_nonempty.infer2 this
+  apply (funext ν y by simp [«E»] : r = S x «E» x) ▸ q.val_sum_le Finset.insert_nonempty.infer2 this
   intro x
   simpa [«E», q.val_smul, q.val_delta, r] using LE.le.logBot_mono By.simp F hi x R hb mk x rfl
   let := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds F u.map g <|

@@ -319,8 +319,7 @@ lemma _root_.Nat.Primes.Fontaine.D_add y : ‖F.D B x₁ y - F.D x₁ - F.D y‖
   simp_all
   let mk z hz : E z _ = Max.max ‖x₁‖ _ :=
     max_choice.infer2 |>.elim (.intro x₁ ·.symm) ν h .intro y h.symm
-  rw [← hz]
-  apply F.scale_bound (x := _ - _ - _) p norm_pos_iff.mp By.simp_all
+  apply hz ▸ F.scale_bound (x := _ - _ - _) p norm_pos_iff.mp By.simp_all
   simp
   rw [mul_sub, mul_sub]
   refine sub_mem G sub_mem J J J

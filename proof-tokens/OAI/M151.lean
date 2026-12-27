@@ -114,7 +114,7 @@ theorem _root_.Spectral.Input.State.sum_eq_denom (f : FnR A₁) : S x S₁.P.ang
     * 𝔼 x, f x := by
   rw [Finset.mul_sum.infer3.symm, Fintype.card_mul_expect.infer1.symm, mul_assoc.infer3.symm]
   rfl
-theorem _root_.Spectral.Input.State.h_nonneg : Z S₁.h := Finset.expect_nonneg cap Nat.cast_nonneg _
+theorem _root_.Spectral.Input.State.h_nonneg : Z S₁.h := Finset.expect_nonneg By.simp
 section
 variable {g ε S₁} (hr : S₁.Regular g ε)
 def _root_.Spectral.Input.State.Regular.q_pos : OVal m := g.n_pos _ R hr.q_lo
@@ -236,7 +236,7 @@ theorem _root_.Spectral.Input.State.packet_taps_eq : S.P.taps (S.B ⊗ₖ a.mat)
   rw [Nat.Packet.taps, Fintype.sum_prod_type, Fintype.sum_prod_type]
   congr with
   rw [Finset.sum_comm]
-  simp only [← auxLemma]
+  simp  [← auxLemma]
   rfl
 theorem _root_.Spectral.Input.State.resp_pure : S.resp G s.actPure a h j x = Sum.elim G Sum.elim
     F s.cipherVal G S.X j x (S.X j x <| .inr ·) G S.Z j x := by
@@ -262,8 +262,7 @@ theorem _root_.Spectral.Input.State.sees_taps {x a} : W.Sees (S.taps a |>.read �
     i := by
   simp [Spectral.Input.State.taps, Spectral.Input.State.packet_taps_eq,
       Ultrafilter.Series.World.sees_finset_sup]
-  intro hx
-  simp [Ultrafilter.Series.World.sees_finset_sup, Spectral.Input.State.sees_ask, hx]
+  simp_all [Spectral.Input.State.sees_ask]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 lemma _root_.Real.finite_log_le x : {«p» : Nat.Primes | Real.log p.val ≤ x}.Finite :=
@@ -309,7 +308,7 @@ theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ₁ 
   have : Set.IsBand {r | _ ∈ «E»} := E.isBand.dilate zero_lt_two
   apply P this.window (Local r D.profile_nonneg hk ..) _ Local r D.le_depth hk ..
   exact Measurable.ite w this.measurable.inter D.measurableSet.preimage By.fun_prop
-    F measurable_const.div measurable_id' measurable_const
+    By.fun_prop measurable_const
   intro _ _ h
   apply ite_eq_right
   grind

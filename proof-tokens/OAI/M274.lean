@@ -110,8 +110,8 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     rw [Nat.SweepData.jointBasal, Ultrafilter.Series.World.sees_tap] at hy
     exact Ultrafilter.Series.World.sees_tap.mpr mk hy.1 hy.2.map μ _ x s.mix v.sweepDataTile _ x _
     intro i _
-    rw [← s.P.angle.mass_mid]
-    refine hEnt «L» (.«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h |>.imp_right fun mk hr
+    refine s.P.angle.mass_mid ▸ hEnt «L» (.«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h
+        |>.imp_right fun mk hr
         hd =>
         mk hr max_le_max_left _ hd) (μ σ a hs.len .. |>.1) hs.norm_sq) J hs.base_nonneg hs.base.2 (ν
             a mk le_max_left.infer2

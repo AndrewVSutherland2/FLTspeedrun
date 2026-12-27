@@ -62,7 +62,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
       (basisMatrix «K»)ᵀᴴ * (basisMatrix «K»)ᵀ)
   rw [RingHom.map_det.infer2.symm] at this
   simp [← pow_two] at this
-  rw [this, norm_pow.infer2.symm, ← discr_eq_basisMatrix_det_sq, Complex.norm_intCast]
+  simp [this, norm_pow.infer2.symm, ← discr_eq_basisMatrix_det_sq]
   simp
   intro hε hL
   classical
@@ -71,13 +71,13 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (by
     filter_upwards [Filter.eventually_gt_atTop 0,
       tendsto_one_add_div_pow_exp 1 |>.const_mul _ |>.eventually <| lt_mem_nhds (by
-      rw [← exp_add,exp_lt_exp]
+      simp [← exp_add]
       linarith : exp ε < exp C M 2 ε 1 * exp 1)] with n hn h
     have : OVal Real.normalizedVol ε n := by
       unfold Real.normalizedVol
       positivity
     use this, mul_le_mul_of_nonneg_right h.le this.le |>.trans_eq J
-    rw [Real.normalizedVol, Real.normalizedVol, pow_succ, Nat.factorial_succ]
+    simp [Real.normalizedVol, pow_succ, Nat.factorial_succ]
     push_cast
     field_simp
     rw [mul_pow.infer3.symm]
@@ -162,14 +162,13 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
       <| funext ν i by simp [← he,h]
   use Finset.univ.map F this.trans Res Width.pack
   constructor
-  rw [hd] at hx
-  simpa [← pow_mul, mul_assoc,mul_comm k, Nat.card_eq_fintype_card] using hx
+  simpa [hd, ← pow_mul, mul_assoc,mul_comm k, Nat.card_eq_fintype_card] using hx
   intro x h
   obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp h
   let a := a z
-  have hm i σ : (Width.block «K» _ *ᵥ (a ·)) (i, σ) = Width.fold p σ Width.pack «K» _ a i
-  simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply]
-  simp [Width.Rmat, Width.pack, Module.Basis.equivFun_symm_apply, Width.fold,
+  have hm i σ : (Width.block «K» _ *ᵥ (a ·)) fee i σ = Width.fold p σ Width.pack «K» _ a i
+  simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply, Width.Rmat,
+      Width.pack, Module.Basis.equivFun_symm_apply, Width.fold,
       Finset.sum_add_distrib, add_mul, mul_comm, Complex.mul_re, Complex.mul_im, mul_add]
   simp [Function.ms, Fintype.expect_eq_sum_div_card, Embeddings.card, ← Finset.sum_div,
       div_div]
@@ -1154,7 +1153,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
       f y.2
   exact (by
   refine Ultrafilter.Series.World.known_pi.mpr ν i Ultrafilter.Series.World.known_pi.mpr ν j
-      h.given a i (b, j) |>.cool J
+      h.given a i fee b j |>.cool J
   simp only [Cone.temp_up]
   refine k Angle.widen_mono _ w V h.high.mul_le_mul_of_nonneg_left two_pos.le trans
   have := h.nonneg
@@ -1166,8 +1165,8 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
       W.At ..) |>.map _
   have : W.Assigns r.old.env μ z «w» r.ori _ :=
     h.ax.map (.of_forall cap cap fun e a b this => congrArg Prod.fst W e a b this)
-  rw [Nat.Setup.Run.base, Nat.Setup.Run.core, Cone.Env.Test.read_add, Cone.Env.Test.read_add,
-      Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_sup]
+  simp [Nat.Setup.Run.base, Nat.Setup.Run.core, Cone.Env.Test.read_add, Cone.Env.Test.read_add,
+      Ultrafilter.Series.World.sees_sup]
   apply and_congr
   all_goals
     simp only [Nat.Packet.sees_markers, Nat.Packet.sees_taps, h.ax, this, true_and]
@@ -1228,7 +1227,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
           By.linarith μ «u» v F * P.stage.gate «u» v j).add <| lo a Bool.false P.L.signal
               |>.combine_exact W h.bottom a Bool.true V r.large.leaf a sig By.linarith μ «u» v
                   P.stage.gate «u» v j).congr (.of_forall ν z funext E «w»)
-      rw [eq_sub_iff_add_eq, add_comm, Pi.add_apply, Pi.add_apply, add_assoc.infer3.symm]
+      simp [eq_sub_iff_add_eq, add_comm, Pi.add_apply, add_assoc.infer3.symm]
       exact aux .. |>.symm: W.HasTapMod P.angle.cut t 0 μ z «w» r.large.out a j G x z «w» -
           localVal * r.old.out a j F r.ori G x z «w»).mul_left
             <| «u» a).congr <| .of_forall ν z funext ν «w» J
@@ -1354,7 +1353,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       Filter.Eventually.worldSees_read Res ht, hx, Nat.Setup.Run.Given, Nat.Setup.Run.Prefixes]
   have mid {a b c} : (a + b = ν c → c.coneUp = B names T 1 ℝ • a.coneUp + names T 1 ℝ • Real.coneUp
       b)
-  rw [Cone.up_mul.infer2.symm, Cone.up_mul.infer2.symm, Cone.up_add.infer2.symm]
+  simp [Cone.up_mul.infer2.symm, Cone.up_add.infer2.symm]
   grind
   have : Ultrafilter.Series.Read.Interp J C 1 2 G r.path «L» 0 G r.path «L» M 2 r.H <| r.path «L»
       r.H
@@ -1367,7 +1366,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
     simp
     intro «W» x hx
     have h := Ultrafilter.Series.World.sees_sup.mp hx
-    refine V pathEq hx.assigns mpr ⟨h.1, names a i j J, by
+    refine V pathEq hx.assigns mpr receipt h.1 names a i j J by
       intro a i «k»
       simp [Nat.Setup.Run.mask]
       apply X r.unit.hasTapMod_mulVec_iff.mp (ν a r.large.sees_taps.mp h.2 |>.2 ..) a send k
@@ -1381,7 +1380,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       have := P.L.dvd_iff _ dvd_rfl i
       exact Ideal.mul_mem_mul this this
       rw [P.pos.div_lt_iff_lt_mul, mul_assoc]
-      exact k.isLt.trans_le Nat.sub_le.infer2⟩
+      exact k.isLt.trans_le Nat.sub_le.infer2
     simp [Nat.Setup.inp]
     exact hx.assigns.zero.map μ _ x r.digits a i x j : r.path «L» 0 ≤ (r.core + r.reserve).read «L»)
         (by
@@ -1400,7 +1399,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
         ⟨add_nonneg (by
           unfold Nat.ig
           positivity) r.nonneg,
-        this.typed F .of_forall k r.large.typed_proj a b |>.post ν y y.2 .., hb' a i (b, j)⟩
+        this.typed F .of_forall k r.large.typed_proj a b |>.post ν y y.2 .., hb' a i fee b j⟩
     unfold Function.segreCoeff
     iterate 2
       conv => rhs; ext z; erw [Finset.sum_fn.infer2.symm]
@@ -1466,7 +1465,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
     rw [Nat.og, Nat.og, add_add_add_comm, mul_add.infer3.symm, Nat.cast_add.infer2.symm,
       (by
         unfold Nat.wo
-        grind : Nat.wo .. + Nat.wo .. = 2 * n), Nat.cast_mul, Nat.center]
+        grind : Nat.wo .. + Nat.wo .. = ν n), Nat.cast_mul, Nat.center]
     ring
     apply le_trans _ <| V LE.le.cost_mono (by
       intro «W» x hx
@@ -1509,8 +1508,8 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
               ..).cost ≤ hi.cost) <| By.norm_num
     rw [LE.le.cost_raise _ hc, Angle.widthVal, map_add]
     refine add_le_add (sat «L» hL g n «F» H hr) <| le_of_eq J
-    rw [Ultrafilter.Series.Read.cost_tap_id_pi]
-    simp only [LE.le.cost_tap_id_atom_up hc, Angle.mass_side, map_sum.infer3.symm, Finset.sum_const,
+    simp only [Ultrafilter.Series.Read.cost_tap_id_pi, LE.le.cost_tap_id_atom_up hc,
+        Angle.mass_side, map_sum.infer3.symm, Finset.sum_const,
       Finset.card_univ, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]
     grind
   refine sub_le_sub F this.add_le_add this <| le_of_eq J
@@ -1632,14 +1631,13 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
               simp [show ¬ i.val < P.S.d by simp_all]
               refine P this.castLE_injective.sum_of_injective _ By.simp_all ν j J
               simp_all
-              simp [Nat.Stage.widthTwist]
-              grind
+              grind [Nat.Stage.widthTwist]
               exact aux eK P.reshape this
         have hd : T 2 ℝ * P.S.d = P.q
         exact_mod_cast P.S.len.symm
         apply le_trans _ eK p W gain ht this (by rates [hs.q_lo]) by rates [hs.q_hi]
         have : OVal Module.finrank ℚ ι := Module.finrank_pos
-        rw [hd, P.leaf_zero, P.S.width P.pos, FinPlace.widthStart, Nat.card_eq_fintype_card]
+        simp [hd, P.leaf_zero, P.S.width P.pos, FinPlace.widthStart]
         field_simp
         grind
         rename_i n ih

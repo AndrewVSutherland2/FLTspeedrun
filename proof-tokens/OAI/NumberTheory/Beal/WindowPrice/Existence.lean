@@ -108,18 +108,18 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       rename_i ih ih'
       let L D _ «P» hP := ih <| by grind [Cone.Env.Test.Literal]
       let L D' _ «Q» hQ := ih' <| by grind [Cone.Env.Test.Literal]
-      let «R» := Function.muxSolo (P.tap () + Q.tap ()) G Sum.elim P.win Q.win
+      let  := Function.muxSolo (P.tap () + Q.tap ()) G Sum.elim P.win Q.win
         G Sum.elim P.base Q.base
         <| Sum.elim J F P.top 0 J F Q.top 0
-      use D ⊕ D', inferInstance, «R»
+      use D ⊕ D', inferInstance, this
       constructor
       intro «p» hp
       let mk hp hq := Cone.Env.Test.all_add.infer3 hp
       exact Sum.rec G hP.win «p» hp <| hQ.win «p» hq
-      rw [Fintype.sum_sum_type, map_add, ← hP.fee, ← hQ.fee]
+      simp [Fintype.sum_sum_type, ← hP.fee, ← hQ.fee]
       rfl
       intros
-      simp [Cone.Env.Mux.windows, Function.muxSolo, «R»,hP.read,hQ.read]
+      simp [Cone.Env.Mux.windows, Function.muxSolo, this,hP.read,hQ.read]
       exact sup_sup_sup_comm ..
     let L D _ «P» m := hmatch
     let hb := ν g RingHom.System.Zoom.poolFrozen «Z» v₀ g |>.testPrice_at
@@ -128,8 +128,8 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     have hsame (g : WindowPrice.Factor) : («Z».poolFrozen v₀ g).testPrice.cost t = (Z.coldLab
         v₀).testPrice.cost t
     apply g.property.ne'.mul_left_cancel₀
-    rw [← m.cost₀, ← m.cost₀, ← WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch,
-        P.solo_scale_empty <| m.win _ ht]
+    simp [← m.cost₀, ← WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch, P.solo_scale_empty <|
+        m.win _ ht]
     exact Z.homogeneous «P» hs v₀ g.property
     simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, hsame]
     exact hsame g
@@ -137,9 +137,8 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, ← Mean.mul]
     congr with g
     apply g.property.ne'.mul_left_cancel₀
-    rw [← m.scaled, ← m.cost₀, mul_left_comm.infer3, ← WindowPrice.Pool.stretch .., ←
-        WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch,
-      P.solo_scale_comm]
+    simp [← m.scaled, ← m.cost₀, mul_left_comm.infer3, ← WindowPrice.Pool.stretch ..,
+        Cone.Env.Mux.stretch, P.solo_scale_comm]
     apply Z.homogeneous <;> assumption
     intro v _ hk ht
     simp [RingHom.System.Zoom.poolFrame, hk, Mean.testPriceMean]
@@ -182,8 +181,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         X P.grid g n cost «L» (δ ·.1) =
           S s V P.stretch G P.factor g s cost «L» δ
       have auxLemma «F» j : X P.grid g n band «F» j = V P.stretch G P.factor g G Cone.Env.Mux.line
-          «F».1 (j,
-          «F».2)
+          «F».1 fee j «F».2
           base «F».1
       ext <;> simp [Cone.Env.Mux.band, Nat.bandAt, Cone.Env.Mux.grid, Cone.Env.Mux.stretch, P hline
           j, mul_assoc]
@@ -210,15 +208,15 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         <| add_le_add G sub_le_sub (by
         refine hgrid _ F P.discount κ |>.trans_le <| Finset.sum_le_sum Local s J
         rw [WindowPrice.Pool.stretch ..]
-        let «L» := «Z».poolFrozen v₀ G P.factor g s
+        let  := «Z».poolFrozen v₀ G P.factor g s
         refine mul_le_mul_of_nonneg_left J (P.factor g s).property.le
         simp [Cone.Env.Mux.cost]
         suffices le : (P.read ..).cost ≤
-              «L».U.asymptoticConst _ by
+              this.U.asymptoticConst _ by
           rwa [Ultrafilter.Asymptotic.const_le.symm , LE.le.const_st_of_nonneg F
               Ultrafilter.Series.Read.cost_nonneg _
               le]
-        rw [«L».const_testPrice]
+        rw [this.const_testPrice]
         apply LE.le.cost_mono
         rw [← Cone.Env.Test.scale_one <| t.discount κ, m.read]
         conv_lhs => arg 1; rw [← «P».solo_scale_one]
@@ -226,7 +224,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         simp only [  Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul,
             Cone.Env.Mux.base_scale,
             Band.scale_one, Cone.Env.Mux.scale]
-        refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top «L» _ μ r
+        refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top this _ μ r
             hr J
         rw [Cone.Env.Win.slope_zero, zero_div, add_zero, Cone.Env.Mux.discount, neg_mul, neg_div,
             mul_div_assoc]
@@ -240,8 +238,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
                 le_rfl
                 le_rfl
       simp only [h0, WindowPrice.Pool.stretch .., WindowPrice.Pool.stretch_v .., m.cost₀, Mean.sum,
-          Mean.mul] at this
-      rw [sub_le_iff_le_add'.symm] at this
+          Mean.mul, sub_le_iff_le_add'.symm] at this
       convert this using 1
       · simp only [RingHom.System.Zoom.poolGap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
         congr 2
@@ -269,7 +266,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     rw [Multiset.singleton_add.infer2.symm, add_comm] at ht'
     change t = t' + Real.testTap .. at ht'
     subst t
-    by_cases ha : a.m = 0
+    by_cases ha : K a.m
     · refine F.ok_limit _ (ν n t' + d.testTap {a with m := u n}) (k ih _ J _ rfl) 0 J J J J J
       simp [← he, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, ha]
       all_goals try simp
@@ -327,8 +324,8 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       rw [Ultrafilter.Asymptotic.const_inj.symm , map_add, «L».const_testPrice, «L».const_testPrice]
       simp [Cone.Env.Test.read_pull]
       rcases le_total h 0 with hh|hh
-      rw [P Cone.Env.Tap.read_bot hh, P Cone.Env.Tap.read_bot hh]
-      simpa [hh] using Ultrafilter.Series.Read.cost_left.infer2
+      simpa [P Cone.Env.Tap.read_bot hh, P Cone.Env.Tap.read_bot hh, hh] using
+          Ultrafilter.Series.Read.cost_left.infer2
       simp [hh.max_eq_left, Cone.Env.Tap.read, Cone.Env.Tap.grow, Beal.Cut.tapMod_ne_zero,
           Nat.ModO.modO_surjective _
           |>.choose_spec]

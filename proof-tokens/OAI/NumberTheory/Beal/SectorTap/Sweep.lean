@@ -28,18 +28,17 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   obtain ⟨ℓ,hℓ,hsmall⟩ := (Filter.eventually_ge_atTop 0 K and (by
       unfold Real.sectorTapFee
       simpa using (Real.tendsto_exp_atBot.comp p Filter.tendsto_neg_atTop_atBot.atBot_div_const
-          by norm_num).const_mul _ : Filter.atTop.Tendsto (Real.sectorTapFee _ _ _ _) F nhds 0)
+          By.simp).const_mul _ : Filter.atTop.Tendsto (V Real.sectorTapFee _) _)
           K eventually ge_mem_nhds <| half_pos hε).exists
   let g (y : Function.Box _ k «R»+ℓ+ℓ) := y.val this ()
   use Set.range g, Set.finite_range _
   intro ι «u» «L» «G» _ _ φ hi H _ _ ψ
   let receipt Y _ receipt _ «B» mk e receipt «p» «k» hs := Ultrafilter.Series.exists_cast «L» this
-      le_rfl G le_max_right d 0 hR hℓ (hf.post μ x T _ Unit x) F eK Function.const hR F eK
-          Function.const le_rfl By.tauto
-  refine Ultrafilter.Series.Read.UB.weaken (d := «u».asymptoticConst (2 * Real.sectorTapFee _ _ _ _
-      ℓ)) J p Ultrafilter.Asymptotic.const_le.mpr
-      by rw [mul_comm]; exact V le_div_iff₀ By.norm_num mp hsmall
-  rw [← zero_add Res Ultrafilter.asymptoticConst]
+      le_rfl G le_max_right d 0 hR hℓ (hf.post μ x T _ Unit x) F eK Function.const hR By.simp
+          By.tauto
+  refine Ultrafilter.Series.Read.UB.weaken  J p Ultrafilter.Asymptotic.const_le.mpr
+      by simpa [mul_comm] using V le_div_iff₀ By.norm_num mp hsmall
+  rw [← zero_add Ultrafilter.asymptoticConst]
   refine «k».ub w Ultrafilter.Series.Read.le_iff_ub_zero.mp Ultrafilter.Series.Read.le_iff.mpr μ
       «W» z J
   rw [k.sees_sup, k.loc_ev.sees_comap]
@@ -51,15 +50,12 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   intro mk ha hm
   let mk ht hf := Ultrafilter.Series.World.assigns_atom.mp J receipt
       Ultrafilter.Series.World.assigns_prod.mp hz.assigns
-  have hi : tail i «u» Set.InjOn F φ i w Set.range (μ i t g (z i t).2) i :=
-    hi.mono μ _ hi hi.mono ν _ by grind
   refine mk ha G Ultrafilter.Series.World.HasTapMod.send_exact J ψ
-  have h : W.HasTapMod c d 0 C _ μ i t g (z i t).2 := hs «W» z hz _ K mono le_max_left ..
+  have h : W.HasTapMod c d 0 C _ μ i t g _ := hs «W» z hz _ K mono By.simp
   have ht : W.Typed c.J _ := ht.map k g
   have : W.At 0 _ := hf.map k g
   simpa using h.add <| this.hasTapMod_of_at F ht.mono c.le F (c.le.at_of_mask F ht.map _ w V
-      hm.sub F h.send_exact φ congr .of_forall k by ext
-                                                    simp).of_factors (hi.mono k names hi
+      hm.sub F h.send_exact φ congr .of_forall k by bound).of_factors (hi.mono k names hi
       «w» v hi Set.mem_range_self.infer1 Set.mem_range_self.infer1) <| By.simp
 section
 omit hf

@@ -1581,7 +1581,7 @@ lemma _root_.FinPlace.ScaledModel.win_res : «J» ≤ I → (B).res «J» = Z.wi
     let receipt h₀ s receipt c₀ k₀ mk hs receipt hc₀ hk he := cg.test
     use cg.radial, h₀, s, c₀, k₀, hs, hc₀, hk
     filter_upwards [he]
-    intro b receipt «X» xl receipt xu xa xp
+    intro b receipt «X» xl receipt xu xa (G he he')
     use X.res «J»
     constructor
     simpa [«L».bose.res_query le_rfl h] using h.res_mono xl
@@ -1591,7 +1591,6 @@ lemma _root_.FinPlace.ScaledModel.win_res : «J» ≤ I → (B).res «J» = Z.wi
     constructor
     rw [← xa, P Cone.Sector.Probe.res_sup h, h.res_tap _]
     rw [← V Cone.Sector.Probe.res_pull h]
-    let G he he' := xp
     refine receipt _ J he'
     clear * - he h «L»
     generalize «X».pull b.coneUp G V Z.lab i sc «S» c₀ = Y at he ⊢

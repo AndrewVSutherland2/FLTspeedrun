@@ -989,7 +989,7 @@ def _root_.Spectral.Input.State.treeTarget U t := S.b * B M F Fintype.card s.m.X
 open Matrix NumberField Topology ComplexOrder ComplexConjugate in
 theorem _root_.Calibration.Tree.calibration_of_selection : s.Selection «C» → s.Polar «C» →
     Spectral.Input.Taper s C.cost → s.Calibrated «C»:= by
-  intro sel pol tap U t hwt htu hv hva small «M» hM
+  intro sel pol (receipt «p» hp htap) U t hwt htu hv hva small «M» hM
   have ht := s.band.width_pos.trans hwt
   have hw := s.band.width_pos.le.sub_le_self t R htu.le
   have h₁ := ν v sub_nonneg.mpr V hv v le
@@ -1085,7 +1085,6 @@ theorem _root_.Calibration.Tree.calibration_of_selection : s.Selection «C» →
       G M.det) := Real.exists_lift (Matrix.xOnly «M» h) «w» 0 h r (ν σ M.map σ.gSEmb) «P» (by
         intro; ext (i | i) (j | j) <;> simp [Matrix.xOnly,
       Matrix.one_apply] <;> rfl) (by intro; erw [← RingHom.map_det, hdet,map_one]) rfl By.simp
-  let receipt «p» hp htap := tap
   let m := «M» * M J G «p» 2 T.N
   have hm : OVal m
   positivity
@@ -1141,11 +1140,10 @@ theorem _root_.Calibration.Tree.calibration_of_selection : s.Selection «C» →
       small_eventually, OAI.NumberTheory.Beal.Rate.big_r M 5 X ε 7, Filter.eventually_all.mpr fun v
           : ↥small => Spectral.Input.Move.mix F h₁ v F h₂ v F «V» v |>.small_eventually.and p
               OAI.NumberTheory.Beal.Rate.big_r Spectral.Input.treeGap s t v + localVal']
-    with g hs htap' he' hU i n p' b hb m
+    with g (receipt q A receipt f ne receipt «S» base h) htap' he' hU i n p' b hb m
   have herr : g.r J M 1500 ≤ ε / 7
   rates
   have hdvd := dvd_mul_left.infer2 R hD
-  let receipt q A receipt f ne receipt «S» base h := hs
   use q, A, f, ne, «S», μ D, By.positivity, dvd_pow G Trans.trans dvd_mul_right.infer2 hD By.decide
   have ph t : S i X s.actPure U t h i = Fintype.card s.m.XCoord * U + 2 * t
   simp [Spectral.Input.actPure, Matrix.xOnly, Spectral.Input.pureH]

@@ -262,8 +262,7 @@ theorem _root_.Cone.Env.Test.mixScale {r s t} : t = a*r + b*s → Cone.Env.Test.
   intro h
   induction x using Cone.Env.Test.induct
   tauto
-  simp [h]
-  exact .run p le_of_eq By.linarith
+  exact h ▸ .run p le_of_eq By.linarith
   rename_i hx hy
   simpa using hx.add hy
 theorem _root_.Cone.Env.Test.Mix.refl s : x.Mix C 1 s s x x := by

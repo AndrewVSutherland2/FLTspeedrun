@@ -1150,8 +1150,8 @@ section
 variable (h : Plane.probeTap a ≤ «F»)
 include h
 theorem _root_.Cone.Sector.Probe.cap_pull_le : X F.pull a f «cap» a ≤ F.cap a := by
-  rw [← LE.le.defect_tap_right G a.tap_le_pull f «F», ← h.defect_tap_right, ← a.pull_tap f]
-  exact P Cone.Sector.Probe.defect_pull_le.infer2
+  exact LE.le.defect_tap_right G a.tap_le_pull f «F» ▸ h.defect_tap_right ▸ a.pull_tap f ▸ P
+      Cone.Sector.Probe.defect_pull_le.infer2
 theorem _root_.LE.le.cap_pull_of_surjective (hf : tail i «u» Function.Surjective <| f i) :
     X F.pull a f «cap» a = F.cap a := by
   have := le_rfl.len_transfer f «F» (a := a)
@@ -1518,10 +1518,10 @@ theorem _root_.LE.le.has_mask_pi [Finite «p»] {«X» : «p» → TyOn ι} [R j
   exact μ hx j hx.mask_map h k Pi.evalAddMonoidHom ..
   intro hx
   let := Fintype.ofFinite
-  rw [(by
+  exact (by
     ext
-    simp : x = S j μ i «w» Pi.single j <| x i «w» j)]
-  exact Ultrafilter.Series.World.has_sum Local j V hx j mask_map h ν i AddMonoidHom.single («X» · i)
+    simp : x = S j μ i «w» Pi.single j <| x i «w» j) ▸ Ultrafilter.Series.World.has_sum Local j V hx
+        j mask_map h ν i AddMonoidHom.single («X» · i)
       j
 end
 variable {κ κ₁} (v : Ultrafilter κ) {v₂} {L₁ : κ → Ultrafilter.Series v₂} {X₁ Y₁ : κ → TyOn κ₁}

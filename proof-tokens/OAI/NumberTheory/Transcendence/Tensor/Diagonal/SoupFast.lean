@@ -49,12 +49,12 @@ theorem _root_.Nat.Clip.high_bound : Nat.Clip «B» «L» «w» N d e → (Q i �
         ≤ e i} ≤ N := by
   intro h he hc hL hw
   let bit := ν T «B» ℤ *«L»*«w»
-  have : (S i μ (bit ≤ e i) bit ≤ S i B F e i M «L» «w»)
+  have : S i μ (bit ≤ e i) bit ≤ S i B F e i M «L» «w»
   apply sum_le_sum
   grind
   simp [← sum_filter, sum_add_distrib] at this
-  have := mul_le_mul_of_nonneg_left (show T F Fintype.card D₁ ℤ ≤ N by omega) (by
-    positivity : Z T «L» ℤ *«w»)
+  have := mul_le_mul_of_nonneg_left (show T F Fintype.card D₁ ℤ ≤ N by omega) (By.positivity : Z T
+      «L» ℤ *«w»)
   constructor
   have : Z #{i | bit ≤ e i}*bit
   positivity
@@ -85,8 +85,7 @@ theorem _root_.Nat.clip_prod [DecidableEq D₁] {«J» : TyOn D₁} [Fintype.Eac
   let keep («S» : Finset D₁) := -«L»*«w»*N ≤ d ∧ «B»*S.card ≤ N
   let good (j : Q i «J» i) := keep {i | 2*e i F j i ≤ -«L»*«w»}
   have := omit1 F univ.filter good (ν j d + S i e i F j i) ν j ∏ i, v i F j i
-  rw [← add_zero eK Nat.diagonalErr]
-  refine Real.Near.trans J <| by
+  refine add_zero eK Nat.diagonalErr ▸ Real.Near.trans J <| by
       simpa only [filter_filter, Nat.Clip, good, keep, and_assoc] using this
   let f i j := 2 ^ e i j * T G v i j ℝ
   use 0
@@ -112,7 +111,7 @@ theorem _root_.Nat.clip_prod [DecidableEq D₁] {«J» : TyOn D₁} [Fintype.Eac
   have := by
     exact_mod_cast Nat.mul_le_mul_right N <| Nat.mul_le_mul_right «w» <| Nat.mul_le_mul_right _ (by
       omega : 2 ≤ 8*«B») R hL
-  nlinarith [show Z S.card* 2*«B»*B «C» 2*«w» by positivity]
+  nlinarith [show Z _*B «C» 2*«w» by positivity]
   let Ls (j : Q i «J» i) : Finset D₁ := {i | low i <| j i}
   change |∑ j with omitSet F Ls j, ∏ i, f i F j i| ≤ J B b
   rw [← sum_fiberwise_of_maps_to
@@ -138,7 +137,7 @@ theorem _root_.Nat.clip_prod [DecidableEq D₁] {«J» : TyOn D₁} [Fintype.Eac
   have := by exact_mod_cast hL.mul_le_mul_right «w»
   have : T «C» ℤ *«w» ≤ «B»*B «C» 2*«w»
   rw [← one_mul T «C» ℤ]
-  gcongr <;> omega
+  bound
   have :
       |∑ j with 2*e i j ≤ -«L»*«w», 2 ^ e i j * T G v i j ℝ|
         ≤ J B J M M M M 2 T «B» ℤ B «C» 2 «w»
@@ -151,7 +150,7 @@ theorem _root_.Nat.clip_prod [DecidableEq D₁] {«J» : TyOn D₁} [Fintype.Eac
   apply card_filter_le .. |>.trans
   simpa using hJ i
   grind
-  by_cases hh : i ∈ «S» <;> simp only [hh,absHom, iff_true, iff_false, if_true, if_false, sub_zero]
+  by_cases hh : i ∈ «S» <;> simp only [hh,iff_true, iff_false, if_true, if_false, sub_zero]
   apply this.trans
   gcongr <;> grind
   rw [← univ.sum_filter_add_sum_filter_not (2*e i · ≤ -«L»*«w»)] at hi
@@ -166,19 +165,18 @@ theorem _root_.Nat.clip_prod [DecidableEq D₁] {«J» : TyOn D₁} [Fintype.Eac
   simp_all
   induction s using Finset.induction_on
   simp
-  rename_i hi ih
-  rw [hi.prod_insert, ih, hi.sum_insert, zpow_add₀ By.norm_num]
+  simp_all [zpow_add₀]
   intro hm
   apply abs_sum_le_sum_abs .. |>.trans
   apply sum_le_sum h |>.trans
-  rw [sum_const, nsmul_eq_mul]
+  simp [nsmul_eq_mul]
   apply le_trans _ <| zpow_le_zpow_right₀ By.norm_num hm
   rw [zpow_add₀ By.norm_num]
   gcongr
   exact_mod_cast hc
   rw [sum_filter]
   use ∑ i ∈ s, if e i ≤ 0 then 0 else J B (e i - 1).toNat * v i
-  rw [abs_nonpos_iff, Int.cast_sum, mul_sum, ← sum_sub_distrib, ← sum_sub_distrib]
+  simp [abs_nonpos_iff, Int.cast_sum, mul_sum, ← sum_sub_distrib]
   apply sum_eq_zero
   intro i _
   split
@@ -238,7 +236,7 @@ theorem _root_.Multiset.tab_eq_iff : Function.multisetTab f = g.multisetTab ↔ 
     i
     = g F e i := by
   constructor
-  intro h
+  intro
   classical
   let «E» x := Classical.choice p Finite.card_eq.mp show Nat.card {i // f i = x} = Nat.card {i
       //
@@ -303,16 +301,14 @@ theorem _root_.inBal_tab («p» : I₂ → Socket X₁) : p.multisetTab.InBal �
   simp
   let e := Equiv.sigmaFiberEquiv «p» K symm.trans Equiv.sigmaCongrRight ν x Finite.equivFin _
   have fst i : w e i = «p» i := rfl
-  let := (x : Socket X₁) × Fin F Nat.card {i // «p» i = x}
+  let := (x : _) × Fin F Nat.card {i // «p» i = x}
   let flip (q : this) : this := mk _ q.2.cast eK hc
   refine receipt (e.symm p flip e ·) J J
   intro i
   simp
   exact e.symm_apply_apply i
-  intro
-  simp [← fst]
-  rfl
-  exact fun receipt g hg h => Multiset.tab_eq_iff.mpr mk hg.toPerm by simp_all
+  grind
+  exact fun receipt g hg h => Multiset.tab_eq_iff.mpr mk hg.toPerm By.simp_all
 variable [Finite D₁]
 theorem _root_.Diagonal.sockets_tab (f : D₁ → «X») :
     sock.sockets f.multisetTab = Function.multisetTab F sock.onPorts f := by
@@ -563,8 +559,8 @@ theorem _root_.Nat.Knit.Proj.equiv_fiber [Finite β] c {f} (hf : Function.multis
     Function.multisetTab g.1 := by
   intro hm
   have hv g (hg : Q v p.forget F g v = f v) : U.Valid x F Function.multisetTab g ↔ G.Match ..
-  simp [p.valid_iff, funext hg, hf, and_iff_left c.valid, bal_tab]
-  refine mk J by tauto
+  simp [p.valid_iff, hg, hf, c.valid, bal_tab]
+  refine mk J By.tauto
   intro mk H h
   have : H.Match F «L».sock.onPorts J w p.forget g := J w p.compatible h
   rw [funext hg] at this
@@ -572,7 +568,7 @@ theorem _root_.Nat.Knit.Proj.equiv_fiber [Finite β] c {f} (hf : Function.multis
   use Equiv.ofBijective (ν g M mk _ hv _ g.2.1 |>.mpr g.2.2) J, (Q)
   apply Nat.Knit.Cfg.ext
   change (Function.multisetTab _).map _ = _
-  simp [funext g.2.1, hf]
+  simp [g.2.1, hf]
   constructor
   intro g g' h
   apply Subtype.ext
@@ -607,20 +603,18 @@ theorem _root_.Function.recode [Finite D₁] (s : D₁ → Port → Socket β) (
   rintro _ ⟨x,rfl⟩ _ ⟨y,rfl⟩ he
   let receipt i hi ei := w first F .inr x
   let receipt j hj ej := first F .inr y |>.1
-  obtain rfl := w this.injective Fin.ext w ei.trans he.trans ej.symm
+  obtain  := w this.injective Fin.ext w ei.trans he.trans ej.symm
   simp_all
   let f (z : D₁ × Port × Bool) := if z.2.2 then s z.1 z.2.1 |>.1 else s z.1 z.2.1 |>.2
-  let L enc hi ha he := auxLemma f <| fun z : Subtype «P» × Port × Bool => f fee z.1 z.2
+  let L enc hi ha he := auxLemma f <| fun z : Subtype «P» × _ => f fee z.1 z.2
   simp at ha he
   refine ⟨μ x i fee F enc (s x i).1 p enc s x i |>.2, J, J, J⟩
-  intro x
-  have h x i : w F s x i ∈ Set.range f := mk fee x fee i Bool.true rfl
-  have g x i : (s x i).2 ∈ Set.range f := J L fee x fee i Bool.false rfl
+  intro
+  have h x i : _ ∈ Set.range f := mk fee x fee i Bool.true rfl
+  have g x i : _ ∈ Set.range f := J L fee x fee i Bool.false rfl
   grind [Set.InjOn]
-  intro x i
-  have : Nat.card F Subtype «P» ≤ Nat.card D₁ := Subtype.val_injective.card_le_card_of_injective _
-  apply X max_lt (ha x i).2 (ha x i).1 trans_le
-  omega
+  have : Nat.card F Subtype «P» ≤ _ := Subtype.val_injective.card_le_card_of_injective
+  grind
   grind
 def _root_.Socket.pair : Socket D₁ → Socket β → p Socket D₁ × β :=
   μ s t fee fee s.1 t.1 fee s.2 t.2
@@ -700,8 +694,8 @@ theorem _root_.Nat.Deck.bundle_eq {b : FnN β} («L» : Q i Nat.Deck ..) («C» 
   simp_rw [Nat.Deck.weight, finsum_eq_sum_of_fintype, Fintype.prod_sum, Int.cast_sum,
       Finset.mul_sum]
   congr with «u»
-  have hc i := congrArg J Z c V «L» i cost c.rows («u» i).2.symm
-  simp [hc, CostGate.coeff]
+  have hc i := («u» i).2.symm
+  simp_all [CostGate.coeff]
 end
 variable {«T» I : Type} {k₁ : FnN I} {n} («W» : Nat.Window b₁ n) (w₁ : Q i b₁.Window F k₁ i)
 local notation "E" => Socket D₁
@@ -721,7 +715,7 @@ theorem _root_.Map.Match.transfer [Finite β] [Finite I] {H : Map I} {sock :
   refine hg.unique (by
       intro
       simpa [Map.rename, Function.onDart] using hf _ : V G₁.rename e.symm Match
-          <| sock.onPorts f ∘ Function.onDart e) this ▸ mk this ⟨J,
+          <| _ ∘ Function.onDart e) this ▸ mk this ⟨J,
               ν i receipt w e.symm hp.root i J J, J, J⟩
   unfold Map.Preconn
   simp [e.symm.surjective.forall]
@@ -742,8 +736,7 @@ theorem _root_.Map.Match.transfer [Finite β] [Finite I] {H : Map I} {sock :
   simpa [← this, Function.comp_def, Function.onDart] using hd («u» ∘ Function.onDart e.symm) ⟨ν v
       hu.sum _,
       μ d hd by
-    simpa [Map.rename] using hu.neg fee F e.symm d.1 d.2 <| by
-      grind⟩
+    simpa [Map.rename] using hu.neg fee F e.symm d.1 d.2 <| By.grind⟩
 theorem _root_.Multiset.Bal.count_eq [DecidableEq «T»] {sock : «T» → Port → E} {m} (h :
     Multiset.Bal sock m) {x y «p» q} : (R z i sock z i = sock x «p» → z = x ∧ i = «p») → (R z i
     sock z i = sock y q → z = y ∧ i = q) → sock y q = X sock x «p» swap → m.count x = m.count
@@ -755,11 +748,11 @@ theorem _root_.Multiset.Bal.count_eq [DecidableEq «T»] {sock : «T» → Port 
     V sock.sockets f.multisetTab count G sock x «p» = f.multisetTab.count x
   simp only [Diagonal.sockets_tab, Multiset.count_tab]
   exact Nat.card_congr {
-    toFun d := mk d.1.1 by grind
-    invFun i := mk fee i.1 «p» by grind
+    toFun d := mk d.1.1 By.grind
+    invFun i := mk fee i.1 «p» By.grind
     left_inv := By.grind
   }
-  simpa [← aux hx, ← aux hy, he, show p _ from h] using V sock.sockets f.multisetTab
+  simpa [ aux hx, ← aux hy, he, show p _ from h] using V sock.sockets f.multisetTab
       count_map_eq_count' Prod.swap Prod.swap_injective X sock x «p» swap
 def _root_.Function.diagonalFits (φ : W I) (s : I → E) := Q i s F φ i = V s i swap
 def _root_.Nat.Window.Inside (s : _ → E) :=
@@ -808,7 +801,7 @@ theorem _root_.Nat.Window.match_glue_iff (φ : W k₁.Stubs) (hinv : φ.Involuti
   intro h
   constructor
   intro i d hd
-  simpa [hinv.flip_other w₁ φ i d hd] using! h F d.embedDart i
+  simpa [hinv.flip_other w₁ φ i d hd] using! h d.embedDart
   intro
   simpa [Function.Involutive.windowGlue, Map.join_flip_stub] using! h Res Sigma.windowEmbedStub
   intro mk hi hf
@@ -854,12 +847,11 @@ theorem _root_.Multiset.count_flat (m : Multiset «T») r :
     (m.bind <| Grammar.Zipper.rows «w»).count r = m.count r.1 := by
   induction m using Multiset.induction_on
   simp
-  rename_i t _ ih
+  rename_i   ih
   simp [ih, add_comm, Multiset.count_cons, Grammar.Zipper.rows, Multiset.count_tab]
   let mk s v := r
   split
-  subst t
-  simp
+  bound
   simp_all [ne_comm]
 theorem _root_.Grammar.Zipper.flat_pack {m} : Multiset.Bal ΣK m → V m.zipperPack «w» bind F
     Grammar.Zipper.rows «w» = m := by
@@ -870,7 +862,7 @@ theorem _root_.Grammar.Zipper.flat_pack {m} : Multiset.Bal ΣK m → V m.zipperP
   ext ⟨t⟩
   rw [Multiset.count_flat, Grammar.Zipper.count_pack]
   apply «w» t |>.conn .. |>.const ν v m.count _
-  refine auxLemma F «w» t ν i by rw [«w» t |>.fixed] μ d hd J
+  refine auxLemma _ ν i by rw [«w» t |>.fixed] μ d hd J
   have := «w» t |>.flip_out hd
   refine R h.count_eq <| d.zipperInside «w» edge t hd
   all_goals grind [Dart.zipperSocket, Nat.Window.Vert.zipperSock, Grammar.Zipper.external]
@@ -885,7 +877,6 @@ abbrev _root_.Sigma.zipperStubs (s : Function.Stubs receipt i «k») := edge F f
 theorem _root_.Grammar.Zipper.sock_stub s : Function.onPorts ΣK G Grammar.Zipper.present «w» f G
     Sigma.windowEmbedStub _ s = Grammar.Zipper.external «w» G s.zipperStubs edge f := by
   let t := f s.1
-  have : V «w» t stub s.2 ∈ Set.range _ := .intro _ rfl
   change Dart.zipperSocket «w» edge t F V «w» t stub s.2 = _
   grind [Dart.zipperSocket, «w» t |>.inj ]
 theorem _root_.Function.Involutive.matches_glue {φ}
@@ -911,7 +902,7 @@ theorem _root_.Function.Involutive.windowFactor {φ} (hinv : φ.Involutive)
         ∏ᶠ v, V r v wt F s v
       else 0)
     = ∑ y : l.Boundary φ, ∏ i, V w₁ i part (r mk i ·) F y.get i := by
-  have auxLemma s (hsmall : Q d w s d < Q l) (r : ℤ) :
+  have auxLemma s (hsmall : Q d w s d < _) (r : ℤ) :
     (μ F X hinv.windowGlue w₁ φ Match s r =
       ∑ y : Nat.Boundary .., μ (Q i w₁ i |>.«G».Matched V w₁ i stub F y.get i <| s ∘
           Dart.windowInc w₁ i) r)
@@ -925,11 +916,11 @@ theorem _root_.Function.Involutive.windowFactor {φ} (hinv : φ.Involutive)
   rename_i hm
   symm
   refine Finset.sum_eq_zero Local this ite_eq_right ν h hm J
-  refine Nat.Window.match_glue_iff .. |>.mpr mk J V h flip ν d  V h J mk φ d leg J receipt φ d R by
+  refine Nat.Window.match_glue_iff .. |>.mpr mk J V h flip ν d  V h _ leg _ R by
     simp [Nat.Boundary.get, hinv d]
     exact congrArg Prod.swap V V h d.1 leg d.2 symm
   let (i : I) := Fintype.ofFinite V w₁ i «V»
-  let (v : Nat.Window.Vert w₁) := Fintype.ofFinite V r v state
+  let (v : _) := Fintype.ofFinite V r v state
   simp_rw [finsum_eq_sum_of_fintype, ν s auxLemma F r.messages s ν d h d.1 |>.fst ..]
   rw [Finset.sum_comm]
   congr with
@@ -973,14 +964,13 @@ theorem _root_.Grammar.card_soups {«Z» : TyOn I} [Finite.Each «Z»] (hm : Q i
   induction a generalizing b <;> cases b <;> grind
   let := aux h
   simpa using By.tauto
-  rw [show b₁ + 2 = u w Nat.card Option b₁.Fin by simp]
-  refine (Grammar.finite_card_list (names y z h (by
+  refine show b₁ + 2 = u w Nat.card Option b₁.Fin
+      by simp ▸ (Grammar.finite_card_list (names y z h (by
     intro y z h
     refine hf <| funext ν i Multiset.map_injective V key i injective J
     simpa [g] using congrArg Multiset.ofList F h.congrFun i : g.Injective) <| funext ν i by
-    apply read _ y z h i
-    simp : Function.Injective <| enc Finset.univ.toList) ν y J).2
-  simpa [g, enc, Finset.sum_add_distrib] using hn y
+    bound : Function.Injective <| enc Finset.univ.toList) J).2
+  simp_all [g, enc, Finset.sum_add_distrib]
 end
 variable {I₁ : Type}
 section
@@ -1119,9 +1109,7 @@ theorem _root_.Nat.CutDeck.exhibit [HasOpenLift] (c : «L».Cfg x) : Nonempty <|
     let mk v hv := i.2
     refine .intro ⟨_, ⟨«k»,
         .«mk» _ inferInstance By.tauto H this stub inj (ν s fixed _ G range _ mk _ rfl) _ (by
-          intro «u» ht
-          rw [P G.induce_flip_of_pos <| sep «u» ht]
-          simp [hp.stub «u».1 ht]) names «u» ht h G range _ h G sep «u» ht,
+          grind [G.induce_flip_of_pos, hp.stub]) names «u» ht h G range _ h G sep «u» ht,
         g,
         i,
         Subtype.property,
@@ -1134,7 +1122,7 @@ theorem _root_.Nat.CutDeck.exhibit [HasOpenLift] (c : «L».Cfg x) : Nonempty <|
         J⟩, rfl⟩ rfl
     let receipt «w» hw hn := cut.leader v
     use mk «w» hw.trans hv, hn.trans hv
-    intro mk J L «u» hu j
+    intro mk «u» j
     refine «L».outer_iff hm fee «u» j R Iff.trans (J) V range _ symm
     grind
     rintro _ hd
@@ -1147,18 +1135,15 @@ theorem _root_.Nat.CutDeck.exhibit [HasOpenLift] (c : «L».Cfg x) : Nonempty <|
       let mk s _ := V range fee G .«mk» «u» hu j mpr hc
       exact hk s.pos
     let receipt «w» hw _ := hp.each mk 0 «L».pos
-    cases hw.symm.trans <| he mk «w» all «w»: ∃ d : «L».Desc,d.rows = Function.multisetTab fun v :
-        {v
-        // «L».part F f v = i} => f v.1)
+    cases hw.symm.trans <| he mk «w» all «w»: ∃ d : «L».Desc,d.rows = Function.multisetTab _)
   use d.multisetTab
-  change _ = f.multisetTab
-  simp [Multiset.cutDeckFlat, Multiset.bind, funext hd, ← f.tab_reindex F
+  simp [Multiset.cutDeckFlat, Multiset.bind, hd, ← f.tab_reindex F
       (Equiv.sigmaCongrRight ν i Equiv.subtypeEquivRight k Subtype.ext_iff.symm).trans w
       Equiv.sigmaFiberEquiv Set.rangeFactorization pid, Multiset.tab_sigma.infer1]
   rfl
   obtain ⟨I,_,d,rfl⟩ := p.exists_tab
   let receipt φ hinv hφ := inBal_tab.infer1 p d.bal_flat.mp hp.symm ▸ c.valid.bal
-  exact .intro ⟨I,d,hp,φ,hinv,hφ⟩
+  exact ⟨I,d,hp,φ,hinv,hφ⟩
 variable {c : «L».Cfg x} («P» : «L».Exhibit c)
 def _root_.Nat.CutDeck.Exhibit.valid := P.rows.symm ▸ c.valid
 def _root_.Nat.CutDeck.Exhibit.inj := P.valid.desc_injective
@@ -1168,21 +1153,19 @@ theorem _root_.Nat.CutDeck.Exhibit.tab_unique {«p»} : p.cutDeckFlat = c.rows �
   have auxLemma «p» (hv : «L».Valid x p.cutDeckFlat) r :
     r ∈ «p» ↔ V Multiset.cutDeckFlat «p» filter («L».part · = r.layout.id) = r.rows
   obtain ⟨I,_,d,rfl⟩ := p.exists_tab
-  have eq i : d.multisetTab.cutDeckFlat.filter («L».part · = V d i layout.id) = V d i rows
+  have eq i : d.multisetTab.cutDeckFlat.filter («L».part · = _) = V d i rows
   rw [← Nat.CutDeck.tab_present, Multiset.filter_tab, ← d i |>.tab_row]
   symm
   refine Multiset.tab_eq_iff.mpr ⟨w F Equiv.ofBijective ν v mk Res .«mk» d i |>.layout.part v, k
       rfl⟩
   constructor
-  exact names v «w» h by simp_all
+  exact names v «w» h By.simp_all
   intro mk J L j v he
   have := hv.id_injective d <| d j |>.layout.part v |>.symm.trans he
-  subst j
-  tauto
+  bound
   simp
   constructor
-  rintro ⟨i,rfl⟩
-  tauto
+  bound
   intro he
   let mk a ha := Multiset.card_pos_iff_exists_mem.mp r.size_pos
   rw [← he, Multiset.mem_filter, ← Nat.CutDeck.tab_present, Multiset.mem_tab] at ha
@@ -1192,8 +1175,7 @@ theorem _root_.Nat.CutDeck.Exhibit.tab_unique {«p»} : p.cutDeckFlat = c.rows �
   intro hp
   have := hp.symm ▸ c.valid
   obtain ⟨I,_,d,rfl⟩ := p.exists_tab
-  grind [Multiset.Nodup.ext w Multiset.nodup_tab.mpr this.desc_injective d F Multiset.nodup_tab.mpr
-      P.inj, P.rows]
+  simp_all [Multiset.Nodup.ext, Multiset.nodup_tab.mpr, this.desc_injective, P.inj, P.rows]
 abbrev _root_.Nat.CutDeck.Exhibit.disk : Map F Nat.Window.Vert P.d.cutDeckWindows :=
     P.inv.windowGlue _
 def _root_.Nat.CutDeck.Exhibit.realized := P.d.glue_match P.inv P.fits
@@ -1265,9 +1247,8 @@ theorem _root_.Nat.CutDeck.Catalog.bal_after : Multiset.Bal C.sock F ↔ Multise
   rw [Multiset.Bal, Diagonal.sockets_tab]
   intro h
   let «p» (s : Socket <| Grammar.Zipper.Key C.win «L».K) := s.1.isRight ∧ s.2.isRight
-  have hstub i d : «p» W d.zipperSocket C.win C.edge _ ↔ d ∈ Set.range V C.win F f i stub
-  simp [Dart.zipperSocket,«p»,Grammar.Zipper.external]
-  split <;> simp_all
+  have hstub i d : «p» W d.zipperSocket C.win C.edge _ ↔ d ∈ Set.range V C.win _ stub
+  grind [Dart.zipperSocket, Grammar.Zipper.external]
   rw [← inBal_map F Grammar.Zipper.external C.win J k rfl <| by
       simp [Function.Injective, Grammar.Zipper.external],
       Multiset.map_tab, ← funext <| Grammar.Zipper.sock_stub C.win C.edge f]
@@ -1332,7 +1313,7 @@ theorem _root_.Nat.CutDeck.Catalog.sound {«V»} [Finite «V»] (hne: Nonempty �
   use .«mk» i «w», hw
   rintro ⟨j,y⟩ hy
   let mk x hx := V h j exists_iff t mk y hy
-  cases congrArg Sigma.fst G hu J L j x hx
+  cases G hu J L j x hx
   congr
   apply h i |>.unique _ y «w» hy hw
   intro a b ha hb
@@ -1348,14 +1329,13 @@ theorem _root_.Nat.CutDeck.Catalog.sound {«V»} [Finite «V»] (hne: Nonempty �
   let u' (d : Dart <| Σ i, V «W» i «V») := v d.1.1 fee d.1.2 d.2
   have same s : u' Res Sigma.windowEmbedStub = «u» G Sigma.windowEmbedStub W' s := hstub ..
   let mk hu' hx := hinv.windowFlow_iff «W» φ this.root this.each this.terminal_root u' x |>.mpr mk
-      hadm by simpa only [same]
+      hadm by simp_all
   trans u'.totalArea
   let : Fintype.Each J V «W» «V» := receipt Fintype.ofFinite
   let : Fintype.Each J V W' «V» := k Fintype.ofFinite _
-  simp only [Map.totalArea_eq, Fintype.sum_sigma] at harea ⊢
+  simp  [Map.totalArea_eq, Fintype.sum_sigma] at harea ⊢
   exact rfl.sum_congr Local i harea i |>.symm
-  simp only [this.disk u' hu',List.map_ofFn, Function.comp_def,hx]
-  rfl
+  grind [this.disk u' hu', Function.comp_def]
 def _root_.Nat.CutDeck.Catalog.output : b.Deck β where
   «R» := C.R
   terminal := C.terminal
@@ -1674,14 +1654,12 @@ theorem _root_.Grammar.Init.value x :
   have : G.Match <| Function.onPorts _ id := ν d Socket.pair_swap.mp F hm d |>.1
   obtain rfl := this.unique «S».socket_match cap congrArg Prod.fst
   use ν d Socket.pair_swap.mp F hm d |>.2, Nat.Knit.exposes_tab.mp hv.exposes
-  classical
-  let := Fintype.ofFinite S.V
-  let := Fintype.ofFinite «S».Assignment
+  let := Fintype.ofFinite
   rw [Nat.Slab.value, finsum_eq_sum_of_fintype]
   trans S a if «S».initGood x a then ∏ᶠ v, V S.rule v wt F a v else 0
   congr!
-  rw [← Finset.sum_filter, Finset.sum_subtype («p» := «S».initGood x) _ <| by simp]
-  let f (a : {a // «S».initGood x a}) : Nat.Slab.initKit .. |>.Cfg x := mk _ Res auxLemma a.2
+  rw [← Finset.sum_filter, Finset.sum_subtype («p» := «S».initGood x) _ <| By.norm_num]
+  let f (a : {a // _}) : Nat.Slab.initKit .. |>.Cfg x := mk _ Res auxLemma a.2
   apply Fintype.sum_equiv <| Equiv.ofBijective f <| by
     constructor
     intro a c h
@@ -1773,7 +1751,7 @@ def _root_.Grammar.Params.depth N := ν p.L * Nat.patchBits b * N
 theorem _root_.Grammar.Params.gate_ok {«w» N «S»} {«G»: CostGate D₁}: «S».GateOK «G» → OVal «w» →
     p.depth «w» N ≤ «S» → «S».GateOK W p.gate «w» N «G» := by
   intro h hw hd
-  have := le_trans w eK Nat.mul_le_mul_right eK Nat.mul_le_mul_right (fee <| By.linarith) hd
+  have := le_trans w eK Nat.mul_le_mul_right eK Nat.mul_le_mul_right By.linarith hd
   have := Nat.le_mul_of_pos_left _ G Nat.mul_pos p.lpos G Nat.mul_pos By.decide hw R this
   refine L ?_ ?_ rfl rfl
   simp [Grammar.Params.gate,Function.four,Fin.forall_fin_succ,h.slope]
@@ -1790,11 +1768,9 @@ theorem _root_.Grammar.Params.exponent_sum : (p.gate «w» N «G»).exponent j G
 theorem _root_.Grammar.Params.accept_sum : (p.gate «w» N «G»).Accept j G ↔ G.Accept j S i old i ∧
     S
     i m i ≤ N ∧ Nat.Clip p.B p.L F Nat.patchBits «w» N (G.exponent j S i old i) e := by
-  rw [CostGate.Accept, Sum.forall]
   simp  [Fin.forall_fin_succ, Grammar.Params.gate, Grammar.Params.tariff,
-      Function.four, Finset.sum_add_distrib, CostGate.Accept, Nat.Clip, CostGate.exponent]
-  simp  [Int.ofNat_le.symm]
-  simp [Grammar.Params.low, ← Finset.sum_filter]
+      Function.four, Finset.sum_add_distrib, CostGate.Accept, Nat.Clip, CostGate.exponent,
+          Int.ofNat_le.symm, Grammar.Params.low, ← Finset.sum_filter]
   grind
 end
 variable {U₁ : Nat.CutDeck b D₁ «p».rate «p».K} {w₁ Z₁ «k» b} (d₂ : U₁.Desc)
@@ -1827,9 +1803,8 @@ theorem _root_.Grammar.Params.cooled_bounds (h : U₁.Ready w₁ Z₁ «k») d (
     exact neg_nonpos.mpr <| By.positivity, By.positivity, d.card.trans_le <| fee <| By.simpa, ν v
         Nat.sub_le .. R h.heat _, ν v p.wide h _, by
     intro
-    refine h.states _ R Nat.pow_le_pow_right (by
-        decide) <| Nat.mul_le_mul J <| fee <| By.decide
-    change _  ≤ 1000 * u C eK U₁.heat 1
+    refine h.states _ R Nat.pow_le_pow_right By.tauto <| Nat.mul_le_mul J <| fee <| By.decide
+    change _  ≤ 1000 * u C _ 1
     omega, (by
     let := Fintype.ofFinite
     let g v := U₁.heat <| d.row v
@@ -1838,13 +1813,12 @@ theorem _root_.Grammar.Params.cooled_bounds (h : U₁.Ready w₁ Z₁ «k») d (
         Finset.mem_univ 1).trans
     rw [mul_assoc.infer3.symm]
     by_cases h : K g v
-    simp [h, pow_zero]
-    exact Nat.le_mul_of_pos_right _  (by
-      grind) R Nat.le_add_left.infer2
+    simp [h]
+    exact Nat.le_mul_of_pos_right _  By.grind R Nat.le_add_left.infer2
     change p.q * _ ≤ _
     rw [pow_succ'.infer2.symm, h.pos_of_ne_zero.sub_add_cancel]
     apply le_trans _ Nat.le_add_right.infer2
-    simp [Nat.CutDeck.Desc.mass, Nat.Knit.mass, ← d.tab_row]
+    simp [Nat.Knit.mass, ← d.tab_row]
     exact hv.single_le_sum (f := (p.q ^ g ·)) cap Nat.zero_le.infer1 : 4*p.a *
         X Grammar.Params.cooled «p» d mass p.q ≤ d.mass p.q +
             4*p.a*p.K*d.terms) K trans by
@@ -1871,21 +1845,19 @@ structure _root_.Grammar.Params.Correct «w» «Z» n «G» (A : U₁.Catalog _)
   charge d (i : A.J d) : A.charge d i = p.tariff «w» «G» d.cost F d.mass p.q X A.alt d i e
 theorem _root_.Grammar.Params.catalog (h : U₁.Ready w₁ Z₁ «k») (patch : p.CanPatch w₁) «G» :
     ∃ A : U₁.Catalog _, p.Correct w₁ Z₁ «k» «G» A := by
-  have auxLemma d : ∃ (c : ℕ) (a : c.Fin → Nat.CutDeck.Desc.Alt d), (c ≤ Q ν w₁.patchBits ∧ X i F
-      p.AltBounds w₁ a ∧ Q y d.value y = S i T 2 ℝ ^ V a i e * V a i value y)
+  have auxLemma d : ∃ (c : ℕ) (a : c.Fin → Nat.CutDeck.Desc.Alt d), c ≤ Q _ ∧ X i F
+      p.AltBounds w₁ a ∧ Q y d.value y = S i T 2 ℝ ^ V a i e * V a i value y
   by_cases hf : OVal d.terms ∨ E v OVal U₁.heat F d.row v
   use 1, T Grammar.Params.cooled, By.grind, p.cooled_bounds h d hf
   intro y
   change _ = S _i T 2 ℝ ^ 0 * d.value y
   simp
-  push Not at hf
-  have : d.terms = 0
+  have : K d.terms
   omega
   have hc v := h.clean F d.row v By.simp_all
   let receipt c t receipt hc ht he := patch F d.card.trans_le d.small d.W.G d.rule hc w
       d.layout.pos d.terms_zero.mp this d.W.stub d.W.inj d.W.fixed
   use c, (p.fresh d this _ <| ht ·), hc, ν i by
-      let t₁ := t i
       let ht := ht i
       exact ⟨ht.lower,
         ht.upper, Grammar.Params.fresh_size .., by
@@ -1907,7 +1879,7 @@ theorem _root_.Grammar.Params.catalog (h : U₁.Ready w₁ Z₁ «k») (patch : 
             smul_eq_mul]
         split
         rw [pow_zero, mul_one]
-        apply le_trans eK t₁.size.mul_le_mul_left
+        apply le_trans eK (t i).size.mul_le_mul_left
         unfold Grammar.Params.rate
         grind
         rename_i he
@@ -1916,9 +1888,7 @@ theorem _root_.Grammar.Params.catalog (h : U₁.Ready w₁ Z₁ «k») (patch : 
         apply (Nat.mul_le_mul_left _ p eK Nat.mul_le_mul_right Trans.trans Res
             Grammar.Params.fresh_size
         eK d.small.mul_le_mul_left).trans
-        apply le_of_eq
-        unfold Grammar.Params.damage
-        ring⟩, he
+        grind [Grammar.Params.damage]⟩, he
   choose c a hc ha he using auxLemma
   use .«mk» c a μ d i p.tariff w₁ «G» d.cost F d.mass p.q X a d i e, h, hc, ha, he, cap rfl
 def _root_.Grammar.Params.buffer := p.K*p.q^p.K + p.B + B p.H p.M*Nat.patchBits hd
@@ -1943,20 +1913,19 @@ theorem _root_.Grammar.Params.Correct.well [HasOpenLift] (hw : 12 * p.K ≤ w₁
     let mk j hj := A.surj «P» F A.output.proj.cfg c rfl
     rw [← hj]
     change V A.after _ card ≤ _
-    simp [Nat.CutDeck.Catalog.after, Multiset.map_tab, Multiset.sum_tab, Function.comp_apply,
-        Grammar.Zipper.rows, Function.card_tab]
+    simp [Nat.CutDeck.Catalog.after, Multiset.sum_tab, Grammar.Zipper.rows]
     apply le_trans <| Finset.sum_le_sum Local i (h.alt ..).size
-    rw [Finset.mul_sum.infer3.symm, P.size]
-    exact Nat.mul_le_mul_left _ eK h.ready.size : V A.output.proj.cfg c rows.card ≤ 12 * «k»)
+    simp_all [Finset.mul_sum.infer3.symm, P.size, h.ready.size] : V A.output.proj.cfg c rows.card ≤
+        _)
   heat r := h.alt .. |>.heat r.1.2
   charge r f := by
     change |A.output.charge ..| ≤ _
-    simp only [Nat.CutDeck.Catalog.output]
+    simp  [Nat.CutDeck.Catalog.output]
     split
     · let mk ⟨mk d i, v⟩ s := r
       have auxLemma f : |d.cost f| ≤ p.K*Z₁
       let := Fintype.ofFinite d.W.V
-      simp [Nat.Knit.cost, ← d.tab_row, Multiset.map_tab, Multiset.sum_tab, Finset.sum_apply]
+      simp [Nat.Knit.cost, ← d.tab_row, Multiset.sum_tab]
       apply Finset.abs_sum_le_sum_abs.infer2 |>.trans
       apply le_trans <| Finset.sum_le_sum cap h.ready.charge ..
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_eq_nat_card, d.card]
@@ -1969,40 +1938,37 @@ theorem _root_.Grammar.Params.Correct.well [HasOpenLift] (hw : 12 * p.K ≤ w₁
       exact V auxLemma _ trans By.omega
       rename_i j
       fin_cases j <;> simp [Grammar.Params.tariff, Function.four]
-      have : d.mass p.q ≤ p.K * p.q^p.K
-      rw [Nat.CutDeck.Desc.mass, Nat.Knit.mass, ← d.tab_row, Multiset.map_tab]
+      have : d.mass p.q ≤ _
+      simp [Nat.Knit.mass, ← d.tab_row]
       exact p.mass_le d _ k h.ready.heat _
       omega
       grind
       unfold Grammar.Params.low
-      split <;> simp <;> omega
+      grind
       exact abs_add_le.infer2 R add_le_add F auxLemma «G».τ <| (by
       have : B p.H p.M* w₁.patchBits ≤ Z₁
       omega
       refine abs_le.mpr mk G le_trans J (h.alt ..).lower h.alt .. |>.upper.trans J
       simp
       exact_mod_cast X Nat.mul_le_mul_right _ F p.LH.trans Nat.le_add_right.infer2 trans this
-      linarith : |(A.alt d i).e| ≤ Z₁) K trans by omega
+      linarith : |(A.alt d i).e| ≤ Z₁) K trans By.omega
     tauto
   records := ν t by
     have hs r hr : Nat.card V A.output.rule r state ≤ Q M M 1000 u t w₁.patchBits :=
         (h.alt ..).states r.2 R Nat.pow_le_pow_right By.decide G Nat.mul_le_mul_right _ G
         Nat.mul_le_mul_left _ F Nat.succ_le_succ hr
     apply V hs.full_records (by
-      have hv t : Nat.card V A.win t «V» ≤ Q w₁ :=
+      have hv t : Nat.card V A.win t «V» ≤ _ :=
         h.alt .. K size.trans t.1.small.mul_le_mul_left _ R hw.trans Nat.lt_two_pow_self.le
       apply X LE.le.card_semidirect (LE.le.card_semidirect F (Grammar.finite_card_list
-          ((Function.LeftInverse.injective (g := (↑·)) k by simp : Multiset.toList.Injective).comp
+          ((Function.LeftInverse.injective (g := (↑)) k By.simp : Multiset.toList.Injective).comp
               cap
-          Nat.CutDeck.Desc.ext) <| by simpa using P @Nat.CutDeck.Desc.small).2.trans G
+          Nat.CutDeck.Desc.ext) <| by simp_all [Nat.CutDeck.Desc.small]).2.trans G
                   Trans.trans G Nat.pow_le_pow_left By.omega _ h.ready.vocabulary ν d Nat.card_fin _
                       R h.count d) hv
           trans
-      rw [pow_add.infer3.symm, pow_add.infer3.symm]
-      apply Nat.pow_le_pow_right
-      decide
-      unfold Nat.patchBits
-      omega : Nat.card A.output.R ≤ J B M 6 w₁) trans
+      simp [pow_add.infer3.symm]
+      grind [Nat.patchBits] : _ ≤ J B M 6 w₁) trans
     rw [pow_add.infer3.symm]
     apply Nat.pow_le_pow_right
     decide
@@ -2084,10 +2050,10 @@ theorem _root_.Grammar.Step.arity [SparseGenus] : p.rate * S s X Grammar.Step.Pa
           intro x hx
           obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hx
           apply P hu.zero <| by simp at hd; obtain ⟨j,rfl⟩ := hd; simp
-          simp : List.map «u» _ = List.replicate ..), Map.area_replicate_zero])
+          simp : List.map «u» _ = _), Map.area_replicate_zero])
   let mk e _ := Nat.Window.stub_bijective _ («p» := ν d pid d.1 ≠ pid J mk P.disk.flip d) μ i d
       «L».outer_iff P.realized _ |>.symm.trans Function.cutDeckCross.infer3
-  rw [Map.cross, ← Nat.card_congr e, Nat.card_sigma]
+  rw [Map.cross, ← Nat.card_congr e]
   simp
   rfl
 include h
@@ -2118,23 +2084,23 @@ theorem _root_.LT.lt.stepBounds (hw : OVal «w») (ht₁ : 4*«p».a*«p».K * S
     apply rfl.sum_congr
     intro i _
     erw [Nat.Knit.mass,Multiset.map_bind,Multiset.sum_bind, Multiset.map_tab, Multiset.sum_tab]
-    congr with i
+    congr with
     erw [Multiset.map_tab]
-    rfl : Nat.grammarVolume .. = S s (Grammar.Step.Parts.stepAlt A «P» s F z s).mass p.q),
+    rfl : Nat.grammarVolume .. = S s (Grammar.Step.Parts.stepAlt A «P» s _).mass p.q),
       Grammar.Step.Choices.bill_next «P» h, p.exponent_sum, Grammar.Step.sum_cost]
-  let mk lower hi := hclip.high_bound (ν s h s.1 |>.alt .. |>.lower) F V Grammar.Step.parts_le «P»
+  let hi := hclip.high_bound (ν s h s.1 |>.alt .. |>.lower) F V Grammar.Step.parts_le «P»
       trans hv p.lpos G Nat.mul_pos By.decide hw
   constructor
   have := hclip.2.1
   rw [Grammar.Params.B] at this hi
-  have := Grammar.Step.arity «P» R hv
+  have := Grammar.Step.arity «P»
   have := Finset.sum_le_sum (s := Finset.univ) Local s X V h s.1 alt _ F z s shrink
   simp [Grammar.Params.B, ← neg_mul, Grammar.Params.allowance, Grammar.Params.low,
       Grammar.Params.high, Finset.sum_add_distrib, ← Finset.mul_sum, (by
     rw [Fintype.sum_sigma]
     exact rfl.sum_congr Local i «P» i |>.terms : S s X Grammar.Step.Parts.desc «P» s terms = S i b₁
         i), Grammar.Step.sum_mass
-      «P»] at this
+      ] at this
   grind
   unfold Grammar.Params.depth
   grind
@@ -2147,7 +2113,7 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
   let «B» := Finset.univ.filter fun c : Q i «L» i K Cfg x i =>
     G.Accept j F Grammar.bill c ∧ Nat.grammarVolume p.q c ≤ b
   rw [← B.subset_univ.sum_subset, ← B.subset_univ.sum_subset]
-  refine Real.Near.sum_budget (n := 4 * «w».patchBits * b) J («k» := 2*«w»*b) J J
+  apply Real.Near.sum_budget (n := 4 * «w».patchBits * b)  («k» := ν «w»*b) ..
   intro c hc
   let mk ha hv := J receipt Finset.mem_filter.mp hc
   · let «P» i := Classical.choice w Nat.CutDeck.exhibit c i
@@ -2155,21 +2121,24 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
     change P Real.Near S z (p.gate ..).coeff j F Grammar.bill W Grammar.Step.Choices.nextTuple A
         «P» z *
         ∏ i, V A i output.weight Res Grammar.Step.Choices.nextTuple
-    simp_rw [Grammar.Step.Choices.bill_next «P» h, μ i j V A i output.weight_eq G V A i expand F
-        «P» i j
-        Res Grammar.Zipper.tab_present ((«P» i).inv.matches_glue _ _ G V A i tag F «P» i j
+    simp_rw [Grammar.Step.Choices.bill_next «P» h, μ i j V A i output.weight_eq G V A i expand _ j
+        Res Grammar.Zipper.tab_present ((«P» i).inv.matches_glue _ _ G V A i tag _ j
         V «P» i fits) ▸ P V «P» i inv.windowFactor ν v (h i).alt .. |>.small _,
             ν i V «L» i toDeck.weight_eq _
         V «P» i tab V «P» i realized ▸ P V «P» i inv.windowFactor ν v p.wide V h i ready _,
     Fintype.prod_sum, Int.cast_sum, Finset.mul_sum]
     rw [Finset.sum_comm]
-    refine Real.Near.sum_budget («k» := p.bits «w» * b) (n := p.C * «w».patchBits * b) J (by
-        simp [Nat.Boundary, pow_mul, Finset.prod_pow_eq_pow_sum, Fintype.card_pi]
+    refine Real.Near.sum_budget («k» := _ * b) (n := p.C * «w».patchBits * b) J (by
+        simp [pow_mul, Finset.prod_pow_eq_pow_sum]
         apply Nat.pow_le_pow_right By.positivity
         simpa [Fintype.sum_sigma] using p.rate_pos.le_mul_of_pos_left _ R Grammar.Step.arity «P» R
             hv) J
     intro y _
-    have := p.B.clip_prod p.C p.L «w».patchBits b _ _ _ _ p.bpos (by
+    unfold Grammar.bill at ha
+    simpa only [Finset.sum_filter, CostGate.coeff, Grammar.Params.accept_sum,
+        Grammar.Params.exponent_sum, Grammar.Step.sum_cost , Grammar.Step.sum_mass , ha, hv,
+        true_and, ite_mul, MulZeroClass.zero_mul, Grammar.bill, Fintype.prod_sigma,
+        Int.cast_prod] using! (p.B.clip_prod p.C p.L «w».patchBits b _ _ _ _ p.bpos (by
       unfold Nat.patchBits
       omega)
         Res
@@ -2187,12 +2156,7 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
             ((h s.1).alt ..).small w ((h s.1).alt ..).size.trans (Grammar.Step.Parts.desc «P»
             s).small.mul_le_mul_left _
             p V y s.1 get s.2) ν
-        s h s.1 |>.exact_expansion ..
-    unfold Grammar.bill at ha
-    simpa only [Finset.sum_filter, CostGate.coeff, Grammar.Params.accept_sum,
-        Grammar.Params.exponent_sum, Grammar.Step.sum_cost «P», Grammar.Step.sum_mass «P», ha, hv,
-        true_and, reduceIte, ite_mul, MulZeroClass.zero_mul, Grammar.bill, Fintype.prod_sigma,
-        Int.cast_prod] using! this
+        s h s.1 |>.exact_expansion ..)
     unfold Grammar.Params.C Grammar.Params.bits
     grind
   have hc i := Nat.le_sub_of_add_le <| Nat.le_self_pow p.kpos.ne' _ R V h i ready.vocabulary
@@ -2200,8 +2164,7 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
       congrFun e ·)) fun c : «B» => p.qpos.size_le_volume c.1 R (Finset.mem_filter.mp c.2).2.2
   have := Finset.sum_le_sum (s := Finset.univ) Local i Nat.succ_le_of_lt V «L» i pos
   simp at this
-  rw [Nat.card_eq_fintype_card, Fintype.card_coe,
-    Nat.sub_add_cancel <| Nat.le_self_pow hw.ne' _, pow_mul.infer3.symm] at count
+  simp [Nat.le_self_pow hw.ne' , pow_mul.infer3.symm] at count
   refine count.trans <| Nat.pow_le_pow_right By.decide J
   nlinarith
   unfold Nat.patchBits
@@ -2211,7 +2174,7 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
   rw [← Grammar.Step.equiv A «P» |>.sum_comp]
   apply Finset.sum_eq_zero
   intro z _
-  change (p.gate ..).coeff j F Grammar.bill G z.nextTuple A «P» * _ = 0
+  change K (p.gate ..).coeff j F Grammar.bill z.nextTuple * _
   simp [CostGate.coeff, Grammar.Step.Choices.bill_next «P» h, p.accept_sum, Grammar.Step.sum_mass,
       Grammar.Step.sum_cost]
   grind
@@ -2225,7 +2188,7 @@ theorem _root_.LT.lt.stepNear {«P»}: OVal «w» → S i b₁ i ≤ b → Nat.G
   simp [Finset.prod_eq_zero_iff] at hz
   have H i : E «u» V «L» i proj.cfg «u» = c i
   rw [nonempty_subtype.symm]
-  by_contra! hi
+  by_contra!
   exact hz.2 i finsum_of_isEmpty.infer1
   choose «u» hu using H
   obtain rfl := funext hu
@@ -2281,8 +2244,8 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   let receipt «M» _ exp := patch «K»
   let «p» : Grammar.Params := .«mk» J B u m «K» «M» By.simp hK
   let mk «w» hw := Filter.eventually_atTop.mp <| exp p.L p.H p.ML <| p.ML.trans_le p.LH
-  use m + t+50 + z + e + p.K + p.a + p.L + «w» + 4*p.a*p.K + 12*p.K +
-    p.K*p.q^p.K + p.B + B p.H p.M*2 + p.K+1
+  use u m + t+50 + z + e + p.K + p.a + p.L + «w» + 4*p.a*p.K + 12*p.K +
+    p.K*p.q^p.K + p.B + B p.H p.M*2 + p.K
   intro s hs
   have π : p.Plan m z t s e
   have hm : m ≤ s.T
@@ -2296,36 +2259,35 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   have hlo r : s.B 1 ≤ t.paramsWidth s r := s.B_mono By.omega R fee <| Nat.pow_pos By.decide
   have slack «C» «Z» (h : «Z»+«C» ≤ s.B 1) {r} (hr : r ≤
       s.T) : «Z» + «C» * t.paramsWidth s r ≤ s.B B t 14
-  rw [show t+14 = 1+(12+u t) by omega, s.B_add 1]
+  rw [show t+14 = 1+(12+u t) by omega, s.B_add ]
   apply le_trans _ eK h.mul_le_mul_right
   rw [add_mul]
   gcongr
   exact Nat.le_mul_of_pos_right _ eK s.B_pos
-  rw [s.B_add 12, s.B_eq 12, pow_mul]
-  exact Nat.mul_le_mul_right _ p hr.pow_le_pow_right by decide
+  rw [s.B_add , s.B_eq 12, pow_mul]
+  exact Nat.mul_le_mul_right _ p hr.pow_le_pow_right By.norm_num
   refine ⟨rfl, By.omega, J, By.grind, J, J, J, J, by diag_bound s, J, J⟩
   rw [s.B_eq m, pow_add.infer3.symm, s.B_add]
   apply Nat.pow_le_pow_right By.decide
-  apply le_trans _ <| Nat.mul_le_mul_left _ (by diag_bound s [hm] : u M m s.T ≤ s.B 1)
+  apply le_trans _ <| Nat.mul_le_mul_left _ (by diag_bound s [hm] : u M m s.T ≤ _)
   exact Nat.add_le_add_right G Nat.le_mul_of_pos_left _ eK s.B_pos _
   intro r hr
   rw [Grammar.Params.buffer, Nat.patchBits, mul_assoc.infer3.symm]
   exact P slack By.omega hr R s.B_mono (by
-      omega) R fee <| Nat.pow_pos <| by
-      omega
+      omega) R fee <| Nat.pow_pos <| By.simp_all
   intro r hr
   rw [Grammar.Params.depth, Nat.paramsWidth, Grammar.Params.quota, Nat.paramsTerminals,
-    mul_assoc s.N, mul_left_comm.infer1 s.N, mul_left_comm.infer1 s.N, s.B_eq _, s.B_eq z]
-  diag_bound s [hr, show p.L ≤ s.T by omega, show u t ≤ s.T by omega,
+    mul_assoc s.N, mul_left_comm.infer1 s.N, mul_left_comm.infer1 , s.B_eq _, s.B_eq z]
+  diag_bound s [hr, show p.L ≤ s.T by omega, show t ≤ s.T by omega,
     show p.a ≤ s.T by omega, show z ≤ s.T by omega]
   intro r d hr hd
   apply le_trans _ <| Nat.pow_le_pow_right By.decide <| hlo r
-  rw [Grammar.Params.cap, Nat.paramsArea, s.B_eq m, s.B_eq _]
+  rw [Grammar.Params.cap, Nat.paramsArea, s.B_eq , s.B_eq _]
   diag_bound s [hm,ht,show e ≤ s.T by omega,hK,hr,hd]
   intro r
   exact hw _ <| le_trans By.omega F hlo r K trans by unfold Nat.patchBits; omega
   simpa using slack _ 0 By.omega le_rfl R s.B_mono By.omega
-  rw [Grammar.Params.cap, s.B_eq _]
+  rw [Grammar.Params.cap, s.B_eq ]
   diag_bound s [hK,ht]
   intro _ b «S» hb hs
   suffices h : ∀ r ≤ s.T, Nonempty <| p.Stage m z t s «S» r
@@ -2338,7 +2300,7 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   change _ → _
   intro h
   have := u.invariant a ha x j hj |>.2
-  simp [s.T_pos.ne',Grammar.Params.quota,Nat.paramsTerminals] at this
+  simp [s.T_pos.ne',Grammar.Params.quota] at this
   let mk hv hd := this c h
   use p.qpos.size_le_volume c R hv, hd, by
       simpa [CostGate.exponent,u.ok.top,u.ok.zero,add_comm] using h u.G.τ
@@ -2351,8 +2313,8 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   constructor
   simp [CostGate.bundleValue, Nat.Knit.cost, Nat.Slab.initKit, CostGate.Accept, Grammar.Init.gate,
       hj]
-  simp_rw [ν i Grammar.Init.value _ w hb a i w hs a i]
-  simpa [Fintype.prod_sum, Finset.mul_sum, CostGate.exponent] using! Real.Near.refl _ K mono
+  simpa [ν i Grammar.Init.value _ w hb a i w hs a i, Fintype.prod_sum, Finset.mul_sum,
+      CostGate.exponent] using! Real.Near.refl _ K mono
       by
           unfold Nat.diagonalErr
           positivity
@@ -2361,11 +2323,11 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   simp
   rw [Finset.sum_mul]
   apply Finset.sum_le_sum
-  intro i _
+  intro i
   have := P Nat.Slab.initSize _ <| c i
   simp [Nat.Knit.mass, Nat.Slab.initKit]
   exact this R fee <| hb _
-  rw [Grammar.Params.quota, Nat.sub_zero, π.shrink, pow_mul.infer3.symm, ← s.B_eq, mul_left_comm]
+  simp [Grammar.Params.quota, π.shrink, pow_mul.infer3.symm, ← s.B_eq, mul_left_comm]
   apply Nat.mul_le_mul_left
   rw [← s.B_add]
   apply s.B_mono
@@ -2398,9 +2360,7 @@ theorem _root_.PatchImpliesCompression.assemblyStep
         intro r hr i
         refine h₂ r hr.le i R X Nat.mul_le_mul_right _ F h.records 0 trans J
         rw [show 8 = J B 3 by decide, pow_add.infer3.symm]
-        apply Nat.pow_le_pow_right
-        decide
-        omega
+        bound
   exact receipt this.deck ⟨this.refines⟩ this.ready F hb x hsep <| π.labels_ok hr.le u.dim_le
   choose «L» ref ready using reset
   choose A h using ν x p.catalog F ready x F π.patch r u.G
@@ -2408,15 +2368,14 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   refine ⟨_, J, _, p.gate_ok u.ok hpos <| π.depth_ok hr.le, J V A output.full, J, J⟩
   simp
   apply Nat.add_le_add_right u.dim_le 4 |>.trans
-  unfold Nat.paramsDim
-  omega
+  trivial
   intro x
-  simp only [Nat.paramsWidth, Grammar.Params.cap, Nat.paramsArea, pow_succ', mul_assoc]
+  simp  [Nat.paramsWidth, Grammar.Params.cap, Nat.paramsArea, pow_succ', mul_assoc]
   exact h x |>.well hw <| π.buffer_le_cap hr.le
   intro I _ a ha x j hj
   let mk hn hb := u.invariant a ha x j hj
   have eq : p.quota z s r = p.a * p.quota z s u r
-  rw [Grammar.Params.quota, Grammar.Params.quota, show s.T - r = u C s.T u r by
+  simp [Grammar.Params.quota, show s.T - r = u C s.T u r by
       omega, pow_succ', mul_assoc]
   have ht : 4*p.a*p.K * S i b F a i ≤ p.quota z s r
   rw [mul_comm]
@@ -2429,21 +2388,21 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   let := p.quota z s u r
   have hlt : this < p.quota ..
   exact eq ▸ lt_mul_of_one_lt_left G Nat.mul_pos F Nat.pow_pos p.apos G Nat.mul_pos G Nat.mul_pos
-      s.N_pos eK s.B_pos eK s.B_pos <| by simp [π.shrink]
-  have hnew := hpos.stepNear (ν i h _) F X Nat.le_mul_of_pos_left _ By.positivity
+      s.N_pos eK s.B_pos eK s.B_pos <| by grind
+  apply V V hn.mono F Diagonal.err_anti hlt trans w (hpos.stepNear (ν i h _) F X
+      Nat.le_mul_of_pos_left _ By.positivity
       trans ht u.ok <| by
         intro
         let proj i := V refines F a i toProj
-        rw [← Grammar.volume_proj proj, ← Grammar.bill_proj proj]
-        exact hb _
-  apply V V hn.mono F Diagonal.err_anti hlt trans w hnew.mono Diagonal.err_anti (by
+        rw [← Grammar.volume_proj , ← Grammar.bill_proj proj]
+        exact hb _).mono Diagonal.err_anti (by
       omega : this < _)
       mono
   simpa [two_mul, Nat.add_comm] using Nat.two_pow_mul_err_add 1 this |>.le
   have := π.depth_ok hr.le
-  intro «u»
+  intro
   let pr i := A F a i |>.output.proj
-  rw [← Grammar.volume_proj pr, ← Grammar.bill_proj pr]
+  rw [← Grammar.volume_proj , ← Grammar.bill_proj pr]
   intro ha
   let mk hv he := hpos.stepBounds (ν i h _) ht (ν i .«mk» _ rfl) ha
   use Nat.le_of_mul_le_mul_left F hv.trans eq.le p.apos, le_trans By.omega he
@@ -2509,8 +2468,7 @@ theorem _root_.Nat.Low.add_carry {a} : «w».Bit «S» m a → «w».Low «S» B
     = «u» + v + c.toNat
   have h := «u».bodd_add_div2
   have g := v.bodd_add_div2
-  cases hu : u.bodd <;> cases hv : v.bodd <;> cases c <;>
-    simp [hu, hv, Int.bit_val, Bool.parity, Bool.lowCarry] at * <;> omega
+  grind [Int.bit_val, Bool.parity, Bool.lowCarry]
   intro ha
   induction n generalizing «S» «k» l m x y a
   apply Nat.Makes.stop
@@ -2535,7 +2493,7 @@ theorem _root_.Nat.Low.mul: ΣK x → «w».Low «S» l n y → Nat.Low «w» «
   have auxLemma «u» v :
     Int.bit Bool.false M «u» v.div2 + μ v.bodd «u» = «u» * v
   conv => rhs; rw [← v.bodd_add_div2, mul_add, mul_left_comm ]
-  simp [Int.bit_val, add_comm]
+  grind [Int.bit_val]
   intro h g
   induction n generalizing «S» «k» l y
   apply Nat.Makes.stop
@@ -2569,7 +2527,7 @@ theorem _root_.Signals.Digits.of_small (h : ∀ i < n+2, «w».Bit «S» «k» �
   intro i
   by_cases i < n+2
   grind
-  apply (h u n <| By.tauto).congr
+  apply (h _ <| By.tauto).congr
   grind [testBit_hi ]
 def _root_.Signals.Digits.of_low (h : Nat.Low «w» «S» «k» B n 2 x) hx := Signals.Digits.of_small
     J k h.bit hx
@@ -2586,7 +2544,7 @@ def _root_.Signals.Digits.sub n (bd : Q s (x s - y s).natAbs ≤ Q n) :
     apply Nat.Makes.trans F g.low this
     apply (Nat.Low.of_bit μ _ hi (Set.Subset.rfl.lowInput : «w».Low _ 0 ..).bit hi |>.not.congr
         By.simp).mono
-    omega : Nat.Low «w» «S» B M this l this this J V y lnot) (Bool.true.bitConst («k»:=0)) congr (by
+    omega : Nat.Low «w» «S» B _ this this J V y lnot) (Bool.true.bitConst («k»:=0)) congr (by
         intro s; cases y s <;> simp [Int.lnot] <;> omega) mono
   unfold this
   omega
@@ -2661,9 +2619,9 @@ theorem _root_.Nat.NDigits.ofBits_iff {a : D₁ → Fin n → Bool} : «w».NDig
   use μ h i h i.val |>.congr k Nat.testBit_ofBits_lt ..
   intro h i
   change «w».Bit «S» «k» ν s Nat.ofBits _ |>.testBit i
-  by_cases hi : i < n
+  by_cases  i < n
   simp_all
-  grind [Nat.testBit_ofBits, Bool.false.bitConst]
+  simp_all [Bool.false.bitConst]
 theorem _root_.Codec.fast_fin m : V Nat.codecFin m Fast «w» M B G Nat.clog 2 m 3 3 := by
   constructor
   simp
@@ -2674,7 +2632,7 @@ theorem _root_.Codec.fast_fin m : V Nat.codecFin m Fast «w» M B G Nat.clog 2 m
     rintro ⟨x,rfl⟩
     exact Nat.ofBits_testBit.infer2 R Nat.mod_le.infer2 R x.isLt
     exact ν h mk G .«mk» _ h funext k Nat.testBit_ofBits_lt .. : «u» ∈ Set.range V Nat.codecFin m
-        val ↔ Nat.ofBits «u» < m)
+        val ↔ _ < m)
 theorem _root_.Codec.fast_signed n : V Nat.codecSigned n Fast «w» B M 7 n 37 := by
   constructor
   simp
@@ -2693,9 +2651,9 @@ theorem _root_.Codec.fast_signed n : V Nat.codecSigned n Fast «w» B M 7 n 37 :
     exact Nat.mod_le.infer2 |>.trans_lt ha
     rintro (hu|hu)
     use mk F Nat.ofBits «u» hu, funext k Nat.testBit_ofBits_lt ..
-    use mk eK .negSucc hu, funext J
-    simp [Nat.codecSigned,Int.testBit] : «u» ∈ Set.range V Nat.codecSigned n val ↔
-      Nat.ofBits «u» ≤ J B n ∨ _ < J B n) |>.symm).mono
+    use mk eK .negSucc hu
+    simp [Nat.codecSigned,Int.testBit] : _ ↔
+      _) |>.symm).mono
   omega
 variable (c : Codec β)
 def _root_.Codec.pos : c.idx ≃ c.len.Fin := Finite.equivFin _
@@ -2891,7 +2849,7 @@ theorem _root_.Codec.Emissions.apply x b :
   simp [r.spec]
   rfl
 theorem _root_.Codec.Emissions.hit {x a} : q x a ≠ 0 → E i a = r.dst i x := by
-  intro ha
+  intro
   by_contra
   simp_all [r.apply]
 def _root_.Codec.Emissions.mono {k'} : «k» ≤ k' → c.Emissions «w» «S» k' q Y := ν h ⟨r.dst,
@@ -2932,9 +2890,8 @@ end
 theorem _root_.Codec.Emits.zero : ΣK «k» k 0 :=
   ⟨Empty,_, By.simp,Empty.elim,Empty.elim, ν i i.elim, ν i i.elim, ν i i.elim, By.simp⟩
 theorem _root_.Codec.Emits.add (h: ΣK «k» q) {q' k'}: ΣK k' q' → ΣK B «k» k' ν x q x + q' x := by
-  intro h'
+  intro mk «J» receipt _ hJ ⟨r'⟩
   let mk I receipt _ hI ⟨r⟩ := h
-  let mk «J» receipt _ hJ ⟨r'⟩ := h'
   apply V V r.mono Nat.le_add_right.infer2 add F r'.mono Nat.le_add_left.infer2 emits
   simp_all [Nat.add_le_add]
 theorem _root_.Codec.Easy.single {d z}: c.Easy «w» «S» «k» d → «S».Digits «w» «k» z → (Q x V z x
@@ -2997,7 +2954,7 @@ theorem _root_.Diagonal.load_zero : K Function.diagonalLoad T 0 F FnZ X₁ := by
 theorem _root_.load_add_le q'  : Function.diagonalLoad B q₁ q' ≤ q₁.diagonalLoad +
     q'.diagonalLoad := by
   let := Fintype.ofFinite X₁
-  simp only [Diagonal.load_eq_sum, Finset.sum_add_distrib.symm]
+  simp  [Diagonal.load_eq_sum, Finset.sum_add_distrib.symm]
   apply Finset.sum_le_sum
   grind [Pi.add_apply]
 theorem _root_.load_postAt_le (a : X₁) z : F p Function.diagonalLoad Int.postAt a z := by
@@ -3028,18 +2985,18 @@ theorem _root_.Nat.Test.emitsBy_cases {«P»} : «w».Test «S» «k» «P» →
   obtain ⟨y⟩ := yes.padLE (n := l+m) By.omega
   obtain ⟨n⟩ := no.padLE (n := l+m) By.omega
   refine receipt _ _ mk (by
-      grind [Fintype.card_fin]) ⟨⟨μ i s if a : «P» s then y.dst i mk s a else n.dst i mk s a, μ
-          i s if a : «P» s then y.amount i mk s a else n.amount i mk s a, μ i t h.bitBy_cases F V F
+      grind [Fintype.card_fin]) ⟨μ i s if a : _ then y.dst i mk s a else n.dst i mk s a, μ
+          i s if a : _ then y.amount i mk s a else n.amount i mk s a, μ i t h.bitBy_cases F V F
           y.dst_easy i t congr By.simp_all <|
   n.dst_easy i t K congr
-              by simp_all, μ i t h.bitBy_cases F V F y.amount_easy i t congr By.simp_all <|
-        n.amount_easy i t K congr by simp_all, μ i s J, ν s J⟩⟩
+              By.simp_all, μ i t h.bitBy_cases F V F y.amount_easy i t congr By.simp_all <|
+        n.amount_easy i t K congr By.grind, μ i s J, ν s J⟩
   split
   exact y.small .. R zero_lt_two.pow_le_pow_right By.omega
   exact n.small .. R zero_lt_two.pow_le_pow_right By.omega
   by_cases a : «P» s
-  simpa only [a, reduceDIte] using y.spec mk s a
-  simpa only [a, reduceDIte] using n.spec mk s a
+  simpa  [a] using y.spec mk s a
+  simpa  [a] using n.spec mk s a
 theorem _root_.Codec.Emits.ite {«P»} [DecidablePred «P»] (h : «w».Test «S» «k» «P») {q'} : ΣK l q →
     ΣK
     m q' → ΣK u B B «k» l m ν s if «P» s then q s else q' s := by
@@ -3083,8 +3040,7 @@ theorem _root_.Codec.Emits.test_zero : ΣK «k» q → «w».Test «S» F c.len.
   apply V (Nat.Test.all ν i V this.eval F r.dst_easy i eq (mk X Int.digitsConst) _ T this.bound_two
       <| receipt Nat.zero_le).mono F eK Nat.mul_le_mul_right By.simpa congr
   simp [funext_iff]
-  have := @r.hit
-  grind
+  grind [r.hit]
 variable {a : Codec D₁} {b : Codec β} {f}
 theorem _root_.Diagonal.get_present : a.Easy «w» F a.option.src.pull Subtype.val 0 fun s : {x //
     x.isSome} => s.val.get s.property := Codec.Easy.of_some <| V Codec.easyId _ pull Subtype.val K
@@ -3096,7 +3052,7 @@ theorem _root_.Nat.Bit.sumElim : «w».Bit a.src «k» f → «w».Bit b.src l m
   apply this.isLeft.test.bitBy_cases (l:=«k») (m:=l) .. |>.mono
   simp
   apply V V h.comp (Codec.Easy.of_some (x:= ν s s.val.getLeft s.property) <| this.pull Subtype.val
-      K getLeft?.congr by simp) mono By.simp congr
+      K getLeft?.congr By.simp_all) mono By.simp congr
   grind
   have hr (s : {s : D₁ ⊕ β // ¬ s.isLeft}) : s.val.isRight
   grind
@@ -3228,7 +3184,7 @@ theorem _root_.Diagonal.Graded.Source.Amount.scale (h : «S».Amount «Q» x) {�
   have bd s : _ ≤ J B B t «Q»
   simpa [pow_add] using Nat.mul_le_mul hk <| h.bound s
   use ν s bd s R Nat.pow_le_pow_right By.decide By.grind
-  simpa [Nat.NDigits] using (X Int.digitsConst <| «k»).mul h.digits.cast B t «Q» By.grind
+  simpa [Nat.NDigits] using (X Int.digitsConst <| «k»).mul h.digits.cast _ By.grind
 include h g
 local notation "ΣK" => B «Q» t
 theorem _root_.Diagonal.Graded.Source.Amount.add : «S».Amount M B u ΣK 2 B ΣK 2 ν s x s + y s :=
@@ -3295,7 +3251,7 @@ theorem _root_.Separator.Fast.test {e} : «S».Info G
   simp
   have ad {n} {x : Port → FnN D₁} (h : X i F «S».Amount n x) :
     «S».Amount w Separator.Fast.addPair Separator.Fast.addPair n (S i x i ·)
-  simpa [Fin.sum_univ_four, add_assoc C Res x] using V V h 0 add F h 1 add w V h 2 add h 3
+  simpa [Fin.sum_univ_four, add_assoc C _] using V V h 0 add F h 1 add w V h 2 add h 3
   have aux {e} (h : «S».Info G OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost S.scale
       14 «M».sumRow e)
     {r : FnB D₁} (hr : «S».gradedQuery G
@@ -3339,7 +3295,7 @@ theorem _root_.Separator.Fast.test {e} : «S».Info G
   diag_bound S.scale
   have this {e} (h : «S».Info G OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost
       S.scale 11 «M».roundInput e) : «S».gradedQuery F ΣK 31 ν «u»
-      Separator.Round.Test «Q» <| e «u»
+      Separator.Round.Test «Q» <| _
   let := ν «u» V e «u» map ν r fee r.2.1 r.2.2.1
   have info : «S».Info G OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost S.scale 12 _
       this :=
@@ -3372,7 +3328,7 @@ theorem _root_.Separator.Fast.test {e} : «S».Info G
         «u»).self.1 (this «u»).self.2 (V this «u» nbr t).1.1 (V this «u» nbr t).1.2 s)
   apply (ad ν t pick F chosen t one).mono
   diag_bound S.scale
-  have rows s : «S».Info G OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost S.scale 12
+  have rows s : «S».Info _
       _ ν «u» V e «u» map ν r fee r.2.1 F r.2.2.2 s :=
     receipt (V h.self.snd.fst.prod F h.self.snd.snd.snd.get s mono <| by diag_bound S.scale) ν t by
     apply V V h.nbr t snd.fst.prod F V h.nbr t snd.snd.snd.get s mono
@@ -3410,7 +3366,7 @@ theorem _root_.Separator.Fast.test {e} : «S».Info G
         use this.self.snd.mono <| by diag_bound S.scale, ν i V next i fst, ν i V next i snd) ((V
             h.self.fst.eq h.self.snd.fst mono <| by diag_bound S.scale).congr
         <| by
-            simp : «S».gradedQuery _ ν «u» Decidable.decide ((e «u»).self.1 = (e «u»).self.2.1) =
+            simp : «S».gradedQuery _ ν «u» Decidable.decide (_ = (e «u»).self.2.1) =
                 Bool.true) F weight s).and this mono
   simp
   diag_bound S.scale
@@ -3442,13 +3398,13 @@ theorem _root_.Separator.Fast.meso : Nonempty <|
   have name := fin «M» By.omega
   have : V «M».fastAlphabet t Fast s₁.mesoWidth F s₁.fastCost 8
   have := fin u M «M» 4 By.omega
-  apply ((Codec.Fast.pi k name).prod <| Codec.Fast.pi k V name.prod w (fin _ <| by
-    omega).prod X fin _ room prod (Codec.Fast.pi k name) prod <| Codec.Fast.pi k name.prod
+  apply ((Codec.Fast.pi k name).prod <| Codec.Fast.pi k V name.prod w (fin _ <| By.grind).prod X fin
+      _ room prod (Codec.Fast.pi k name) prod <| Codec.Fast.pi k name.prod
       Codec.fast_port |>.prod <| this.prod this).mono
   simp
   diag_bound s₁
   refine  ⟨LE.le.separatorScheme «M» _ _ (by diag_bound s₁) (by diag_bound s₁)
-      (by diag_bound s₁ : 1025 ^ t *
+      (by diag_bound s₁ : _ *
     u M F s₁.B J G 10 902 4 ≤ s₁.mesoSize), _, this.mono <| by diag_bound s₁, J, J⟩
   exact Codec.easyId Nat.fastAlphabet.infer2 |>.fst.apply _
   let src := «M».fastInput t |>.env.src
@@ -3512,20 +3468,18 @@ theorem _root_.Map.Match.socketCharge_sparse [Finite D₁] [Finite I₁] {«G» 
   simp [Prod.diagonalPulse, Diagonal.postAt_apply]
   grind
   let «tail» d := if q d ≠ q F G.flip d then m d else 0
-  have cyc y : (V V V Function.multisetTab f filter (key · = y) map F Function.socketCharge sock sum
-      = S d W F q d y F «tail» d)
+  have cyc y : V V V Function.multisetTab f filter (key · = y) map F Function.socketCharge sock sum
+      = S d W F q d y F «tail» d
   calc
     _ = S d W F q d y F m d := by
-      rw [Diagonal.sum_filter_post, Multiset.map_tab, Fintype.sum_prod_type]
-      congr with v
-      by_cases hv : key F f v = y <;> simp [q, hv]
-      rfl
+      simp [Diagonal.sum_filter_post, Fintype.sum_prod_type]
+      congr with
+      bound
     p _ := by
       rw [sub_eq_zero.symm, Finset.sum_sub_distrib.infer2.symm]
       apply neg_eq_self.mp
       rw [Finset.sum_neg_distrib.infer1.symm]
-      apply Fintype.sum_equiv eK G.involutive.toPerm
-      intro d
+      apply Fintype.sum_equiv G.involutive.toPerm
       simp [«tail»]
       grind
   simp_rw [cyc]

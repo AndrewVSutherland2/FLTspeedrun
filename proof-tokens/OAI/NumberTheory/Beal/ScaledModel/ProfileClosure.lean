@@ -76,11 +76,10 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     v.abv a i / r) → ΣK g y := by
   intro hx hy hf hg h
   let mk J L b hb hb' := IsLocalization.exist_integer_multiples w nonZeroDivisors 𝓞 «K» s a
-  have b_ne := hb.ne_zero
   choose! n hn using hb'
   change J Local i s n i = b * a i at hn
   let d := κ * -Real.log F v.abv b
-  have : Z d := «L».val_glob b_ne |>.nonneg
+  have : Z d := «L».val_glob hb.ne_zero |>.nonneg
   let f' r := if OVal g r then g r + d / r else 0
   have hf' : Real.Radial 0 f' := by
     constructor
@@ -88,7 +87,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
       w hg.measurable.add measurable_const.div measurable_id' measurable_const
     intro r hr
     unfold f'
-    split <;> positivity
+    bound
     let receipt l hl hl' := hg.lower
     let mk «M» hM := hg.bdd
     use «M» + d/l
@@ -98,11 +97,11 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     next =>
              apply add_le_add _ <| hl.div_le_div_of_nonneg_left this By.grind
              grind
-    apply add_nonneg <| hg.le hr K trans by grind
+    apply add_nonneg <| hg.le hr K trans By.simp_all
     positivity
     grind [hg.near.mono]
   suffices hs : «L».RealizesProfile .. by
-    rw [hf'.smul_iff b_ne] at hs
+    rw [hf'.smul_iff hb.ne_zero] at hs
     apply hs.mono F hf'.tilt this hg
     grind
   rw [(by
@@ -110,8 +109,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     simp
     apply RingOfIntegers.ext
     push_cast
-    change b * y .. = ∑ i ∈ s, n i * T Res x «K»
-    simpa [hy, Finset.mul_sum] using rfl.sum_congr μ i hi by rw [hn _ hi, mul_assoc] : b
+    grind [Finset.mul_sum, rfl.sum_congr] : b
       • y = ∑ i ∈ s, n i • x i)]
   refine P Finset.sum_induction (cap FinPlace.ScaledModel.RealizesProfile.add)
       FinPlace.ScaledModel.RealizesProfile.zero μ i hi J
@@ -127,9 +125,8 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   unfold f'
   split
   next pos =>
-    rw [hn _ hi, map_mul, Real.log_mul V v.abv.pos By.simpa ne' F v.abv.pos this]
-    unfold d
-    linear_combination h i hi this r hr pos
+    rw [hn _ hi, map_mul, Real.log_mul By.simp_all By.simp_all]
+    grind
   exact add_nonneg F hh.le hr By.positivity
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} : (J
     Local i s ΣK F f i x) → (J Local i s Real.Radial 0 <| f i) → Real.Radial 0 g → (J OVal r ∃ i ∈
@@ -140,12 +137,11 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} : (
     let L f' hf' hx' h' := this
     grind [hx'.mono]
   have : s.Nonempty
-  apply h _ one_pos |>.imp
-  grind
+  grind [one_pos]
   clear h
   induction this using Finset.Nonempty.cons_induction
   rename_i i
-  exact receipt _ p F hf i by simp by grind
+  exact receipt _ p F hf i by simp By.grind
   rename_i ih
   simp at hf hx
   let L f' hf' hx' h' := ih hx.2 hf.2

@@ -176,9 +176,9 @@ theorem _root_.LE.le.slopeVol_Icc {l h} : l ≤ h → Cone.slopeVol.real G Set.I
     rw [(by
       rw [MeasureTheory.integral_sub (by fun_prop) MeasureTheory.integrable_const.infer1,
           m.integral_indicator]
-      simp ; ring : «k»*C x «u» = ∫ s, f s - C x «u» ∂Cone.slopeVol), ← auxLemma, ← auxLemma, ←
-        MeasureTheory.integral_add V auxLemma' «u» abs this]
-    apply MeasureTheory.integral_mono (by fun_prop) V auxLemma' x abs
+      simp ; ring : «k»*C x «u» = ∫ s, f s - C x «u» ∂Cone.slopeVol), ← auxLemma, ← auxLemma]
+    apply MeasureTheory.integral_add V auxLemma' «u» abs this ▸ MeasureTheory.integral_mono
+        (by fun_prop) V auxLemma' x abs
     intro s
     change |«u»-s| + C F f s C x «u» ≤ |x-s|
     grind [ Set.indicator]

@@ -478,8 +478,8 @@ theorem _root_.Nat.Trajectory.eventually_bounded : E f Function.Window 0 f ∧ t
       lower j hc
   intro r hr
   by_cases h : r ∈ this
-  rw [P Real.rise_of_mem h]
-  refine max_le_max_left _ F X sub_le_sub_right ((z.port ..).channel_le lower j hc hr R (z.curve
+  refine P Real.rise_of_mem h ▸ max_le_max_left _ F X sub_le_sub_right ((z.port ..).channel_le lower
+      j hc hr R (z.curve
       ..).cap_le_line r j.castSucc) G (z.port z.off σ «T»).line j r trans J
   rw [Nat.Trajectory.curve_line, Nat.Trajectory.port_line, Fin.val_castSucc,
       add_sub_add_left_eq_sub, add_sub_assoc, sub_div.infer3.symm]

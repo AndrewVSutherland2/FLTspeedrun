@@ -41,8 +41,7 @@ theorem _root_.Cone.Sector.eventually_split I :
 theorem _root_.Function.Angular.le_of_tendsto (hf : Function.Angular f) (hf0 : Q I Z f I) (hg : Q I
     f I ≤ g I) {b} (h : Filter.atTop.Tendsto g F 𝓝 b) I : f I ≤ b := by
   apply h.ge_of_tendsto
-  filter_upwards [I.eventually_split] with D hD
-  let receipt «J» «K» receipt «E» h₁ h₂ := hD
+  filter_upwards [I.eventually_split] with D receipt «J» «K» receipt «E» h₁ h₂
   grind [hf h₁, hf h₂]
 theorem _root_.Nat.Primes.LocalModel.BoseImpl.tends_mass : Filter.atTop.Tendsto Cone.Sector.mass F
     𝓝 1 := by
@@ -773,8 +772,9 @@ theorem _root_.Nat.Primes.LocalModel.tends_pot h : OVal s → Filter.atTop.Tends
   exact tendsto_const_nhds.congr (Nat.Primes.LocalModel.pot_of_nonpos «L» · hh hs)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le F hh.tends_lower hs tendsto_const_nhds (ν I by
       obtain ⟨emb⟩ := «L».hasQbar
-      rw [← V Nat.Primes.LocalModel.BoseImpl.testPrice_id hs.le, ← sub_zero Real.boseCost]
-      exact le_of_tendsto' w tendsto_const_nhds.sub eK p.tends_tail hs ν n «L».testPrice_lower I J k
+      rw [← V Nat.Primes.LocalModel.BoseImpl.testPrice_id hs.le]
+      exact sub_zero Real.boseCost ▸ le_of_tendsto' w tendsto_const_nhds.sub eK p.tends_tail hs ν n
+          «L».testPrice_lower I J k
           eK AddMonoidHom.id By.simp G
           «L».eventually_sep G «L».teich_mem emb n Res «L».teich_sep eK NeZero.pos hh hs)
               (LT.lt.pot_le
@@ -1135,8 +1135,7 @@ def _root_.RingHom.System.Zoom.boseImplCompare {v'' t'} (ht' : OVal t') (z' : S.
   have := tendsto_const_nhds (x := h.boseCost 1).sub G L'.tends_pot h one_pos
   simp at this
   refine sub_nonpos.mp F this.ge_of_tendsto J
-  filter_upwards [I.eventually_split] with D hD
-  let receipt «J» «K» receipt «E» h₁ h₂ := hD
+  filter_upwards [I.eventually_split] with D receipt «J» «K» receipt «E» h₁ h₂
   let receipt a ta ha := «Q».cold_bounds v hv ht z «L» e I h
   let receipt b tb hb := «Q».cold_bounds v hv ht' z' L' e' «J» h
   let receipt c tc hc := «Q».cold_bounds v hv ht' z' L' e' «K» h
@@ -1452,8 +1451,7 @@ theorem _root_.Nat.Primes.LocalModel.boseImplRatio_bound {t} : OVal h₃ → OVa
         mk 0 Finset.mem_range.mpr hm) hh.le
     simpa using Finset.sum_le_sum (s := m.range) Local i Real.exp_le_one_iff.mpr G
         div_nonpos_of_nonpos_of_nonneg w neg_nonpos.mpr i.cast_nonneg.mul_nonneg hs.le hh.le
-  filter_upwards [I.eventually_split] with D hD
-  let receipt «J» «K» receipt «E» h₁ h₂ := hD
+  filter_upwards [I.eventually_split] with D receipt «J» «K» receipt «E» h₁ h₂
   unfold g
   rw [hd h₁, hd h₂, Nat.Primes.LocalModel.BoseImpl.angular_mass h₁,
       Nat.Primes.LocalModel.BoseImpl.angular_mass h₂]

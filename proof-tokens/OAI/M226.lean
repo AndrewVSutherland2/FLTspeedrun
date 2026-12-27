@@ -770,8 +770,8 @@ lemma _root_.TensorPrice.Alpha.Complete.elastic_of : A₁.Complete → Z p₁ �
              have := by
                change fee F Multiplicative.ofAdd n x ∈ Submonoid.closure _ at h
                simpa [TensorPrice.Alpha.generators] using h
-             rw [this.1, this.2]
-             apply V TensorPrice.word_one.dualBoundRefl _ mono Set.Subset.rfl le_rfl
+             apply this.1 ▸ this.2 ▸ V TensorPrice.word_one.dualBoundRefl _ mono Set.Subset.rfl
+                 le_rfl
              positivity
   | @insert «p» «B» _ hf ih =>
     let mk m x := «p»

@@ -215,9 +215,8 @@ lemma _root_.Real.Radial.raster_shift t : (Q).shift t.coneUp = (k) B a t (f₁ �
   let receipt h s receipt c «k» receipt hs hc mk hk he := cg.test
   use cg.radial.shift t, h + t, s, c, «k», hs, hc, hk
   filter_upwards [(P Filter.tendsto_atBot_add_const_right Filter.tendsto_id : Filter.Tendsto (· - t)
-    ..).eventually he] with b hb
+    ..).eventually he] with b receipt «X» xl receipt xu xa xp
   rw [← sub_add_cancel b]
-  let receipt «X» xl receipt xu xa xp := hb
   use X.shift t.coneUp
   constructor
   rwa [← le_rfl.shift_q, Cone.Sector.Probe.shift_le_shift_iff]

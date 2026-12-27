@@ -629,8 +629,8 @@ lemma _root_.FinPlace.ScaledModel.Placed.teich_main {«P» : Nat.Primes.Prism ..
     apply Eq.raw_injective
     rw [Ultrafilter.Series.BProbe.raw_pull, M.pull, M.pull, ← «Z».view_full]
     have := M.pos.radial_strip f
-    rw [Cone.up_zero.symm]
-    apply X FinPlace.ScaledModel.view_pull_scale this W «Z».val_sec b.n hz hn trans
+    apply Cone.up_zero.symm ▸ X FinPlace.ScaledModel.view_pull_scale this W «Z».val_sec b.n hz hn
+        trans
     rw [«Z».view_full]
     apply «Z».win_congr F this.tilt w hκ.le.mul_nonneg neg_nonneg.mpr G Real.log_nonpos eK
         norm_nonneg hz F M.pos.radial_strip g

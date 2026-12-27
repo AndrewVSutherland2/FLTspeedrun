@@ -624,10 +624,9 @@ class _root_.Cone.Costs where
 theorem _root_.LE.le.antitone_of_convex_bdd {f : FnR ℝ} : Set.univ.ConvexOn ℝ f →
     Filter.atTop.IsBoundedUnder (·
     ≤ ·) f → Antitone f := by
-  intro hf hb x y hxy
+  intro hf (mk «M» hM) x y hxy
   rcases hxy.eq_or_lt with rfl | h
   rfl
-  let mk «M» hM := hb
   have := by
     apply ge_of_tendsto <| tendsto_const_nhds (x := «M» - _).div_atTop <|
       P Filter.tendsto_atTop_add_const_right Filter.tendsto_id
@@ -761,8 +760,9 @@ theorem _root_.Cone.PriceModel.Body.Gen.val_ord : b.Gen t → b.Sep → «L».pr
   simpa [Cone.Costs.ord_eq h] using «L».price.val_eq_real _ F h.total_ne_zero hb
 theorem _root_.Cone.Costs.ord_mono : b.Sep → b ≤ «u» → b.ord ≤ «u».ord := by
   intro hb h
-  rw [WithBot.coe_le_coe.symm, ← b.out_gen.val_ord hb]
-  exact Cone.Fam.Sim.val_le_of_sim G b.out_gen.le_iff «u».out_gen h R «L».price.val_le_real ..
+  rw [WithBot.coe_le_coe.symm]
+  exact b.out_gen.val_ord hb ▸ Cone.Fam.Sim.val_le_of_sim G b.out_gen.le_iff «u».out_gen h R
+      «L».price.val_le_real ..
 end
 variable [Finite Y]
 theorem _root_.Equiv.ord_equiv (b : «L».Body Y) (e : «X» ≃ Y) : V b.comap e ord = b.ord := by
@@ -1163,10 +1163,10 @@ theorem _root_.Cone.PriceModel.Body.Gen.frame_contract [Fintype u.idx] (ht : b.G
     c.out.Sim «L».int «u») A (e : R x j t.coeff x j = S i u.coeff x i * A fee i j) {d : ℝ} :
     «L».price.val F u.lay.prod t.lay A ≤ d → b.FrameLE c d := by
   intro hd Y _ _ f s hs
-  rw [WithBot.coe_le_coe.symm, WithBot.coe_add,
-    ← Cone.PriceModel.Body.Gen.val_ord w s.out_gen.add ht.comap f eK hs.add_right,
-    ← Cone.PriceModel.Body.Gen.val_ord w s.out_gen.add c.out_gen.comap f eK hs.add_right]
-  apply le_trans _ G add_le_add F Cone.Fam.Sim.val_le_of_sim w s.out.sim_refl.tmul hu.comap f hd
+  rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← Cone.PriceModel.Body.Gen.val_ord w s.out_gen.add
+      ht.comap f eK hs.add_right]
+  apply Cone.PriceModel.Body.Gen.val_ord w s.out_gen.add c.out_gen.comap f eK hs.add_right ▸
+      le_trans _ G add_le_add F Cone.Fam.Sim.val_le_of_sim w s.out.sim_refl.tmul hu.comap f hd
   rw [← «L».price.val_tmul]
   refine «L».price.val_le_of_pull_contract u.lay (ν «p» fee fee «p».1.1 «p».2 fee «p».2 «p».1.2) _ J
       Res Layout.pure_const (k map_one.infer1 |>.le) J
@@ -1592,8 +1592,8 @@ theorem _root_.Cone.Costs.cost_prod [FiniteNE ι] A «B» : b.Sep → b₂.Sep �
   intro hb hc
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   obtain ⟨«S»,rfl⟩ := B.rows_exists
-  rw [Cone.Rows.env_prod.infer2.symm]
-  refine tendsto_nhds_unique G Cone.Rows.proofTendsto_cost _ F hb.prod hc F V V
+  refine Cone.Rows.env_prod.infer2.symm ▸ tendsto_nhds_unique G Cone.Rows.proofTendsto_cost _ F
+      hb.prod hc F V V
       «R».proofTendsto_cost hb add F «S».proofTendsto_cost hc congr J
   intro r
   let localVal := R.prod «S»

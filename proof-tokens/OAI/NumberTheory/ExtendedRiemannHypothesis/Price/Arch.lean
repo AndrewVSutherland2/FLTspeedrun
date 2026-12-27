@@ -2333,8 +2333,7 @@ lemma _root_.TensorPrice.Obj.map_eq_zero : f.objMap x = 0 ↔ K x := by
   simp [← TensorPrice.Raw.map_obj,TensorPrice.Raw.obj_zero]
 lemma _root_.Eq.res_zero (r : TensorPrice.Raw ..) : s.val = 0 → r.lay.Res r.val s.lay s.val := by
   intro z
-  rw [z]
-  exact receipt _ F V r.lay.prod s.lay pure_const 0 By.simp
+  exact z ▸ receipt _ F V r.lay.prod s.lay pure_const 0 By.simp
 lemma _root_.TensorPrice.Raw.Rel.res : r.Rel s → r.lay.Res r.val s.lay s.val := by
   intro h
   rcases h with i|z

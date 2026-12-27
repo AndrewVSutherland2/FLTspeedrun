@@ -244,7 +244,8 @@ theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x
     ∃ t : Fin u n → s.Piece, (Q «k» t «k» |>.small «w» <| μ) ∧
       (Q «k» V t «k» e = e + k.val) ∧
       Q x J B e * τ x = S «k» V t «k» term x := by
-  let mk a receipt «M» hM eq := h
+  let mk a receipt «M» (receipt «V» _ receipt A «p» receipt t ha receipt sa ma mk ba receipt ht hn
+      hL) eq := h
   have dig x : |x| ≤ J B n → ∃ g : Fin u n → ℤ, (Q i |g i| ≤ 1) ∧ x = S i J B
     i.val
     * g i
@@ -267,7 +268,6 @@ theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x
   have fin («k» : Fin u n) : ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» μ ∧
     Q x t.eval x.patchEncode = S i g i «k» * «M» x i
   let := e + k.val
-  let receipt «V» _ receipt A «p» receipt t ha receipt sa ma mk ba receipt ht hn hL := hM
   simp at hn hL
   let f (i : d.crossingLabel) := [i.patchDiag]
   let «J» : V f.nodeBox J F g «k» Joint A [] .. := mk F P Patch.Node.good 1 ha
@@ -1170,8 +1170,7 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     exact rfl.prod_congr Local v by
       have := local_state v «S»
       grind, receipt J J J, ν x J⟩
-  rw [Fintype.card_eq_nat_card]
-  refine LocalRule.card_states hr R Nat.pow_le_pow_right By.decide J
+  refine Fintype.card_eq_nat_card ▸ LocalRule.card_states hr R Nat.pow_le_pow_right By.decide J
   simpa [mul_comm «K»] using hK.mul_le_mul_left _
   exact ν this LocalRule.abs_prod_wt hr this.2 R one_le_pow₀ By.decide
   grind

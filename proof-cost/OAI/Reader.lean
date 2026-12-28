@@ -1,5 +1,9 @@
 import Lean
 import OAI.Data.Reductions
+import OAI.Recipes
+import OAI.Data.Edit00
+import OAI.Data.Edit01
+import OAI.Data.Edit02
 
 /-!
 # The reader
@@ -1154,6 +1158,61 @@ def admissibleOrders (data : Array Declaration) (plans : Orders) : IO Orders := 
     keep := keep.erase n
   return keep
 
+/-- An old function can be passed at a short application. The adapter reuses its
+old binders, with the new function applied in the chosen order. At calls with
+enough arguments the adapter disappears by beta reduction. -/
+structure Adapters where
+  byName : Std.HashMap Name Expr := {}
+  bodies : Std.HashSet Expr := {}
+  deriving Inhabited
+
+def addAdapter (r : Adapters) (n : Name) (t : Expr) (cols : Array Nat) : Adapters := Id.run do
+  let mut domains := #[]
+  let mut args := #[]
+  let mut t := t
+  for j in cols do
+    domains := domains.push t.bindingDomain!
+    t := t.bindingBody!
+    args := args.push (mkBVar (cols.size-1-j))
+  let mut body := mkAppN (mkConst n) args
+  for x in domains.reverse do body := .lam .anonymous x body .default
+  return {byName := r.byName.insert n body, bodies := r.bodies.insert body}
+
+def adaptUses (r : Adapters) (e : Expr) : CoreM Expr := do
+  if r.byName.isEmpty || !e.getUsedConstants.any r.byName.contains then return e
+  Core.transform e (post := fun x => do
+    if let .const n [] := x then
+      if let some adapter := r.byName[n]? then return .done adapter
+    if x.isApp && x.getAppFn.isLambda && r.bodies.contains x.getAppFn then
+      return .done x.headBeta
+    return .done x)
+
+def adaptDecl (r : Adapters) (d : Declaration) : CoreM Declaration := do
+  let rename := adaptUses r
+  match d with
+  | .thmDecl a => return .thmDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .defnDecl a => return .defnDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .opaqueDecl a => return .opaqueDecl {a with type := ← rename a.type, value := ← rename a.value}
+  | .inductDecl ls p ts u =>
+    let ts ← ts.mapM fun t => do
+      let ctors ← t.ctors.mapM fun c => do pure {c with type := ← rename c.type}
+      pure {t with type := ← rename t.type, ctors}
+    return .inductDecl ls p ts u
+  | _ => return d
+
+def adaptSelf (r : Adapters) (d : Declaration) (cols : Array Nat) :
+    Option (Declaration × Adapters) := do
+  match d with
+  | .thmDecl a =>
+    let t ← reorderTelescope a.type cols
+    let v ← reorderTelescope a.value cols
+    return (.thmDecl {a with type := t, value := v},addAdapter r a.name a.type cols)
+  | .defnDecl a =>
+    let t ← reorderTelescope a.type cols
+    let v ← reorderTelescope a.value cols
+    return (.defnDecl {a with type := t, value := v},addAdapter r a.name a.type cols)
+  | _ => none
+
 /-- Add the declarations of the program. The kernels that check the export check them. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   -- a line that ends with `_` goes on in the next line
@@ -1182,23 +1241,21 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
           | _ => none) | throwError "expected a declaration with a body"
         known := known.insert d.getNames.head! v
         continue
-      withOptions (debug.skipKernelTC.set · true) (addDecl d)
+      addDecl d
       prepared := prepared.push (i,d)
     pure prepared
   -- Apply local sharing only after the original reduction choices are fixed.
   let entries ← withoutModifyingEnv do
     let mut prepared : Array Declaration := #[]
     let closedIds := unpackIds OAI.Data.sharedRows
-    let stable := unpackIds OAI.Data.stableRows
     let mut terms : ClosedTerms := {}
-    for (i,d) in sourceEntries do
-      let (next,extra,d) ← if stable.contains i then pure (terms,#[],d)
-        else shareTerms (← getEnv) closedIds terms d
+    for (_,d) in sourceEntries do
+      let (next,extra,d) ← shareTerms (← getEnv) closedIds terms d
       terms := next
       for aux in extra do
         addDecl aux
         prepared := prepared.push aux
-      withOptions (debug.skipKernelTC.set · true) (addDecl d)
+      addDecl d
       prepared := prepared.push d
     pure prepared
   -- Whole-application reductions can remove leading lambdas. Apply the reductions
@@ -1211,8 +1268,29 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
   -- also let statements and bodies share expressions under their binders.
   let candidates := makeOrders reduced OAI.Data.bodyOrders
   let aligns ← admissibleOrders reduced candidates
+  let mut shortOrders : Orders := {}
+  for row in OAI.Data.partialOrders.splitOn "\n" do
+    let n :: cols := (row.splitOn " ").filterMap String.toNat? | continue
+    shortOrders := shortOrders.insert (.num `x n) cols.toArray
+  let mut adapters : Adapters := {}
+  let mut entries := #[]
   for d in reduced do
     let d ← permDecl aligns d
-    withOptions (debug.skipKernelTC.set · true) (addDecl d)
+    let mut d ← adaptDecl adapters d
+    if let some cols := shortOrders[d.getNames.head!]? then
+      if let some (next, more) := adaptSelf adapters d cols then
+        d := next
+        adapters := more
+    entries := entries.push d
+  -- Read a list of proof edits relative to the now fixed binder order. This is
+  -- independent of the judge's export format. All declarations still go through addDecl.
+  let chunks := [
+    OAI.Data.Edit00,
+    OAI.Data.Edit01,
+    OAI.Data.Edit02]
+  let n := 1646190
+  let patch := (bytes n chunks).extract 0 n
+  for d in ← OAI.Recipes.replay patch entries do
+    addDecl d
 
 end OAI.Reader

@@ -3,5 +3,5 @@
   "models": [
     "GPT-6.3 Astra (Codex)"
   ],
-  "summary": "Building on my #89 and Deicyde's #86, I reordered arguments after proof reductions to share more subexpressions between types and bodies, keeping the original order where partial applications require it."
+  "summary": "Building on #95 and Deicyde's #86, I shared typed terms, reused hypotheses and shortened polynomial and equality proofs, then restored ten lambda applications to limit early substitution in con-ron and pass its 90-minute check."
 }

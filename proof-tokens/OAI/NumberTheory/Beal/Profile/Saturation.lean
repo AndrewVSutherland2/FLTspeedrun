@@ -16,27 +16,27 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
     Pairwise μ x y G p «L».av
     «L».lift
     i G (μ) i x - «L».lift i G (μ) i y := by
-  filter_upwards [hl.map] with i ⟨φ, hφ⟩ x y hxy
-  let mk c hc := Ideal.Quotient.eq_zero_iff_dvd.infer2 (show p.modp (((μ) i x - (μ) i y) * (μ) i
-      (x - y)⁻¹ - 1) = 0 by
-    simp only [map_sub, map_mul, map_one, Nat.Primes.LocalModel.saturationCode, hφ]
-    rw [map_sub.infer3.symm, map_mul.infer3.symm, mul_inv_cancel₀ <| sub_ne_zero.mpr hxy, map_one,
+  filter_upwards [hl.map] with i J L φ hφ x y hxy
+  let mk c hc := Ideal.Quotient.eq_zero_iff_dvd.infer2 (show K p.modp ((μ) i x - (μ) i y) * (μ) i
+      (x - y)⁻¹ - 1 by
+    simp  [Nat.Primes.LocalModel.saturationCode, hφ]
+    rw [map_sub.infer3.symm, map_mul.infer3.symm, mul_inv_cancel₀ <| By.positivity, map_one,
         sub_self])
-  let m z : «L».S i := ⟨_, «L».lift_mem z⟩
+  let m z : «L».S i := V F «L».lift_mem z
   have hπ z : «L».π i (m z) = z := V «L».red_coe _ symm.trans <| «L».red_lift _
   have := V «L».π_eq_zero ((m G (μ) i x - m G (μ) i y) * m ((μ) i (x - y)⁻¹) - (1 + (p.val : «L».S
       i) * m c)) mp
-      <| by simp only [map_sub, map_mul, map_add, map_one, map_natCast, hπ]; linear_combination hc
+      <| by grind [map_natCast]
   push_cast [m] at this
   have h1 : «L».av (1 + p.val * «L».lift i c) = 1 := by
-    rw [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, map_one]
-    simpa using (mul_le_of_le_one_right eK «L».av.nonneg <| «L».lift_av c).trans_lt «L».av_p_lt
+    grind [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, (mul_le_of_le_one_right
+        By.positivity <| «L».lift_av c).trans_lt «L».av_p_lt]
   have := «L».ultra.add_eq_right_of_lt «L».av.map_neg <| (this.trans_lt <|
       «L».threshold_lt i).trans_eq h1.symm
   simp [h1] at this
-  exact le_antisymm («L».av_le_one_of_mem G sub_mem eK «L».lift_mem eK «L».lift_mem) <|
+  exact le_antisymm («L».av_le_one_of_mem G sub_mem By.grind eK «L».lift_mem) <|
       this.ge.trans
-      <| mul_le_of_le_one_right eK «L».av.nonneg <| «L».lift_av _
+      <| mul_le_of_le_one_right By.positivity <| «L».lift_av _
 
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
 def _root_.Nat.Cover (q : ℕ) (s : Set ℝ) (A : ℝ) := Q r A ≤ r → E n r / q ^ n ∈ s
@@ -66,7 +66,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   have hdiv : tail i F Nat.Primes.LocalModel.U «B» Q x Q n «L».red i p.val ∣ (μ) i x - (μ) i x ^ q₁
       ^
       n
-  filter_upwards [hl.map] with i ⟨φ, hφ⟩ x n
+  filter_upwards [hl.map] with i J L φ hφ x n
   rw [dvd_neg.symm, neg_sub]
   apply dvd_trans _ <| dvd_pow_pow_sub_self_of_dvd F one_dvd n
   rw [pow_one, Nat.Primes.LocalModel.red_natCast, ← Ideal.Quotient.eq_zero_iff_dvd, map_sub,
@@ -107,12 +107,12 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   let a := m * z
   let b := (u m :) * z
   have hab : a < b
-  simp_all [a,b]
+  grind
   have := V ih F hab.le.trans hb sup_right ΣK S
   rw [sup_idem] at this
   refine Ultrafilter.Series.Read.UB.trans (d := ΣK C (C₀ * C b a)) J this |>.weaken J
   swap
-  rw [map_add.infer3.symm, mul_add.infer3.symm, sub_add_cancel]
+  grind
   unfold C₀
   have ha : Z a
   positivity
@@ -152,7 +152,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       tauto
     intro _ _ hf hg
     unfold p₀
-    rw [← hf.raster_sup hg, Ultrafilter.Series.World.has_sup]
+    simp [← hf.raster_sup hg]
     grind
     intro n
     have hf : Real.Radial a G a.rise b F s' n := Set.IsBand.saturationRadial <| this.subset
@@ -212,8 +212,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
         «L».bose.μ_mul I 1 this, one_mul, MeasureTheory.integral_map By.fun_prop]
       exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
       rw [← eq, Ultrafilter.Series.World.has_push k Nat.wittW.trunc_surjective _] at hz
-      obtain ⟨y, hy, rfl⟩ := hz
-      tauto
+      bound
       intro hx
       rw [hm, pow_mul.infer3.symm] at hx ⊢
       generalize m * n = n at hx ⊢
@@ -235,12 +234,11 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     simp
     have := p.prop.pos
     have : OVal T q₁ ℝ ^ n
-    rw [hm]
-    positivity
+    bound
     apply Real.Radial.raster_mono F hf.dilate this hs.saturationRadial
     intro r hr
     clear low
-    simp [Real.rise, s', this.ne'.mul_div_cancel_left₀]
+    simp [Real.rise, this.ne'.mul_div_cancel_left₀]
     grind
     intro r _ t hat ht
     have : r ∈ Set.Icc A D

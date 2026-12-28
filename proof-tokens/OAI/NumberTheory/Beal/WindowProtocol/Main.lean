@@ -30,7 +30,7 @@ def _root_.FinPlace.ScaledModel.scale {v : FinPlace K₁} {κ} («L» : v.Scaled
           hκ i
   intro i x
   change V «L».lab i av _ ^ g⁻¹ = _
-  rw [«L».av_emb, ← Real.rpow_mul eK v.abv.nonneg, div_eq_mul_inv]
+  rw [«L».av_emb, ← Real.rpow_mul By.positivity, div_eq_mul_inv]
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.FinPlace.ScaledModel.rate {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («L» :
     v.ScaledModel κ) : «L».u.degreeRate «L».lab «L».b := by
@@ -73,25 +73,25 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   rw [Fintype.sum_prod_type]
   refine le_trans (b :=
       S j j.prob F P.base i * RingHom.muxMass F P.win i F σ.comp e) (Finset.sum_le_sum Local j J) J
-  have auxLemma' σ : Real.exp M 2 W P.rad σ i j * ‖σ V P.win i d‖^2 =
-    j.prob F P.base i / Real.exp M 2 V P.win i rms
+  have auxLemma' σ : Real.exp M 2 W P.rad σ i j * μ _ =
+    _
   have : OVal ‖σ V P.win i d‖
   simp [P.win i |>.ne]
   rw [Cone.Env.Mux.rad, mul_sub, mul_sub, mul_div_cancel₀ _ By.norm_num,
     Real.exp_sub, Real.exp_sub, Real.exp_log Sensor.prob_pos.infer2, two_mul eK Real.log,
     Real.exp_add, sq, this.exp_log, div_mul_cancel₀ _ By.positivity]
-  have auxLemma σ : 𝔼 x : P.Assign b, ‖σ <| P.carrier Bool.true i j x.1‖^2 ≤
-    ‖σ V P.win i d‖^2 * RingHom.muxMoment F P.win i σ
+  have auxLemma σ : 𝔼 x : P.Assign b, μ ‖σ <| P.carrier Bool.true i j x.1‖ ≤
+    μ ‖σ V P.win i d‖ * RingHom.muxMoment F P.win i σ
   cases j using Fin.lastCases
   simp [Cone.Env.Mux.carrier]
   apply mul_nonneg By.positivity
   exact Finset.expect_nonneg cap sq_nonneg.infer1
   simp [Cone.Env.Mux.carrier]
-  rw [Subsingleton.elim idx _, Finset.univ_product_univ.symm, Finset.expect_product,
+  rw [Subsingleton.elim idx , Finset.univ_product_univ.symm, Finset.expect_product,
       RingHom.muxMoment,
     Finset.mul_expect]
   simp [div_pow, mul_div_cancel₀, P.win i |>.ne]
-  exact le_of_eq <| Beal.expect_pi_eval («X» := «X») _ ν x ‖σ <| P.win i |>.x x‖^2
+  exact le_of_eq <| Beal.expect_pi_eval («X» := «X») _ ν x μ ‖σ <| P.win i |>.x x‖
   let τ := σ.comp e
   let «w» := P.win i
   let d := ‖τ w.d‖
@@ -99,36 +99,32 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   let := Real.exp <| 2*B W P.rad τ i j w.tau
   rw [Fintype.sum_option]
   refine le_trans (b := this * _ + w.cut.partsBound * M r μ d) G add_le_add G
-      mul_le_mul_of_nonneg_left Res F auxLemma τ By.positivity ?_ ?_
-  refine le_trans (b := S _o r * d^2) F Finset.sum_le_sum J J
-  have norm (x : b.Seed) : G S w σ x.value «F» := V σ.toMonoidHom.isOfFinOrder Res
+      mul_le_mul_of_nonneg_left F auxLemma τ By.positivity ?_ ?_
+  refine le_trans (b := S _o r * μ d) F Finset.sum_le_sum J J
+  have  (x : b.Seed) : G S w σ x.value «F» := V σ.toMonoidHom.isOfFinOrder Res
       Real.Seed.value_finOrder norm_eq_one
-  simp [norm, Cone.Env.Mux.rig, Cone.Env.Mux.coefficient, Cone.Env.Mux.radius, r, d, «w», τ]
+  simp [this, Cone.Env.Mux.rig, Cone.Env.Mux.coefficient, Cone.Env.Mux.radius, r, d, «w», τ]
   simp
   apply mul_le_mul_of_nonneg_right _ By.positivity
   unfold Beal.Cut.partsBound
   split
-  rename_i h
-  simp [Beal.Cut.parts, «w», Real.cutCell] at h ⊢
-  simp_all
+  simp_all [Beal.Cut.parts, «w», Real.cutCell]
   exact_mod_cast w.cut.card_parts_le_three
   apply le_of_eq
-  rw [(by grind [Real.exp_add, mul_add] : this = r * Real.exp M 2 w.tau), RingHom.muxMass, ←
-      mul_div_assoc, mul_div_right_comm, ← auxLemma']
-  ring
-  rw [Finset.sum_mul.infer3.symm, Sensor.sum_prob, one_mul]
+  grind [Real.exp_add, mul_add, RingHom.muxMass]
+  simp [Finset.sum_mul.infer3.symm, Sensor.sum_prob]
   let «w» := P.win i
   apply le_of_eq
   unfold RingHom.muxMass
-  simp_rw [div_eq_mul_inv]
-  rw [Finset.expect_mul.infer3.symm, Finset.expect_add_distrib, Fintype.expect_const,
+  simp_rw [div_eq_mul_inv, Finset.expect_mul.infer3.symm, Finset.expect_add_distrib,
+      Fintype.expect_const,
       Finset.mul_expect.infer3.symm]
   let «E» := w.cut.partsBound + Real.exp M 2 w.tau * 𝔼 σ, RingHom.muxMoment «w» σ
   have : OVal «E» := add_pos_of_pos_of_nonneg (by grind [Beal.Cut.partsBound])
     <| mul_nonneg By.positivity
       <| Finset.expect_nonneg cap Finset.expect_nonneg cap sq_nonneg.infer1
   change (G M «E» (Real.exp ν names F Real.log «E»)⁻¹)
-  rw [mul_div_cancel₀ _ By.norm_num, this.exp_log, this.ne'.mul_inv_cancel₀]
+  grind [this.exp_log]
 end
 variable [Finite «X»] in
 def _root_.Cone.Env.Mux.beta κ α σ i j := κ * B α W P.rad σ i j
@@ -156,7 +152,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   filter_upwards [Filter.eventually_gt_atTop 0, P₁.eventually_floorScore_lt one_pos ..] with «T» hT
       he
   let «R» (n ) := P₁.rig e 1 «T» Bool.true n
-  have ht : OVal Real.muxHeight 1 «T» := one_pos.mul_pos F hT.pow_pos 2
+  have ht : OVal Real.muxHeight 1 «T» := one_pos.mul_pos By.positivity
   let «Q» := P₁.score 1 «T» 0 0
   have hme s : Real.muxHeight 1 «T» * V P₁.sector s mass / P₁.floorScore 1 «T» s = P₁.weight s := P
       mul_div_mul_left ht
@@ -164,7 +160,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
     (h : ∀ s a b, (Q j K a j s) → (Q j b j s = f j s) → (R j t t ≠ s → b j t = a j t) → P₁ a ≤ P₁
         b + g s) : P₁ 0 - P₁ f ≤ S s g s
   classical
-  suffices ∀ «T» : Finset D₁, P₁ 0 ≤ P₁ ((«T» : Set D₁).indicator <| f ·) + ∑ s ∈ «T», g s by
+  suffices ∀ «T» : Finset D₁, P₁ 0 ≤ P₁ ((«T» : Set D₁).indicator <| f ·) + L s «T» F g s by
     rw [sub_le_iff_le_add']
     simpa using this Finset.univ
   intro «T»
@@ -174,10 +170,9 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   rename_i hs ih
   rw [hs.sum_insert, add_assoc.infer3.symm]
   refine ih.trans G add_le_add (R V h J) le_rfl
-  simp [hs]
+  simp_all
   simp
-  intro j t ht
-  simp [Set.indicator, ht]
+  simp_all [Set.indicator]
   intro α ε hε
   have h (f : ℕ → D₁ → FnR ℕ) := Ultrafilter.Asymptotic.mk_eq.mpr <|
       Z.loss_cold hs v J V «R» trial ν n Function.Var.powerPriceExtend _ G Real.powerPriceWt «Q» n
@@ -190,8 +185,8 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   let z j := S₁.arena.vars w P₁.Assign Z.b j G Real.powerPriceWt «Q» F Z.b j
   have hz j s i : V this j av W z j s i < Real.exp J M _
   refine Eq.trans_lt (S₁.generic_lab _ ..) J
-  rw [Real.exp_lt_exp, neg_lt_neg_iff]
-  exact div_lt_div_of_pos_right Res he <| Z.b_pos_real j
+  simp [neg_lt_neg_iff]
+  exact div_lt_div_of_pos_right By.tauto <| Z.b_pos_real j
   rw [Finset.mul_sum, map_sum]
   apply auxLemma (ν f Z.U.asymptoticMk names j W V «R» F Z.b j charge V this j toPriceAt
       S₁.arena.emb
@@ -200,34 +195,33 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   have := Degree.PenaltyTheory.bound Z.U this _ V Z.coldLab v rate _ (ν j «R» _ |>.rest _
       S₁.arena.emb F z j s <| f j) _ _ 0 _ _ ht (show OVal P₁.floorScore 1 «T» s from ht.mul_pos V
       P₁.base s pos) _ (ε * Real.powerPriceG M F P₁.weight s F Real.exp M J M 2 α ·) (by
-      rw [sub_zero, hme]
+      simp [hme]
       have := P₁.weight_pos s
       unfold Real.powerPriceG
       fun_prop (disch := positivity)) F Filter.Eventually.of_forall ν j
           ⟨ExtendedRiemannHypothesis.View.Separates.sep_view V «R» F Z.b j
         separates |>.add_right _,
        «R» _ |>.signal_typed eK P P P₁.rig_typed ..,
-       V «R» F Z.b j av_signal_lt _ S₁.arena.emb _ s Real.exp_pos.infer1 <| hz j s,
-       Function.charges_zero .., P Function.charges_mono F Z.b_pos_real j hε.le _, by
+       V «R» F Z.b j av_signal_lt _ S₁.arena.emb _ s Real.exp_pos.infer1 <| By.tauto,
+       By.simp, P Function.charges_mono F Z.b_pos_real j hε.le _, by
          intro n _ «k»
          unfold Function.powerPriceCharges
          rw [Finset.mul_expect.infer3.symm]
-         exact mul_le_mul_of_nonneg_left (PowerPrice.expect_pen_le G mul_pos F P₁.weight_pos s eK
-           Real.exp_pos F Z.b_pos_real j ..) hε.le⟩
+         exact mul_le_mul_of_nonneg_left (PowerPrice.expect_pen_le G mul_pos F P₁.weight_pos s
+             By.positivity F Z.b_pos_real j ..) hε.le⟩
   rw [sub_zero, hme, (by
-    simp [Real.powerPriceG, Real.lossRate]
-    rw [P₁.weight_pos s K ne'.log_mul by positivity, Real.log_exp]
+    rw [Real.powerPriceG, Real.lossRate, P₁.weight_pos s K ne'.log_mul by positivity, Real.log_exp]
     ring : Real.powerPriceG _ fee 0 F P₁.weight s = P₁.weight s *
         α.lossRate)] at this
-  apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
+  apply Eq.trans_le _ p this.trans_eq _
   all_goals
     congr with j
-    unfold Function.Rig.charge Function.Rig.body Function.Rig.rest
+    unfold Function.Rig.charge Function.Rig.body
     congr 1
     erw [← P Finset.sum_erase_add <| Finset.mem_univ s, add_assoc.infer3.symm]
   tauto
   dsimp at hg
-  erw [← hg j,add_right_comm]
+  erw [ hg j,add_right_comm]
   congr 1
   erw [add_right_comm, Cone.up_zero,  ← Cone.PriceModel.Body.view_sup,
       sup_eq_left.mpr]
@@ -254,20 +248,20 @@ lemma _root_.Cone.Env.Mux.covary e («L» : FinPlace.ScaledModel v κ) (a : Gaus
         «L».scale g
     hg δ = g⁻¹ * (P.scale g g⁻¹ <| inv_pos.mpr hg).cost «L» δ := by
   apply e.zoomNet «P» Res «L».scale F a.scale g he (ν «k» ha «k» |>.scale hg) «L».b By.tauto one_pos
-      δ |>.eq w (e.zoomNet _ «L» a he ha «L».b receipt 1 one_pos by simp F hg.mul_pos one_pos
+      δ |>.eq w (e.zoomNet _ «L» a he ha «L».b receipt 1 one_pos by simp By.positivity
           δ).smul
       inv_pos.mpr hg
   intro «T»
   rw [smul_sub]
   suffices aux : Q live P.bid 1 δ 0 live e G «L».scale g hg F a.scale g «L».b «T» = g⁻¹ • (P.scale g
-      g⁻¹ <| inv_pos.mpr hg).bid M g 1 δ 0 live e «L» a «L».b «T» by simp  [aux]; rfl
+      g⁻¹ <| By.positivity).bid M g 1 δ 0 live e «L» a «L».b «T» by simp  [aux]; rfl
   intro
   unfold Cone.Env.Mux.bid Function.Rig.bid
   rw [Ultrafilter.Asymptotic.mk_const_mul.infer2.symm]
   apply congrArg
   funext i
   change P Gauss.Trial.price F V «L».lab i toPriceAt.scale hg
-    W Function.Var.powerPriceExtend _ G Real.powerPriceWt _ M g F «L».b i 0 = _
+    W Function.Var.powerPriceExtend _ G Real.powerPriceWt _ M g _ 0 = _
   rw [Gauss.Trial.price_scale, Cone.Env.Mux.rig_scale, Function.Rig.trial_scale]
   congr
   ext («p»|«p»)
@@ -295,8 +289,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
     funext
     simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight];
         ring: (P.scale g 1 one_pos).score M g 1 «T» 0 0
-        = g • P.score 1 «T» 0 0), RingHom.System.Zoom.powerPriceFrozen,
-            RingHom.System.Zoom.powerPriceFrozen, ←
+        = g • P.score 1 «T» 0 0), RingHom.System.Zoom.powerPriceFrozen, ←
       Ultrafilter.Asymptotic.mk_const_mul]
   apply congrArg
   funext
@@ -355,22 +348,22 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
       rename_i ih
       rw [Fin.sum_univ_succ, Sensor.prob_zero]
       simp_rw [Sensor.prob_succ, hq.ne'.log_mul (Sensor.prob_pos.infer2).ne', mul_assoc, ←
-          Finset.mul_sum, mul_add, Finset.sum_add_distrib]
-      rw [Finset.sum_mul.infer3.symm, Sensor.sum_prob]
+          Finset.mul_sum, mul_add, Finset.sum_add_distrib, Finset.sum_mul.infer3.symm,
+              Sensor.sum_prob]
       linear_combination (norm:= grind [le_of_eq]) «B».ratio * ih
     simp only [mul_add, mul_sub, mul_div_assoc.infer3.symm, Finset.sum_add_distrib,
         Finset.sum_sub_distrib,
       Finset.sum_mul.infer3.symm, Finset.sum_div.infer3.symm, Sensor.sum_prob]
     unfold Real.windowPricePsi Real.powerPriceRate
     rw [neg_mul]
-    linear_combination P.weight i * κ * h F P.base i N / 2 : κ * S i P.weight i *
+    linear_combination P.weight i * κ * h _ N / 2 : κ * S i P.weight i *
         Real.powerPriceRate 400 - P.offset κ 400 σ ≤
       κ * P.fee + P.duesInf κ σ)
   simp only [Finset.expect_sub_distrib, Finset.expect_add_distrib, Fintype.expect_const] at this
   let H σ := localVal - «C» - P.offset κ 400 σ
   let := nhdsWithin_le_nhds (s := Set.Ioi T 0 ℝ) (a := 0)
   have hl' := (by
-    fun_prop : Continuous ν ε ∑ v ∈ «V», v.place.weight * C W Z.mean v κ F g v ε).tendsto
+    fun_prop : Continuous ν ε L v «V» M v.place.weight C W Z.mean v κ F g v ε).tendsto
       0 |>.mono_left this
   have := (by fun_prop: Continuous ν ε 𝔼 σ,H σ + ε + κ * S i P.weight i
       * Real.powerPriceRate 400).tendsto 0 |>.mono_left this
@@ -389,28 +382,28 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
         Finset.expect_add_distrib] using P «Z».powerPricePf hs P.weight_pos hp (by
         simp only [Nat.card_prod, Nat.cast_mul, names Real.log_mul F Nat.cast_ne_zero.mpr
             Nat.card_pos.ne']
-        simp only [Nat.card_fun (α := P.Noise), Nat.cast_pow, Real.log_pow, add_div, mul_div_assoc]
-        simpa using V tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop add eK V
+        simpa [Nat.card_fun (α := P.Noise), Nat.cast_pow, Real.log_pow, add_div, mul_div_assoc]
+            using V tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop add eK V
             Real.Seed.tends_log_card.comp tendsto_natCast_atTop_atTop const_mul) (k P.rms_rig ..)
             «V» hk 400 (μ v z g v z - ε) (Local v by
         choose «M» hM using P.read_bounded v κ 0
         refine V V V Real.bddConst _ sub J add Real.bddConst.infer1 sub Real.bddConst.infer1
         use S s «M» s, ν z Ultrafilter.Asymptotic.const_le («u» := X Z.thermalLab hk z U) J
-        rw [Ultrafilter.Asymptotic.const_abs, Cone.Env.Mux.cost_eq, abs_of_nonneg L
-            Finset.sum_nonneg receipt Ultrafilter.Series.Read.cost_nonneg, map_sum]
-        exact Finset.sum_le_sum By.tauto) (names v h z by
+        simp [Ultrafilter.Asymptotic.const_abs, Cone.Env.Mux.cost_eq, abs_of_nonneg L
+            Finset.sum_nonneg receipt Ultrafilter.Series.Read.cost_nonneg]
+        bound) (names v h z by
         unfold g
         rw [sub_add_eq_add_sub, sub_sub_eq_add_sub.infer3.symm]
         exact V h₀.diff W hv v h z lower) (ν σ H σ + ε) ν σ by
         convert V V hσ σ diff h₀ upper using 2
-        congr 1
+        congr
         funext
         simp [Real.powerPriceShift, Cone.Env.Mux.score, Cone.Env.Mux.radius, Cone.Env.Mux.beta,
             Cone.Env.Mux.discount]
         grind
         all_goals first | rfl | simp [H, Cone.Env.Mux.correction, Cone.Env.Mux.offset,
             sub_right_comm, localVal, «C»]
-  have : L v «V» M v.place.weight G P.dues κ v = 𝔼 σ, P.duesInf κ σ := ((by
+  simp_rw [H, mul_add, Finset.sum_add_distrib, (((by
     simp only [Cone.Env.Mux.duesInf, Finset.expect_sum_comm, Finset.mul_expect.infer3.symm]
     unfold Cone.Env.Mux.dues
     classical
@@ -421,7 +414,7 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
     simp only [hi.sum_insert]
     refine Real.Total.add w Real.Total.mul.infer1 Real.Total.mul.infer1 ?_ ih
     simpa using Weighted.total_log.infer1 |>.neg : Real.Total ..).eq_sum «V» μ v hn by
-        simp [Cone.Env.Mux.dues, hc _ v hn]).symm
-  simp_rw [H, mul_add, Finset.sum_add_distrib, this, Finset.expect_sub_distrib,
+        simp [Cone.Env.Mux.dues, hc _ v hn]).symm : L v «V» M v.place.weight G P.dues κ v = 𝔼 σ,
+            P.duesInf κ σ), Finset.expect_sub_distrib,
       Fintype.expect_const] at h
   linarith

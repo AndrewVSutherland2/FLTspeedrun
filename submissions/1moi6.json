@@ -1,5 +1,5 @@
 {
   "submitter": "Moiseis Cecconello",
   "models": ["Claude Opus 5.6"],
-  "summary": "Continuing #93, an automatic step-by-step search shortens proofs: it drops steps and simp arguments that are not needed, replaces proof subterms by the one-token tactic notations already in the development, and leaves local facts unnamed."
+  "summary": "Continuing #94, an automatic step-by-step search shortens proofs: it drops steps and simp arguments that are not needed, replaces proof subterms by the one-token tactic notations already in the development, and leaves local facts unnamed."
 }

@@ -7,34 +7,17 @@ def _root_.ABC.logRootDiscriminant «K» [NFld «K»] :=
   Real.log |NumberField.discr «K»| / Module.finrank ℚ «K»
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-structure _root_.Nat.wittW («p» s : ℕ) («R» : Type*) where
-  slot : s.Fin → «R»
+-- Adapted from TauCeti/RingTheory/WittVector/Truncated/Basic.lean (28c6021624fd).
+-- Copyright (c) 2026 The Tau Ceti contributors. Apache 2.0. Modified for FLT.
+abbrev _root_.Nat.wittW := TruncatedWittVector
 variable {«p» s : ℕ} {«R» «S» : Type*}
 local notation "μ" => p.wittW s «R»
-@[ext] theorem _root_.Nat.wittW.ext {x y: μ} (h: Q j x.slot j = y.slot j): x = y:= congrArg
-    Nat.wittW.mk <| By.grind
-def _root_.Nat.wittW.slotEquiv : μ ≃ (s.Fin → «R») := L Nat.wittW.slot Nat.wittW.mk By.grind k rfl
-def _root_.Nat.wittW.mathEquiv : μ ≃ p.TruncatedWittVector s «R» :=
-  ⟨ν x .«mk» «p» x.slot, ν x Nat.wittW.mk x.coeff, k rfl, k rfl⟩
 variable [Fact p.Prime] [CommRing «R»] [CommRing «S»]
-opaque _root_.Nat.wittW.setup : {_c : CommRing μ //
-    letI := _c
-    (∀ x y : μ, Nat.wittW.mathEquiv B x y = Nat.wittW.mathEquiv x + Nat.wittW.mathEquiv y) ∧
-    ∀ x y : μ, Nat.wittW.mathEquiv M x y = Nat.wittW.mathEquiv x * Nat.wittW.mathEquiv
-        y} := receipt Nat.wittW.mathEquiv.commRing (cap rfl) cap rfl
-instance : CommRing μ := Nat.wittW.setup.val
-def _root_.Nat.wittW.mathRingEquiv : μ ≃+* p.TruncatedWittVector s «R» where
-  toEquiv := Nat.wittW.mathEquiv
-  map_add' := Nat.wittW.setup.property.1
-  map_mul' := Nat.wittW.setup.property.2
-def _root_.Nat.wittW.ofFull: p.WittVector «R» →+* μ:= Nat.wittW.mathRingEquiv.symm.toRingHom.comp
-    <|
-    WittVector.truncate s
+def _root_.Nat.wittW.ofFull : p.WittVector «R» →+* μ := WittVector.truncate s
 @[simp] theorem _root_.Nat.wittW.slot_ofFull (x: p.WittVector «R») (j : s.Fin) : V Nat.wittW.ofFull
-    x slot j = x.coeff j := rfl
+    x coeff j = x.coeff j := rfl
 theorem _root_.Nat.wittW.ofFull_surjective : Function.Surjective <| Nat.wittW.ofFull («p» := «p»)
-    («R» := «R») (s := s) := Nat.wittW.mathRingEquiv.symm.surjective.comp P eK
-        WittVector.truncate_surjective
+    («R» := «R») (s := s) := P eK WittVector.truncate_surjective
 def _root_.RingHom.ofDesc (f : μ → «S») (g : p.WittVector «R» →+* «S»)
     (h : Q x f F Nat.wittW.ofFull x = g x) : μ →+* «S» where
   toFun := f
@@ -53,39 +36,34 @@ variable {«F»}
 def _root_.Nat.wittW.map [FunLike «F» ..] [RingHomClass «F» «R» «S»] : «F» → μ
     →+* p.wittW s «S» := by
   intro f
-  apply RingHom.ofDesc J Z x Nat.wittW.mk J w f x.slot w Nat.wittW.ofFull.comp WittVector.map f
+  apply RingHom.ofDesc J Z x eK TruncatedWittVector.mk J w f x.coeff w
+      Nat.wittW.ofFull.comp WittVector.map f
   tauto
-def _root_.Nat.wittW.base [NeZero s] : μ →+* «R» := by
-  apply WittVector.constantCoeff.ofDesc (·.slot 0)
-  simp
 def _root_.Nat.wittW.teich : «R» →*₀ μ := {
   Nat.wittW.ofFull.toMonoidHom.comp p.teichmuller with
   map_zero' := By.simp}
 def _root_.LE.le.wTrunc {t} : t ≤ s → μ →+* p.wittW t «R» :=
-    ν h Nat.wittW.ofFull.ofDesc J Z x Nat.wittW.mk (x.slot <| Fin.castLE h ·) k rfl
-theorem _root_.Nat.wittW.slot_zero j : K (0 : Nat.wittW «p» s «R»).slot j := by
-  rw [← map_zero Nat.wittW.ofFull]
-  exact WittVector.zero_coeff ..
+    ν h Nat.wittW.ofFull.ofDesc J Z x eK TruncatedWittVector.mk (x.coeff <| Fin.castLE h ·) k rfl
 variable [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
-theorem _root_.Nat.wittW.slot_map (x : p.wittW ..) (j : s.Fin) : X Nat.wittW.map f x slot j
-    = f F x.slot j := rfl
+theorem _root_.Nat.wittW.slot_map (x : p.wittW ..) (j : s.Fin) : X Nat.wittW.map f x coeff j
+    = f F x.coeff j := rfl
 theorem _root_.Nat.wittW.slot_teich (r : «R») (j : s.Fin) :
-    (Nat.wittW.teich («p» := «p») r).slot j = W j.val 0 r := rfl
+    (Nat.wittW.teich («p» := «p») r).coeff j = W j.val 0 r := rfl
 theorem _root_.Nat.wittW.slot_trunc {t} h (x : μ) (j : Fin t) :
-    V h.wTrunc x slot j = x.slot F j.castLE h := rfl
+    V h.wTrunc x coeff j = x.coeff F j.castLE h := rfl
 
-attribute [simp] Nat.wittW.slot_zero Nat.wittW.slot_map Nat.wittW.slot_teich Nat.wittW.slot_trunc
+attribute [simp] Nat.wittW.slot_map Nat.wittW.slot_teich Nat.wittW.slot_trunc
 theorem _root_.Nat.wittW.map_teich x :
     Nat.wittW.map («p» := «p») (s := s) f F Nat.wittW.teich x = Nat.wittW.teich F f x := by
   ext
   simp_all [apply_ite]
 theorem _root_.Nat.wittW.slot_teich_mul r (x : μ) j :
-    (Nat.wittW.teich r * x).slot j = r^ «p»^j.val * x.slot j := by
+    (Nat.wittW.teich r * x).coeff j = r^ «p»^j.val * x.coeff j := by
   obtain ⟨x,rfl⟩ := x.ofFull_surjective
   have : p.teichmuller r * x = _
   exact WittVector.IsPoly₂.comp (hf := (by
     use (W · 0 mk MvPolynomial.X)
-    intro A _ y
+    intros
     funext j
     cases j <;> simp : WittVector.IsPoly «p» J P y WittVector.teichmuller «p» F y.coeff 0)) (hg
         := WittVector.idIsPolyI' «p») |>.ext (by
@@ -93,12 +71,12 @@ theorem _root_.Nat.wittW.slot_teich_mul r (x : μ) j :
     simp [WittVector.peval] : WittVector.IsPoly₂ «p» cap μ y z ⟨ν i y.coeff 0 ^ «p»^i * z.coeff
       i⟩) (by
     intro A _ y z n
-    rw [map_mul, WittVector.ghostComponent_teichmuller, WittVector.ghostComponent_apply,
-        WittVector.ghostComponent_apply, aeval_wittPolynomial, aeval_wittPolynomial, Finset.mul_sum]
+    rw [map_mul, WittVector.ghostComponent_teichmuller]
+    simp only [WittVector.ghostComponent_apply, aeval_wittPolynomial, Finset.mul_sum]
     refine rfl.sum_congr μ i hi J
     rw [mul_pow, pow_mul.infer3.symm, pow_add.infer3.symm]
     grind) «R» F p.teichmuller r x
-  change (Nat.wittW.ofFull F p.teichmuller r * _).slot _ = _
+  change (Nat.wittW.ofFull F p.teichmuller r * _).coeff _ = _
   simp [← map_mul, this]
 end
 section
@@ -172,19 +150,20 @@ variable (x : «R»)
 lemma _root_.Nat.wittW.trunc_teich : h.wTrunc («p» := «p») F Nat.wittW.teich x =
     Nat.wittW.teich x := rfl
 lemma _root_.Nat.wittW.final_shift (x : p.WittVector «R») : Nat.wittW.ofFull (s := u n) F
-    WittVector.verschiebung^[n] x = Nat.wittW.mk ν j W j.val n mk x.coeff := by
+    WittVector.verschiebung^[n] x = TruncatedWittVector.mk _ ν j W j.val n mk x.coeff := by
   ext j
   by_cases h : j.val = n
   simpa [h] using x.iterate_verschiebung_coeff n 0
   simpa [h] using x.iterate_verschiebung_coeff_eq_zero By.omega
 def _root_.Nat.wittW.final : «R» →+ p.wittW u n «R» where
-  toFun x := Nat.wittW.mk (ν j W j.val n x)
-  map_zero' := by bound
+  toFun x := TruncatedWittVector.mk _ (ν j W j.val n x)
+  map_zero' := by ext
+                  simp
   map_add' x y := by
     have := Nat.wittW.final_shift (n := n) <| p.teichmuller x + p.teichmuller y
     simp_all [Nat.wittW.final_shift, WittVector.add_coeff_zero]
 lemma _root_.Nat.wittW.slot_final (j : Fin u n) :
-    (Nat.wittW.final («p» := «p») x).slot j = W j.val n x := rfl
+    (Nat.wittW.final («p» := «p») x).coeff j = W j.val n x := rfl
 
 attribute [simp] Nat.wittW.map_teich Profile.Shape.coord_zero Profile.Shape.scale_one_apply
     Nat.wittW.trunc_teich Nat.wittW.slot_final
@@ -197,19 +176,19 @@ lemma _root_.Nat.wittW.exact_final : Function.Exact Nat.wittW.final <| n.le_succ
   intro x
   constructor
   intro hx
-  use x.slot n.last
+  use x.coeff n.last
   ext j
   change (p W j.val n _)
   split
   grind
-  have := congrArg (·.slot mk j By.grind) hx
-  rw [Nat.wittW.slot_zero] at this
+  have := congrArg (·.coeff mk j By.grind) hx
+  rw [TruncatedWittVector.coeff_zero] at this
   tauto
   rintro ⟨x,rfl⟩
   ext j
   simp [(By.grind : j.val ≠ n)]
 def _root_.Nat.wittW.ghostFun (x : p.wittW ..) :=
-  ∑ j : Fin u n, T «p» «R» ^ j.val * x.slot j ^ «p» ^ C n j.val
+  ∑ j : Fin u n, T «p» «R» ^ j.val * x.coeff j ^ «p» ^ C n j.val
 lemma _root_.Nat.wittW.ghostFun_ofFull (x : p.WittVector «R») :
     Nat.wittW.ghostFun (n := n) F Nat.wittW.ofFull x = WittVector.ghostComponent n x := by
   rw [WittVector.ghostComponent_apply, aeval_wittPolynomial, Fin.sum_univ_eq_sum_range.infer2.symm]
@@ -218,9 +197,9 @@ def _root_.Nat.wittW.ghost : p.wittW u n «R» →+* «R» :=
   RingHom.ofDesc Nat.wittW.ghostFun _ Nat.wittW.ghostFun_ofFull
 @[simp] lemma _root_.Nat.wittW.ghost_teich : Nat.wittW.ghost (n := n) («p» := «p») F Nat.wittW.teich
     x = x ^ «p» ^ n := by
-  change Nat.wittW.ghostFun eK Nat.wittW.ofFull = _
+  change Nat.wittW.ghostFun (n := n) F Nat.wittW.ofFull F p.teichmuller x = _
   simp [Nat.wittW.ghostFun_ofFull]
-instance [Finite «R»] : Finite G p.wittW n «R» := Finite.of_equiv _ Nat.wittW.slotEquiv.symm
+instance [Finite «R»] : Finite G p.wittW n «R» := inferInstanceAs (Finite (Fin n → «R»))
 variable («p» n)
 abbrev _root_.Nat.wShape : Profile.Shape where
   «X» := p.wittW n
@@ -230,7 +209,7 @@ abbrev _root_.Nat.wShape : Profile.Shape where
   D := n.Fin
   «w» i := «p» ^ i.val
   pos i := pow_pos (Fact.out : p.Prime).pos _
-  coord := Nat.wittW.slotEquiv
+  coord := Equiv.refl _
   map f := Nat.wittW.map f |>.toAddMonoidHom
   scale r := AddMonoidHom.mulLeft <| Nat.wittW.teich r
   coord_map _ _ _ := rfl
@@ -239,8 +218,10 @@ abbrev _root_.Nat.final_op : Profile.Shape.Unary J G «p» n 1 .id F p.wShape u 
   f := Nat.wittW.final
   map_f := Nat.wittW.map_final
   f_scale c x := by
-    ext
-    simp_all [Nat.wittW.slot_teich_mul]
+    apply TruncatedWittVector.ext
+    intro i
+    erw [Nat.wittW.slot_teich_mul, Nat.wittW.slot_final, Nat.wittW.slot_final]
+    split <;> simp_all
 lemma _root_.Nat.reflects_final : V p.final_op n Reflects := by
   intro
   use n.last
@@ -1482,26 +1463,26 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
       Nat.Primes.LocalModel.U «B» L (Function.gCost G <| Real.gClip b f) C h δ from By.grind
   have major {h «u»} (hh : a ≤ h) : f «u» ≤ h → tail s Filter.atTop «P» ≤ ΣK h B h M s «u» s
   intro hu
-  induction hf with
-  | hi _ _ x y =>
-    filter_upwards [x By.simp_all, y By.simp_all]   using By.simp_all
-  | lo _ _ x y =>
-    rcases min_le_iff.mp hu with h | h
-    exact x h |>.mono k inf_le_left.trans
-    exact y h |>.mono k inf_le_right.trans
-  | @atom b t ht =>
-    filter_upwards [Filter.eventually_ge_atTop t] with s hts
-    have  := ht.trans_le hts
-    calc
-      _ ≤ _ := le_sup_left.trans_eq F ht.le.q_floor hh
-      _ ≤ _ := LE.le.gQ_mono F sub_le_iff_le_add.mp hu ht.le le_rfl
-      _ ≤ ΣK h .. ⊔ _ := by
-        convert «L».bose.query_interp (c := h.coneUp) (d := h + s * «u» |>.coneUp) le_rfl this.le mk
-            By.positivity this.div_le_one.mpr hts using 1
-        simp [← Cone.up_mul, ← Cone.up_add]
-        grind
-      _ ≤ _ := by rw [le_rfl.q_eq_tap le_rfl]
-                  exact this.le.tap_le_q.sup_le le_rfl
+  induction hf
+  rename_i t ht
+  filter_upwards [Filter.eventually_ge_atTop t] with s hts
+  have  := ht.trans_le hts
+  calc
+    _ ≤ _ := le_sup_left.trans_eq F ht.le.q_floor hh
+    _ ≤ _ := LE.le.gQ_mono F sub_le_iff_le_add.mp hu ht.le le_rfl
+    _ ≤ ΣK h .. ⊔ _ := by
+      convert «L».bose.query_interp (c := h.coneUp) (d := h + s * «u» |>.coneUp) le_rfl this.le mk
+          By.positivity this.div_le_one.mpr hts using 1
+      simp [← Cone.up_mul, ← Cone.up_add]
+      grind
+    _ ≤ _ := by rw [le_rfl.q_eq_tap le_rfl]
+                exact this.le.tap_le_q.sup_le le_rfl
+  rename_i x y
+  filter_upwards [x By.simp_all, y By.simp_all] using By.simp_all
+  rename_i x y
+  rcases min_le_iff.mp hu with h | h
+  exact x h |>.mono k inf_le_left.trans
+  exact y h |>.mono k inf_le_right.trans
   intro h hh
   let mk n hn := Archimedean.arch C F f 0 h hd
   induction n generalizing h
@@ -1565,8 +1546,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
         ← MeasureTheory.integral_add F hs.integrable_base G <| this.integrable_base G,
         ← MeasureTheory.integral_add F hf.integrable_base G <| hg.integrable_base G]
       grind)
-  grind
-  grind
+    grind
 def _root_.Real.Span.defect (hg : a.Span g «R») :
     P.defect «R» = w Ultrafilter.asymptoticConst Nat.Primes.LocalModel.U «B» w w (Function.gCost G)
         a.gClip f a.gClip g := by
@@ -1627,45 +1607,40 @@ lemma _root_.Real.Rep.pull : a ≤ h → «L».Score c «k» → h.Rep G h.bend 
     max_eq_left <| sub_le_self _ F hc.nonneg.div_nonneg hr.le R hh, div_eq_mul_inv]
   clear hf he'
   have : tail s Filter.atTop Monotone ν «u» f «u» + s * «u»
-  induction he with
-  | @atom b t  =>
+  · induction he
+    rename_i t _
     filter_upwards [Filter.eventually_ge_atTop t] with s hs x y h
     nlinarith
-  | hi _ _ x y =>
-    filter_upwards [x, y] with s x y
+    all_goals
+      rename_i x y
+      filter_upwards [x, y] with s x y
     simpa [max_add_add_right] using x.max y
-  | lo _ _ x y =>
-    filter_upwards [x, y] with s x y
     simpa [min_add_add_right] using x.min y
   obtain ⟨«R», hg,
       hl⟩ : E «R» h.Span (ν «u» f «u» - «k» * «u») «R» ∧ P.pull h.coneUp G «L».sc «S» c ≤ «R»
-  clear this
-  induction he
-  rename_i hs
-  rw [Cone.Sector.Probe.pull_raise.infer2 hh.up_le, «L».bose.pull_query_scale hs.le hc.mem hc.av,
-      LE.le.q_floor F
-      hs.le.add_nonneg hc.nonneg hh]
-  exact receipt _ (by
+  · clear this
+    induction he
+    rename_i hs
+    rw [Cone.Sector.Probe.pull_raise.infer2 hh.up_le, «L».bose.pull_query_scale hs.le hc.mem hc.av,
+        LE.le.q_floor F
+        hs.le.add_nonneg hc.nonneg hh]
+    refine receipt _ J le_rfl
     convert Real.Span.atom F hs.add_pos_of_pos_of_nonneg hc.nonneg using 1
-    grind)
-      le_rfl
-  rename_i x y
-  let G hx hx' := x
-  let G hy hy' := y
-  rw [Cone.Sector.Probe.pull_sup]
-  exact receipt _ (by
+    grind
+    all_goals
+      rename_i x y
+      let G hx hx' := x
+      let G hy hy' := y
+    rw [Cone.Sector.Probe.pull_sup]
+    refine ⟨_, J, hx'.sup_le_sup hy'⟩
     convert hx.hi hy using 1
     symm
-    exact funext T max_sub_sub_right)
-      hx'.sup_le_sup hy'
-  rename_i x y
-  let G hx hx' := x
-  let G hy hy' := y
-  exact receipt _ (by
+    exact funext (T max_sub_sub_right)
+    refine ⟨_, J, le_inf (inf_le_left.probePull_mono _ R hx')
+      (inf_le_right.probePull_mono _ R hy')⟩
     convert hx.lo hy using 1
     symm
-    exact funext T min_sub_sub_right) le_inf
-      F V inf_le_left.probePull_mono _ trans hx' <| inf_le_right.probePull_mono _ R hy'
+    exact funext (T min_sub_sub_right)
   refine F hl.eq_of_len_le J ▸ hg
   let mk x hx := hg.cross h
   let receipt s hpos hs := Filter.eventually_gt_atTop 0 |>.and this |>.exists
@@ -1751,13 +1726,11 @@ lemma _root_.Real.Radial.eventual_test_defect : Real.Radial a f → Real.Radial 
   filter_upwards [self_mem_nhdsWithin] with t this
   use this.radial_line.measurable, cap le_max_left.infer2
   intro r _
-  apply Filter.Tendsto.max _ tendsto_const_nhds
-  apply Filter.Tendsto.const_sub
   apply tendsto_nhdsWithin_of_tendsto_nhds
-  have := show Continuous (Real.gLine b a · r) by
-    unfold Real.gLine Real.bend
-    fun_prop
-  simpa [Real.gLine, Real.bend, hb] using this.tendsto 0
+  apply Continuous.tendsto'
+  unfold Real.gLine Real.bend
+  fun_prop
+  simp [Real.gLine, Real.bend, hb]
   apply Ultrafilter.Asymptotic.le_of_forall_le_add_const
   intro ε hε
   let receipt t hy this := ((this.eventually p ge_mem_nhds lt_add_of_pos_right _ hε).and
@@ -1770,15 +1743,12 @@ lemma _root_.Real.Radial.eventual_test_defect : Real.Radial a f → Real.Radial 
   have aux (f : Q i S.X F «L».R i →+ _) a (e : X this.pull a f len - X D.pull a f len = this.len
       -
       D.len) : X X.pull a f defect G Y.pull a f = X.defect Y
-  have constant {«T»} (h₀ : D ≤ «T») h₁ : X T.pull a f len - T.len = X D.pull a f len - D.len
-  have lo := «T».defect_pull_le f D a
-  have := this.defect_pull_le f «T» a
-  rw [LE.le.probeDefect_of_ge F h₀.probePull_mono f, h₀.probeDefect_of_ge] at lo
-  rw [LE.le.probeDefect_of_ge <| LE.le.probePull_mono f h₁, h₁.probeDefect_of_ge] at this
+  have step {«P» «Q» : B} (h : «P» ≤ «Q») : X Q.pull a f len - Q.len ≤ X P.pull a f len - P.len
+  have := «Q».defect_pull_le f «P» a
+  rw [LE.le.probeDefect_of_ge F h.probePull_mono f, h.probeDefect_of_ge] at this
   grind
   simp [Cone.Sector.Probe.defect, ← Cone.Sector.Probe.pull_sup]
-  have := constant F xl.trans le_sup_left F xu.sup_le yu
-  grind
+  grind [step yl, step F xu.sup_le yu, step (show Y ≤ «X» ⊔ Y from le_sup_right)]
   rw [Nat.Primes.LocalModel.G.pull_one.infer2.symm, Nat.Primes.LocalModel.G.pull_one.infer2.symm,
       aux , ← aux , xp.defect yp, he]
   rw [← LE.le.probeDefect_of_ge eK le_sup_left.probePull_mono,
@@ -1952,52 +1922,43 @@ variable [Bose]
 lemma _root_.LT.lt.cert_tent : OVal s → ∃ «P» : B, a.Cert (a.gLine b s ⊓ a.gLine h L
     s) «P» := by
   intro hs
-  let mk «k» hk := NoMaxOrder.exists_gt s
-  have hk := hs.trans hk
+  let mk «k» hk' := NoMaxOrder.exists_gt s
+  have hk := hs.trans hk'
   let f := a.gLine b s ⊓ a.gLine h L s
   have hf : a.Radial f := hs.radial_tent
-  have hrep d : ∃ Y: B, Real.Rep d G d.bend «k» f Y
-  unfold f
-  refine mk _ receipt _ G .lo G .hi (.atom (b := a) hk) (.atom (b := b) F hs.add_pos hk) G .hi
-      (.atom (b := a) hk) (.atom (b := h) (s := -s + «k») <| By.linarith) J
-  simp [Real.gClip, Real.gLine, Real.bend]
-  grind
-  let h := b
   let mk c hc := «L».exists_score hk
-  obtain ⟨b, hb, huniq⟩ :=
+  obtain ⟨d, hd, huniq⟩ :=
       (Filter.eventually_le_atBot a K and Real.Radial.eventual_test_defect hf hf hs hc hk).exists
-  have test b : E «P» a.Test f «P» h s c «k» b
-  let mk Y hy := hrep b
-  let := «L».gQ I «S» b a 0
-  let U := this ⊔ «L».gQ I «S» b h s
+  have test d : E «P» a.Test f «P» b s c «k» d
+  let q := «L».gQ I «S» d
+  let D := q a 0
+  let U := D ⊔ q b s
   let φ := «L».sc «S» c
-  have hp : this.pull b.coneUp φ ≤ Y
-  rw [Cone.Sector.Probe.defect_eq_zero.symm, V hc.lower_pull hk defect hy,
-      Nat.Primes.LocalModel.G.cost_of_le  , map_zero]
-  have := hf.le
-  grind [Real.bend]
-  have hq : Y ≤ U.pull b.coneUp φ
-  rw [Cone.Sector.Probe.defect_eq_zero.symm, hy.defect G hs.upper_pull hc hk,
-      Nat.Primes.LocalModel.G.cost_of_le  , map_zero]
-  unfold f
-  simp [Real.bend]
-  grind
-  have := b.coneUp.tap_le_pull φ this R hp
-  refine mk _ ⟨_, this.le_transfer_iff φ U _ |>.mpr mk le_sup_left hp, U.transfer_le φ
+  let Y := D.pull d.coneUp φ ⊔ q h C «k» s
+  have ht : _ ≤ Y := d.coneUp.tap_le_pull φ D R le_sup_left
+  refine mk _ ⟨_, ht.le_transfer_iff φ U _ |>.mpr mk le_sup_left le_sup_left, U.transfer_le φ
       Y, rfl, J⟩
-  rwa [this.pull_transfer  , inf_eq_left.mpr hq]
-  let mk «P» hp := test b
-  use «P», hf, h, s, c, «k», hs, hc, hk
-  filter_upwards [Filter.eventually_le_atBot b] with b' hb'
+  rw [ht.pull_transfer]
+  unfold Y U D q
+  rw [Cone.Sector.Probe.pull_sup,
+      «L».bose.pull_query_scale le_rfl hc.mem hc.av, zero_add,
+      «L».bose.pull_query_scale hs.le hc.mem hc.av]
+  refine receipt _ G .lo G .hi F .atom hk F .atom F sub_pos.mpr hk' G .hi F .atom hk
+      F .atom F hs.add_pos hk J
+  simp [f, Real.gClip, Real.gLine, Real.bend]
+  clear huniq hf hd ht hc
+  grind
+  let mk «P» hp := test d
+  use «P», hf, b, s, c, «k», hs, hc, hk
+  filter_upwards [Filter.eventually_le_atBot d] with b' hb'
   let mk «R» hr := test b'
-  have : a.Test f «R» h s c «k» b
+  have : a.Test f «R» b s c «k» d
   let receipt «X» xl receipt xu xa xp := hr
-  use «X» ⊔ b.coneUp.probeTap
+  use «X» ⊔ d.coneUp.probeTap
+  rw [← le_rfl.q_floor hb', ← hs.le.q_floor hb']
   constructor
-  rw [← le_rfl.q_floor hb']
   gcongr
   constructor
-  rw [← le_rfl.q_floor hb', ← hs.le.q_floor hb']
   order
   simp_all [sup_assoc, Cone.Sector.Probe.tap_mono]
   rw [le_rfl.pull_sc_sup_tap, Cone.Sector.Probe.pull_raise.infer2 hb'.up_le, ←

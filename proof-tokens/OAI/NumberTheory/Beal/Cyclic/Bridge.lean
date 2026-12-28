@@ -161,7 +161,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         rw [hb, hs]
         constructor
         simp [a, RingHom.bridgeSize, RingHom.map_row, Cyclic.Shape.Q_row <| hw.map σ, map_mul,
-            map_intCast, map_ofNat, norm_mul, Complex.norm_ofNat, Complex.norm_intCast]
+            map_intCast, map_ofNat, Complex.norm_intCast]
         have : 1 ≤ |(d:ℝ)|
         exact_mod_cast Int.one_le_abs hd
         nlinarith
@@ -170,7 +170,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
             j.bridgeRows «w» z r t
         simp [← Complex.conj_mul', RingHom.bridgeOuter, Function.bridgeLift, hu]
         ring
-        simp [RingHom.bridgeGram, this, ← Finset.mul_sum, Matrix.smul_apply,
+        simp [RingHom.bridgeGram, this, Matrix.smul_apply,
             RingHom.bridgeSize,
             RingHom.map_row, Cyclic.Shape.Q_row <| hw.map σ, ← Complex.conj_mul',
                 Fintype.sum_prod_type]

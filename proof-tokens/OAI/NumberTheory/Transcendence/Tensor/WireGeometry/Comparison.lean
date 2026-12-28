@@ -689,11 +689,9 @@ def _root_.Real.SectorFraction (a : «X») b z t :=
 variable («X»)
 def _root_.Set.sectorDomain (D : Set ℝ) : Set <| ℝ × ℝ :=
     {«p» | Z «p».1 ∧ Z «p».2 ∧ «p».1 + «p».2 ∈ D}
-theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B «u» v ∈ fee := by
-  intro hu hv
-  rcases eq_or_lt_of_le F hu.add_nonneg hv with h | h
-  simp [← h]
-  use hv.div_nonneg h.le, h.div_le_one.mpr By.linarith
+theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B «u» v ∈ fee :=
+  ν hu ν hv mk F hv.div_nonneg By.positivity
+      div_le_one_of_le₀ hu.le_add_of_nonneg_left By.positivity
 theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSpace «X»]
     [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» } (H : «E» → «X») (hseg : J Local «p» «C» J
         Local q «C» ∀ t , t ∈ fee → Dist.dist F H «p» F H (B t • «p» + t • q) = t * Dist.dist F H

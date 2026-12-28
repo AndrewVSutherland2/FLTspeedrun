@@ -210,20 +210,13 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         rw [WindowPrice.Pool.stretch ..]
         let  := «Z».poolFrozen v₀ G P.factor g s
         refine mul_le_mul_of_nonneg_left J (P.factor g s).property.le
-        simp [Cone.Env.Mux.cost]
-        suffices le : (P.read ..).cost ≤
-              this.U.asymptoticConst _ by
-          rwa [Ultrafilter.Asymptotic.const_le.symm , LE.le.const_st_of_nonneg F
-              Ultrafilter.Series.Read.cost_nonneg _
-              le]
-        rw [this.const_testPrice]
+        rw [← Ultrafilter.Asymptotic.const_le («u» := this.U), Cone.Env.Mux.cost_eq,
+            Fintype.sum_unique, this.const_testPrice]
         apply LE.le.cost_mono
         rw [← Cone.Env.Test.scale_one <| t.discount κ, m.read]
         conv_lhs => arg 1; rw [← «P».solo_scale_one]
         conv_lhs => simp [Cone.Env.Mux.read, Cone.Env.Mux.slot, Cone.Env.Mux.band]
-        simp only [  Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul,
-            Cone.Env.Mux.base_scale,
-            Band.scale_one, Cone.Env.Mux.scale]
+        simp only [  Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul]
         refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top this _ μ r
             hr J
         rw [Cone.Env.Win.slope_zero, zero_div, add_zero, Cone.Env.Mux.discount, neg_mul, neg_div,
@@ -316,7 +309,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
           Cone.Sector.atom «T» (Nat.ModO «K»
           a.m))) = (t.pull Cone.Env.local_fst).scale g
       induction t using Cone.Env.Test.induct <;> simp_all
-      simp [Cone.Env.Cmd.discount, WindowPrice.discount_pull, ← hp]
+      simp [WindowPrice.discount_pull, ← hp]
       rw [← mul_assoc g, mul_left_comm g, P mul_max_of_nonneg hg.le, MulZeroClass.mul_zero]
       generalize g*d = h
       apply hb.eq eK .cost G .add eK .cost eK .const

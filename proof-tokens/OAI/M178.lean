@@ -887,11 +887,6 @@ theorem _root_.Degree.load_net «M» (z : C) s g (j : «J») : z.Load «M» W
     ← Real.exp_nat_mul]
   use L₁.shrink this.ge, L₁.shrink this.le
 end
-theorem _root_.Degree.tap_pi «L» {Y : TyOn I} [Fintype I] [Finite.Each Y] d :
-    S i «L».bodyTap d (fun x : Q i Y i => x i) = Cone.PriceModel.bodyTap «L» d id := by
-  unfold Cone.PriceModel.bodyTap
-  rw [← Cone.PriceModel.Body.view_join]
-  exact congrArg _ L ExtendedRiemannHypothesis.View.ext cap ⟨μ h ha funext By.tauto, By.tauto⟩
 variable («C» : L₁.Scene «X» I «J»)
 def _root_.Cone.PriceModel.Scene.err : L₁.degreeData «X» I n → n.Fin → I → R n.Fin «X» → L₁.K:=
     fun «w» r i x => «w» x i r - C.z i F x r
@@ -899,7 +894,7 @@ variable [Finite «X»]
 theorem _root_.Cone.PriceModel.Scene.copies_base n : C.base.degreeCopies n = C.c.degreeCopies n +
     L₁.bodyTap C.d id := by
   simp [Cone.PriceModel.Body.degreeCopies, Cone.PriceModel.Scene.base, Finset.sum_add_distrib,
-      Degree.tap_pi]
+      ProbeCalculus.tap_pi]
 variable [Fintype I]
 def _root_.Cone.PriceModel.Scene.plus «M» «w» :=
   Nat.copiesLeg «M» n + S r S i L₁.legPower W C.err «w» r i

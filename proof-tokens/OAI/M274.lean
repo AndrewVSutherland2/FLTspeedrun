@@ -19,17 +19,15 @@ def _root_.FinPlace.ScaledModel.SweepPack.sweepDataTags : s.Tags L₁.series := 
     s.slots s.top |>.read L₁) r.N ν j r.jet V s.reb j slot
 def _root_.Nat.SweepData.Valid.slotEmb : «J» ↪ Slot «K» := .«mk» _ hs.slot_injective
 theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs : s.Valid
-    g) : r.sweepDataTags.Valid v.sweepDataTile F g.r 12000 where
+    g) : r.sweepDataTags.Valid v.sweepDataTile F g.r 12000 :=
+  have slots a : s.slots a = (s.labels a).val.map hs.slotEmb := by
+    rw [hs.slots, ← Finset.sum_filter]
+    exact Multiset.bind_singleton _ hs.slotEmb
+  {
   markers := (by
     have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a V s.reb j slot t
-    apply rfl.sum_congr
-    intro a _
-    rw [show s.slots a = ∑ j ∈ s.labels a, _ by rw [hs.slots, Nat.SweepData.labels,
-        Finset.sum_filter]]
-    classical
-    induction s.labels a using Finset.induction_on
-    simp
-    simp_all
+    simp only [Nat.Packet.markers, slots, Multiset.map_map]
+    rfl
     refine Ultrafilter.Series.Read.UB.bound <| Ultrafilter.Series.Read.UB.mono («S» := X
         s.P.markers s.slots s.base read L₁) J le_rfl J
     simp only [he, Cone.Env.Test.read_sum, Nat.SweepData.markerCost, Finset.mul_sum, map_sum, ←
@@ -60,25 +58,19 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
       <| Ultrafilter.asymptoticConst L₁.U s.markerCost)
   supply {«W» x} hx {a j} ha _ hd i := r.supply _ (s.P.feeds_out x a G le_trans By.simp_all (by
         rates [hs.top] : 4 * g.r 12000 ≤ s.top) (s.P.sees_markers.mp hx |>.2 a _ <| by
-      rw [hs.slots, ← Finset.sum_filter]
-      exact Multiset.mem_sum.mpr By.tauto) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
+      rw [slots]
+      exact Multiset.mem_map.mpr ⟨j, ha, rfl⟩) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   joint := ν a by
     let b := V s.labels a map hs.slotEmb
-    have := r.joint v.sweepDataTile.play eK Nat.ModO.modO_rep (by
-      intro i hi
-      obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
-      exact hs.slot_le j) (by
-      intro i hi j hj hne
-      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hi
-      obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hj
-      intro hσ
-      rw [Set.disjoint_left]
-      intro x hj hk
-      have := hs.apart i j By.tauto
-      simp [Nat.SweepData.Valid.slotEmb] at *
-      cases hj
-      cases hk
-      grind : (b : Set <| Slot «K»).Pairwise _) hs.base_nonneg hs.base.2
+    have := r.joint (s := b) v.sweepDataTile.play eK Nat.ModO.modO_rep
+        (Finset.forall_mem_map.mpr Local j hs.slot_le j) (by
+      simp only [b, Finset.coe_map]
+      apply Set.Pairwise.image
+      intro i _ j _ hne hσ
+      have := hs.apart i j hne
+      simp only [Nat.SweepData.Valid.slotEmb, Function.Embedding.coeFn_mk, Band.coe_eq,
+          Set.Ico_disjoint_Ico, min_le_iff, le_max_iff] at hσ ⊢
+      tauto : (b : Set <| Slot «K»).Pairwise _) hs.base_nonneg hs.base.2
     simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
     simp [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
     assumption
@@ -86,7 +78,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
   stable j _ hd a := r.stable _ a F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   defect j d hd := by
     apply r.defect _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2 le_rfl |>.le.trans
-    simp [Nat.SweepData.band, mul_assoc]
+    simp [Nat.SweepData.band, mul_assoc] }
 theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     OAI.NumberTheory.Beal.Rate.PrimeOK g v) d «R» (hd : g.r 10 + 1 ≤ d) (hdr : d ≤ «R») (hr : 2 *
     g.r 510000 ≤ «R») (hEnt : d.SweepEntropy «K») : s.NoiseBound v.sweepDataTile «L» μ d <| d * g.r
@@ -96,10 +88,8 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     let V ha := Ultrafilter.Series.World.sees_finset_sup.mp G h.2 i Finset.mem_univ.infer1
     exact Cone.Env.Typed.sees_tapMod Res s.context_typed G ha a Finset.mem_univ.infer1 |>.2
   bound := by
-    let := d * g.r 12000 * «R» * Real.exp (-d/4)
-    rw [(by
-      simp [Nat.SweepData.entropy, mul_assoc] : s.entropy _ this = ∑ _i : Fin q, (s.P.angle.ω * S a
-        C F s.depth a s.base * (s.vol a + d^2) + Fintype.card A * this)), map_sum]
+    rw [Nat.SweepData.entropy, mul_assoc (q : ℝ) (Fintype.card A : ℝ), ← mul_add,
+      ← nsmul_eq_mul, ← Fin.sum_const, map_sum]
     let «B» i: s.OnBoth _ «L»:= Finset.univ.sup ν a Beal.Cut.tapMod s.P.angle.cut s.base 0
         (s.mix F FinPlace.sweepDataTile v i · a)
     refine Ultrafilter.Series.Read.bound_finset_sup («S» := «B») J
@@ -208,7 +198,9 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
             a).1 G add_nonneg
             Res r.nonneg (by positivity : Z q) _ F hy.post G r.value a σ <| by
               simp_rw [Matrix.Residual.value_eq_sum]
-              rw [Matrix.Residual.flip_sum, Real.exp_nat_mul.infer2.symm, Nat.cast_ofNat, mul_add,
+              trans (∑ j, 𝔼 x : Y × «Z», ‖(r.lo σ * «B».map (σ ·)) a j * σ (y x j)‖^2)
+              swap
+              rw [Real.exp_nat_mul.infer2.symm, Nat.cast_ofNat, mul_add,
                   Real.exp_add]
               grw [← r.norm_sq ..]
               rw [Finset.sum_mul]
@@ -219,16 +211,20 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               intro x _
               rw [norm_mul, mul_pow]
               gcongr
-              rw [show «w» a + q = rad a + d + d + d by
+              rw [show «w» j + q = rad j + d + d + d by
                   unfold rad q; ring, add_comm.infer1 d, Real.exp_add]
-              exact b.modONorm_le _ σ V Real.exp_pos _ le G x.2.val_bound b a R
+              exact b.modONorm_le _ σ V Real.exp_pos _ le G x.2.val_bound b j R
                   h₂.mul_le_mul_of_nonneg_right V Real.exp_pos _ le
-              intro j
+              apply le_of_eq
+              simp_rw [real_inner_self_eq_norm_sq.infer1.symm, sum_inner, inner_sum,
+                  Finset.expect_sum_comm]
+              refine Finset.sum_congr rfl μ j hj Finset.sum_eq_single_of_mem j hj names i _ hi J
               obtain ⟨g,hg,hg'⟩ := b.exists_flip j
-              use Equiv.refl Y |>.prodCongr g
-              simp [y,hg,hg']
-              intros
-              simp_all
+              apply eq_zero_of_neg_eq
+              rw [Finset.expect_neg_distrib.infer2.symm]
+              apply Fintype.expect_equiv (Equiv.refl Y |>.prodCongr g)
+              intro x
+              simp [y, hg, hg' _ i hi, inner_neg_left]
       simp [← map_sum] at this
       refine (k.bound F (V (this.mono (show Finset.univ.sup (ν a Plane.readTap
           w Real.coneUp h a μ _ x «B» *ᵥ y x <| a) ≤ _ from μ «W» x J) <| show _ ≤

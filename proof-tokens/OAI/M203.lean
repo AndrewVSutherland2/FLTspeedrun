@@ -43,7 +43,7 @@ def _root_.Filter.GermRing.witt {«p» : ℕ} [Fact p.Prime] {n} : p.WittVector 
       have : tail i «u» ∀ j : n.Fin, x.coeff j i = 0 := by
         refine Filter.eventually_all.mpr ν j Filter.GermRing.eq_zero.mp J
         rw [WittVector.map_coeff.infer3.symm, hx, WittVector.zero_coeff]
-      exact Filter.GermRing.eq_zero.mpr F this.mono μ i hi Nat.wittW.ext By.simp_all⟩
+      exact Filter.GermRing.eq_zero.mpr F this.mono μ i hi TruncatedWittVector.ext By.simp_all⟩
 end
 -- From OAI/NumberTheory/Beal/Jets/Place.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -62,7 +62,9 @@ structure _root_.FinPlace.ScaledModel.Placed («C» : Z.U.Coeff P.R F «Z».buil
       v.resPrime.val W Z.sec b.n z j
   eta s τ : tail j Z.U «Z».buildListen b s τ j G C.rep F P.eta fee s F v.jetsEmb τ j = 0
 def _root_.FinPlace.ScaledModel.sectionRed {«k»} (hk : «k» ∣ v.resPrime.val^b.n) : v.resPrime.OC
-    →+* ΣK J w «k».Red Z.R where
+    →+* ΣK J w «k».Red Z.R :=
+  have mem i (x : v.resPrime.OC) := V Z.lab i eventually_mem_S W Z.cp_mem_O i b.n x.property
+  {
   toFun x := (k) («k».redMk <| Z.sec b.n x ·)
   map_one' := by simp [FinPlace.ScaledModel.sec]
                  rfl
@@ -73,9 +75,7 @@ def _root_.FinPlace.ScaledModel.sectionRed {«k»} (hk : «k» ∣ v.resPrime.va
     refine Beal.eventually_tensor.mpr F Filter.Eventually.of_forall ν i J
     have := Z.exists_spec i b.n |>.choose_spec
     filter_upwards [Z.dvd_error b.n i w V this.alg _ sub V this.alg _ add eK this.alg P this.add,
-      Z.lab i |>.eventually_mem_S <| Z.cp_mem_O i b.n x.property, Z.lab i |>.eventually_mem_S <|
-      Z.cp_mem_O i b.n y.property, V Z.lab i eventually_mem_S W Z.cp_mem_O i b.n
-      (x+y).property] with j hd h1 h2 h3
+      mem i x, mem i y, mem i B x y] with j hd h1 h2 h3
     erw [Nat.Primes.LocalModel.red_sub _ h3 <| AddMemClass.add_mem h1 h2,
         Nat.Primes.LocalModel.red_add _ h1 h2] at hd
     rw [Pi.add_apply, map_add.infer3.symm, sub_eq_zero.symm, map_sub.infer3.symm,
@@ -87,15 +87,13 @@ def _root_.FinPlace.ScaledModel.sectionRed {«k»} (hk : «k» ∣ v.resPrime.va
     refine Beal.eventually_tensor.mpr F Filter.Eventually.of_forall ν i J
     have := Z.exists_spec i b.n |>.choose_spec
     filter_upwards [Z.dvd_error b.n i w V this.alg _ sub V this.alg _ mul eK this.alg G this.mul
-        x.property y.property, Z.lab i |>.eventually_mem_S <| Z.cp_mem_O i b.n x.property, Z.lab i
-        |>.eventually_mem_S <| Z.cp_mem_O i b.n y.property, V Z.lab i eventually_mem_S W Z.cp_mem_O
-        i b.n (x*y).property] with j hd h1 h2 h3
+        x.property y.property, mem i x, mem i y, mem i M x y] with j hd h1 h2 h3
     erw [Nat.Primes.LocalModel.red_sub _ h3 F h1.mul_mem h2, Nat.Primes.LocalModel.red_mul _ h1 h2]
         at hd
     rw [Pi.mul_apply, map_mul.infer3.symm, sub_eq_zero.symm, map_sub.infer3.symm,
         Nat.Red.mk_eq_zero]
     apply Nat.cast_dvd_cast hk |>.trans
-    rwa [Nat.cast_pow]
+    rwa [Nat.cast_pow] }
 structure _root_.FinPlace.ScaledModel.PlacedGerm (φ : P.R →+* ΣK F «Z».buildX b) where
   of x : φ F P.of x = (k) k Jets.Over.r x
   teich {x} : P.isTeich x → ∃ z : v.resPrime.OC, φ x = (k) (ν j Jets.Over.l p Nat.wittW.teich
@@ -119,7 +117,8 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
   refine receipt z J he
   simp [hz, FinPlace.ScaledModel.sectionRed, this, ← WittVector.map_teichmuller,
       Filter.GermRing.witt, RingHom.liftOfSurjective_comp_apply]
-  exact congrArg _ F funext ν i congrArg Jets.Over.l Nat.wittW.map_teich.infer2
+  refine congrArg _ F funext ν i congrArg (Jets.Over.l (A := «Z».buildT b.n i)) J
+  exact Nat.wittW.map_teich (Pi.evalRingHom _ i) _
   choose this hf using (Filter.germRingSurj _ <| φ ·)
   refine .intro ⟨this, Filter.GermRing.eq (y := 1) By.simp_all, μ x y by
     apply Filter.GermRing.eq (y := this x + this y).mp
@@ -395,12 +394,14 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
       apply (by simpa using Nat.Primes.Budget.buildEnough b Nat.zero_le.infer1 : ).trans
       gcongr
     _ = _ := by ring
-  have h i : r j ^ v.resPrime.val^i.val ∣ Nat.wittW.slot G x j ω i
+  have h i : r j ^ v.resPrime.val^i.val ∣ TruncatedWittVector.coeff i G x j ω
   refine pow_dvd_pow _ F i.isLt.le.pow_le_pow_right v.resPrime.prop.pos R hd.trans J
-  erw [← Nat.Red.mk_eq_zero, Nat.wittW.slot_map.infer3.symm, hz, Nat.wittW.slot_zero]
+  rw [← Nat.Red.mk_eq_zero]
+  exact congrArg (TruncatedWittVector.coeff i) (hz j ω) R TruncatedWittVector.coeff_zero ..
   choose y hy using h
-  use Nat.wittW.mk y
-  ext i
+  use TruncatedWittVector.mk v.resPrime.val y
+  apply TruncatedWittVector.ext («p» := v.resPrime.val)
+  intro i
   erw [Nat.wittW.slot_teich_mul]
   exact V hy i symm
 abbrev _root_.FinPlace.ScaledModel.buildBase I g := «Z».deep hκ b le_rfl |>.heights I g
@@ -480,15 +481,6 @@ lemma _root_.Jets.Build.has_main : Ω.Has (W).raw x ↔ G ∧ Q i Ω.Has X W
     FinPlace.ScaledModel.buildBase «Z» hκ b I g raw μ j ω
     Jets.Over.Ix.overProj i G x j ω := by
   simpa using le_rfl.has_focus_main
-lemma _root_.Jets.Build.cap_main : (W).«cap» = b.n * M G Module.finrank ℚ «K» g.area := by
-  let «Q» := Finset.univ.sup fun i : Jets.Over.Ix «K» => X W FinPlace.ScaledModel.buildBase «Z» hκ
-      b I g pull ν j Pi.evalAddMonoidHom _ i
-  rw [(by
-    rw [Ultrafilter.Series.BProbe.pull_finset_sup]
-    simp_rw [Ultrafilter.Series.BProbe.pull_pull]
-    rfl : ΣK I g = Q.pull _), P Ultrafilter.Series.BProbe.cap_pull <| Filter.Eventually.of_forall k
-        Jets.Over.equiv.surjective]
-  simp [«Q», Ultrafilter.Series.BProbe.cap_tuple, FinPlace.ScaledModel.Project.cap, mul_left_comm]
 lemma _root_.Ultrafilter.Series.World.Has.has_main_mul (hx : Ω.Has (W).raw x) (y : Q j
     _) : Ω.Has (W).raw μ j ω y j * x j ω := by
   let mk ht hb := Jets.Build.has_main.mp hx
@@ -498,150 +490,3 @@ lemma _root_.Ultrafilter.Series.World.Has.has_main_mul (hx : Ω.Has (W).raw x) (
           funext ν ω J
   rw [Jets.Over.proj_mul_left, Finset.sum_apply, Finset.sum_apply]
   exact rfl.sum_congr cap mul_comm.infer2
-lemma _root_.Jets.Build.stable_main (z : Q j _) : (W).pull J w
-    .mulLeft
-    z ≤ W := J P hx Ultrafilter.Series.BProbe.has_pull.mpr mk F hx.mono (W).floor
-        hx.has_main_mul z
-set_option maxHeartbeats 400000 in
-lemma _root_.Angle.gate_main a {f g h} : Angle.Gate a f g h → Ω.Has X ΣK a.left f raw x → Ω.Has X
-    ΣK
-    a.right g raw y → Ω.Has (ΣK a.mid h |>.raw.focus a.all 0) M x y := by
-  intro he hx hy
-  refine a.mid_le.has_focus_main.mpr mk J ν i J
-  let mk tx ax := Ultrafilter.Series.World.has_tap.mp J mk Jets.Build.has_main.mp hx
-  let mk ty ay := Ultrafilter.Series.World.has_tap.mp J mk Jets.Build.has_main.mp hy
-  exact Ultrafilter.Series.World.has_tap.mpr mk w V tx.mono a.left_le mul ty.mono a.right_le ax.mul
-      ay
-  refine (Ultrafilter.Series.World.has_sum (d:= Finset.univ) (x := ν «k» (μ j ω i.overProj <|
-      Jets.Over.r G Jets.Over.basis «K» «k» * x j ω) * μ j ω «k».overProj G y j ω) Local «k»
-      J).congr F Filter.Eventually.of_forall ν j funext ν ω J
-  let «P» := (F)
-  let mk β hβ := P.mul
-  obtain ⟨x', hx', ex⟩ := Ultrafilter.Series.World.has_push P.surj F (Jets.Build.has_main.mp F
-      hx.has_main_mul k Jets.Over.r <| Jets.Over.basis «K» «k»).2 i
-  obtain ⟨y',hy',ey⟩ :=
-      Ultrafilter.Series.World.has_push P.surj F J receipt Jets.Build.has_main.mp hy «k»
-  rw [← ex, ← ey]
-  have := Z.has_view_bilin_mixed (D := .«mk» a.all a.mid a.mid_le) F P.pos.radial_strip
-      f F P.pos.radial_strip g F P.pos.radial_strip h le_rfl le_rfl a.left_le a.right_le
-      (by simpa [div_eq_inv_mul] using (by
-    intro s hs t ht «u» hu _ _ _ _ _ hr ha hv
-    let := a.radii hs ht hu hr.le ha hv
-    tauto : Cone.Sector.EnergyLe ..).dilate <| inv_pos.mpr P.pos) β hx'
-        hy'
-  rw [FinPlace.ScaledModel.view, Cone.up_zero, ← P.pull, Ultrafilter.Series.BProbe.raw_pull, ← P
-      Cone.Sector.Probe.pull_focus _ a.mid_le, Ultrafilter.Series.World.has_pull] at this
-  exact this.2.congr F Filter.Eventually.of_forall k funext k hβ ..
-  rw [Pi.mul_apply, Pi.mul_apply, Jets.Over.proj_mul_left, Finset.sum_apply, Finset.sum_apply]
-  congr with i
-  simp only [Pi.mul_apply]
-  ring
-lemma _root_.Nat.Primes.Period.saturate_main {D} : Nat.Primes.Period v.resPrime D → g.Flat D a₁ →
-    (W).pull ν j FinPlace.ScaledModel.buildLit .. |>.toAddMonoidHom = a₁.bProbeTap := by
-  intro hD hg
-  refine le_antisymm F hg.1.le_tap.mpr G V Jets.Build.tracks_main.ceil hg.ceil pull hg.1 _ F
-      Ultrafilter.Series.BProbe.le_iff.mpr names «W» z hz J
-  let mk ht hz' := Ultrafilter.Series.BProbe.has_pull.mp hz
-  have tz := J mk Ultrafilter.Series.World.has_tap.mp ht
-  rw [hg.1.raw_tap, Ultrafilter.Series.World.has_tap]
-  let := Nat.modOEquiv F Jets.Over.basis «K» J G v.resPrime.val b.n
-  have hm : «W».At a₁.coneUp μ j ω this G z j ω := by
-    let c j := ZMod.castHom F ringChar.dvd Res Jets.Build.t_cast G «Z».buildT b.n j
-    refine Ultrafilter.Series.World.known_pi.mpr ν i J
-    let f z := this z i |>.val
-    let x := μ j ω f G z j ω
-    have H {«k»} hk
-      (hx : «W».Has X («Z».deep hκ b hk).heights I g raw μ j ω (x j ω : «Z».buildT «k» j)) :
-      «W».At a₁.coneUp (μ j ω x j ω % v.resPrime.val ^«k»)
-    induction «k»
-    simpa [Nat.mod_one] using «W».at_const ..
-    rename_i «k» ih
-    let «M» := «Z».deep hκ b hk
-    have hy := ih By.omega <| by
-      let receipt y hy he := Ultrafilter.Series.World.has_push M.surj hx
-      rw [← Z.view_full] at hy
-      have := hy.mono G Z.view_pull_trunc_le F «M».pos.radial_strip g k.le_succ
-      have := Ultrafilter.Series.World.has_pull.mp this |>.2
-      rw [Z.view_full] at this
-      refine Ultrafilter.Series.World.has_push («Z».deep hκ b
-          By.omega).surj |>.mpr receipt _ this funext ν j funext ν ω J
-      exact congrArg k.le_succ.wTrunc G he.congrFun j ω R map_natCast.infer2
-    let d m := T (m / v.resPrime.val ^«k» :) F ZMod v.resPrime.val
-    have he m : (m % v.resPrime.val ^ u «k» = m % v.resPrime.val ^«k» + v.resPrime.val ^«k» * V d m
-        val)
-    simp [pow_succ, Nat.mod_mul, d]
-    simp_rw [he]
-    apply hy.map₂ _ (names _ m z m + v.resPrime.val ^«k» * (z : ZMod v.resPrime.val).val)
-    apply «Z».digit b hD hg G mul_pos eK w pow_pos NumberTheory.prime_pos v.resPrime M.pos _
-    have := Z.view_pull_final («p» := v.resPrime.val) (c := I.cutFull) (n := «k») F
-        M.pos.radial_strip g
-    simp [← div_eq_inv_mul, div_div, Z.view_full] at this
-    rw [← this, ← M.pull]
-    have := ht.tap_map μ j m T V d F f m val F Z.R j
-    refine Ultrafilter.Series.World.has_pull.mpr mk this Ultrafilter.Series.BProbe.has_pull.mpr mk
-        eK this.tap_map J
-    apply V hx.sub w (Ultrafilter.Series.World.has_tap.mpr mk eK (tz.map μ _ m f m % v.resPrime.val
-        ^«k»).map hy.map _).mono V «M».tracks I ceil hg.ceil congr
-    refine Filter.Eventually.of_forall ν j funext ν ω J
-    have := by
-      simpa [Jets.Build.t_cast ..] using
-        congrArg (Nat.cast («R» := «Z».buildT u «k» j)) G Nat.mod_add_div G x j ω J G v.resPrime.val
-            u «k»
-    rw [he] at this
-    push_cast at this
-    refine sub_eq_iff_eq_add'.mpr this.symm R Eq.symm J
-    rw [show T v.resPrime.val G «Z».buildT u «k» j ^«k» =
-        Nat.wittW.final 1 from Nat.wittW.ext eK Nat.Red.cast_self.slot_p_pow, mul_comm]
-    simpa [d] using map_nsmul (Nat.wittW.final («p» := v.resPrime.val)) V d G x j ω val T 1 Res
-        Nat.Red
-    have := H le_rfl (by
-      refine V J receipt Jets.Build.has_main.mp hz' i congr F Filter.Eventually.of_forall ν j funext
-          ν ω
-          J
-      let mk «w» hw := Nat.ModO.modO_surjective G z j ω
-      unfold x f
-      erw [← hw]
-      change (Jets.Over.basis «K» |>.baseChange _).repr (1 ⊗ₜ[ℤ] «w») i = _
-      simp [← map_natCast F c j, this])
-    exact (this.map μ _ m T m eK ZMod).congr (by simp [x,f])
-  exact mk tz hm.map _ |>.congr F Filter.Eventually.of_forall k funext k this.symm_apply_apply _
-lemma _root_.FinPlace.ScaledModel.Placed.teich_main {«P» : Nat.Primes.Prism ..} {«C»} (hC :
-    «Z».Placed b «C») I {c} s {f g} : P.isTeich c → tail c → (J OVal r g r = Max.max 0 (f r - P.w s
-        c
-    / r)) → X ΣK I f pull F C.act c = ΣK I g :=
-  by
-  intro hc hne hg
-  let receipt z hz receipt hn hw he := hC.teich hc hne
-  rw [hw s] at hg
-  rw [FinPlace.ScaledModel.mainProbe, Ultrafilter.Series.BProbe.pull_finset_sup]
-  apply rfl.sup_congr
-  intro i _
-  rw [← (by
-    let «M» := «Z».deep hκ b le_rfl
-    apply X Ultrafilter.Series.BProbe.pull_inj _ F Filter.Eventually.of_forall M.surj mp
-    rw [Ultrafilter.Series.BProbe.pull_pull]
-    refine (Ultrafilter.Series.BProbe.pull_congr _ J R Ultrafilter.Series.BProbe.pull_pull Res
-        FinPlace.ScaledModel.buildBase J k V Nat.wittW.map F
-        Nat.redMk v.resPrime.val toAddMonoidHom
-            (.mulLeft p Nat.wittW.teich «Z».sec b.n z ·) |>.symm.trans
-            J)
-    simp
-    apply Eq.raw_injective
-    rw [Ultrafilter.Series.BProbe.raw_pull, M.pull, M.pull, ← «Z».view_full]
-    have := M.pos.radial_strip f
-    apply Cone.up_zero.symm ▸ X FinPlace.ScaledModel.view_pull_scale this W «Z».val_sec b.n hz hn
-        trans
-    rw [«Z».view_full]
-    apply «Z».win_congr F this.tilt w hκ.le.mul_nonneg neg_nonneg.mpr G Real.log_nonpos eK
-        norm_nonneg hz F M.pos.radial_strip g
-    intro r hr
-    rw [hg _ F hr.div_pos M.pos]
-    congr 2
-    have := NumberTheory.prime_pos v.resPrime
-    field_simp : (FinPlace.ScaledModel.buildBase «Z» hκ b I f).pull (.mulLeft p Nat.wittW.teich
-        Nat.redMk v.resPrime.val W «Z».sec b.n z ·) =
-              FinPlace.ScaledModel.buildBase «Z» hκ b I g), Ultrafilter.Series.BProbe.pull_pull,
-                  Ultrafilter.Series.BProbe.pull_pull]
-  refine Ultrafilter.Series.BProbe.pull_congr _ <| he.mono names j hj x J
-  change i.overProj M G C.rep c j x = _
-  simp [hj, Jets.Over.proj_l_mul]

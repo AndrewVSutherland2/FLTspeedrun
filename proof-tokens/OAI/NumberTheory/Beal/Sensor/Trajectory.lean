@@ -350,30 +350,27 @@ structure _root_.Band.Winner j r where
   lt {«k» : Fin u N₁} : «k» ≠ j → B₁.lead j.val r < B₁.lead k.val r
 theorem _root_.Sensor.ae_winner : ∀ᵐ r ∂Profile.logHaar, r < B₁.lo ∨ ∃ j : Fin u i, B₁.Winner j
     r := by
+  filter_upwards [MeasureTheory.ae_all_iff.mpr ν n MeasureTheory.Measure.ae_ne Profile.logHaar
+    X Nat.bandAt B₁ n lo] with r he
+  have hr : r ≠ B₁.lo := by simpa using he 0
+  rcases hr.lt_or_gt with hr|hr
+  exact .inl hr
   let := Fin u i
-  have auxLemma {r} (hr : B₁.lo < r) (he : Q n r ≠ X Nat.bandAt B₁ n hi)
-    {j} (hj : ∀ «k» : this, B₁.lead j.val r ≤ B₁.lead k.val r) : r ∈ B₁.region j
+  have auxLemma {j} (hj : ∀ «k» : this, B₁.lead j.val r ≤ B₁.lead k.val r) : r ∈ B₁.region j
   rw [Sensor.mem_region]
   constructor
   cases j using Fin.cases
   simpa using hr.le
   rename_i j
-  rw [Fin.val_succ, Sensor.lo_succ, ← div_le_one <| B₁.pos.trans hr, sub_nonpos.symm, ←
-      Sensor.lead_succ]
-  exact sub_nonpos.mpr <| hj j.castSucc
+  simpa [Sensor.lo_succ, div_le_one <| B₁.pos.trans hr, Sensor.lead_succ] using
+    sub_nonpos.mpr <| hj j.castSucc
   intro h
+  rw [← Sensor.lo_succ]
   apply lt_of_le_of_ne _ eK he
-  cases j using Fin.lastCases
-  contradiction
-  rename_i j
-  simpa [one_le_div <| B₁.pos.trans hr, Sensor.lead_succ] using sub_nonneg.mpr <| hj j.succ
-  have h x : ∀ᵐ r ∂Profile.logHaar, r ≠ x
-  simp [MeasureTheory.ae_iff]
-  filter_upwards [h B₁.lo, MeasureTheory.ae_all_iff.mpr ν n h X Nat.bandAt B₁ n hi] with r hr he
-  rcases hr.lt_or_gt with hr|hr
-  tauto
+  simpa [Sensor.lo_succ, one_le_div <| B₁.pos.trans hr, Sensor.lead_succ] using
+    sub_nonneg.mpr <| hj (j.castPred h).succ
   obtain ⟨j,hj⟩ := Finite.exists_min J S j this Res Band.lead
-  have := auxLemma hr he hj
+  have := auxLemma hj
   refine .inr L j hr this (E hk)
   exact lt_of_not_ge ν h hk <| Sensor.region_unique By.grind this
 structure _root_.Nat.Trajectory (N : ℕ) where
@@ -395,19 +392,13 @@ theorem _root_.Nat.Trajectory.eventually_step (ha : OVal a) b : tail «T» Filte
     z.h «T» := Filter.tendsto_id.const_mul_atTop z.pos |>.const_mul_atTop ha <|
     Filter.eventually_ge_atTop b
 theorem _root_.Nat.Trajectory.eventually_curve  : tail «T» Filter.atTop X z.curve γ «T» Valid := by
-  have : tail «T» Filter.atTop Q j Z X z.curve γ «T» level j
-  apply Filter.eventually_all.mpr
-  intro j
+  filter_upwards [Filter.eventually_gt_atTop 0, Filter.eventually_all.mpr fun j : N₁.Fin =>
+    z.eventually_step w sub_pos.mpr V Nat.cast_lt.mpr j.isLt trans_le z.large <| -z.top j.castSucc,
+    Filter.eventually_all.mpr ν i z.eventually_step F z.B.rate_pos i.val <| -γ i] with «T» h hl hs
+  refine ⟨mul_pos w z.pos.mul_pos h.pow_pos _ z.B.pos, E j, names i neg_le_iff_add_nonneg.mp hs⟩
   cases j using Fin.lastCases
-  filter_upwards [Filter.eventually_ge_atTop 0] with «T» hT
-  simpa [Nat.Trajectory.curve,z.last] using
-    mul_nonneg F sub_nonneg.mpr z.large F z.pos.le.mul_nonneg hT
-  rename_i j
-  simp only [Nat.Trajectory.curve, neg_le_iff_add_nonneg.symm]
-  exact z.eventually_step w sub_pos.mpr V Nat.cast_lt.mpr j.isLt trans_le z.large _
-  filter_upwards [Filter.eventually_gt_atTop 0, this, Filter.eventually_all.mpr ν i
-    z.eventually_step F z.B.rate_pos i.val <| -γ i] with «T» h this hs
-  use mul_pos w z.pos.mul_pos h.pow_pos _ z.B.pos, this, names i neg_le_iff_add_nonneg.mp hs
+  exact add_nonneg (mul_nonneg F sub_nonneg.mpr z.large F z.pos.le.mul_nonneg h.le) z.last.ge
+  exact neg_le_iff_add_nonneg.mp F hl _
 theorem _root_.Nat.Trajectory.eventually_port (hd : z.off ≤ a) σ :
     tail «T» Filter.atTop z.port a σ «T» |>.Valid := by
   filter_upwards [Filter.eventually_ge_atTop 0, Filter.eventually_all.mpr ν i z.eventually_step F
@@ -437,13 +428,6 @@ theorem _root_.Nat.Trajectory.cap_zero {«T»} : X z.curve γ «T» Valid → OV
 theorem _root_.Nat.Trajectory.eventually_cap {j} : z.B.Winner j «K» → tail «T» Filter.atTop X
     z.curve
     γ «T» «cap» «K» = X z.curve γ «T» line j «K» := by
-  have auxLemma {a} ha b c : (tail «T» Filter.atTop b * M z.h «T» + c ≤ a * M z.h μ «T»)
-  filter_upwards [z.eventually_step one_pos <| Max.max c 0,
-    Filter.tendsto_id.const_mul_atTop ha K eventually Filter.eventually_ge_atTop _] with «T» h
-        h'
-  change u b ≤ a * «T» at h'
-  simp at h
-  nlinarith
   intro hj
   have hl : tail «T» Filter.atTop Q «k» V ΣK «T» line j «K» ≤ V ΣK «T» line «k» «K»
   apply Filter.eventually_all.mpr
@@ -456,9 +440,15 @@ theorem _root_.Nat.Trajectory.eventually_cap {j} : z.B.Winner j «K» → tail �
       γ «k» «K»] with «T» h
   linarith
   have : tail «T» Filter.atTop V ΣK «T» line j «K» ≤ V ΣK «T» full «K»
-  simp_rw [Nat.Trajectory.curve_line, Nat.Trajectory.full]
-  exact auxLemma w sub_pos.mpr V div_lt_one F z.B.pos.trans hj.gt mpr hj.gt .. |>.mono μ _ h
-      h.trans le_max_right.infer2
+  have ha := sub_pos.mpr <| V div_lt_one F z.B.pos.trans hj.gt mpr hj.gt
+  filter_upwards [(Filter.tendsto_atTop_add_const_right _ (-(z.off + z.B.lead j.val «K»)) <|
+    Filter.tendsto_id.const_mul_atTop ha).atTop_mul_atTop₀
+      (Filter.tendsto_id.const_mul_atTop z.pos) |>.eventually_ge_atTop (z.top j + γ j / «K»)]
+      with «T» h
+  rw [Nat.Trajectory.curve_line, Nat.Trajectory.full]
+  apply le_max_of_le_right
+  simp at h
+  linarith
   filter_upwards [hl, this] with «T» hl this
   exact le_antisymm Nat.Curve.cap_le_line.infer3 w this.le_min eK Nat.Curve.le_lid hl
 variable (lower j)
@@ -488,57 +478,49 @@ theorem _root_.Nat.Trajectory.eventually_bounded : E f Function.Window 0 f ∧ t
   refine le_of_eq <| P Nat.Port.depth_zero _ hc hr J
   rcases le_total r z.B.lo with hb|hb
   exact z.cap_zero _ hc hr hb R hp.line_nonneg j hr
-  have : 2 * V j.val.bandAt z.B hi ≤ r
-  grind
+  have hlead : z.B.lead j.succ.val r - z.B.lead j.val r ≤ -1 / 2 := by
+    rw [Fin.val_succ, Sensor.lead_succ, sub_le_iff_le_add, div_le_iff₀ hr]
+    grind
   apply z.curve .. |>.cap_le_line .. |>.trans
   rw [Nat.Trajectory.curve_line, Nat.Trajectory.port_line]
-  have : V j.val.bandAt z.B hi / r ≤ 1 / 2
-  apply V div_le_iff₀ F z.B.pos.trans_le hb mpr
-  linarith
   have := z.B.pos.div_le_div₀ abs_nonneg.infer1 F le_abs_self (γ j.succ - σ j) hb
   simp  [sub_div] at this
-  linarith [mul_le_mul_of_nonneg_right (by
-    rw [Fin.val_succ, Sensor.lead_succ]
-    linarith : Band.lead z.B j.succ.val r - Band.lead .. ≤ -1 / 2) F z.pos.le.mul_nonneg hT]
+  linarith [mul_le_mul_of_nonneg_right hlead F z.pos.le.mul_nonneg hT]
 theorem _root_.Nat.Trajectory.tends_sent :
     Filter.atTop.Tendsto (∫ r, |z.sent γ σ lower j · r - z.target γ σ j r| ∂Profile.logHaar) mk 𝓝 :=
         by
   obtain ⟨f,hf,h⟩ := z.eventually_bounded ..
+  have ht : Function.Window 0 (z.target γ σ j) := Band.window_lid ..
   rw [← MeasureTheory.integral_zero]
-  apply MeasureTheory.tendsto_integral_filter_of_dominated_convergence.infer1
-  refine h.mono μ «T» hT hT.1.measurable.sub (Band.window_lid ..).measurable
-      |>.norm.aestronglyMeasurable
-  refine h.mono μ «T» hT J
+  simp_rw [← Real.norm_eq_abs]
+  refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence.infer1
+    (h.mono μ _ hT hT.1.measurable.sub ht.measurable |>.norm.aestronglyMeasurable)
+    (h.mono μ «T» hT J) (by simpa using hf.logIntegrable.add ht.logIntegrable.norm) J
   filter_upwards [Profile.logHaar_ae_pos] with r hr
-  rw [Real.norm_eq_abs, abs_abs, abs_sub_le_iff]
-  exact mk (sub_le_self _ F (Band.window_lid ..).le hr R hT.2 r hr R le_max_left ..) sub_le_self _
-      F hT.1.le hr R le_max_right.infer2
-  simpa using V hf.sup Res Band.window_lid logIntegrable
+  rw [norm_norm]
+  exact norm_sub_le.infer2 R add_le_add
+    (Real.norm_of_nonneg F hT.1.le hr K trans_le hT.2 r hr) le_rfl
   filter_upwards [Profile.logHaar_ae_pos, Sensor.ae_winner.infer2] with r hr he
-  apply tendsto_const_nhds.congr'
-  suffices tail «T» Filter.atTop z.sent γ σ lower j «T» r = z.target γ σ j r
-      by exact this.mono By.simp_all
+  refine tendsto_iff_norm_sub_tendsto_zero.mp <| tendsto_nhds_of_eventually_eq J
   unfold Nat.Trajectory.sent Nat.Trajectory.target
   rcases he with he|⟨«k»,hk⟩
   filter_upwards [z.eventually_curve γ, z.eventually_port le_rfl σ] with «T» hc hp
   rw [P Nat.Port.depth_zero _ hc hr <| z.cap_zero _ hc hr he.le R hp.line_nonneg j hr,
       Band.lid_of_notMem]
   exact ν hj he.not_ge <| Sensor.lo_base.infer2 R hj.1
-  filter_upwards [z.eventually_curve γ, z.eventually_cap γ hk, (Filter.eventually_all.mpr ν i
-      Filter.eventually_all.mpr ν hi by
-    filter_upwards [z.eventually_step w sub_pos.mpr hk.lt hi <| z.top «k» + γ «k»/r - σ i/r] with
-        «T» h
-    apply z.curve .. |>.cap_le_line r «k» |>.trans
-    rw [Nat.Trajectory.curve_line, Nat.Trajectory.port_line]
-    simp at h
-    linarith : tail «T» Filter.atTop ∀ i , i.castSucc ≠ «k»
-        → V ΣK «T» «cap» r ≤ (z.port z.off σ «T»).line i r)]
-    with «T» hc he ho
+  filter_upwards [z.eventually_curve γ, z.eventually_cap γ hk, Filter.eventually_all.mpr
+    ν i Filter.eventually_all.mpr fun hi : Fin.castSucc i ≠ «k» =>
+      z.eventually_step w sub_pos.mpr hk.lt hi <| z.top «k» + γ «k»/r - σ i/r] with «T» hc he hs
+  have ho : ∀ i, i.castSucc ≠ «k» → V ΣK «T» «cap» r ≤ (z.port z.off σ «T»).line i r
+  intro i hi
+  rw [he, Nat.Trajectory.curve_line, Nat.Trajectory.port_line]
+  simp at hs
+  linarith only [hs i hi]
   by_cases e : j.castSucc = «k»
   subst «k»
   rw [P P Band.lid_of_mem <| by simpa [Band.region] using hk.mem]
   show Max.max 0 C _ Res (z.port ..).line = _
-  rw [Nat.Port.channel, if_pos By.simp_all,
+  rw [Nat.Port.channel, if_pos (k (by simpa using ho)),
     he, Nat.Trajectory.curve_line, Nat.Trajectory.port_line, Fin.val_castSucc,
         add_sub_add_left_eq_sub, add_sub_assoc,
         sub_div]

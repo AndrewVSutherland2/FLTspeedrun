@@ -48,7 +48,11 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMo
   by_cases h : r ∈ D <;> simp [h, Band.up_of_mem, Band.up_of_notMem]
 def _root_.FinPlace.ScaledModel.RealizesProfile.smul (a : 𝓞 «K») : ΣK f <| a • x := by
   use hx.typed.map W z M a z, hx.floor.map μ _ z a*z
-  simpa using hf.has_view_const_mul _ hx.has
+  simp only [Pi.smul_apply, smul_eq_mul, map_mul]
+  exact Ultrafilter.Series.World.has_pull.mp F hx.has.mono
+      (Cone.Sector.Probe.pull_focus.infer2 _ c.le |>.trans_le <| c.le.focus_mono W
+        FinPlace.ScaledModel.win_pull_bilin_le hf Profile.Shape.mul
+          (ν j «L».glob j a)) |>.2
 include hf in
 theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a • x) ↔ (μ <| ν r Max.max 0
     <| f r - κ * -Real.log F v.abv a / r) x := by

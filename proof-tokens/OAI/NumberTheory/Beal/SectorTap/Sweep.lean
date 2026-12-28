@@ -186,17 +186,7 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype
   grw [hm]
   simp [mul_left_comm, mul_pow.infer3.symm, Real.exp_add.infer2.symm, add_neg_cancel]
   linarith
-variable {«X» A : Type}
-theorem _root_.Matrix.Residual.flip_sum [Fintype «X»] (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X»,
-    (Q x f F e x a = -f x a) ∧ R x b b ≠ a → f F e x b = f x b) s : 𝔼 x, μ S L a s G f x a = ∑ a ∈
-        s, 𝔼 x, μ ‖f x a‖ := by
-  simp_rw [real_inner_self_eq_norm_sq.infer1.symm, sum_inner, inner_sum, Finset.expect_sum_comm]
-  refine Finset.sum_congr rfl μ a ha Finset.sum_eq_single_of_mem a ha names b _ hba J
-  obtain ⟨e⟩ := hf a
-  apply eq_zero_of_neg_eq
-  rw [Finset.expect_neg_distrib.infer2.symm]
-  apply Fintype.expect_equiv e
-  simp_all
+variable {A : Type}
 variable [NFld K₂] [Fintype A] {«B» : Matrix A A F 𝓞 K₂} {h «w» len} (r : «B».Residual h «w» len)
     (a «σ» y)
 def _root_.Matrix.Residual.value := S b r.lo σ a b * p σ «B» *ᵥ y <| b

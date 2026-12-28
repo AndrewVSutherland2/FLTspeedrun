@@ -99,47 +99,12 @@ end
 variable [NFld «K»] {v : FinPlace «K»} {κ b}
 section
 variable {«L» : v.ScaledModel κ} {«P» : v.resPrime.Prism
-    «K»} («T» : «L».series.Frame «P» b) {«B» H} («C» : b.Chart κ «B» H) (c : Beal.Cut) {i d} {s :
-        Finset F Slot «K»} (hu : v.abv F discr «K» = 1) (inB : J Local i s i.band ≤ «B») (apart :
-            (s : Set F Slot
-  «K»).Pairwise μ i j i.σ = j.σ → Disjoint T i.band F Set ℝ T j.band F Set ℝ) (hd : Z d) (hd' : d ≤
-  H)
+    «K»} («T» : «L».series.Frame «P» b) {«B» H} («C» : b.Chart κ «B» H) (c : Beal.Cut)
 def _root_.Ultrafilter.Series.Frame.sweepJet (i : Slot «K») t :=
   T.jet c.J fee 0 F v.jetsEmb i.σ 2 G C.rect i.band t
 def _root_.Ultrafilter.Series.Frame.sweepProbe i t := «T».sweepJet «C» c i t |>.pull T.lit
 def _root_.Jets.Sweep.cooled (s : Finset <| _) d :=
   s.sup ν i «T».sweepJet «C» c i H |>.cool d
-include hu inB apart hd hd'
-theorem _root_.Ultrafilter.Series.Frame.sweepJoint (y : v.sweepTile → 𝓞 «K») (hy : Q z
-    Nat.modO _ F y z = z) :
-    let  := d.coneUp.readTap k id
-    (this ⊔ s.sup ν i «T».sweepProbe «C» c i H |>.read k names z eK Nat.modO y).cost = this.cost + p
-        «L».U.asymptoticConst c.J.mass * 2 * L i s i.band.len * C H d := by
-  dsimp
-  erw [← map_finset_sup T G .«mk» ⟨J F Ultrafilter.Series.BProbe.read _, cap Beal.etype.read_sup ..⟩
-      eK Ultrafilter.Series.BProbe.read_bot Res SupBotHom (g := ν i «T».sweepProbe «C» c i H) s, ← P
-      Ultrafilter.Series.BProbe.raise_cool hd, hd.cost_raise _, (by
-    simp [Ultrafilter.Series.Frame.sweepProbe, Jets.Sweep.cooled,
-        Ultrafilter.Series.BProbe.cool_finset_sup, Ultrafilter.Series.BProbe.cool_pull,
-        Ultrafilter.Series.BProbe.pull_finset_sup] : (s.sup ν i Ultrafilter.Series.Frame.sweepProbe
-        ..).cool d = (Jets.Sweep.cooled «T» «C» c s d).pull T.lit),
-    T.cost_tile Nat.zero_le.infer1 b.big y hy C.full,
-    (by
-      rw [Jets.Sweep.cooled, T.additive_slots F v.discr_norm.trans hu Nat.zero_le.infer1 By.decide
-          le_rfl _ _, Finset.sum_mul, Finset.mul_sum]
-      apply rfl.sum_congr
-      intro i hi
-      rw [Ultrafilter.Series.Frame.sweepJet, P P T.jet_cool hd, T.cap_two _ Nat.zero_le.infer1,
-        C.area_cool By.tauto C.height le_rfl hd, max_eq_left <| sub_nonneg.mpr hd']
-      exact cap Ultrafilter.Series.BProbe.cool_le.infer2
-      intro i hi j hj h eq
-      exact C.flat By.tauto C.height le_rfl |>.onBand.disjoint (C.flat By.tauto C.height
-          le_rfl).onBand F Set.disjoint_left.mpr W h₁ names h₂ G Set.disjoint_left.mp w W apart hi
-              hj h v.emb_inj eq F C.mem.mp h₁ C.mem.mp: (Jets.Sweep.cooled ..).«cap» = ν M
-                _ C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
-  grind
-  exact Finset.sup_le μ i hi P Ultrafilter.Series.BProbe.cool_le R Trans.trans P P T.jet_le_block V
-      T.block_mono W C.mono By.tauto C.height le_rfl
 def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu : G w v.abv discr «K»)
     : «L».SweepPack c «B» H where
   N := v.resPrime.val ^ b.n
@@ -173,7 +138,34 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu :
         ht',sc hd By.linarith]
     ring
     exact LE.le.bProbePull_mono _ <| P T.jet_mono _ <| C.mono le_rfl hd ht
-  joint y hy inB apart hd hd' := «T».sweepJoint «C» c hu inB apart hd hd' y hy
+  joint {s} {d} y hy inB apart hd hd' := by
+    dsimp
+    erw [← map_finset_sup T G .«mk» ⟨J F Ultrafilter.Series.BProbe.read _,
+          cap Beal.etype.read_sup ..⟩
+        eK Ultrafilter.Series.BProbe.read_bot Res SupBotHom (g := ν i «T».sweepProbe «C» c i H) s,
+        ← P Ultrafilter.Series.BProbe.raise_cool hd, hd.cost_raise _, (by
+      simp [Ultrafilter.Series.Frame.sweepProbe, Jets.Sweep.cooled,
+          Ultrafilter.Series.BProbe.cool_finset_sup, Ultrafilter.Series.BProbe.cool_pull,
+          Ultrafilter.Series.BProbe.pull_finset_sup] : (s.sup ν i
+            Ultrafilter.Series.Frame.sweepProbe
+          ..).cool d = (Jets.Sweep.cooled «T» «C» c s d).pull T.lit),
+      T.cost_tile Nat.zero_le.infer1 b.big y hy C.full,
+      (by
+        rw [Jets.Sweep.cooled, T.additive_slots F v.discr_norm.trans hu Nat.zero_le.infer1 By.decide
+            le_rfl _ _, Finset.sum_mul, Finset.mul_sum]
+        apply rfl.sum_congr
+        intro i hi
+        rw [Ultrafilter.Series.Frame.sweepJet, P P T.jet_cool hd, T.cap_two _ Nat.zero_le.infer1,
+          C.area_cool G inB i hi C.height le_rfl hd, max_eq_left <| sub_nonneg.mpr hd']
+        exact cap Ultrafilter.Series.BProbe.cool_le.infer2
+        intro i hi j hj h eq
+        exact C.flat G inB i hi C.height le_rfl |>.onBand.disjoint (C.flat G inB j hj C.height
+            le_rfl).onBand F Set.disjoint_left.mpr W h₁ names h₂ G Set.disjoint_left.mp w W apart hi
+                hj h v.emb_inj eq F C.mem.mp h₁ C.mem.mp: (Jets.Sweep.cooled ..).«cap» = ν M
+                  _ C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
+    grind
+    exact Finset.sup_le μ i hi P Ultrafilter.Series.BProbe.cool_le R Trans.trans P P T.jet_le_block
+        V T.block_mono W C.mono G inB i hi C.height le_rfl
 end
 variable {«L» : v.ScaledModel κ} {«W»} {«P» : v.resPrime.Prism
   «K»} {«T» : «L».series.Frame «P» b} {x y}

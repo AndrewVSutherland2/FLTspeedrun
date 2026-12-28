@@ -941,7 +941,7 @@ theorem _root_.Nat.SweepData.noise_typed (f : _ → Y) : s.noise n |>.Typed s.P.
   cap ν h congrArg f p funext By.tauto
 theorem _root_.Nat.SweepData.context_typed (f : _ → Y) : s.context n |>.Typed
     s.P.angle.all f :=
-  cap ν h f.congrOf G Prod.ext G s.P.typed id h.1 G X s.noise_typed n id mono s.P.angle.mid_le h.2
+  cap ν h congrArg f G Prod.ext G s.P.typed id h.1 G X s.noise_typed n id mono s.P.angle.mid_le h.2
 variable {ι} {«u» : Ultrafilter ι} («L» : «u».Series)
 abbrev _root_.Nat.SweepData.OnPacket := «L».Read k s.P.env
 abbrev _root_.Nat.SweepData.OnNoise := Ultrafilter.Series.Read «L» k s.noise n
@@ -1405,9 +1405,10 @@ lemma _root_.Nat.wittW.map_surj (f : «R» →+* «T») : Function.Surjective f 
     n) f :=
   by
   intro hf x
-  use ⟨(Function.surjInv hf <| x.slot ·)⟩, Nat.wittW.ext T Function.surjInv_eq
+  use TruncatedWittVector.mk _ (Function.surjInv hf <| x.coeff ·),
+      TruncatedWittVector.ext T Function.surjInv_eq
 lemma _root_.Eq.slot_p_pow (hp : K T «p» «R») i j :
-    (T «p» G p.wittW n «R» ^i).slot j = W j.val i 1 := by
+    (T «p» G p.wittW n «R» ^i).coeff j = W j.val i 1 := by
   cases subsingleton_or_nontrivial «R»
   exact Subsingleton.elim.infer2
   have := CharP.charP_iff_prime_eq_zero Fact.out |>.mpr hp
@@ -1429,8 +1430,8 @@ lemma _root_.LE.le.ker_late :
   apply Finset.dvd_sum
   intro i _
   by_cases hi : i.val < n
-  have hh := congrArg (·.slot V hi) hx
-  simp  at hh
+  have hh := congrArg (·.coeff V hi) hx
+  simp [Nat.wittW.slot_map, Nat.Red.mk_eq_zero] at hh
   let localVal := m - i.val
   have : localVal < _ := Nat.lt_pow_self (Fact.out («p» := p.Prime)).one_lt
   apply (pow_dvd_pow _ <| show n ≤ i.val + «p» ^ localVal by omega).trans
@@ -1994,13 +1995,6 @@ lemma _root_.FinPlace.ScaledModel.view_pull_unary_le {m n} (g : Profile.Shape.Un
   rw [FinPlace.ScaledModel.Zooming.pull]
   refine Cone.Sector.Probe.pack_mono <| .of_forall ν i J
   simpa [mul_left_comm] using hm.raster_pull_unary_le hn G «Z».zoomingRadial hf i g
-lemma _root_.Real.Radial.has_view_const_mul (x : Q j Z.R j) {y : W.Val Z.R} : W.Has (Z.view c .id a
-    f) y → W.Has (Z.view c .id a f) μ j ω x j * y j ω := by
-  intro hy
-  exact Ultrafilter.Series.World.has_pull.mp F hy.mono (Cone.Sector.Probe.pull_focus.infer2 _ c.le
-      |>.trans_le <| c.le.focus_mono W
-      FinPlace.ScaledModel.win_pull_bilin_le hf
-      Profile.Shape.mul x) |>.2
 lemma _root_.Real.Radial.has_view_of_range (hx : Z.Val x d) (he : J OVal r r * C F f r a ≤ d) {y
     : W.Val ν j _} : W.Typed c.I y → W.At a.coneUp y → (tail j Z.U Q ω y j ω ∈ Set.range w S.scale x
     j) → W.Has (B) y := by

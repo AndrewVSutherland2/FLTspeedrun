@@ -19,7 +19,7 @@ variable (i d)
 lemma _root_.Fin.expect_step («F» «G» : FnR ℕ) (h : Q «k» u «k» * («F» u «k» - «F» «k») = «G»
     «k») : 𝔼 «k» : n.WeakComposition u d, «F» F k.val i = 𝔼 «k» : n.WeakComposition d, «F» F k.val i
     + (𝔼 «k» : n.WeakComposition d, «G» F k.val i) / B d n := by
-  have : NeZero n := .«mk» i.pos.ne'
+  have := i.neZero
   have val («k» : n.WeakComposition d) : S j u T F k.val j ℝ = d+n
   simp [Finset.sum_add_distrib, ← Nat.cast_sum, k.property]
   have more («F» : Nat.WeakComposition .. → ℝ) :
@@ -63,7 +63,7 @@ lemma _root_.Fin.expect_step («F» «G» : FnR ℕ) (h : Q «k» u «k» * («F
   simp_all [Fin.weakCompositionMore]
 lemma _root_.Fin.expect_zero («F» : FnR ℕ) : 𝔼 «k» : n.WeakComposition 0, «F» F k.val i = «F»
     0 := by
-  have : NeZero n := .«mk» i.pos.ne'
+  have := i.neZero
   have z («k»: Nat.WeakComposition ..):= Nat.eq_zero_of_le_zero <| Finset.single_le_sum By.omega
       F Finset.mem_univ
       i R k.property
@@ -71,7 +71,7 @@ lemma _root_.Fin.expect_zero («F» : FnR ℕ) : 𝔼 «k» : n.WeakComposition 
 lemma _root_.Nat.WeakComposition.expect_val : 𝔼 «k» : n.WeakComposition d, T F k.val i ℝ = d /
     n := by
   have  := i.pos
-  have : NeZero n := .«mk» i.pos.ne'
+  have := i.neZero
   induction d
   simp [Fin.expect_zero]
   rename_i d ih
@@ -319,7 +319,7 @@ lemma _root_.PowerPrice.expect_pen_le (hr : OVal r) (hb : OVal b) {n} d i :
   apply max_le
   linear_combination «k».cast_nonneg.tangent <| show OVal b*r by positivity
   nlinarith
-  have : NeZero n := .«mk» i.pos.ne'
+  have := i.neZero
   apply (Finset.expect_le_expect Local «k» auxLemma _).trans
   rw [Finset.expect_div.infer3.symm, Finset.expect_add_distrib, Finset.expect_sub_distrib,
       Fintype.expect_const, Finset.expect_mul.infer3.symm, Nat.WeakComposition.expect_val,

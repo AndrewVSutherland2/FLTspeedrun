@@ -1635,6 +1635,12 @@ theorem _root_.Layout.Pure.contract [Fintype S'] {«T» : «X» × S' → «K»}
   rw [← r.prod_coe_sort]
   congr with i
   exact hg i _ _ mk By.simp Res N.coord_eq_iff V Quotient.out_eq _ symm
+def _root_.Layout.Pure.chain [Fintype S'] {a : «X» × S' → «K»} {b : S' × «Z» → «K»}
+    (hf : V L₁.prod N Pure a) (hg : V N.prod N₁ Pure b) :=
+  let h := V L₁.prod N₁ local_fst N
+  let g := V L₁.prod N₁ local_snd N
+  V V hf.pull (V V L₁.local_fst N₁ comp h prod g) mul
+      F hg.pull (g.prod F V L₁.local_snd N₁ comp h) contract
 theorem _root_.Layout.Res.trans [Finite «X»] [Finite S'] : L₁.Res «T» N f → N.Res f N₁ «V» →
     L₁.Res
     «T» N₁ «V» := by
@@ -1643,11 +1649,7 @@ theorem _root_.Layout.Res.trans [Finite «X»] [Finite S'] : L₁.Res «T» N f 
   rw [Layout.res_iff] at h «k» ⊢
   let receipt Y hf e := h
   let receipt g hg e' := «k»
-  let := L₁.prod N₁ |>.prod N
-  refine (G V V hf.pull (cap W h mk h.1.1 h.2 : this.Local F L₁.prod N ν «p» fee «p».1.1
-      «p».2) mul F hg.pull (cap W h mk h.2 h.1.2: this.Local F N.prod N₁ ν «p» fee «p».2 «p».1.2)
-      contract
-          E z)
+  refine (G F hf.chain hg E z)
   simp  [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 theorem _root_.Function.res_pull_mul [Finite «X»] «T» {f} {g: S' → «K»}: N.Local L₁ f → N.Pure g →

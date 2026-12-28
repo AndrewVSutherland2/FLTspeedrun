@@ -179,7 +179,8 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     have aux {f x} (hf : Real.Radial a f) (he : a.hLow «k» f) : W.Has (ΣK P a
         (f <| (q₁ ^ n : ℕ) * ·)) x → W.Has G ΣK P a f μ i «w» x i «w» ^ (q₁ ^ n : ℕ) := by
       have aux n {f} (hf : Real.Radial a f) : W.Has (ΣK P a f) x → E y W.Has («L».raster I G
-          Nat.wShape «p» u n a f) y ∧ (μ j ω Nat.wittW.base <| y j ω) = x
+          Nat.wShape «p» u n a f) y ∧ (μ j ω TruncatedWittVector.coeff («p» := «p».val) 0
+              G y j ω) = x
       intro hx
       have := p.prop.pos
       have eq n := hf.raster_pull_unary («L» := «L») (I₁ :=
@@ -227,7 +228,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
           post_tapSeq μ _ x x ^ _
       simp
       refine Filter.Eventually.of_forall μ i ω J
-      simp [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ, Nat.wittW.base]
+      simp [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ]
       exact Finset.dvd_sum Local i dvd_mul_of_dvd_left By.simp _
     use hf, low hf this (aux hf this F hx.mono J) F hx.mono hs.saturationRadial.tap_le_raster p
         hdiv.mono by simp_all

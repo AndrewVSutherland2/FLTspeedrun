@@ -169,7 +169,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
   have hm i σ : (Width.block «K» _ *ᵥ (a ·)) fee i σ = Width.fold p σ Width.pack «K» _ a i
   simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply, Width.Rmat,
       Width.pack, Module.Basis.equivFun_symm_apply, Width.fold,
-      Finset.sum_add_distrib, add_mul, mul_comm, Complex.mul_re, Complex.mul_im, mul_add]
+      Finset.sum_add_distrib, mul_comm, Complex.mul_re, Complex.mul_im, mul_add]
   simp [Function.ms, Fintype.expect_eq_sum_div_card, Embeddings.card, ← Finset.sum_div,
       div_div]
   rw [mul_comm T (k) ℝ, div_le_iff₀ By.positivity]
@@ -186,7 +186,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
     using auxFold x x
   simp [Fintype.sum_prod_type, hm, aux] at this
   apply this.trans_eq
-  simp [Real.widthRadius, ← mul_assoc, mul_pow, sq_sqrt By.positivity, mul_assoc]
+  simp [Real.widthRadius, mul_pow, mul_assoc]
 end
 open BigOperators Classical
 section
@@ -1038,8 +1038,8 @@ theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i «k» :
     have hsum x z j : (S a W w P.slot P.deg a j F W P.term i x z a = (P.stage.M *ᵥ P.mix x z) j)
     rw [Fintype.sum_sum_type, ← Equiv.sum_comp Res finProdFinEquiv, Fintype.sum_prod_type]
     simp [Nat.Setup.deg, Nat.Setup.term, Nat.Setup.slot, Nat.Setup.N, Nat.widthLow.len,
-        P Nat.add_mul_div_left P.pos, Fin.ext_iff,
-        Nat.mod_eq_of_lt Fin.isLt.infer1, ← Fin.ext_iff, j.isLt.div_eq_of_lt]
+        P Nat.add_mul_div_left P.pos,
+        Nat.mod_eq_of_lt Fin.isLt.infer1, j.isLt.div_eq_of_lt]
     have twist r a b : E c B a b / P.q = a / P.q + b / P.q + c ∧
       P.stage.widthTwist F P.slot r F P.slot a F P.slot b =
       if B a b % P.q = r % P.q then P.L.δ ^ c else 0

@@ -928,8 +928,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.CompressionImpliesPhaseB := by
   diag_bound s
   rw [E.value_eq]
   let := Fintype.ofFinite B'.Job
-  rw [show 1 / 4 = Nat.diagonalErr 2 by
-      norm_num [Nat.diagonalErr], ve B',
+  rw [Nat.diagonalErr_two, ve B',
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.value,
     finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
   refine Real.Near.sum_budget («k» := s.recutVolume) (n := s.recutVolume * s.B 1) J (by

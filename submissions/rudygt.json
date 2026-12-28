@@ -2,7 +2,10 @@
   "submitter": "Rudy Alvarez",
   "models": [
     "GPT-6.3 Astra (Codex)",
-    "GPT-6 (Codex)"
+    "GPT-6 (Codex)",
+    "Claude Opus 5.6",
+    "Claude Opus 5.5",
+    "Gemini 4 Neon"
   ],
-  "summary": "Used LeanBoost to shorten proofs in Fermion, Comparison, Arch and Refine, and factored a shared diagonal valuation lemma out of PriceModel and M86."
+  "summary": "Used LeanBoost to shorten proofs across the project, including direct constructions for radial test probes, simpler cost bounds for schedules, and shorter prime estimates."
 }

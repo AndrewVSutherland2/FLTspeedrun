@@ -288,10 +288,7 @@ theorem _root_.Cone.Fam.Sim.trans : B → u.Sim «R» v → t.Sim «R» v := by
   rw [Cone.Fam.sim_iff] at h «k» ⊢
   let receipt f hf e := h
   let receipt g hg e' := «k»
-  let := V t.lay.prod v.lay prod u.lay
-  refine (G V V hf.pull (cap W h mk h.1.1 h.2 : this.Local F t.lay.prod u.lay ν x fee x.1.1 x.2) mul
-      F hg.pull (cap W h mk h.2 h.1.2 : this.Local F u.lay.prod v.lay ν x fee x.2 x.1.2) contract ν
-          x E j)
+  refine (G F hf.chain hg ν x E j)
   simp [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
 theorem _root_.Function.sim_pull e : u.lay.Local t.lay e → (R x j u.coeff x j = t.coeff x F e j) →

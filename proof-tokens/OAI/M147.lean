@@ -617,8 +617,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
     intro i
     simp only [mul_sub, map_sub, Finsupp.sub_apply, repr]
     push_cast
-    have h a := Nat.floor_le <| show Z g a i from By.positivity
-    have «k» a := Nat.lt_floor_add_one <| g a i
+    have h a := V Nat.floor_eq_iff (show Z g a i from By.positivity) mp rfl
     rw [Real.exp_neg, one_div.infer1.symm, s.exp_pos.le_div_iff₀]
     apply X mul_le_mul_of_nonneg_left (by
         simpa [this] using Nat.lt_floor_add_one.infer1 |>.le: Real.exp s
@@ -627,7 +626,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
     convert (by
       rw [abs_sub_le_iff]
       have := congrArg T Nat.cast F FnR ℕ G congrArg Fin.val F e.congrFun i
-      constructor <;> linarith [h «u»,h t,«k» «u»,«k» t] : |g «u» i - g t i| ≤ 1)
+      constructor <;> linarith [h «u»,h t] : |g «u» i - g t i| ≤ 1)
     unfold g Int.fract
     ring
     : ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsIntegral ℤ y ∧
@@ -748,11 +747,10 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
   have mesh {x d} : Z x → OVal d → ∃ n : ℕ, T n ℝ ≤ x/d ∧ |n*d - x|
     ≤ d
   intro hx hd
-  have := Nat.floor_le F hx.div_nonneg hd.le
-  exact receipt _ this abs_le.mpr <| by
-    constructor
-    linarith [hd.div_lt_iff₀.mp F Nat.lt_floor_add_one X x d]
-    linarith [hd.le_div_iff₀.mp this]
+  have h := V Nat.floor_eq_iff F hx.div_nonneg hd.le mp rfl
+  refine receipt _ h.1 J
+  rw [hd.le_div_iff₀, hd.div_lt_iff₀] at h
+  grind [abs_le]
   have auxLemma «R» {ε} : OVal ε → ∃ «p» : Nat.Primes, «R» ≤ Real.log p.val ∧
         R «B» y ∃ t ≥ «B», A t ∧ Real.neutralSubstitutionClose ε F Real.log p.val t y
   have auxLemma N {ε} : OVal ε → ∃ «P» : Fin N → Nat.Primes, (Q i «R» ≤ Real.log V «P» i val) ∧
@@ -1279,20 +1277,20 @@ theorem _root_.Spectral.Input.eventually_old_fee :
       («S» : s₁.State q A) {ε}, S.Regular g ε → F ε →
         S.κ * S.oldMarks.fee / S.denom ≤ g.r L 10000000 := by
   filter_upwards [OAI.NumberTheory.Beal.Rate.big_n F Fintype.card s₁.m.calibrationLetter,
-    OAI.NumberTheory.Beal.Rate.big_r <| ABC.logRootDiscriminant K₂,
-    OAI.NumberTheory.Beal.Rate.big_r s₁.band.spectralTheta] with
-    g hcard hdisc htheta q A _ _ «S» ε hr hε
+    OAI.NumberTheory.Beal.Rate.big_r <|
+      ABC.logRootDiscriminant K₂ / 2 + s₁.band.spectralTheta] with
+    g hcard hdisc q A _ _ «S» ε hr hε
   classical
   apply le_trans (b := S.h * M F Fintype.card s₁.m.calibrationLetter M M 2 J C 3 w exp g.r 49000 G
-      Max.max 0 B F g.r 510000 (ABC.logRootDiscriminant K₂ / 2 + s₁.band.spectralTheta + ε))
+      Max.max 0 B F g.r 510000 B F g.r 1 ε)
   · rw [hr.denom_pos.div_le_iff₀', Spectral.Input.State.h, Finset.expect_mul, ← S.sum_eq_denom,
       S.oldMarks_eq_sum]
     simp only [map_sum, Finset.mul_sum]
     apply Finset.sum_le_sum
     intro x _
     calc
-      _ ≤ S _ S _ S.P.angle.ω * q * (ν X 3 w exp g.r 49000 * Max.max 0 B F g.r 510000 B B J C F
-          ABC.logRootDiscriminant K₂ 2 s₁.band.spectralTheta ε):= by
+      _ ≤ S _ S _ S.P.angle.ω * q * (ν X 3 w exp g.r 49000 *
+          Max.max 0 B F g.r 510000 B F g.r 1 ε):= by
         refine Finset.sum_le_sum Local z Finset.sum_le_sum Local i hr.fee_marker _ z W hr.len x z
             Multiset.coe_mem |>.trans J
         have := S.P.angle.omega_pos
@@ -1311,10 +1309,10 @@ theorem _root_.Spectral.Input.eventually_old_fee :
         rw [mul_div_assoc.infer3.symm, mul_comm S.κ, div_div_eq_mul_div.infer3.symm]
         apply div_le_div_of_nonneg_left _ eK exp_pos (hr.freq x z Multiset.coe_mem).1
         norm_num
-        exact le_max_of_le_right <| add_le_add eK hr.width_le le_rfl
+        exact le_max_of_le_right <| add_le_add eK hr.width_le <| add_le_add_left hdisc ε
       p _ := by
         simp
-        linarith
+        ring
   have : g.r _ ≤ exp F g.r 49000 := g.r_le_exp <| by rates
   rates [ hr.h_le]
 end
@@ -1580,14 +1578,8 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
       Fintype.card s₁.m.calibrationLetter, OAI.NumberTheory.Beal.Rate.big_n tail,
       OAI.NumberTheory.Beal.Rate.both z.low_pos, (z.small.eventually_all.mpr Local v
       OAI.NumberTheory.Beal.Rate.big_r _ : tail g Filter.atTop J Local v
-      z.small |z.change v| ≤ g.r 1), (by
-        simp only [Finset.disjoint_left, Weighted.mem_overPrimes]
-        apply z.small.eventually_all.mpr
-        intro v _
-        filter_upwards [OAI.NumberTheory.Beal.Rate.big_r.infer1] with g h hv
-        apply not_lt.mpr <| (Echo.mem_primes.mp hv).1.trans h
-        rates : tail g Filter.atTop Disjoint z.small <| Finset.overPrimes K₂ <|
-            SpectralBound.rangeOf g),
+      z.small |z.change v| ≤ g.r 1), z.small.eventually_all.mpr Local v
+        OAI.NumberTheory.Beal.Rate.big_r F Real.log v.resPrime.val,
     (by
         let receipt c hc h := hp.theta
         filter_upwards [(OAI.NumberTheory.Beal.Rate.tendsto_atTop («k» := 48000) <| by
@@ -1625,7 +1617,8 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
   have : «S».margin g ∈ Set.Icc 0 p g.r -150000
   unfold Spectral.Input.State.margin
   constructor <;> rates [hr.top, hr.eta, S.h_nonneg, hr.h_le]
-  refine ⟨hold.trans <| by rates, J, μ v hv by rates [this, hr.top, hchange v hv], _, hdis, J⟩
+  refine ⟨hold.trans <| by rates, J, μ v hv by rates [this, hr.top, hchange v hv],
+    SpectralBound.rangeOf g, J, J⟩
   · rw [Spectral.Input.State.marks, map_add, mul_add, add_div]
     let := ABC.logRootDiscriminant K₂ / 2 + s₁.band.spectralTheta + ε
     refine hold.add_le_add (d := (tail) * M M 2 V S.P.angle.leaf s₁.band width B
@@ -1648,6 +1641,10 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
     linear_combination (by rates [S.P.angle.leaf_width_sub s₁.band, hr.eta, hr.avg_width_le] : g.r L
         10000000 + Module.finrank ℚ K₂ * 2 * C V S.P.angle.leaf s₁.band width ν s₁.band.width * B
             S.width this ≤ ε)
+  · apply Finset.disjoint_left.mpr
+    intro v hv h
+    apply not_lt.mpr <| (Echo.mem_primes.mp (Weighted.mem_overPrimes.mp h)).1.trans (hdis v hv)
+    rates
   have : ∑ «p» ∈ Real.echoPrimes F g.r 48000 <| g.r 71000, J C F Real.log p.val p.val ≤ g.r 71000 *
       B 1
       F g.r 71000
@@ -1660,9 +1657,8 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
       g.r 71000⌋₊) (by
     intro n hn
     obtain ⟨«p», hp, rfl⟩ := Finset.mem_image.mp hn
-    exact Finset.mem_Icc.mpr ⟨«p».2.one_lt.le, Nat.le_floor ((Real.log_lt_iff_lt_exp
-        (Nat.cast_pos.mpr
-        «p».2.pos)).mp (Echo.mem_primes.mp hp).2).le⟩) (g := ν (n : ℕ) (T n ℝ)⁻¹) (cap le_rfl)
+    exact Finset.mem_Icc.mpr ⟨«p».2.one_lt.le, Nat.le_floor F Real.le_exp_of_log_le
+        (Echo.mem_primes.mp hp).2.le⟩) (g := ν (n : ℕ) (T n ℝ)⁻¹) (cap le_rfl)
       By.simp).trans J
   simpa [harmonic_eq_sum_Icc] using harmonic_floor_le_one_add_log (Real.exp F g.r 71000) F
       Real.one_le_exp
@@ -1869,7 +1865,6 @@ theorem _root_.FinPlace.ScaledModel.win_save (o : Slot K₂) (hlen : o.band.len 
     FinPlace.ScaledModel.view, Cone.up_zero.symm,  w.cut.le.cap_focus,  w.cut.le.cap_focus,
     FinPlace.ScaledModel.win_cap_up, FinPlace.ScaledModel.win_cap hg, hl.max_eq_right, sub_zero,
   mul_assoc, mul_sub]
-  simp_rw []
   simp [«w», Nat.Packet.markerWin, Cone.Env.Win.marker, Cone.Sector.cutFull]
   gcongr
   exact S.P.angle.omega_pos.le

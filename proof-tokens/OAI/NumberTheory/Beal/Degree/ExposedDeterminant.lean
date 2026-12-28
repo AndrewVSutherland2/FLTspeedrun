@@ -99,7 +99,8 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     simp only [Function.degreePlain, Cone.PriceModel.Leg.place_sum, Nat.Primes.LocalModel.oneBody,
         Cone.PriceModel.Body.comap_add,
         Cone.PriceModel.Body.comap_sum, Cone.PriceModel.Body.comap_tap,
-      Function.id_comp, Cone.PriceModel.Leg.comap_atSite, Finset.sum_add_distrib, Degree.tap_pi]
+      Function.id_comp, Cone.PriceModel.Leg.comap_atSite, Finset.sum_add_distrib,
+      ProbeCalculus.tap_pi, id_eq]
     rw [Finset.sum_comm]
     congr 1
     congr with i

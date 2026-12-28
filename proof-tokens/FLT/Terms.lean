@@ -215,7 +215,6 @@ end Set
 namespace Real
 export _root_.Metric (ball closedBall)
 end Real
-alias Function.congrOf := congrArg
 notation:10 xa:11 "R" xb:10 => Trans.trans xa xb
 -- At the start of a proposition these forms abbreviate two quantifiers and bounded
 -- quantification. Their precedence keeps the existing infix R and K available.

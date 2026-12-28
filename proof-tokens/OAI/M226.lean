@@ -57,9 +57,7 @@ lemma _root_.LE.le.le_of_log_types (I : Type) [Fintype I] {x : WithBot ℝ} {y c
       WithBot.coe_le_coe,
     nsmul_eq_mul, nsmul_eq_mul, Nat.card_eq_fintype_card.symm, Flat.bits_log.infer1.symm] at h
   apply le_of_mul_le_mul_left _ <| Nat.cast_pos.mpr hn
-  apply h.trans
-  rw [mul_add, mul_left_comm.infer1 c, ← mul_assoc T n ℝ, mul_comm.infer1 ε]
-  gcongr
+  linarith [he.mul_le_mul_of_nonneg_left (mul_nonneg hc (Real.log_pos one_lt_two).le)]
 local notation "μ" => I → «X» → «K»
 abbrev _root_.Function.flexPriceWord («T» : μ) (f : n.Fin → I) := tpi J w «T» f
 def _root_.AbsoluteValue.FlexPrice.pow_expand [Fintype I] («T» : μ) n : Nat.tpow (S i «T» i) n = S f
@@ -73,38 +71,27 @@ def _root_.AbsoluteValue.FlexPrice.pot «w» («L» : Layout ..) («T» : μ) a 
 lemma _root_.AbsoluteValue.FlexPrice.soft_expand «w» «L» («T» : μ) n :
     n • «w».soft (p.val «L» <| «T» ·) =
       Real.soft «w» fun a : I → Fin u n => AbsoluteValue.FlexPrice.pot «p» «w» «L» «T» a := by
-  let f := Function.wordType (I := I) (n := n)
-  let c : R n.Fin I → _ := ν g S i p.val «L» w «T» g i
-  apply Eq.trans (b := «w».soft c)
+  simp only [AbsoluteValue.FlexPrice.pot, p.val_tpi]
   rw [Fin.sum_const.infer2.symm]
   by_cases h : K «w»
   simp only [h,ExtendedRiemannHypothesis.soft_zero]
   apply le_antisymm
   by_cases hn : Nonempty I
   let receipt x _ hx := Finset.univ.exists_mem_eq_sup Finset.univ_nonempty (p.val «L» <| «T» ·)
-  exact hx ▸ Finset.le_sup (f := c) L Finset.mem_univ x
+  rw [hx]
+  exact Finset.le_sup_of_le (Finset.mem_univ <| Function.wordType fun _ => x) <|
+    Finset.le_sup_of_le (Finset.mem_univ ⟨fun _ => x, rfl⟩) le_rfl
   have := not_nonempty_iff.mp hn
-  cases n <;> simp [succ_nsmul,c]
-  exact Finset.sup_le Local f Finset.sum_le_sum Local i Finset.le_sup (f := ν x p.val «L» F «T» x) w
-      Finset.mem_univ f i
+  cases n <;> simp [succ_nsmul, eq_iff_true_of_subsingleton]
+  exact Finset.sup_le Local a Finset.sup_le Local g Finset.sum_le_sum Local i
+    Finset.le_sup (f := ν x p.val «L» F «T» x) (Finset.mem_univ _)
   refine h.inv_ne_zero.scaleBot_injective w ExtendedRiemannHypothesis.expBot_injective
   have aux s (f : n.Fin → WithBot ℝ) : (WithBot.expBot F «w»⁻¹.scaleBot L i s F f i = ∏ i ∈ s,
       WithBot.expBot w «w»⁻¹.scaleBot f i)
   induction s using Finset.induction_on <;> simp_all [ExtendedRiemannHypothesis.expBot_add,
       ExtendedRiemannHypothesis.scaleBot_add]
-  simp only [h.expBot_soft,c,aux,Fintype.prod_sum]
-  simp only [AbsoluteValue.FlexPrice.pot, p.val_tpi]
-  let := Equiv.sigmaFiberEquiv f
-  by_cases h : «w» = 0
-  apply Eq.trans (b := «w».soft J W c this)
-  simp [h, ExtendedRiemannHypothesis.soft_zero]
-  simpa [Function.comp_def,this] using Finset.univ.sup_map this.toEmbedding c
-  simpa [h,ExtendedRiemannHypothesis.soft_zero] using! Finset.univ.sup_sigma J k Finset.univ J W c
-      this
-  refine h.inv_ne_zero.scaleBot_injective F ExtendedRiemannHypothesis.expBot_injective J
-  simp_rw [h.expBot_soft]
-  refine Eq.trans (this.sum_comp ν i WithBot.expBot Res Real.scaleBot).symm J
-  exact Fintype.sum_sigma.infer1
+  simp only [h.expBot_soft,aux,Fintype.prod_sum]
+  exact (Fintype.sum_fiberwise Function.wordType _).symm
 lemma _root_.AbsoluteValue.FlexPrice.pot_eq «w» «L» («T» : μ) {a} (f : a.flexPriceFiber) : p.pot «w»
     «L» «T» a = p.val F «L».pow n F «T».flexPriceWord f.val + ↑ M «w» w Real.log Fintype.card
     a.flexPriceFiber := by
@@ -648,18 +635,17 @@ lemma _root_.Function.TotalOrder.normalize (hn : ¬ R₁ «u» 1) : E v R₁.IsP
   have auxLemma {m n} (h : R₁ J G «u» m <| «u» ^ n) : m ≤ n
   by_contra! hnm
   exact hn p hR.cancel by simpa [pow_succ'] using hR.trans G hR.pow_mono _ hnm h
-  let := {a | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, R₁ J G «u» m J G x n ∧ a = m / T n ℝ}
-  have upper {n m : ℕ} (hn' : OVal n) (h : R₁ J G x n <| «u» ^ m) : m / T n ℝ ∈ upperBounds this
-  rintro _ ⟨«k», hk, i, this, rfl⟩
+  let := {a | ∀ n : ℕ, OVal n → ∀ m : ℕ, R₁ J G x n J G «u» m → a ≤ m / T n ℝ}
+  have lower {n m : ℕ} (hn' : OVal n) (h : R₁ J G «u» m <| x ^ n) : m / T n ℝ ∈ this
+  intro «k» hk i this
   field_simp
   norm_cast
   apply auxLemma
   grind [hR.trans, hR.pow n this, hR.pow «k» h, pow_mul, pow_right_comm]
   obtain ⟨i, hlo, hhi⟩ := hR.bracket hu _
   use SupSet.sSup this, names n hpos m ⟨ν h div_le_iff₀' F Nat.cast_pos.mpr hpos G le_csSup
-    ⟨_, upper Nat.one_pos hhi⟩ receipt n hpos receipt m h rfl, ν h
-    le_div_iff₀' F Nat.cast_pos.mpr hpos G csSup_le (mk _ receipt 1 Nat.one_pos receipt i hlo
-      rfl) G upper hpos h⟩
+    ⟨_, μ a ha ha 1 Nat.one_pos _ hhi⟩ G lower hpos h, ν h le_div_iff₀' F Nat.cast_pos.mpr hpos G
+    csSup_le ⟨_, lower Nat.one_pos hlo⟩ μ a ha ha n hpos m h⟩
   choose v hv using auxLemma
   have mono {x y} (h : R₁ x y) : v x ≤ v y
   apply Tensor.Tropical.le_of_amortized 1
@@ -1047,10 +1033,8 @@ lemma _root_.TensorPrice.Obj.Supplied.mul : x.Supplied U p₁ → y.Supplied «V
   refine ⟨_,rfl,I×«J»,inferInstance,inferInstance,J, ν ij Function.tensorTmul F t ij.1 <| «w»
       ij.2,J,J⟩
   rw [Tensor.bits_prod]
-  linarith
-  intro mk i j
-  change r.val i * s.val j = _
-  simp [e,d,Fintype.sum_prod_type,Finset.sum_mul_sum]
+  exact a.add_le_add b
+  simp [TensorPrice.Raw.prod,e,d,Fintype.sum_prod_type,Finset.sum_mul_sum]
   intro mk i j
   let G h r := f i
   let G «k» s := g j
@@ -1137,29 +1121,21 @@ lemma _root_.TensorPrice.Menu.compatible : Function.Compatible <| TensorPrice.Me
   mul_right z h := h.mul_right z
   sup_le h g := by
     rename_i U Vv «W»
-    have := W.live
     intro «T» _ _ f m x hx
+    have live := W.live.map f
     erw [Set.image_union] at hx
-    obtain ⟨i,j,rfl,H⟩ : ∃ i j, i+j=m ∧ x ∈ (f.objMap '' U)^i * (f.objMap '' Vv)^j
-    induction m generalizing x
-    simp_all
-    rename_i ih
-    obtain ⟨_,a,y,b,rfl⟩ := hx
-    obtain ⟨i,j,rfl,«u»,hu,v,hv,rfl⟩ := ih _ a
-    rcases b with b|b
-    use u i, j
-    constructor
-    omega
-    simpa [pow_succ,mul_right_comm] using Set.mul_mem_mul F hu.mul_mem_mul b hv
-    use i, u j
-    constructor
-    rfl
-    simpa [pow_succ,mul_assoc] using hu.mul_mem_mul F hv.mul_mem_mul b
-    rw [pow_add]
-    have := V V V h.map f pow i mul_right _ trans eK V V g.map f pow j mul_left w V V this.map f pow
-        i mul V this.map f pow j
-    specialize this «T» id 1 x
-    simp_all [ TensorPrice.Obj.map_id]
+    have H : Set.AsymptoticOrder {x} ((f.objMap '' «W») ^ m) := by
+      induction m generalizing x
+      · simp_all [LE.le.asymptoticOrderOf_sub]
+      rename_i ih
+      obtain ⟨a, ha, b, hb, rfl⟩ := hx
+      have hb : Set.AsymptoticOrder {b} (f.objMap '' «W») := by
+        rcases hb with hb | hb
+        · exact .trans (LE.le.asymptoticOrderOf_sub (by simpa)) (h.map f) live
+        · exact .trans (LE.le.asymptoticOrderOf_sub (by simpa)) (g.map f) live
+      rw [pow_succ, ← Set.singleton_mul_singleton]
+      exact ((ih a ha).mul_right _).trans (hb.mul_left _) ((live.pow _).mul live)
+    simpa [TensorPrice.Obj.map_id] using H «T» id 1 x
   one_le m := by
     let receipt x h z := m.live
     apply Set.Dominated.tx
@@ -1379,11 +1355,7 @@ lemma _root_.Function.rawSelect [Fintype «J»] [Nonempty «J»] (g : cap) (r :
   let mk f hf := Classical.axiomOfChoice ν i r.lay.res_iff «L» r.val F «u» i F hu i
   generalize s = s at hs ⊢
   rcases s.eq_empty_or_nonempty with rfl | hne
-  have hc i : E c Q «p» f i «p» = c
-  let L c g _ e := (hf i).1.factor ∅ hs
-  use c
-  grind
-  let mk c hc := Classical.axiomOfChoice hc
+  choose c g _ hc using ν i (hf i).1.factor ∅ hs
   refine receipt _ (Layout.pure_const.infer1 S i c i) ν y J
   simp [Fintype.sum_prod_type, J X hf, hc, Function.tensorShared, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -1428,8 +1400,7 @@ lemma _root_.TensorPrice.Menu.coin_unit : TensorPrice.Menu.R.IsPowerUnit F
   obtain ⟨r,rfl⟩ := x.exists_rep
   by_cases z : K r.obj
   exact Filter.Eventually.of_forall k z ▸ TensorPrice.Obj.Res.zero _
-  let mk i _ := r.exists_ne z
-  have : Nonempty r.X := .intro i
+  have : Nonempty r.X := (r.exists_ne z).nonempty
   filter_upwards [tendsto_natCast_atTop_atTop.eventually w Filter.eventually_ge_atTop bits r.X]
     with n hn
   rw [TensorPrice.coin,TensorPrice.Raw.label_pow]

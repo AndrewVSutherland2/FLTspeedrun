@@ -31,7 +31,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     Function.WireLaws μ a b Ω {a, b}
  where
   self := ν x by simpa using P.width_singleton x
-  comm := μ x y Ω.congrOf Finset.pair_comm.infer2
+  comm := μ x y congrArg Ω Finset.pair_comm.infer2
   triangle := by
     intro a b c
     have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W K₁ Bool a b
@@ -372,11 +372,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   filter_upwards [auxLemma (clear 0 «k» <| by simp; exact hf) t,
                     auxLemma (clear 0 «k» <| by simp; assumption) t] with N h₁ h₂
                   simp [mul_sub, h₁, h₂, (by
-                      have h s : (Int.forwardKernel 0 s = W s 0 1)
-                      cases s <;> simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
                       funext
-                      simp [Int.reverseKernel, h] : Int.forwardKernel 0 =
-                          Int.reverseKernel 0)]
+                      simp [Int.reverseKernel, Int.forwardKernel_zero] :
+                          Int.forwardKernel 0 = Int.reverseKernel 0)]
                   filter_upwards [auxLemma' _ hc (B μ ^ n * a.mixedNormal p.residual b) s] with
                   rw [Finsupp.sub_apply.infer3.symm, AddMonoidAlgebra.coeff_sub.infer2.symm]
                   grind

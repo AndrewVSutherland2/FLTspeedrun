@@ -90,7 +90,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           intro i _
           rw [Finset.sum_eq_single_of_mem i <| Finset.mem_univ i,
               Degree.Segre.marginal («X» := names i n.WeakComposition d) i ν x f i x * f i x]
-          simp [← sq, mul_pow, Nat.segreInputs.segreSign, f, y, div_pow, «T», b,
+          simp [← sq, Nat.segreInputs.segreSign, f, y, div_pow, «T», b,
             ← Finset.expect_div]
           have := NeZero.pos n
           have auxLemma (d : ℕ) (i : n.Fin) :
@@ -118,8 +118,8 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           apply Finset.expect_le_expect
           intro m _
           simp only [y, mul_div_assoc.infer3.symm, Finset.sum_div.infer3.symm, abs_div,
-              this.abs_of_pos, mul_one, ←
-              mul_div_assoc, sub_div.infer3.symm]
+              this.abs_of_pos, mul_one,
+              sub_div.infer3.symm]
           rw [mul_div_assoc]
           let «k» := m.degreeParts 0
           apply le_trans (b := e j / 2 * X M 2 «k».segreCount b)
@@ -556,8 +556,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         rintro ⟨a,i|i⟩ <;> tauto
       simp only [Cone.Env.Test.read_add, Ultrafilter.Series.World.sees_sup, Cone.Env.Test.read_sum,
           Ultrafilter.Series.World.sees_finset_sup,
-        Spectral.Input.State.sees_ask, hx, true_and, Finset.mem_univ, forall_true_left,
-        forall_and]
+        Spectral.Input.State.sees_ask, hx, true_and, Finset.mem_univ, forall_true_left]
       have h j := Ultrafilter.Series.World.Flagged.left F hf j W (SpectralBound.flagged_of_at (x :=
           «W».evalZ j μ n a x n a |>.2) w hy.typed .of_forall k S.P.typed
           _) eK hy.zero.map eK ht.map eK hr.ceil
@@ -697,10 +696,8 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
               Beal.Cut.tapMod_ne_zero, τ, hl]
           apply Ultrafilter.Series.Read.ext
           intro «W» x hx
-          have hg i : tail _ Z.U.toFilter Angle.segreEnv g n «F» |>.Typed g.all ν y e G f j y i :=
-              .of_forall k Segre.typed.infer1
           simp [Ultrafilter.Series.World.sees_finset_sup, Filter.Eventually.worldSees_read F
-              .of_forall receipt Segre.typed, Filter.Eventually.worldSees_read eK hg, hx]
+              .of_forall receipt Segre.typed, hx]
           apply g.mid_le.has_mask_pi _ |>.symm.trans
           use g.mid_le.has_mask_of_injective _ L .of_forall he, ν h h.mask_map g.mid_le _
           simp [FinPlace.ScaledModel.testPrice, hr]

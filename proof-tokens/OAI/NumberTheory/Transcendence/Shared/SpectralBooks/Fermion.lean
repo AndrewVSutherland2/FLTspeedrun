@@ -483,11 +483,13 @@ def _root_.Bool.poleEmbed («P» : Polynomial ℤ) :=
 local notation "E" => LaurentPolynomial ℤ
 def _root_.Bool.PoleApprox c («p» : ℕ → E) := ∃ «P» : ℕ → _, (Q N «p» N = rev.poleEmbed
   «k» F «P» N) ∧ Q n tail N Filter.atTop V «P» N coeff n = c * Int.forwardKernel «k» n
+lemma _root_.Int.forwardKernel_zero s : Int.forwardKernel 0 s = W s 0 1 := by
+  cases s <;> simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
 theorem _root_.Bool.constant c : Bool.PoleApprox rev 0 c k LaurentPolynomial.C c := by
   refine receipt (Polynomial.C c) J ν n Filter.Eventually.of_forall ν N J
   simp [Bool.poleEmbed]
   rw [Polynomial.coeff_C]
-  simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
+  simp [Int.forwardKernel_zero]
 def _root_.List.wordWeight (l : List SpectralBooks.Fermion.FieldLabel) := (l.map ν x u ν x.2).sum
 theorem _root_.SpectralBooks.Fermion.normal_matrix_apply l α β : Function.fermionNormal (E)
     H.creationField F Nat.annihilationField H l α β = α.val.mixedNormal l β.val := by

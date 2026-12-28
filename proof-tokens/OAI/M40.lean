@@ -265,7 +265,7 @@ theorem _root_.Codec.Fast.slab {α} {c : Codec α} {«w» «k» b} (h : c.Fast �
       cap Function.Embedding.patch_apply.infer3⟩, by
         have : _ ≤ p Nat.card Fin 2 → Bool :=
           Nat.card_le_card_of_injective.infer1 V Nat.codecSigned 0 inj
-        simp [Nat.card_prod,Nat.card_fun,pow_add] at this ⊢
+        simp [Nat.card_prod,pow_add] at this ⊢
         omega
   intro «u» v huv
   have := funext ν i by
@@ -1307,6 +1307,7 @@ abbrev _root_.Nat.Slab.Comp (slab : s₁.arity.Slab) :=
 variable {slab : s₁.arity.Slab} (c : slab.Comp)
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Compression.bus : s₁.Bus := .«mk»
     c.D F c.kit () c.costGate
+theorem _root_.Nat.diagonalErr_two : 1 / 4 = Nat.diagonalErr 2 := by norm_num [Nat.diagonalErr]
 theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
     CompressionImpliesPhaseA := by
   intro compress
@@ -1425,7 +1426,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
   have auxLemma : B.Accepted t ↔ Q d V V B.records t map B.loom.charge sum d ≤ 0
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Accepted, CostGate.Accept,
       Multiset.sum_map_add, B.sum_bonus, B.sum_cost,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.offset, ← add_sub_assoc, sub_nonpos]
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.offset, ← add_sub_assoc]
   use ν hv auxLemma.mpr hv.charges
   intro ha
   let receipt size lo hi := c.bounds _ tot _ _ F s.shift_nonpos t.1.1 t.2 ha
@@ -1445,7 +1446,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
     rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.records,
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.filter_sum,
         Finset.sum_eq_single_of_mem «p» Finset.mem_univ.infer1] <;> simp
-        +contextual [Multiset.filter_map, Function.comp_def,
+        +contextual [Multiset.filter_map,
             OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.header]
     have he «p» : V t.2 «p» rows = V t'.2 «p» rows
     rw [← read, ← read, this]
@@ -1487,7 +1488,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.query, hv, s.ask_inj.eq_iff,
           Finset.sum_ite_eq', Finset.mem_univ, if_true]
     rfl : F.val x = S b 2 ^ s.shift b.1 * T (∏ «p», a.value W s.query x b «p» :) ℝ), v, ev,
-    show 1/4 = Nat.diagonalErr 2 by norm_num [Nat.diagonalErr]]
+    Nat.diagonalErr_two]
   apply Real.Near.sum_budget («k» :=
       s.N * s.B PhaseA.z) Local a c.near _ tot _ _ F s.shift_nonpos a.1
   have := Fintype.card_le_of_injective.infer1 F s.query_inj Bool.false

@@ -688,7 +688,7 @@ theorem _root_.Nat.Polygon.Spot.child {«C»} : k₁ ≤ w₁ → P.Small «C» 
   have auxLemma z : spt.resolved t z = S r if t.spotLinked r then spt.weight t z r else 0
   simp  [Nat.Polygon.Spot.resolved, Nat.Term.contract, Nat.Term.Tuple, Nat.Term.spotColor,
       Fintype.sum_prod_type, Nat.Term.spotLinked, ite_and, Finset.sum_ite_irrel,
-      Finset.sum_const_zero, Fintype.sum_ite_eq, Nat.Polygon.Spot.weight]
+      Finset.sum_const_zero, Nat.Polygon.Spot.weight]
   congr with i
   conv_lhs => enter [2, j]; rw [Finset.sum_comm]
   rw [Finset.sum_comm]

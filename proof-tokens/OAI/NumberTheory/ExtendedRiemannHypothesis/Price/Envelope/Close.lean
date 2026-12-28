@@ -566,9 +566,6 @@ lemma _root_.AddMonoidHom.hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r
   rintro _ ⟨_, ⟨I, _, y, rfl, rfl⟩, rfl⟩
   simp [Finset.mul_sum, ExtendedRiemannHypothesis.Envelope.hull_sum_le hg .. R Finset.sum_le_sum cap
       ExtendedRiemannHypothesis.Envelope.hull_le hg _ R h _]
-lemma _root_.AddMonoidHom.hull_map_le (hg : Q y Z g y) (e : A →+ «B») (h : Q x g F e x ≤ f x) x :
-    Function.hull g F e x ≤ f.hull x := one_mul f.hull  ▸ e.hull_map_le_mul hf hg zero_le_one
-        By.simpa x
 end
 open Topology
 section
@@ -765,8 +762,9 @@ section
 variable [Finite X₁] [Finite «R»] {«L» : Layout «S» X₁} {«M» : Layout «S» «R»} (e : (X₁ → «K») →+
     «R» → «K»)
 def _root_.AbsoluteValue.FlexPrice.rate_map (h : Q «T» p.val «M» F e «T» ≤ p.val «L» «T») «T» :=
-    e.hull_map_le (k Real.expW_nonneg ..) (k Real.expW_nonneg ..) (k hw.expW_strictMono.monotone eK
-    h) «T»
+    (e.hull_map_le_mul (k Real.expW_nonneg ..) (k Real.expW_nonneg ..) zero_le_one
+      (ν x (hw.expW_strictMono.monotone F h x).trans_eq (one_mul _).symm) «T»).trans_eq
+        (one_mul _)
 def _root_.AbsoluteValue.FlexPrice.rate_map_mul {a} (h : Q «T» p.val «M» F e «T» ≤ a + p.val «L»
     «T») «T» := e.hull_map_le_mul (k Real.expW_nonneg ..) (k Real.expW_nonneg ..) Res
         Real.expW_nonneg (k

@@ -1121,6 +1121,39 @@ def proofDefinition (d : Declaration) : Declaration := Id.run do
     name := a.name, levelParams := a.levelParams, type := a.type
     value := a.value, hints := .opaque, safety := .safe, all := a.all }
 
+/-- The exported closure need not contain every temporary declaration. The
+permutation applied during rebuilding must also respect partial uses there. -/
+def admissibleOrders (data : Array Declaration) (plans : Orders) : IO Orders := do
+  let missed ← IO.mkRef ({} : Std.HashSet Name)
+  let see (e : Expr) : IO Unit := do
+    let .const n [] := e.getAppFn | return
+    if let some cols := plans[n]? then
+      if e.getAppNumArgs < cols.size then missed.modify (·.insert n)
+  let root (e : Expr) : IO Unit := do
+    see e
+    e.forEach fun x => do
+      match x with
+      | .app _ arg => see arg
+      | .lam _ t b _ | .forallE _ t b _ => see t; see b
+      | .letE _ t v b _ => see t; see v; see b
+      | .mdata _ a | .proj _ _ a => see a
+      | _ => pure ()
+  for d in data do
+    match d with
+    | .defnDecl a => root a.type; root a.value
+    | .thmDecl a => root a.type; root a.value
+    | .opaqueDecl a => root a.type; root a.value
+    | .inductDecl _ _ ts _ =>
+      for t in ts do
+        root t.type
+        for ctor in t.ctors do root ctor.type
+    | _ => pure ()
+  let blocked ← missed.get
+  let mut keep := plans
+  for n in blocked do
+    keep := keep.erase n
+  return keep
+
 /-- Add the declarations of the program. The kernels that check the export check them. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   -- a line that ends with `_` goes on in the next line
@@ -1168,8 +1201,18 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
       withOptions (debug.skipKernelTC.set · true) (addDecl d)
       prepared := prepared.push d
     pure prepared
+  -- Whole-application reductions can remove leading lambdas. Apply the reductions
+  -- and substitutions before testing the available binders and call arities.
+  let mut reduced := #[]
   for d in entries do
     let d := proofDefinition d
+    reduced := reduced.push d
+  -- The first order pass reduces repeated prefixes of calls. The orders below
+  -- also let statements and bodies share expressions under their binders.
+  let candidates := makeOrders reduced OAI.Data.bodyOrders
+  let aligns ← admissibleOrders reduced candidates
+  for d in reduced do
+    let d ← permDecl aligns d
     withOptions (debug.skipKernelTC.set · true) (addDecl d)
 
 end OAI.Reader

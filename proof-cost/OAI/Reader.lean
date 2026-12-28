@@ -1213,6 +1213,15 @@ def adaptSelf (r : Adapters) (d : Declaration) (cols : Array Nat) :
     return (.defnDecl {a with type := t, value := v},addAdapter r a.name a.type cols)
   | _ => none
 
+/-- Drop unused arguments and eta expansions after the indexed edits are complete. -/
+private def shorten (e : Expr) : CoreM Expr :=
+  Core.transform e (post := fun t => do
+    let some b := (match t with
+      | .lam _ _ (.app f (.bvar 0)) _ => some f
+      | .letE _ _ _ b _ | .app (.lam _ _ b _) _ => some b
+      | _ => none) | return .done t
+    return .done (if b.hasLooseBVar 0 then t else b.lowerLooseBVars 1 1))
+
 /-- Add the declarations of the program. The kernels that check the export check them. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   -- a line that ends with `_` goes on in the next line
@@ -1291,6 +1300,9 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
   let n := 1646190
   let patch := (bytes n chunks).extract 0 n
   for d in ← OAI.Recipes.replay patch entries do
-    addDecl d
+    if let some (t, v) := OAI.Recipes.parts d then
+      addDecl (OAI.Recipes.put d (← shorten t) (← shorten v))
+    else
+      addDecl d
 
 end OAI.Reader

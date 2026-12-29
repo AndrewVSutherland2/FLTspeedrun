@@ -683,21 +683,28 @@ record 0 is record 8 of `tokens`, ported to that base. In this order:
    `FLT_JUDGE_BOARD=lines`); its SHA-256 and that of the uncompressed table must be the ones in
    `judge/config.json` (`bases`, `base_table`). Download it once and check:
    `FLT_JUDGE_BOARD=lines judge/fetch_base_table.sh FILE`.
-3. **Merge the maintenance pull request** that adds the board, with the bypass, while no record run is
-   in progress (section 7, item 3). **FLTspeedrun record** starts, finds no record of `lines` and does
-   nothing for it. Until step 4 the judge answers a pull request that changes `proof-lines/` with "the
-   board lines has no record yet", so no submission to it can be merged.
-4. **Record 0.** The commit that adds `proof-lines/` must add or change one file under `submissions/`,
-   which names whom the record is credited to. It must not change a workflow (section 7, item 3), so it is a
-   commit of its own, after that pull request. Publish it as in section 7, item 2:
+3. **Merge the pull request** that adds the board, with the bypass, while no record run is in progress
+   (section 7, item 3). It holds everything: the judge, the workflows, the texts, the proof in `proof-lines/`
+   and one file under `submissions/`, `AndrewVSutherland2.lines.json`, from which record 0 is credited. It must
+   change no other file there. **FLTspeedrun record** starts, finds no record of `lines` and does nothing. Until
+   step 4 the judge answers a pull request that changes `proof-lines/` with "the board lines has no record
+   yet", so no submission to it can be merged. Open submissions to the other boards need a new
+   verdict, because `judge/` and `.github/` have changed.
+4. **Record 0** is published from the merge commit of that pull request, so do this before another change of a
+   workflow is merged (section 7, item 3). Other merges do no harm:
    `gh workflow run record.yml -f board=lines -f ref=FULL_SHA -f publish=true -f expect-record=0`
    (with `date` and `label`). The run builds the proof, counts its lines and runs the three kernels.
 5. **Check.** `gh release list` shows `lines-0000`, immutable, and the page shows five boards. Then
    `gh workflow run record.yml -f board=lines` must end with "verified again: same export".
 
-**What must not change while the board is open:** the base (`bases` in `judge/config.json`), and the
-counter with its rules. The number of lines of a record is compared with that of the next one, so both
-have to be counted in the same way.
+**What may change while the board is open.** The base (`bases` in `judge/config.json`) stays as it is, and so does
+the way of counting (`FltLines.lean`): the lines of a record are compared with those of the next one, so both
+have to be counted in the same way. The lists of permitted commands, attributes and kinds of syntax
+(`judge/lines/counter/rules.txt` and `kinds.txt`) may be extended if someone asks for something usual that is
+missing, when that changes no count of an existing record. A list only decides whether a file is refused, so a new
+line cannot change a count; still count the current record again (`python3 judge/lines/local.py proof-lines`)
+before the merge. Do not add what defines syntax, runs code, turns names or text into data, or hides
+text (RULES.md, section 3). Nothing is taken from the lists, except to close a hole.
 
 **If the judge reaches no verdict on this board,** look at the comment and at the step "Count the lines"
 of the judge job. A counter that fails, reaches a limit (2 minutes for one file, 20 for all, 14,000 MB),

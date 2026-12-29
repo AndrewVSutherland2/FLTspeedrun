@@ -12,7 +12,7 @@ For changes to the judge, the site or the workflows, delete the checklist and de
 - Bytes from the axioms (`proof-axioms/`): canonical bytes from the axioms =
 - Source tokens (`proof-tokens/`): tokens =
 - Checking cost (`proof-cost/`): instructions =
-- Lines of code (`proof-lines/`): lines =
+- Lines of code (`proof-lines/`): lines =   , tokens =
 
 Each line claims that the proof in that directory is valid and that its score is small enough for a new record of that leaderboard: at least 0.5% smaller than the current record (RULES.md, section 7).
 
@@ -22,5 +22,5 @@ Each line claims that the proof in that directory is valid and that its score is
 - [ ] For `proof/` and `proof-axioms/`: I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`.
 - [ ] For `proof-tokens/`: `python3 judge/flttokens.py check --dir proof-tokens` prints `flttokens check: ok`, `python3 judge/flttokens.py count --dir proof-tokens` gives the number of tokens above, and the proof builds with `lake build +FLT` in `proof-tokens/`.
 - [ ] For `proof-cost/`: I built and exported the proof locally and counted its instructions as described in `judge/README.md`. The judge's count decides, and it will differ a little from mine (RULES.md, section 5.5).
-- [ ] For `proof-lines/`: `python3 judge/check_source.py --proof-dir proof-lines` prints `check_source: ok`, and the proof builds with `lake build +FLT` in `proof-lines/`, which has a Lean and a Mathlib of its own.
+- [ ] For `proof-lines/`: `python3 judge/lines/local.py proof-lines` reports no broken rule and gives the number of lines above, and not more tokens than the current record has, and the proof builds with `lake build +FLT` in `proof-lines/`, which has a Lean and a Mathlib of its own.
 - [ ] I have the right to release this work under the Apache License 2.0, as the rest of this repository is, and I do so.

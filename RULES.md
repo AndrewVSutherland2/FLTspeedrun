@@ -15,7 +15,7 @@ where `FermatLastTheorem` is the constant of that name in the frozen base. The t
 named `fermatLastTheorem` in the root namespace, must have no universe parameters, and its type
 must be exactly that constant. It must be available after `import FLT`.
 
-There are four leaderboards. Each has its own directory, which holds its current record proof,
+There are five leaderboards. Each has its own directory, which holds its current record proof,
 and its own score (section 5). They are listed in this order wherever a list needs an order, and
 the order does not rank them.
 
@@ -25,48 +25,65 @@ the order does not rank them.
 | **Bytes from the axioms** | [`proof-axioms/`](proof-axioms) | canonical bytes of the whole proof, down to the axioms | `axioms-NNNN` |
 | **Source tokens** | [`proof-tokens/`](proof-tokens) | tokens in the Lean source of the proof | `tokens-NNNN` |
 | **Checking cost** | [`proof-cost/`](proof-cost) | instructions that a processor executes when Lean reads and checks the whole proof | `cost-NNNN` |
+| **Lines of code** | [`proof-lines/`](proof-lines) | lines of code in the Lean source, after the judge has laid out the files itself | `lines-NNNN` |
 
-The prefix of a record tag (`main`, `axioms`, `tokens` or `cost`) is a short technical name of its
-leaderboard. Everything in these rules applies to all four leaderboards, except where a rule names a
-leaderboard or its directory. Source tokens has further rules on the text of its proof (section 3)
-and a shorter time limit (section 6). On Checking cost the judge takes one more step, the count of
-the instructions, which has a limit of its own (section 6), and the minimum improvement of a record
-applies to every pull request (section 7).
+The prefix of a record tag (`main`, `axioms`, `tokens`, `cost` or `lines`) is a short technical name
+of its leaderboard. Everything in these rules applies to all five leaderboards, except where a rule
+names a leaderboard or its directory. Source tokens has further rules on the text of its proof
+(section 3) and a shorter time limit (section 6). On Checking cost the judge takes one more step,
+the count of the instructions, which has a limit of its own (section 6), and the minimum improvement
+of a record applies to every pull request (section 7). Lines of code differs in these points:
+
+- It has a frozen base of its own, with a newer Lean and a newer Mathlib (section 2).
+- It has further rules on the text of its proof, which exclude metaprogramming and new notation
+  (section 3).
+- A third kernel must accept the proof (section 4), and the time limits are shorter (section 6).
+- The minimum improvement applies to every pull request, and a record may not have more source
+  tokens than the one before it (section 7).
 
 ## 2. The frozen base
 
-The base is Lean `v4.34.1` together with Mathlib at commit
-`d13f23b723b8a846827a245b89c10fc7d3f11612` and the revisions of Mathlib's dependencies recorded in
-[`proof/lake-manifest.json`](proof/lake-manifest.json). A *base declaration* is a declaration of
-the environment obtained by importing every library module that ships with that toolchain and
-with those packages. The modules are listed in
-[`judge/base/modules.txt`](judge/base/modules.txt).
+A base is one version of Lean together with one version of Mathlib. Every leaderboard has a fixed
+one. The first four share a base, and Lines of code has its own, because its rules need the option
+`meta.restrict` (section 3), which the older Lean does not have.
 
-The judge publishes a table giving a digest of every base declaration. That table, not any file in
-a submission, decides what belongs to the base. A declaration in a submitted proof is a base
-declaration only if it is identical, together with everything it depends on, to the base
+| Leaderboards | Lean | Mathlib commit | Modules of the base |
+|---|---|---|---|
+| Bytes above Mathlib, Bytes from the axioms, Source tokens, Checking cost | `v4.34.1` | `d13f23b723b8a846827a245b89c10fc7d3f11612` | [`judge/base/modules.txt`](judge/base/modules.txt) |
+| Lines of code | `v4.38.0-rc2` | `3b556f815b813d7d43e156c4ffc2c07abb413ce0` (tag `v4.38.0-rc2`) | [`judge/bases/v4.38.0-rc2/modules.txt`](judge/bases/v4.38.0-rc2/modules.txt) |
+
+The revisions of Mathlib's dependencies are those recorded in the file `lake-manifest.json` of the
+directory, such as [`proof/lake-manifest.json`](proof/lake-manifest.json) and
+[`proof-lines/lake-manifest.json`](proof-lines/lake-manifest.json). Wherever these rules speak of
+the base, they mean the base of the leaderboard in question. A *base declaration* is a declaration
+of the environment obtained by importing every library module that ships with that toolchain and
+with those packages.
+
+For each base the judge publishes a table giving a digest of every base declaration. That table, not
+any file in a submission, decides what belongs to the base. A declaration in a submitted proof is a
+base declaration only if it is identical, together with everything it depends on, to the base
 declaration of the same name. Every other declaration is *new*, and a new declaration may not have
 the name of a base declaration.
 
 A submission may import modules of the base and its own modules, and nothing else. In each of the
-four directories the files `lakefile.toml`, `lake-manifest.json` and `lean-toolchain` belong to
+five directories the files `lakefile.toml`, `lake-manifest.json` and `lean-toolchain` belong to
 the judge and may not be changed.
 
 ## 3. What a submission may contain
 
 A submission is a pull request against the `main` branch of this repository. It may add, change
-or delete Lean source files in one or more of the four directories `proof/`, `proof-axioms/`,
-`proof-tokens/` and `proof-cost/`, and it must add or change exactly one metadata file,
-`submissions/YOUR-GITHUB-LOGIN.json` or `submissions/YOUR-GITHUB-LOGIN.TAG.json` (see below). It
-may not touch any other file. Each directory that the pull request changes is a complete proof and
-is judged separately, against the record of its own leaderboard.
+or delete Lean source files in one or more of the five directories `proof/`, `proof-axioms/`,
+`proof-tokens/`, `proof-cost/` and `proof-lines/`, and it must add or change exactly one metadata
+file, `submissions/YOUR-GITHUB-LOGIN.json` or `submissions/YOUR-GITHUB-LOGIN.TAG.json` (see below).
+It may not touch any other file. Each directory that the pull request changes is a complete proof
+and is judged separately, against the record of its own leaderboard.
 
 Each directory that is changed must contain a valid proof that improves the record of its
 leaderboard by enough to become the new record (section 7). If a pull request changes more than one
 directory, each of them must do so, or the pull request does not pass. The entries share the one
 metadata file.
 
-**Source files.** These rules apply in each of the four directories, written `DIR/` here.
+**Source files.** These rules apply in each of the five directories, written `DIR/` here.
 
 - Every file is a Lean module with the extension `.lean`. Its path below `DIR/` consists of
   components made of ASCII letters, digits and underscores, each starting with a letter.
@@ -79,9 +96,10 @@ metadata file.
 - At most 2,000 files, at most 1 MB (1,048,576 bytes) per file and at most 16 MB in total.
 - Only regular files: no symbolic links, and no two paths that differ only in the case of letters.
 
-Record 0 of each leaderboard consists of OpenAI's Lean files exactly as published and a three-line
-entry file. It predates these rules, and it alone is exempt from the limits on line length and on
-the size of a file.
+On the first four leaderboards record 0 consists of OpenAI's Lean files exactly as published and a
+three-line entry file. It predates these rules, and it alone is exempt from the limits on line
+length and on the size of a file. Record 0 of Lines of code is a later proof (section 7) and follows
+all the rules.
 
 **Further rules for `proof-tokens/`.** A submission to Source tokens must also satisfy the
 following rules. They are checked on the text of every `.lean` file of `proof-tokens/`, by
@@ -207,6 +225,65 @@ Records 0 to 8 of Source tokens predate these rules (section 7). They are exempt
 and from the time limit of section 6 that applies to Source tokens, in the same way as record 0 is
 exempt from the limit on line length. Record 8 satisfies all of them.
 
+**Further rules for `proof-lines/`.** In short: a submission to Lines of code is ordinary Lean,
+written with the tactics and the notation that Lean and Mathlib already have. It may define
+functions, structures, classes, instances and lemmas. It may not define tactics, syntax or notation,
+and none of its code runs while it is built. Layout, comments and the length of names do not affect
+the score, so there is no reason to give them up.
+
+The exact rules are the following. Lean itself enforces rule 1 when the proof is built. Rules 2 to 8
+are checked on every `.lean` file of `proof-lines/` by the programs in
+[`judge/lines/`](judge/lines), which do not need a build.
+
+1. **No metaprogramming.** The file `proof-lines/lakefile.toml`, which belongs to the judge, sets
+   Lean's option `meta.restrict` to `true`. Lean then refuses every declaration that would run as
+   code during the build.
+   - So a submission cannot define macros, syntax, notation, elaborators, simprocs or extensions of
+     tactics such as `positivity` and `norm_num`. It cannot use `initialize`, `#eval` or `run_tac`,
+     and it cannot prove anything by running compiled code, as `native_decide`, `decide +native` and
+     `bv_decide` do.
+   - An argument with a tactic as its default value, `(h : P := by tac)`, does not work in a
+     declaration of the submission. Some lemmas of Mathlib have default arguments that fail for the
+     same reason, for example those with `by finiteness`. Give the argument explicitly there.
+2. **Words.** No word of [`judge/lines/forbidden_words.txt`](judge/lines/forbidden_words.txt) may
+   occur outside comments and strings. These are the commands that define syntax, run code or
+   register it, such as `macro`, `notation`, `infix`, `simproc` and `initialize`, and the commands
+   that begin with a number sign, such as `#eval` and `#check`. The role of the word does not
+   matter, so a variable cannot be called `prefix` or `syntax` either. As a part of a longer dotted
+   name, as in `List.prefix`, such a word is permitted.
+3. **Commands and attributes.** Only the commands and attributes listed in
+   [`rules.txt`](judge/lines/counter/rules.txt) may be used. They are the ordinary ones of Mathlib.
+   `deriving` may not be used for the classes that this file lists as `noderive`, such as `Repr` and
+   `ToExpr`.
+4. **Options.** `set_option` may set only the following options, also inside a term or a tactic
+   block: `maxHeartbeats` from 1 to 1,600,000, `synthInstance.maxHeartbeats` from 1 to 400,000,
+   `maxRecDepth` from 1 to 5,000, `exponentiation.threshold` from 1 to 6,000, `autoImplicit` and
+   `relaxedAutoImplicit` to `false`, and the options that begin with `linter.`, `pp.` or `backward.`
+   to `true` or `false`, except `linter.all` and `linter.ambiguousOpen`.
+5. **Kinds of syntax.** Every term, tactic and command, at any depth, must be of a kind that is
+   listed in [`kinds.txt`](judge/lines/counter/kinds.txt). The list has the kinds that ordinary
+   files of Mathlib use, together with the other notations and proof tactics of Mathlib. Not on it
+   are
+   - what turns names or source text into data, or can hide text: the backquote, `decl_name%`,
+     `raw⟦ ⟧`, `q( )`, `json%`, interpolated strings, `panic!`, `assert!` and `dbg_trace`;
+   - `unsafe`, `axiom` and `sorry`;
+   - the tactics that search and print a proposal: `exact?`, `apply?`, `rw?`, `hint` and `polyrith`.
+6. **Comments and strings.** The judge and Lean must agree on what is a comment and what is a
+   string. So a comment sign (`--`, `/-`, `/--` or `/-!`) must stand at the start of the file or
+   directly after white space, and a doc comment may not begin with another comment sign. A string
+   literal must stand after white space or directly after one of `(` `[` `{` `⟨` `,`. Character
+   literals are not permitted.
+7. **Names.** A name has at most 100 characters. A name in guillemets, `«…»`, may not contain white
+   space, a quotation mark, an apostrophe, a hyphen or a slash. A command `open N` is refused if `N`
+   can mean more than one namespace at that place, or none, and so is a proof whose build prints
+   Lean's warning `linter.ambiguousOpen`. Write `open _root_.N` or the full name then.
+8. **Every file can be counted.** Lean's parser must read the whole file without an error, and
+   Lean's formatter must be able to lay it out (section 5.6).
+
+The lists of rules 3 and 5 are meant to contain everything that ordinary mathematics in Lean needs.
+If a usual command, attribute, notation or tactic of Mathlib is missing, ask for it in
+[Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
+
 **The metadata file.** A record is credited to the submitter named in the metadata file of its
 submission.
 
@@ -259,9 +336,10 @@ repository. Keep the copyright and attribution notices already present in the fi
 
 ## 4. Validity
 
-The conditions for a valid proof are the same on all four leaderboards. The judge builds the
-submission from source and exports the theorem `fermatLastTheorem` with everything it depends on.
-All checks below are made on that export and on nothing else.
+The conditions for a valid proof are the same on all five leaderboards, except that Lines of code
+asks for a third kernel. The judge builds the submission from source and exports the theorem
+`fermatLastTheorem` with everything it depends on. All checks below are made on that export and on
+nothing else.
 
 1. **Statement.** The export contains a theorem `fermatLastTheorem` with no universe parameters
    whose type is the constant `FermatLastTheorem`, and that constant is a base declaration in the
@@ -276,14 +354,16 @@ All checks below are made on that export and on nothing else.
    `Lean.ofReduceNat`, `Lean.reduceBool`, `Lean.reduceNat` or `Lean.trustCompiler`, so
    `native_decide` and anything else that trusts the compiler is excluded.
 4. **Kernels.** The export is accepted by the Lean kernel and by the independent kernel con-ron,
-   within the limits of section 6.
+   within the limits of section 6. On Lines of code it must also be accepted by a third kernel,
+   con-leche.
 
 ## 5. The scores
 
 Each leaderboard has its own score, a whole number, and on each of them smaller is better. Bytes
 above Mathlib and Bytes from the axioms measure the export in canonical bytes (sections 5.1 to
 5.3). Source tokens measures the text of the Lean files (section 5.4).
-Checking cost measures the work of checking the export (section 5.5).
+Checking cost measures the work of checking the export (section 5.5). Lines of code counts the lines
+of the Lean files after the judge has laid them out (section 5.6).
 
 ### 5.1 Canonical bytes
 
@@ -434,15 +514,60 @@ export and checks it.
    instructions are counted once more after the merge, and that number is the published score.
 
 The version of Lean and the counter stay the same, so that all scores of this leaderboard can be
-compared. The source of a proof on Checking cost has to follow the rules for all four directories
+compared. The source of a proof on Checking cost has to follow the rules for all five directories
 (section 3) and no others.
 
-### 5.6 Reference implementations
+### 5.6 Lines of code
+
+The score is the number of lines of code in the Lean files of `proof-lines/` after the judge has
+laid them out itself. So it does not matter how the submitted files are broken into lines, how long
+their names are, and how many comments they have. The submitted files stay as they are: the judge's
+layout is used for the count only.
+
+The count is made by [`FltLines.lean`](judge/lines/counter/FltLines.lean), with the parser and the
+formatter of Lean `v4.38.0-rc2`. It treats every `.lean` file as follows.
+
+1. **Reading.** Lean's parser reads the file, with the notation of the modules that it imports.
+   Comments, doc comments and the layout of the file are dropped, and `lemma` is read as `theorem`.
+2. **Names.** Every name is replaced by one of 4 letters. A dotted name such as `Foo.bar.baz` is one
+   name, so it also gets 4 letters in all.
+3. **Layout.** Every tactic of a tactic block and every step of a `do` block begins a new line. The
+   rest is laid out by Lean's formatter, for lines of 100 characters. Syntax for which Lean has no
+   layout rule fills lines of that length.
+4. **Counting.** Every line that is not blank counts one. To this is added
+   - for a line longer than 100 characters, one for every further 100 characters or part of them,
+     where string literals are measured in bytes of UTF-8;
+   - one for every `;` or `<;>` inside a line;
+   - one for every `by` after the first one in a line.
+5. **Not counted.** The header of the file (`module` and the imports) and the commands `namespace`,
+   `section`, `end` and `open` count nothing. All other commands count, such as `variable`,
+   `set_option` and `attribute`, and so does `open … in` in front of a declaration.
+
+For example, the theorem
+
+```lean
+theorem foo (a b : ℕ) (h : a = b) (k : a = 3) : b = 3 ∧ a = 3 := by constructor <;> omega
+```
+
+counts 3 lines. The judge writes the tactic on a second line, and the `<;>` inside that line counts
+one more.
+
+**Tokens on Lines of code.** The same program also counts source tokens, which decide whether a
+proof can become a record (section 7). A name is one token, whatever its length and however many
+dots it has. A string or a numeral counts one token for every 4 characters or part of them.
+Everything else that Lean reads as a token counts one. Comments do not count, and the header and the
+commands of point 5 do. This is a count of its own. It differs from that of section 5.4, on the
+proof with which the leaderboard starts by 0.06%, and it is not compared with scores on Source
+tokens.
+
+### 5.7 Reference implementations
 
 The reference implementations are in [`judge/`](judge): `fltscore.py` for canonical bytes,
 `flttokens.py` with the data files of `judge/tokens/` for source tokens and the further rules of
-section 3, and the programs in `judge/cost/` for the checking cost. If this description and a
-reference implementation disagree, the organizers decide which is in error and say so publicly.
+section 3 for `proof-tokens/`, the programs in `judge/cost/` for the checking cost, and those in
+`judge/lines/` for the lines of code and the further rules of section 3 for `proof-lines/`. If this
+description and a reference implementation disagree, the organizers decide which is in error and say
+so publicly.
 
 ## 6. Limits on checking
 
@@ -450,19 +575,25 @@ A small proof term can ask the kernel for a large computation, so the work of ch
 All of the following run on a standard GitHub-hosted Linux runner (4 virtual CPUs, 16 GB of
 memory), and each must finish within its limit:
 
-| Step | Bytes above Mathlib, Bytes from the axioms | Source tokens | Checking cost |
-|---|---:|---:|---:|
-| Build from source and export, with no network access | 90 minutes | 30 minutes | 90 minutes |
-| Checks of sections 4.1 to 4.3 and scoring in canonical bytes | 20 minutes | 20 minutes | 20 minutes |
-| Count of the instructions (section 5.5) | none | none | 60 minutes |
-| Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes | 90 minutes |
-| con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes | 90 minutes |
+| Step | Bytes above Mathlib, Bytes from the axioms | Source tokens | Checking cost | Lines of code |
+|---|---:|---:|---:|---:|
+| Count of the lines and of their tokens (section 5.6) | none | none | none | 20 minutes |
+| Build from source and export, with no network access | 90 minutes | 30 minutes | 90 minutes | 30 minutes |
+| Checks of sections 4.1 to 4.3 and scoring in canonical bytes | 20 minutes | 20 minutes | 20 minutes | 20 minutes |
+| Count of the instructions (section 5.5) | none | none | 60 minutes | none |
+| Lean kernel, statement and axiom check by `lake comparator` | 90 minutes | 90 minutes | 90 minutes | 30 minutes |
+| con-ron | 90 minutes | 90 minutes | 90 minutes | 30 minutes |
+| con-leche | none | none | none | 30 minutes |
 
-The limits for the build and for the count hold while your pull request is judged. After the merge
+The kernels are those that come with Lean `v4.36.0`, and on Lines of code those that come with Lean
+`v4.38.0-rc2`.
+
+The limits for the build and for the counts hold while your pull request is judged. After the merge
 the proof is built and its instructions are counted once more, to publish the record. That build may
 take 150 minutes, or 50 minutes on Source tokens, and that count 80 minutes, because hosted runners
-differ in speed and an accepted proof should not fail on a slower one. A submission does not get more
-time from this.
+differ in speed and an accepted proof should not fail on a slower one. For the same reason the build
+and each kernel may take 50 minutes on Lines of code after the merge, and the count of the lines 30
+minutes. A submission does not get more time from this.
 
 On Checking cost the judge runs Lean's kernel twice, first under the counter, for the score, and
 then without it, as on the other leaderboards. Under the counter the kernel needs 1.5 to 3 times as
@@ -471,6 +602,12 @@ takes about 10 minutes on the judge's runner, so 60 minutes are usually enough f
 its cost. The count goes on to its end even when it has passed the current record, so the judge can
 always report the number. A submission whose count reaches the limit of time or memory is not
 accepted. If the counter itself fails, there is no verdict, and the judge has to run again.
+
+On Lines of code the count of a single file may take at most 2 minutes, or 3 minutes after the
+merge. If the counter fails or reaches a limit, there is no verdict, and the submission is not
+accepted until a run of the judge gives a count. The proof may have at most 100,000,000 canonical
+bytes above Mathlib (section 5.2, with the base of Lines of code); the first record has 50,219,517.
+This and the shorter times bound the work that short lines can ask for.
 
 On Source tokens the limits also take the place of a ban on strong tactics. Tactics that record
 8 uses, such as `grind`, are not banned by name. Their effort is limited instead: the
@@ -490,13 +627,14 @@ is not permitted. So `decide +native` is refused, and so is every use of the wor
 `config`, and of `oracle` and `preprocessors`, through which `linarith` would run code given as
 a value (section 3, rule 4). All of this is bounded by the limit of 30 minutes on the build.
 
-Further limits, the same on all four leaderboards:
+Further limits, the same on all five leaderboards:
 
 - **Export.** The export may be at most 4 GiB (4,294,967,296 bytes) uncompressed. The
   [workflows](.github/scripts/fltci.py) also limit the artifact that carries it from the build to
   the judge, compressed, to 1 GiB.
 - **Memory.** The build, the export, the count of the instructions and each kernel may use at most
   14,000 MiB, measured as the anonymous and shared memory resident in all their processes together.
+  The same holds for the count of the lines.
   The scorer has an address-space limit of 12,000 MiB.
 - **Structure of the export.** The limits listed under `limits.scorer` in
   [`judge/config.json`](judge/config.json) bound the lines, names, universe levels,
@@ -507,9 +645,9 @@ A step that exceeds a limit fails, and the submission is not accepted. con-ron a
 its own on long computations, and a proof that it refuses for that reason is not accepted either.
 The judge's run is final: a submission that passes only some of the time is not accepted.
 
-Other independent kernels (con-leche and nanoda, as bundled with Lean `v4.36.0`) may be run as
-well and their results reported with a record. They do not decide whether a submission is valid:
-neither of them can check every seed record within these limits.
+On the first four leaderboards other independent kernels (con-leche and nanoda, as bundled with Lean
+`v4.36.0`) may be run as well and their results reported with a record. They do not decide there
+whether a submission is valid: neither of them can check every seed record within these limits.
 
 ## 7. Records
 
@@ -519,12 +657,16 @@ neither of them can check every seed record within these limits.
   This applies to every pull request opened at or after **2026-12-28 00:00 UTC**, by the time that
   GitHub gives for its creation, whoever holds the record. For a pull request opened before that
   time, however long it stays open, the score only has to be **strictly smaller** than the current
-  record. Checking cost is the exception: there the minimum of 0.5% applies to every pull request,
-  whenever it was opened. That leaderboard has had the minimum from its start, because two counts of
-  the same proof are not equal (section 5.5), so a very small difference would mean nothing.
+  record. Checking cost and Lines of code are the exceptions: there the minimum of 0.5% applies to
+  every pull request, whenever it was opened. Both have had the minimum from their start, Checking
+  cost because two counts of the same proof are not equal (section 5.5), so a very small difference
+  would mean nothing.
   Records that were set before stay as they are. The reason for the minimum is that a tiny
   improvement on a record that somebody else has just set should not be enough to take the top
   spot. Small gains can be collected and submitted together.
+- On Lines of code there is one more condition: a record may not have more source tokens than the
+  current record, both counted as in section 5.6. The same number is allowed. Without this condition
+  a proof could have fewer lines only because more is packed into each of them.
 - Andrew Sutherland, who organizes the contest, also takes part. Submissions by the organizer that
   are opened from the same time on will improve the record by at least 5%. This is a commitment of
   the organizer; the judge applies the same 0.5% to everyone.
@@ -533,7 +675,9 @@ neither of them can check every seed record within these limits.
   information, with the other measurements of the same proof that the judge has made, such as its
   scores on the other leaderboards.
   The checking cost of a record of another leaderboard is counted after the record is published,
-  unless the same proof is a record of Checking cost too.
+  unless the same proof is a record of Checking cost too. It is not counted for records of Lines of
+  code, whose proofs are checked with another version of Lean. The canonical bytes of these records
+  are measured on their own base, so they are not compared with the scores of other leaderboards.
 - If two pull requests would both become the record, the one merged first does, and the other is
   then compared with the new record.
 - A pull request can be merged only while it is *current* for every leaderboard whose directory it
@@ -553,7 +697,8 @@ neither of them can check every seed record within these limits.
   could have been merged.
 - The judge's report on a pull request describes the proof before the merge. After the merge the
   judge builds the merged commit again, and the score of that build is the one that is published,
-  provided the proof passes every check and its score is still strictly smaller than the record.
+  provided the proof passes every check and its score is still strictly smaller than the record, on
+  Lines of code also with no more tokens.
   (The minimum improvement is checked before the merge only.) On Checking cost the instructions are
   counted again, so the published score differs a little from the one in the report on the pull
   request (section 5.5). Until the record is published the leaderboard page lists
@@ -566,7 +711,9 @@ neither of them can check every seed record within these limits.
 - A participant may have at most two pull requests open at a time. GitHub enforces this for
   accounts without write access to the repository.
 - To enter the same proof on several leaderboards, put it in the directory of each of them. To
-  enter only one, change only its directory and your metadata file.
+  enter only one, change only its directory and your metadata file. A proof from another directory
+  usually has to be adapted before it can enter Lines of code, because of the newer base and the
+  further rules of section 3.
 - Every record has an entry number, shared by the records that one submission sets on different
   leaderboards, and the leaderboard page identifies records by it. Entry numbers follow the order in
   which submissions are merged. A record also has a number on its own leaderboard, counted from 0,
@@ -623,6 +770,18 @@ the directory `proof-axioms/` of their commits.
 | 12 | 1,602,721,236,548 | `axioms-0022` | 25 | xuanji |
 | 13 | 1,311,508,951,585 | `axioms-0023` | 26 | xuanji |
 
+**The first record of Lines of code.** Lines of code was added after the other leaderboards. Its
+record 0 is the proof of record 8 of Source tokens (entry 8), by Andrew Sutherland, carried over to
+the base of Lines of code. For the newer Lean and Mathlib some steps of the proof were changed. The
+rules of section 3 made it necessary to write out 67 local notations, and to replace the two tactics
+of the original proof, `rates` and `diag_bound`, by theorems whose conditions Lean checks by a
+calculation. Nothing was shortened. Record 0 has 81,800 lines and 1,048,631 tokens, both counted as
+in section 5.6. Its files, as they are written, have 74,983 lines of code. It satisfies all rules of
+section 3, and it is the proof with which `proof-lines/` starts.
+
+Later proofs on the other leaderboards are not carried over. Anyone may adapt one of them and submit
+the result, under the rules for all submissions.
+
 ## 8. Methods
 
 Any method may be used to find and write a proof: by hand, with AI systems, or with programs of
@@ -631,8 +790,10 @@ use any means, among them custom tactics, metaprograms that transform proof term
 sees them, and proof by kernel computation or reflection. On Checking cost the instructions of such
 a computation count. A proof on Source tokens may use only what section 3 permits: the tactics on
 the allowed list, the frozen tactics of the original proof, and no new syntax, tactics or
-metaprograms. On every leaderboard only the limits of section 6 and the
-rest of these rules apply.
+metaprograms. A proof on Lines of code may use all commands, notations and tactics of Mathlib that
+are on the lists of section 3, and no new syntax, notation, tactics or metaprograms. Proof by kernel
+computation is permitted there too, with functions that are defined in the proof. On every
+leaderboard only the limits of section 6 and the rest of these rules apply.
 
 ## 9. Integrity
 
@@ -656,6 +817,12 @@ hidden from the counter is not a record. Examples are work in a process or a thr
 counted, work that is moved into the operating system, and anything that changes the number itself.
 To use Lean's kernel as it is meant to be used is not a defect, whatever that saves. For example,
 the kernel calculates with large natural numbers by fast machine code, and a proof may rely on this.
+
+The counter of section 5.6 and the checks of the further rules for `proof-lines/` are part of the
+judge as well. A submission is not a record if the counter reads its text differently from Lean, if
+it hides text from the count, or if it contains what those rules forbid although the checks accept
+it. When such a case is found, the counter is corrected and the record is withdrawn. A dense style
+is not such a case. Whoever finds shorter Lean for the same steps within the rules may use it.
 
 ## 10. Conduct
 

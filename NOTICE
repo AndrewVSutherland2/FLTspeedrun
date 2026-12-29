@@ -1,16 +1,25 @@
 FLTspeedrun
 https://github.com/AndrewVSutherland2/FLTspeedrun
 
-The Lean files under proof/ and proof-axioms/ derive from the Lean sources published by OpenAI in
-the repository https://github.com/openai/math at commit
+The Lean files under proof/, proof-axioms/, proof-tokens/, proof-cost/ and proof-lines/ derive from
+the Lean sources published by OpenAI in the repository https://github.com/openai/math at commit
 d8a83e95f2784780115951f4e26343f0de305676 (directory lean/), which are licensed under the Apache
 License, Version 2.0.
 
-Record 0 of each leaderboard (git tags main-0000 and axioms-0000) contains those files unchanged,
+The first proof of the contest (git tags main-0000 and axioms-0000) contains those files unchanged,
 together with one added file, FLT.lean. Every later record modifies them. The modifications made
 for each record are the differences between consecutive record tags in the history of this
 repository. Copyright and attribution notices present in the original files have been kept in the
 files that still contain the corresponding material.
+
+proof-lines/ starts with record 8 of the leaderboard Source tokens (git tag tokens-0008), modified
+for Lean v4.38.0-rc2, the Mathlib tag v4.38.0-rc2 and the rules of the leaderboard Lines of code
+(git tag lines-0000).
+
+Some later records contain material adapted from other projects under the Apache License, Version
+2.0. The notices for it are kept in the files that contain it. For example, entry 86 (git tag
+tokens-0041) has material adapted from https://github.com/TauCetiProject/TauCeti in
+proof-tokens/OAI/NumberTheory/Beal/Profile/RasterDensity.lean.
 
 The contest software under judge/, site/ and .github/ was written for this repository and is
 licensed under the Apache License, Version 2.0.

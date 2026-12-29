@@ -367,7 +367,9 @@ code and is not a record there. It was counted for comparison, in the same layou
 counting rules, and has 156,429 lines. The judge's counter refuses a file that defines syntax, so
 this count was made with a version of the counter that also reads the syntax which a file defines.
 One import was added to one file, `OAI/NumberTheory/Beal/Klein/Definitions.lean`, so that Lean 4.38
-can read it. For record 0 this version gives 81,800 lines, as the judge's counter does.
+can read it. For record 0 this version gives 81,800 lines, as the judge's counter does. One
+generated file of OpenAI's proof, `Mordell/Certificate.lean`, with 936 very long numbers, makes up
+20,262 of these lines (13%). Record 0 does not have this file.
 
 The programs that count are in [`judge/lines/`](judge/lines). You can
 [run them yourself](#checking-a-proof-for-lines-of-code). The exact definition is in

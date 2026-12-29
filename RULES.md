@@ -267,8 +267,8 @@ are checked on every `.lean` file of `proof-lines/` by the programs in
 5. **Comments and strings.** The judge and Lean must agree on what is a comment and what is a
    string. So a comment sign (`--`, `/-`, `/--` or `/-!`) must stand at the start of the file or
    directly after white space, and a doc comment may not begin with another comment sign. A string
-   literal must stand after white space or directly after one of `(` `[` `{` `⟨` `,`. Character
-   literals are not permitted.
+   literal must stand after white space or directly after one of `(` `[` `{` `⟨` `,`, and it may not
+   contain a line break (write `\n` in it instead). Character literals are not permitted.
 6. **Names.** A name has at most 100 characters. A name in guillemets, `«…»`, may not contain white
    space, a quotation mark, an apostrophe, a hyphen or a slash. A command `open N` is refused if `N`
    can mean more than one namespace at that place, or none, and so is a proof whose build prints

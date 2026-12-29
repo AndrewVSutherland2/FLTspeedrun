@@ -1,0 +1,28 @@
+# Judge-owned.  A submission may not change this file; the judge always builds with its
+# own copy (judge/bases/v4.38.0-rc2/project/lakefile.toml).
+name = "FLTspeedrun"
+defaultTargets = ["FLT"]
+fixedToolchain = true
+
+[leanOptions]
+autoImplicit = false
+# No metaprograms: Lean refuses the commands that would run code of the proof while it is built.
+meta.restrict = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
+
+# The proof: the module FLT (file FLT.lean) and whatever it imports.
+# "lake build", "lake build FLT" and "lake build +FLT" all build exactly that.
+[[lean_lib]]
+name = "FLT"
+roots = ["FLT"]
+
+# Makes the other permitted module names importable.  It is not a build target, so
+# it does not matter which of these files and directories exist.
+[[lean_lib]]
+name = "Modules"
+roots = ["OAI", "Endgame", "Height", "Factor"]
+globs = ["OAI.+", "Endgame", "Height", "Factor"]

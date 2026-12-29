@@ -370,13 +370,21 @@ class Board:
     conf: dict
     records: tuple
     pending: tuple = ()
+    reference: Record | None = None     # a baseline that is not a record: see reference_of
 
     def value(self, r: Record) -> int:
         return r.measure(self.conf["ranked"])
 
     @property
+    def rows(self) -> tuple:
+        """What the charts and the table show, oldest first: the records, and before them the
+        reference if there is one. The first row is the baseline. Whatever counts records or
+        looks for the current one takes the records."""
+        return self.records if self.reference is None else (self.reference,) + self.records
+
+    @property
     def baseline(self) -> int:
-        return self.value(self.records[0])
+        return self.value(self.rows[0])
 
     @property
     def last(self) -> Record:
@@ -887,6 +895,36 @@ def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     return dataclasses.replace(r, submitter=submitter, summary=summary)
 
 
+def reference_of(board: Board, boards: list[Board]) -> Record | None:
+    """The baseline of a board that has [boards.ID.baseline] in content.toml: a proof that was
+    counted for comparison and is not a record of the board. Who made it, when, its entry and its
+    files come from the record of another board with the same proof, and its lines and tokens from
+    content.toml. The result keeps the board and the number of that record, so its links go to that
+    release. None if that record is not there, or if the same entry has a row on this board; then
+    record 0 is the baseline, as it is on a board without this table."""
+    conf = board.conf.get("baseline")
+    if conf is None:
+        return None
+    found = next((r for b in boards for r in b.records if r.tag == conf["release"]), None)
+    if found is None or any(x.entry == found.entry for x in board.records + board.pending):
+        return None
+    first = board.records[0]
+    if conf["lines"] <= board.value(first) or found.date > first.date:
+        raise BuildError("boards.%s.baseline: %d lines of %s is no baseline for record 0 (%d lines, %s): "
+                         "it must have more lines and not be later"
+                         % (board.id, conf["lines"], found.date, board.value(first), first.date))
+    return dataclasses.replace(found, lines={"lines": conf["lines"]}, cost=None, instructions=None,
+                               source={**found.source, "tokens": conf["tokens"]})
+
+
+def reference_json(r: Record) -> dict:
+    """What records.json says about a reference: not the scores of the record from which it comes,
+    which were measured on the base of another leaderboard."""
+    out = {key: value for key, value in r.as_json().items()
+           if key in ("entry", "label", "date", "submitter", "models", "summary", "source", "lines")}
+    return {"release": r.tag, **out}
+
+
 def load_records(root: Path, content: dict, diag: Diagnostics,
                  measured: Instructions | None = None) -> list[Board]:
     """The leaderboards that have a directory under root, in the order of boards.order, each
@@ -950,7 +988,7 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
         if len([p for p in waiting if p.entry is None]) > 1:
             raise BuildError("%s: two submissions to %s without an entry number" % (PENDING_FILE, b))
         boards.append(Board(b, content["boards"][b], tuple(records), tuple(waiting)))
-    return boards
+    return [dataclasses.replace(b, reference=reference_of(b, boards)) for b in boards]
 
 
 # ---------------------------------------------------------------------------
@@ -1240,7 +1278,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     """The progress chart of one leaderboard, its ranked number against record or date."""
     L = content["labels"]
     C = board.conf
-    recs = board.records
+    recs = board.rows
     months = L["months_short"]
     n = len(recs)
     last = recs[-1]
@@ -1270,14 +1308,15 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     radius, ring = marker_size(spacing)
 
     svg_id = "chart-%s-%s" % (board.id, size.name)
+    desc = "chart_desc" if board.reference is None else "chart_desc_reference"
     out = [
         el("title", {"id": svg_id + "-title"}, C["chart_title"]),
-        el("desc", {"id": svg_id + "-desc"}, fill(esc(L["chart_desc"]), {
-            "unit": C["unit"], "count": n, "first": recs[0].entry, "last": last.entry,
+        el("desc", {"id": svg_id + "-desc"}, fill(esc(L[desc]), {
+            "unit": C["unit"], "count": len(board.records), "first": recs[0].entry, "last": last.entry,
             "baseline": "%s %s" % (board.number(baseline), board.unit()),
             "current": "%s %s" % (board.number(values[-1]), board.unit()),
             "reduction": board.pct(baseline - values[-1], baseline),
-        }, "labels.chart_desc")),
+        }, "labels." + desc)),
     ]
 
     # --- y axis: hairline grid, tick labels, title
@@ -1385,7 +1424,7 @@ def render_board_chart(board: Board, mode: str, content: dict) -> Markup:
 def overview_layout(boards: list[Board], size: ChartSize) -> dict:
     """Where the overview puts each record: x by date, y as a percentage of the
     board's own baseline (so that boards with different units share one axis)."""
-    first = min(b.records[0].date for b in boards)
+    first = min(b.rows[0].date for b in boards)
     end = max(b.last.date for b in boards)
     days = (end - first).days + 1
     x0, x1 = size.left, size.width - size.right
@@ -1398,8 +1437,8 @@ def overview_layout(boards: list[Board], size: ChartSize) -> dict:
     lines = []
     found = set()
     for b in boards:
-        offsets = day_offsets([r.date for r in b.records], first)
-        ys = [y1 - (y1 - y0) * b.value(r) / b.baseline for r in b.records]
+        offsets = day_offsets([r.date for r in b.rows], first)
+        ys = [y1 - (y1 - y0) * b.value(r) / b.baseline for r in b.rows]
         lines.append((offsets, [X(o) for o in offsets], ys))
         found.update(offsets)
     # The positions a reader can step through: every distinct date position of a
@@ -1453,7 +1492,7 @@ def render_overview_svg(boards: list[Board], size: ChartSize, content: dict) -> 
             d += "H%sV%s" % (num(xs[i]), num(ys[i]))
         d += "H%s" % num(xb)
         series = [el("path", {"class": "line", "d": d})]
-        for i, r in enumerate(b.records):
+        for i, r in enumerate(b.rows):
             is_last = i == n - 1
             series.append(el("circle", {
                 "class": "pt pt-last" if is_last else "pt", "data-s": s,
@@ -1511,8 +1550,8 @@ def render_overview(boards: list[Board], content: dict) -> Markup:
 # ---------------------------------------------------------------------------
 
 def change_text(board: Board, i: int, exact: bool = False) -> tuple[str, str]:
-    """(absolute, relative) change from the previous record of the board, formatted."""
-    prev, value = (board.value(r) for r in board.records[i - 1:i + 1])
+    """(absolute, relative) change of a row of the board from the row before it, formatted."""
+    prev, value = (board.value(r) for r in board.rows[i - 1:i + 1])
     delta = value - prev
     return (board.exact(delta) if exact else board.fmt_change(delta, value),
             board.change_pct(delta, prev))
@@ -1576,16 +1615,16 @@ def key_mark() -> Markup:
     return el("span", {"class": "key", "aria-hidden": "true"})
 
 
-def render_links(board: Board, i: int, content: dict) -> Markup:
+def render_links(board: Board, r: Record, content: dict) -> Markup:
     """Links of one record. All but the export link are built here, from the
-    release tag (main-0017) and the proof directory, never taken from the record."""
+    release tag (main-0017) and the proof directory, never taken from the record. Those of a
+    reference go to the release of another board. It is in another directory, so record 0 has no
+    diff against it."""
     L = content["labels"]
     repo = content["site"]["repo_url"]
-    recs = board.records
-    r = recs[i]
     links = [(L["link_source"], "%s/tree/%s/%s" % (repo, r.tag, r.source["dir"]))]
-    if i > 0:
-        links.append((L["link_diff"], "%s/compare/%s...%s" % (repo, recs[i - 1].tag, r.tag)))
+    if r is not board.reference and r.n > 0:
+        links.append((L["link_diff"], "%s/compare/%s...%s" % (repo, board.records[r.n - 1].tag, r.tag)))
     if r.export["url"] is not None:
         links.append((L["link_export"], r.export["url"]))
     if r.pr is not None:
@@ -1657,10 +1696,11 @@ def render_table(board: Board, content: dict) -> Markup:
     Each row starts with its rank (1 for the current record) and its entry; then
     the ranked number, then the informational measures of the same proof ("also"
     in content.toml, those that some record has). A merged submission that has no record
-    yet comes before all of them, with a mark instead of a rank."""
+    yet comes before all of them, with a mark instead of a rank. The last row is the baseline. If
+    that is a reference, it has no rank and a note that says why it is not a record."""
     L = content["labels"]
     C = board.conf
-    recs = board.records
+    recs = board.rows
     baseline = board.baseline
     also = board.also()
     columns = [
@@ -1730,7 +1770,7 @@ def render_table(board: Board, content: dict) -> Markup:
         else:
             change = el("span", {"class": "muted"}, L["baseline_word"])
         content_of = {
-            "rank": el("span", {"class": "rankno"}, len(recs) - i),
+            "rank": none if r is board.reference else el("span", {"class": "rankno"}, len(recs) - i),
             "entry": el("span", {"class": "entryno"}, r.entry),
             "date": el("time", {"datetime": iso}, iso),
             "score": render_score(board, board.value(r)),
@@ -1741,7 +1781,7 @@ def render_table(board: Board, content: dict) -> Markup:
             "lines": fmt_int(r.source["lines"], C["format"]["group"]),
             "code": fmt_int(r.source["code_lines"], C["format"]["group"]),
             "modules": fmt_int(r.source["modules"], C["format"]["group"]),
-            "links": render_links(board, i, content),
+            "links": render_links(board, r, content),
         }
         cells = []
         a = 0
@@ -1757,7 +1797,9 @@ def render_table(board: Board, content: dict) -> Markup:
         if r.label is not None:
             note_parts += [el("span", {"class": "reclabel u"}, r.label), " "]
         note_parts.append(el("span", {"class": "summary u"}, r.summary))
-        if content["leaderboard"]["show_verification"]:
+        if r is board.reference:         # its checks were made on the base of another board
+            note_parts += [" ", el("span", {"class": "checks"}, C["baseline"]["note"])]
+        elif content["leaderboard"]["show_verification"]:
             note_parts += [" ", render_checks(r, content)]
         note = el("tr", {"class": "note", "role": "row"},
                   el("td", {"colspan": len(columns), "role": "cell"},
@@ -1841,29 +1883,30 @@ def render_tiles(boards: list[Board], content: dict, rules: dict, bounded=()) ->
 def recent_events(boards: list[Board], count: int) -> list:
     """The latest entries across all boards: one per entry, with each record it set.
 
-    Returns [(date, [(board, index), ...])], newest first (by date, then by entry);
+    Returns [(date, [(board, index of its row), ...])], newest first (by date, then by entry);
     the records of an entry are in the order of the boards."""
     groups: dict = {}
     for b in boards:
-        for i, r in enumerate(b.records):
-            groups.setdefault(r.entry, []).append((b, i))
+        for i, r in enumerate(b.rows):
+            if r is not b.reference:
+                groups.setdefault(r.entry, []).append((b, i))
 
     def key(item):
         entry, members = item
-        return (max(b.records[i].date for b, i in members), entry)
+        return (max(b.rows[i].date for b, i in members), entry)
 
     ordered = sorted(groups.items(), key=key, reverse=True)[:count]
-    return [(max(b.records[i].date for b, i in members), members) for _, members in ordered]
+    return [(max(b.rows[i].date for b, i in members), members) for _, members in ordered]
 
 
 def render_recent(boards: list[Board], content: dict) -> Markup:
     L = content["labels"]
     items = []
     for date, members in recent_events(boards, content["leaderboard"]["recent"]):
-        lead = members[0][0].records[members[0][1]]
+        lead = members[0][0].rows[members[0][1]]
         rows = []
         for b, i in members:
-            r = b.records[i]
+            r = b.rows[i]
             step = change_text(b, i)[1] if i else L["baseline_word"]
             rows.append(el("li", {"class": b.slot},
                            el("a", {"href": "#" + row_id(b, r)}, key_mark(), b.conf["name"]),
@@ -1903,7 +1946,10 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
     panels = []
     for b in boards:
         C = b.conf
-        caption = L["chart_caption_date"] if chart_mode == "date" else L["chart_caption"]
+        key = "chart_caption_date" if chart_mode == "date" else "chart_caption"
+        what = "baseline_first" if b.reference is None else "baseline_reference"
+        caption = fill(esc(L[key]), {"baseline": fill(
+            esc(L[what]), {"entry": b.rows[0].entry}, "labels." + what)}, "labels." + key)
         panels.append(el(
             "section", {"class": "panel " + b.slot, "id": b.id,
                         "aria-labelledby": "%s-h" % b.id},
@@ -1913,6 +1959,8 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
             el("figure", {"class": "figure"}, render_board_chart(b, chart_mode, content),
                el("figcaption", None, caption)),
             render_table(b, content),
+            "" if b.reference is None else
+            fill(C["baseline"]["about"], values, "boards.%s.baseline.about" % b.id),
             fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id),
             checking_note(b, content, values)))
     if len(boards) < 2:
@@ -1947,7 +1995,8 @@ CONTENT_SHAPE = {
         "col_rank", "col_entry", "col_date", "col_submitter", "col_models", "col_change", "col_pct",
         "col_lines", "col_code", "col_modules", "col_links",
         "link_source", "link_diff", "link_export", "link_pr", "checked_by", "build_time",
-        "chart_desc", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
+        "baseline_first", "baseline_reference", "baseline_reference_tip",
+        "chart_desc", "chart_desc_reference", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
@@ -1966,6 +2015,7 @@ BOARD_FORMAT_KEYS = ("group", "percent_places")
 BILLIONS_KEYS = ("short", "long")       # of format.billions, which a board may leave out
 BOARD_ALSO_KEYS = ("measure", "col", "tip")
 BOARD_HTML_KEYS = ("intro", "notes", "method", "submit")
+BOARD_BASELINE_KEYS = ("release", "lines", "tokens", "note", "about")   # of a board that has a reference
 CHART_MODES = ("record", "date")
 MONTH_KEYS = ("months_short", "months_long")
 
@@ -1996,7 +2046,9 @@ def check_boards(boards: dict, name: str) -> None:
     slots = set()
     for b in order:
         where = "%s: boards.%s" % (name, b)
-        t = _exact_keys(boards.get(b), BOARD_KEYS, where)
+        t = boards.get(b)
+        own = ("baseline",) if isinstance(t, dict) and "baseline" in t else ()
+        t = _exact_keys(t, BOARD_KEYS + own, where)
         for key in BOARD_TEXT_KEYS:
             if not isinstance(t[key], str) or not t[key]:
                 raise BuildError("%s.%s must be a non-empty string" % (where, key))
@@ -2037,6 +2089,21 @@ def check_boards(boards: dict, name: str) -> None:
             if not isinstance(h[key], str):
                 raise BuildError("%s.html.%s must be a string (an HTML fragment, may be empty)"
                                  % (where, key))
+        if own:
+            ref = _exact_keys(t["baseline"], BOARD_BASELINE_KEYS, where + ".baseline")
+            if t["ranked"] != LINES:
+                raise BuildError("%s.baseline: only for a board that is ranked by %s" % (where, LINES))
+            tag = ref["release"]
+            if (not isinstance(tag, str) or not RE_TAG.fullmatch(tag)
+                    or tag.split("-")[0] not in order or tag.split("-")[0] == b):
+                raise BuildError("%s.baseline.release must be the release tag of a record of another "
+                                 "board" % where)
+            for key in ("lines", "tokens"):
+                if type(ref[key]) is not int or not 1 <= ref[key] <= MAX_INT:
+                    raise BuildError("%s.baseline.%s must be a positive integer" % (where, key))
+            for key in ("note", "about"):
+                if not isinstance(ref[key], str) or not ref[key]:
+                    raise BuildError("%s.baseline.%s must be a non-empty string" % (where, key))
 
 
 def check_corrections(fix, name: str) -> None:
@@ -2135,14 +2202,14 @@ def chart_data(boards: list[Board], content: dict) -> dict:
     for b in boards:
         C = b.conf
         rows = []
-        for i, r in enumerate(b.records):
+        for i, r in enumerate(b.rows):
             if i:
                 absolute, relative = change_text(b, i, exact=True)
-                change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"],
-                                           b.records[i - 1].entry)
+                change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"], b.rows[i - 1].entry)
                 share = "%s%% %s" % (b.pct(b.value(r), b.baseline), L["of_baseline"])
             else:
-                change = L["baseline_word"][:1].upper() + L["baseline_word"][1:]
+                change = L["baseline_word"] if b.reference is None else L["baseline_reference_tip"]
+                change = change[:1].upper() + change[1:]
                 share = ""
             title = ["%s %d" % (L["entry_word"], r.entry)]
             if r.label is not None:
@@ -2171,7 +2238,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
             if not standing:
                 continue
             i = standing[-1]
-            r = b.records[i]
+            r = b.rows[i]
             if offsets[i] == snap:
                 when = r.date
             rows.append({"s": b.conf["slot"], "b": "%s%%" % b.pct(b.value(r), b.baseline),
@@ -2184,7 +2251,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
 def board_values(board: Board, content: dict) -> dict:
     """The placeholders of one leaderboard, to be prefixed with its id."""
     L = content["labels"]
-    first, last = board.records[0], board.last
+    first, last = board.rows[0], board.last
     return {
         "name": board.conf["name"],
         "unit": board.unit("unit"),
@@ -2417,7 +2484,8 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
     page = build_page(boards, content, chart_mode or content["chart"]["x"], notice, css, js,
                       measured)
     payload = {"schema": SCHEMA_VERSION, "repository": content["site"]["repo_url"],
-               "boards": {b.id: [r.as_json() for r in b.records] for b in boards}}
+               "boards": {b.id: [r.as_json() for r in b.records] for b in boards},
+               "baselines": {b.id: reference_json(b.reference) for b in boards if b.reference is not None}}
     records_json = json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=1) + "\n"
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)

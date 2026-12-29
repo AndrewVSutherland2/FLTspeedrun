@@ -87,6 +87,8 @@ recent = 4
 #   html                fragments: intro (above the board's chart), notes (below
 #                       its table), method (added to "How the scores work"), submit
 #                       (added to "How to take part")
+#   baseline            (optional) a baseline that is not a record of the board; see
+#                       [boards.lines.baseline]. Without it, record 0 is the baseline.
 [boards]
 order = ["main", "axioms", "tokens", "cost", "lines"]
 
@@ -287,6 +289,26 @@ also = [
   { measure = "source.tokens", col = "Tokens", tip = "tokens, as counted on this leaderboard" },
 ]
 
+# The baseline of this leaderboard is OpenAI's original proof, as on the others, but that proof is
+# not a record here. The page shows it in front of the records: 100% in the charts, the last row of
+# the table. The entry, the date, the submitter, the models and the facts about the files come from
+# the record "release" of another leaderboard, which is the same proof. README.md says how the lines
+# and the tokens were counted. If the number of lines changes, change it here and there
+# (test_build.py compares the two).
+#   note    plain text, in the row of the baseline in the table
+#   about   HTML fragment, under the table
+[boards.lines.baseline]
+release = "main-0000"
+lines = 156429
+tokens = 2120182
+note = "Counted for comparison. It is not a record of this leaderboard, because it defines tactics and notation of its own."
+about = '''
+<p class="prose small">The baseline is OpenAI’s original proof, as on the other leaderboards. It is not
+  a record here, because it defines tactics and notation of its own, which this leaderboard does not
+  allow. It was laid out and counted in the same way as the records, only for comparison. The
+  <a href="{{readme_url}}#lines-of-code">README</a> says how.</p>
+'''
+
 [boards.lines.html]
 intro = '''
 <p class="prose">This leaderboard counts the lines of the Lean source. The judge first lays out every
@@ -307,9 +329,6 @@ notes = '''
   same program as the lines, so they are not comparable with the scores on Source tokens.
   <strong>Lines</strong> and <strong>code lines</strong> count the files as they were submitted, the
   second without blank lines and comments, for information.</p>
-<p class="prose small">For comparison: OpenAI’s original proof has about 156,400&#160;lines by an earlier
-  version of the counter that refuses nothing. This is a reference number and not a record. That proof
-  defines tactics and notation of its own, which this leaderboard does not allow.</p>
 '''
 method = '''
 <h3>Lines of code</h3>
@@ -404,12 +423,18 @@ checking_ranks = "The leaderboard {{name}} ranks by it."
 board_directory = "{{dir}} for {{name}}"
 
 chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
+# On a leaderboard whose baseline is not a record.
+chart_desc_reference = "Chart of {{unit}} for this leaderboard, from {{baseline}} at entry {{first}}, the baseline, which is not a record of this leaderboard, down to {{current}} at entry {{last}}, the current record, a reduction of {{reduction}}%. Number of records: {{count}}. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
 chart_baseline = "Baseline"
 chart_row_entry = "entry"
 chart_row_date = "date"
-chart_caption = "Each record in the order in which it was set, labelled by its entry number, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, the first record."
-chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, the first record."
+chart_caption = "Each record in the order in which it was set, labelled by its entry number, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, {{baseline}}."
+chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, {{baseline}}."
+# What the baseline is: record 0, or a proof that is not a record (boards.ID.baseline).
+baseline_first = "the first record"
+baseline_reference = "entry {{entry}}, which is not a record of this leaderboard"
+baseline_reference_tip = "baseline, not a record of this leaderboard"
 axis_thousand = "K"
 axis_million = "M"
 
@@ -475,8 +500,8 @@ glance = '''
       <figure class="figure overview-figure" aria-labelledby="overview-h">
         <h3 id="overview-h">Progress on each leaderboard</h3>
         {{overview}}
-        <figcaption>Each line is one leaderboard, as a percentage of its own baseline, its
-          first record, so that leaderboards with different units share one axis. Each step down
+        <figcaption>Each line is one leaderboard, as a percentage of its own baseline, OpenAI’s
+          original proof, so that leaderboards with different units share one axis. Each step down
           is a new record. The exact values are in the tables below.</figcaption>
       </figure>
       <div class="recent-box">
@@ -496,8 +521,9 @@ boards = '''
     <h2 id="boards-h">Leaderboards</h2>
     <p class="prose">Every record of each leaderboard, newest first. Each one is a complete
       proof whose score is strictly smaller than that of the record before it. Rank&#160;1 is
-      the current record, and the last one in each table is the baseline. Every record has an
-      entry number, shared by the records that one submission sets on different
+      the current record, and the last row of each table is the baseline, OpenAI’s original
+      proof. A baseline without a rank was counted for comparison and is not a record. Every
+      record has an entry number, shared by the records that one submission sets on different
       leaderboards. A submission that has just been merged is listed first, without a rank and
       marked as being verified, until it is published as a record. The records, with their entry
       numbers, are also available as <a href="{{records_json}}">records.json</a>.</p>

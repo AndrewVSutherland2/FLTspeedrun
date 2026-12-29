@@ -47,7 +47,8 @@ time at which the release of each record was created, one line `BOARD-NNNN TIME`
 (`fltci.py records` writes it from the release listing); it is used only to number the records
 published without an entry number (below). `records/pending.json` and
 `records/instructions.json` are described below as well. Each board numbers its records from `0000`
-(its baseline) without gaps, and each is checked for strict improvement on its own ranked number. A
+without gaps, and each is checked for strict improvement on its own ranked number. Record 0 is the
+baseline of its board, unless `content.toml` gives the board another one (below). A
 record on one board need not be a record on another, but every record carries every measurement it
 has: the page ranks a board by its own number and shows the others as informational columns.
 
@@ -57,9 +58,9 @@ Source tokens, say). The page therefore never shows it. It names every record by
 (`entry`, the number of the submission, the same on every board on which it set a record):
 "Entry 19" in the tiles, the tables, the list of recent records, the chart labels, tooltips
 and descriptions. Each table starts with two columns, Rank (1 for the current record, then
-2, 3, ... down the history) and Entry. The record number remains in the release tags
-(`main-0019`, `tokens-0009`) and so in the source and diff links built from them. Two records
-of one board may not have the same entry.
+2, 3, ... down the history; none for a row that is not a record) and Entry. The record number remains
+in the release tags (`main-0019`, `tokens-0009`) and so in the source and diff links built from
+them. Two records of one board may not have the same entry.
 
 **Submissions that are being verified.** `records/pending.json`, if present, lists the submissions
 that are merged and have no record yet: `{"pending": [...]}`, for each board oldest first, each with
@@ -96,6 +97,27 @@ fragments: `intro` (above its chart), `notes` (below its table), `method` (added
 work") and, if the board needs one, `submit` (added to "How to submit"). The id is the record tag
 prefix, the directory name and the deep link (`#main`); it is never shown. Nothing in `build.py`
 assumes how many boards there are or what their unit is.
+
+**A baseline that is not a record.** The baseline of every leaderboard is OpenAI's original proof.
+On the first four it is record 0. It cannot be a record of `lines`, because it defines tactics and
+notation of its own, so there the table `[boards.lines.baseline]` in `content.toml` gives it:
+
+| Key | Value |
+| --- | --- |
+| `release` | the release of a record of another board that is the same proof, `main-0000`. The page takes from it the entry, the date, the label, the submitter, the models, the summary, the facts about the files and the links |
+| `lines`, `tokens` | the numbers counted for comparison. The main `README.md` says how they were counted and repeats the number of lines, and `test_build.py` compares the two |
+| `note` | plain text, shown in its row of the table instead of the checks (those of `main-0000` were made on another base) |
+| `about` | an HTML fragment, shown under the table |
+
+Any board that is ranked by `lines.lines` may have such a table, and it is optional. The store is
+read and checked without it. Then the page puts the proof in front of the records, for display only
+(`reference_of` and `Board.rows` in `build.py`): the reduction, the percentages, the charts, the
+tooltips and the change of record 0 refer to it, and it is the last row of the table. What counts
+records or looks for one does not see it: the numbers of the releases, the ranks, the number of
+records, the recent records, the current record and the score to beat. So its row has no rank, and
+record 0 has no diff. In `records.json` it is under `baselines` and not in the list of records. If
+the store has no such release, or if the same entry has a record on the board itself, record 0 is
+the baseline. The build stops if the proof has no more lines than record 0, or is later.
 
 **The next record.** Each tile gives the largest score that would be a new record
 (`judge/improvement.py`, RULES.md, section 7). The rule holds for pull requests opened from a stated
@@ -241,7 +263,7 @@ select a board and put its id in the address. Printing shows every board.
 (by date, then by entry): the records of different boards that have the same entry are one
 item. Each item gives the entry, the date, submitter and models, one line for each board on
 which the entry set a record with its step (percentage change from the previous record of
-that board), and the summary.
+that board, or from a baseline that is not a record), and the summary.
 
 ## Record schema
 
@@ -286,8 +308,13 @@ fragment, `..`, `%` escapes or unusual characters).
 
 `records.json` repeats the validated records (text already sanitized, a rejected
 `export.url` replaced by `null`, `kernel_instructions` added where it has been counted) as
-`{"schema": 2, "repository": ..., "boards": {"main": [...], "axioms": [...], ...}}`, one list per
-board shown. Every record there has `entry`, with the fallback applied.
+`{"schema": 2, "repository": ..., "boards": {"main": [...], "axioms": [...], ...},
+"baselines": {...}}`. In `boards` there is one list per board shown, and every record there has
+`entry`, with the fallback applied. In `baselines` there is one object for each board whose baseline
+is not a record (now `lines`). The baseline of the others is record 0. The keys of the object are
+`release`, the release with the same proof, and `entry`, `label` (if it has one), `date`,
+`submitter`, `models`, `summary`, `source` and `lines`, as in a record. So `lines.lines` is its
+number of lines, and `source.tokens` was counted by the same program.
 
 ## What fails and what warns
 
@@ -371,7 +398,7 @@ placeholders):
 | `{{BOARD_record_no}}` | its number on the board, as in its release tag (for links to the tag, not for display) |
 | `{{BOARD_submitter}}`, `{{BOARD_models}}`, `{{BOARD_who}}` | who set it; `who` is both on one line |
 | `{{BOARD_date_iso}}`, `{{BOARD_date_long}}` | its date |
-| `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | record 0 of the board |
+| `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | the baseline of the board: record 0, or the proof of `[boards.BOARD.baseline]` |
 | `{{BOARD_reduction_pct}}`, `{{BOARD_record_count}}` | percent below the board's baseline; number of records |
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{minimum_pct}}`, `{{minimum_from}}` | the minimum improvement of a record and the time from which on it holds, from `judge/config.json` |

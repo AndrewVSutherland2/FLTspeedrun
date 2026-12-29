@@ -2,7 +2,7 @@
   "board": "lines",
   "record": 0,
   "label": "</strong>, with at most <strong>1</strong>",
-  "date": "2026-12-14",
+  "date": "2026-12-16",
   "submitter": "</dd></div></dl><script>alert(41)</script>",
   "models": [
     "<pre onclick=alert(42)>",
@@ -28,7 +28,7 @@
     "score": 2000000
   },
   "source": {
-    "commit": "4a337013d5ec931429617893009504c679a88166",
+    "commit": "44b3d26e7673013647c5dcba6f9760f10ff67628",
     "dir": "proof-lines",
     "modules": 3,
     "lines": 120,

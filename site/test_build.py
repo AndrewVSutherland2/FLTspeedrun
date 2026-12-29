@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from decimal import ROUND_HALF_UP, Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
@@ -35,6 +36,7 @@ PROOF_DIR = {"main": "proof", "axioms": "proof-axioms", "tokens": "proof", "cost
              "lines": "proof-lines"}
 COUNTED = {"lean": "4.36.0", "counter": "DynamoRIO 11.3.0"}
 LINE_COUNTER = "fltlines 1"
+REFERENCE = build.load_content(CONTENT)["boards"]["lines"]["baseline"]      # OpenAI's original proof, counted
 
 ALLOWED_TAGS = set("""
     html head meta title link style body script
@@ -283,6 +285,11 @@ def five_boards() -> tuple:
                              lines_record(1, 80000, "2026-12-23", entry=7, tokens=1040000)],)
 
 
+def percent(part: int, whole: int) -> str:
+    """100 * part / whole with two decimals, rounded half up, not by the functions of build.py."""
+    return "%s%%" % (Decimal(100 * part) / whole).quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
 class Case(unittest.TestCase):
     def absent(self, needle: str, haystack: str):
         """assertNotIn without printing the haystack."""
@@ -380,9 +387,9 @@ class HostileRecords(Case):
             self.absent("evil", lowered)
         # Links derived from records point into this repository, nowhere else, and are
         # built from the release tag and the proof directory. Main: source x3, diff x2,
-        # PR x2; axioms, tokens, cost and lines: source x2, diff x1, PR x1 each.
-        # Every export link was refused.
-        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4 + 4 + 4)
+        # PR x2; axioms, tokens, cost and lines: source x2, diff x1, PR x1 each, and on
+        # lines the source of the baseline. Every export link was refused.
+        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4 + 4 + 4 + 1)
         for href in self.audit.board_hrefs:
             self.assertTrue(href.startswith(REPO + "/"), href)
         for href in (REPO + "/pull/123", REPO + "/tree/main-0002/proof",
@@ -411,8 +418,8 @@ class HostileRecords(Case):
         charts = json.loads(island)["charts"]
         self.assertEqual(sorted(charts), ["board-axioms", "board-cost", "board-lines", "board-main",
                                           "board-tokens", "overview"])
-        for board in BOARDS:
-            self.assertEqual(len(charts["board-" + board]), len(self.raw_records[board]))
+        for board in BOARDS:             # the baseline of lines is not one of its records
+            self.assertEqual(len(charts["board-" + board]), len(self.raw_records[board]) + (board == "lines"))
 
         def lines(entry):
             return [row.get("b", "") + row.get("t", "") for row in entry]
@@ -433,8 +440,13 @@ class HostileRecords(Case):
         self.assertIn("</svg><svg onload=alert(24)>", " ".join(lines(tokens[1])))
         self.assertEqual(cost[1][0]["b"], "3,456,789,012,345 instructions")
         self.assertIn("850,000 bytes above Mathlib", lines(cost[1]))
-        self.assertEqual(counted[1][0]["b"], "70,000 lines")
-        self.assertIn("990,000 tokens, as counted on this leaderboard", lines(counted[1]))
+        self.assertEqual(counted[2][0]["b"], "70,000 lines")
+        self.assertIn("990,000 tokens, as counted on this leaderboard", lines(counted[2]))
+        # the baseline of lines has the hostile text of record 0 of main
+        self.assertEqual(counted[0][0]["b"], "{:,} lines".format(REFERENCE["lines"]))
+        self.assertEqual(counted[0][1], main[0][1])
+        self.assertEqual(counted[0][-1], main[0][-1])
+        self.present("onerror=alert(document.domain)", counted[0][-1]["t"])
         # the overview: one entry per distinct date position (six here), every board's
         # standing record in it, keyed by the board's colour slot
         overview = charts["overview"]
@@ -541,7 +553,10 @@ class HostileRecords(Case):
         # every record has its entry: given in the file, or else its record number
         self.assertEqual({b: [r["entry"] for r in data["boards"][b]] for b in BOARDS},
                          {"main": [0, 1, 2], "axioms": [0, 4], "tokens": [0, 3], "cost": [0, 5],
-                          "lines": [0, 6]})
+                          "lines": [1, 6]})
+        self.assertEqual(list(data["baselines"]), ["lines"])
+        for key in ("label", "submitter", "models", "summary"):
+            self.assertEqual(data["baselines"]["lines"][key], data["boards"]["main"][0][key])
         self.assertNotIn("tokens", data["boards"]["main"][0]["source"])
         self.assertEqual([r["cost"] for r in data["boards"]["cost"]],
                          [r["cost"] for r in self.raw_records["cost"]])
@@ -1065,7 +1080,8 @@ class Boards(Case):
         self.present('<ul class="tiles tiles-5" role="list">', page)
         tile = " ".join(texts_in(page, "tile")[4].split())
         self.present("80,000 lines", tile)
-        self.present("2.20% below the baseline of 81,800 lines", tile)
+        self.present("%s below the baseline of %s lines" % (
+            percent(REFERENCE["lines"] - 80000, REFERENCE["lines"]), "{:,}".format(REFERENCE["lines"])), tile)
         table = page[page.index('id="lines"'):]
         for label, value in (("Lines counted", "<strong>80,000</strong>"), ("Tokens", "1,040,000"),
                              ("Lines", "50"), ("Code lines", "40")):
@@ -1179,6 +1195,212 @@ class Boards(Case):
         self.present("1 065 643", page)
         self.present("37.7% below the baseline of 1 711 387 tokens", texts_in(page, "tile")[2])
         self.present("<strong>20.00%</strong> below the baseline of 1,000,000 bytes", page)
+
+
+class ReferenceBaseline(Case):
+    """[boards.lines.baseline]: the baseline of lines is OpenAI's proof, which is not a record of it."""
+
+    def boards(self, *lines) -> dict:
+        """five_boards() with record 0 of main as it was published, and the given records of lines."""
+        out = dict(zip(BOARDS, five_boards()))
+        out["main"][0].update(label="OpenAI original", submitter="OpenAI", models=["unnamed <b>model</b>"])
+        if lines:
+            out["lines"] = list(lines)
+        return out
+
+    def build(self, boards: dict, content: Path = CONTENT, pending: list | None = None, **kwargs):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "records"
+            for board, records in boards.items():
+                write_board(root, board, records)
+            if pending:
+                (root / "pending.json").write_text(json.dumps({"pending": pending}), encoding="utf-8")
+            page, diag = build_to(root, Path(tmp) / "out", content, strict=True, **kwargs)
+            data = json.loads((Path(tmp) / "out" / "records.json").read_text())
+        self.assertEqual(diag.warnings, [])
+        audit = Audit()
+        audit.feed(page)
+        return page, data, json.loads(audit.raw["script"][0])["charts"]
+
+    def row(self, page: str, row_id: str) -> str:
+        start = page.index('<tbody class="rec" id="%s"' % row_id)
+        return page[start:page.index("</tbody>", start)]
+
+    @staticmethod
+    def panel(page: str, board: str) -> str:
+        start = page.index('id="%s" aria-labelledby' % board)
+        return page[start:page.index("</section>", start)]
+
+    def test_the_tile_and_the_table(self):
+        n = REFERENCE["lines"]
+        page, _, _ = self.build(self.boards())
+        tile = " ".join(texts_in(page, "tile")[4].split())
+        self.present("80,000 lines", tile)
+        self.present("%s below the baseline of {:,} lines".format(n) % percent(n - 80000, n), tile)
+        self.present('<rect class="meter-fill" width="%s"' % percent(n - 80000, n), page)
+        self.present("Entry 7 (sample 1), set on 23 December 2026", tile)      # the record, and what beats it
+        self.present("79,600 lines or less, with at most 1,040,000 tokens", tile)
+        # the records keep their ranks; the baseline is the last row and has none
+        self.assertEqual(table_rows(page)["lines"],
+                         [("lines-7", "1", "7"), ("lines-6", "2", "6"), ("lines-0", chr(0x2013), "0")])
+        last, first = self.row(page, "lines-0"), self.row(page, "lines-6")
+        for text in ("<strong>{:,}</strong>".format(n), '<span class="muted">baseline</span>', ">100.00%<",
+                     'data-label="Tokens" role="cell">{:,}<'.format(REFERENCE["tokens"]),
+                     'data-label="Lines" role="cell">50<', "2026-12-14", ">OpenAI</span>",
+                     '<span class="reclabel u">OpenAI original</span>', "&lt;b&gt;model&lt;/b&gt;",
+                     '<span class="checks">%s</span>' % build.esc(REFERENCE["note"])):
+            self.present(text, last)
+        self.absent("Checked by", last)
+        self.present("Checked by", first)
+        self.present('<span class="d-abs">%s{:,}</span> <span class="d-rel">%s%s</span>'.format(n - 81800)
+                     % (build.MINUS, build.MINUS, percent(n - 81800, n)), first)
+        self.present(">%s<" % percent(81800, n), first)
+        self.present('<span class="d-rel">%s2.20%%</span>' % build.MINUS, self.row(page, "lines-7"))
+        self.present("The baseline is OpenAI’s original proof, as on the other leaderboards.", self.panel(page, "lines"))
+
+    def test_the_links(self):
+        """Those of the baseline go to the release of main, and record 0 has no diff."""
+        page, _, _ = self.build(self.boards())
+        links = {k: [a["href"] for t, a in attrs_of(self.row(page, "lines-%d" % k)) if t == "a"] for k in (0, 6, 7)}
+        self.assertEqual(links[0], [REPO + "/tree/main-0000/proof",
+                                    REPO + "/releases/download/main-0000/export.ndjson.zst"])
+        self.assertEqual(links[6], [REPO + "/tree/lines-0000/proof-lines",
+                                    REPO + "/releases/download/lines-0000/export.ndjson.zst"])
+        self.assertIn(REPO + "/compare/lines-0000...lines-0001", links[7])
+        self.absent("...lines-0000", page)
+
+    def test_the_charts_and_the_recent_records(self):
+        n = REFERENCE["lines"]
+        first, now = percent(81800, n), percent(80000, n)
+        page, _, charts = self.build(self.boards())
+        text = " ".join(self.panel(page, "lines").split())
+        self.assertEqual(text.count(
+            "from {:,} lines at entry 0, the baseline, which is not a record of this leaderboard, down to 80,000 "
+            "lines at entry 7, the current record, a reduction of ".format(n) + percent(n - 80000, n)
+            + ". Number of records: 2."), 2)
+        self.present("the baseline, entry 0, which is not a record of this leaderboard.</figcaption>", text)
+        self.assertEqual(text.count(">Baseline {:,}</text>".format(n)), 2)
+        self.present("<title>Entry 0: {:,} lines, 2026-12-14</title>".format(n), text)
+        self.present("the baseline, the first record.</figcaption>", self.panel(page, "main"))
+        self.present("Lines of code at %s of its baseline at entry 7" % now, page)
+        self.present("Lines of code " + now, texts_in(page, "legend")[0])
+        # the line of the overview starts with the others, at 100% on 14 December
+        for size in (build.OVERVIEW_WIDE, build.OVERVIEW_COMPACT):
+            height = size.height - size.bottom - size.top
+            ys = overview_points(page)[size.name]["4"]
+            self.assertEqual(ys[0], size.top)
+            for y, lines in zip(ys, (n, 81800, 80000), strict=True):
+                self.assertAlmostEqual(y, size.height - size.bottom - height * lines / n, delta=0.06)
+        # the tooltips
+        board = charts["board-lines"]
+        self.assertEqual([r[0]["b"] for r in board], ["{:,} lines".format(n), "81,800 lines", "80,000 lines"])
+        self.assertEqual(board[0][1]["t"], "Entry 0 %s OpenAI original %s 2026-12-14" % ((build.MIDDOT,) * 2))
+        self.assertEqual(board[0][2]["t"], "Baseline, not a record of this leaderboard")
+        self.assertEqual(board[1][2]["t"], "%s{:,} (%s%s) vs entry 0".format(n - 81800)
+                         % (build.MINUS, build.MINUS, percent(n - 81800, n)))
+        self.assertEqual(board[1][3]["t"], first + " of baseline")
+        self.assertEqual(charts["board-main"][0][2]["t"], "Baseline")
+        self.assertIn({"s": 5, "b": "100.00%", "t": "Lines of code, entry 0"}, charts["overview"][0])
+        self.assertIn({"s": 5, "b": now, "t": "Lines of code, entry 7"}, charts["overview"][-1])
+        # a record with its step, and entry 0 is not listed with this leaderboard
+        content = CONTENT.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("style.css", "site.js"):
+                shutil.copy(SITE / name, Path(tmp) / name)
+            path = Path(tmp) / "content.toml"
+            path.write_text(content.replace("recent = 4", "recent = 20"), encoding="utf-8")
+            events = texts_in(self.build(self.boards(), path)[0], "event")
+        self.assertEqual(len(events), 8)
+        self.present("Lines of code %s2.20%%" % build.MINUS, events[0])
+        self.present("Lines of code %s%s" % (build.MINUS, percent(n - 81800, n)), events[1])
+        self.present("Entry 0 (OpenAI original)", events[-1])
+        self.present("Checking cost baseline", events[-1])
+        self.absent("Lines of code", events[-1])
+
+    def test_records_json(self):
+        """The list of records has the records only; the baseline is beside it."""
+        boards = self.boards()
+        _, data, _ = self.build(boards)
+        self.assertEqual([(r["record"], r["entry"]) for r in data["boards"]["lines"]], [(0, 6), (1, 7)])
+        main = data["boards"]["main"][0]
+        self.assertEqual(data["baselines"], {"lines": {
+            "release": "main-0000", "lines": {"lines": REFERENCE["lines"]},
+            "source": {**main["source"], "tokens": REFERENCE["tokens"]},
+            **{k: main[k] for k in ("entry", "label", "date", "submitter", "models", "summary")}}})
+        self.assertNotIn("tokens", main["source"])          # the record of main is as it was
+
+    def test_only_record_0(self):
+        """As on the day on which the leaderboard opened, in both kinds of chart."""
+        n = REFERENCE["lines"]
+        boards = self.boards(lines_record(0, 81800, "2026-12-29", entry=88))
+        for mode in build.CHART_MODES:
+            page, data, charts = self.build(boards, chart_mode=mode)
+            self.assertEqual(len(data["boards"]["lines"]), 1)
+            self.assertEqual([r[1:] for r in table_rows(page)["lines"]], [("1", "88"), (chr(0x2013), "0")])
+            self.present("%s below the baseline of" % percent(n - 81800, n), texts_in(page, "tile")[4])
+            panel = self.panel(page, "lines")
+            self.assertEqual(panel.count('class="pt'), 2 * 2)
+            self.present("Number of records: 1.", panel)
+            self.present('class="end-label"', panel)
+            self.assertEqual(len(charts["board-lines"]), 2)
+            self.present("Lines of code %s%s" % (build.MINUS, percent(n - 81800, n)), texts_in(page, "event")[0])
+
+    def test_without_a_reference_record_0_is_the_baseline(self):
+        """No record 0 of main in the store, no main at all, or entry 0 on the board itself."""
+        alone = {"lines": self.boards()["lines"]}
+        own = self.boards(lines_record(0, 81800, "2026-12-22", entry=0), lines_record(1, 80000, "2026-12-23", entry=7))
+        for boards, tile in ((alone, 0), ({**alone, "tokens": self.boards()["tokens"]}, 1), (own, 4)):
+            page, data, charts = self.build(boards)
+            self.present("2.20% below the baseline of 81,800 lines", texts_in(page, "tile")[tile])
+            self.assertEqual([r[1] for r in table_rows(page)["lines"]], ["1", "2"])
+            self.assertEqual(charts["board-lines"][0][2]["t"], "Baseline")
+            self.assertEqual(data["baselines"], {})
+            panel = self.panel(page, "lines")
+            self.present("the baseline, the first record.</figcaption>", panel)
+            for text in ("{:,}".format(REFERENCE["lines"]), "ounted for comparison", "not a record", "as on the other"):
+                self.absent(text, panel)
+        # the board has no records: it is not there, and neither is its baseline
+        boards = self.boards()
+        del boards["lines"]
+        page, data, _ = self.build(boards)
+        self.assertEqual(data["baselines"], {})
+        self.absent("Lines of code", page)
+
+    def test_a_reference_that_is_no_baseline_is_refused(self):
+        n = REFERENCE["lines"]
+        for record in (lines_record(0, n, "2026-12-22", entry=6), lines_record(0, n + 1, "2026-12-22", entry=6),
+                       lines_record(0, 81800, "2026-12-13", entry=6)):
+            with self.assertRaises(build.BuildError) as caught:
+                self.build(self.boards(record))
+            self.assertIn("boards.lines.baseline: ", str(caught.exception))
+        self.build(self.boards(lines_record(0, n - 1, "2026-12-14", entry=6)))
+
+    def test_a_submission_that_is_being_verified(self):
+        """Its change refers to the current record, its percentage to the baseline."""
+        page, _, _ = self.build(self.boards(), pending=[
+            {**pending("lines", entry=9, score=70000), "dir": "proof-lines"}])
+        start = page.index('<tbody class="rec pending" id="lines-9"')
+        row = page[start:page.index("</tbody>", start)]
+        self.present('<span class="d-rel">%s%s</span>' % (build.MINUS, percent(10000, 80000)), row)
+        self.present(">%s<" % percent(70000, REFERENCE["lines"]), row)
+
+    def test_the_other_leaderboards_do_not_change(self):
+        """Without the table in content.toml the rest of the page is the same."""
+        text = CONTENT.read_text(encoding="utf-8")
+        start = text.index("[boards.lines.baseline]\nrelease")
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("style.css", "site.js"):
+                shutil.copy(SITE / name, Path(tmp) / name)
+            path = Path(tmp) / "content.toml"
+            path.write_text(text[:start] + text[text.index("[boards.lines.html]"):], encoding="utf-8")
+            before, old, old_charts = self.build(self.boards(), path)
+        page, new, charts = self.build(self.boards())
+        self.assertNotEqual(before, page)
+        self.assertEqual(old["boards"], new["boards"])
+        self.assertEqual(texts_in(before, "tile")[:4], texts_in(page, "tile")[:4])
+        for board in BOARDS[:4]:
+            self.assertEqual(self.panel(before, board), self.panel(page, board))
+            self.assertEqual(old_charts["board-" + board], charts["board-" + board])
 
 
 def entry_boards() -> tuple:
@@ -1522,6 +1744,19 @@ class ContentFile(unittest.TestCase):
                            "percent_places")
         self.assertRejects("method = ''", "methods = ''", "html")
         self.assertRejects("recent = 4", "recent = 0", "leaderboard.recent")
+
+    def test_a_baseline_that_is_not_a_record(self):
+        for tag in ('"lines-0000"', '"other-0000"', '"main"', '"main-0"', "0"):
+            self.assertRejects('release = "main-0000"', "release = " + tag, "baseline.release must be")
+        for key in ("lines", "tokens"):
+            for value in ("0", "-5", "true", '"156429"', "1.5", str(2 ** 53)):
+                self.assertRejects("\n%s = %d\n" % (key, REFERENCE[key]), "\n%s = %s\n" % (key, value),
+                                   "baseline.%s must be" % key)
+        self.assertRejects('note = "Counted', 'nota = "Counted', "boards.lines.baseline: missing note")
+        self.assertRejects('note = "Counted', 'more = 1\nnote = "Counted', "boards.lines.baseline: unknown key")
+        self.assertRejects('note = "%s"' % REFERENCE["note"], 'note = ""', "baseline.note must be")
+        self.assertRejects("[boards.lines.baseline]\nrelease", "[boards.tokens.baseline]\nrelease",
+                           "boards.tokens.baseline: only for a board that is ranked by lines.lines")
 
 
 class Corrections(Case):
@@ -2363,6 +2598,13 @@ class DocumentTests(unittest.TestCase):
             self.assertIn("the warning `%s`" % option, readme)
         for path in build.re.findall(r"\]\((judge/lines[A-Za-z0-9_./-]*)\)", self.text["RULES.md"]):
             self.assertTrue((self.ROOT / path).exists(), path)
+        # the lines of its baseline are in content.toml and once more in the README, and nowhere else
+        number = "{:,}".format(REFERENCE["lines"])
+        self.assertIn("in the same layout and by the same counting rules, and has %s lines." % number, readme)
+        self.assertEqual(self.text["README.md"].count(number), 1)
+        for text in [t for d, t in self.text.items() if d != "README.md"] + [
+                CONTENT.read_text(encoding="utf-8").replace("lines = %d" % REFERENCE["lines"], "", 1)]:
+            self.assertNotRegex(text, "%d|%s" % (REFERENCE["lines"], number))
         # the minimum holds for every pull request, as its time is before the day on which the board was made
         rule = build.improvement.rule_for(self.CONFIG, "lines")
         self.assertEqual(rule["thousandths"], self.CONFIG["minimum_improvement"]["thousandths"])

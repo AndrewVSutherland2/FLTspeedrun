@@ -688,7 +688,8 @@ record 0 is record 8 of `tokens`, ported to that base. In this order:
    nothing for it. Until step 4 the judge answers a pull request that changes `proof-lines/` with "the
    board lines has no record yet", so no submission to it can be merged.
 4. **Record 0.** The commit that adds `proof-lines/` must add or change one file under `submissions/`,
-   which names whom the record is credited to. Publish it as in section 7, item 2:
+   which names whom the record is credited to. It must not change a workflow (section 7, item 3), so it is a
+   commit of its own, after that pull request. Publish it as in section 7, item 2:
    `gh workflow run record.yml -f board=lines -f ref=FULL_SHA -f publish=true -f expect-record=0`
    (with `date` and `label`). The run builds the proof, counts its lines and runs the three kernels.
 5. **Check.** `gh release list` shows `lines-0000`, immutable, and the page shows five boards. Then
@@ -698,9 +699,20 @@ record 0 is record 8 of `tokens`, ported to that base. In this order:
 counter with its rules. The number of lines of a record is compared with that of the next one, so both
 have to be counted in the same way.
 
-**If the judge reaches no verdict on this board,** look at the step "Count the lines" of the judge job.
-A counter that fails, or that prints anything but the JSON object that `judge/lines/measure.py`
-describes, is an error of the judge and never a verdict about the submission.
+**If the judge reaches no verdict on this board,** look at the comment and at the step "Count the lines"
+of the judge job. A counter that fails, reaches a limit (2 minutes for one file, 20 for all, 14,000 MB),
+or prints anything but the JSON object that `judge/lines/measure.py` describes is an error and never a
+score. The comment names the file, because the author can often help it, for example by splitting the file.
+If it says "not plausible", read the files of the pull request before you do anything else: either the limits
+under `plausible` in `judge/config.json` are too narrow for an honest proof, or a file has found a way to
+make the counter print what it likes (`judge/README.md`).
+
+**If the judge says that the build prints a warning that the rules refuse,** an `open` in the named line has two
+readings. The author has to write the full name of the namespace (`judge/README.md`).
+
+**What to look at before merging a record of this board:** the line "Names" of the judge's report. It says
+which declarations of the export are not in the source as the counter read it. A few that `to_additive`,
+`mk_iff` or a similar attribute made are normal; others have to be explained (`judge/README.md`).
 
 ## 9. Checks after setup
 

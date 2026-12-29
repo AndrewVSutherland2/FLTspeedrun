@@ -495,7 +495,7 @@ class Boards(Base):
         # the names a user sees: no board is "the main leaderboard"
         self.assertEqual(F.BOARD_NAMES, {"main": "Bytes above Mathlib", "axioms": "Bytes from the axioms",
                                          "tokens": "Source tokens", "cost": "Checking cost", "lines": "Lines of code"})
-        self.assertEqual([F.build_limit(b) for b in F.BOARDS], [None, None, 1800, None, None])
+        self.assertEqual([F.build_limit(b) for b in F.BOARDS], [None, None, 1800, None, 1800])
         self.assertEqual([F.BOARD_CONFIG[b].get("base") for b in F.BOARDS], [None] * 4 + ["v4.38.0-rc2"])
 
     def test_ranked_score_of_each_board(self):
@@ -1029,25 +1029,30 @@ bad = [{"rule": "command", "file": f, "line": 1, "word": "notation", "message": 
 if any("broken" in t for t in files.values()):
     print("::error::the counter failed"); sys.exit(2)
 problem = "it took too long" if any("slow" in t for t in files.values()) else None
-json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None if problem else sum(t.count("\\n") for t in files.values()),
+json.dump({"board": a["--board"], "ok": not bad and not problem, "problem": None, "lines": None if problem else sum(t.count("\\n") for t in files.values()),
            "tokens": None if problem else sum(len(t.split()) for t in files.values()), "violations": bad,
-           "counts": {"command": len(bad)} if bad else {}, "problem": problem, "counter": {"name": "x", "seconds": 1, "peak_memory_mb": 1},
+           "counts": {"command": len(bad)} if bad else {}, "error": problem, "counter": {"name": "x", "seconds": 1, "peak_memory_mb": 1},
            "config_sha256": "0" * 64}, open(a["--out"], "w"))
 """
 
-    def lines_job(self, command, args, must_fall=False, routes=None):
-        """fltci.py source-lines or line-check with that measure.py.  Returns (exit, outputs, text, WORK)."""
-        stub, work = os.path.join(self.tmp, "measure.py"), os.path.join(self.tmp, "ln%d" % len(os.listdir(self.tmp)))
+    def lines_job(self, command, args, no_rise=False, routes=None, work=None, token=""):
+        """fltci.py fetch-lines, source-lines or line-check with that measure.py.  Returns (exit, outputs, text, WORK)."""
+        stub, work = os.path.join(self.tmp, "measure.py"), work or os.path.join(self.tmp, "ln%d" % len(os.listdir(self.tmp)))
         with open(stub, "w") as f:
             f.write(self.MEASURE)
         saved = F.MEASURE_LINES, F.BOARD_CONFIG["lines"]
-        F.MEASURE_LINES, F.BOARD_CONFIG["lines"] = stub, dict(saved[1], tokens_must_fall=must_fall)
-        os.environ["GH_TOKEN"] = "secret"
+        F.MEASURE_LINES, F.BOARD_CONFIG["lines"] = stub, dict(saved[1], tokens_must_not_rise=no_rise)
+        kept = {k: os.environ.pop(k, None) for k in ("GH_TOKEN", "GITHUB_TOKEN")}
+        if token:
+            os.environ["GH_TOKEN"] = token
         try:
             self.fake(routes or {})
-            code, text = self.quiet(F.main, [command, "--board", "lines", "--base", "/base", "--counter", "/counter", "--work", work] + args)
+            code, text = self.quiet(F.main, [command, "--board", "lines", "--work", work] + args
+                                    + ([] if command == "fetch-lines" else ["--base", "/base", "--counter", "/counter"]))
         finally:
             F.MEASURE_LINES, F.BOARD_CONFIG["lines"] = saved
+            os.environ.pop("GH_TOKEN", None)
+            os.environ.update({k: v for k, v in kept.items() if v is not None})
         return code, self.outputs(text), text, work
 
     def tree_routes(self, sha, directory):
@@ -1063,7 +1068,11 @@ json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None i
 
     def source_lines(self, sha, lines_record=100, **kw):
         routes = dict(store_routes([record("lines", 0, lines_record, SHA_B)]), **self.tree_routes(sha, "proof-lines"))
-        code, out, text, work = self.lines_job("source-lines", ["--head", sha], routes=routes, **kw)
+        code, out, text, work = self.lines_job("fetch-lines", ["--head", sha], routes=routes, token="secret", **kw)
+        self.assertEqual((code, out), (0, {}), text)
+        self.assertFalse(os.path.exists(os.path.join(work, "report.json")))
+        # the next step has no token, and nothing to ask GitHub for
+        code, out, text, work = self.lines_job("source-lines", [], work=work, **kw)
         path = os.path.join(work, "report.json")
         return code, out, F.read_json(path) if os.path.exists(path) else None, text, work
 
@@ -1071,7 +1080,7 @@ json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None i
         """The verdict of the real judge.py for a report, without an export."""
         out = os.path.join(self.tmp, "vd%d" % len(os.listdir(self.tmp)))
         p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--board", "lines", "--export", "none", "--base-table",
-                            "none", "--current-record", current, "--line-report", report, "--out", out] + list(more),
+                            "none", "--current-record", current, "--current-tokens", "1000", "--line-report", report, "--out", out] + list(more),
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertTrue(os.path.exists(os.path.join(out, "verdict.json")), p.stdout.decode())
         return F.read_json(os.path.join(out, "verdict.json"))["verdict"]
@@ -1092,25 +1101,30 @@ json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None i
         self.assertEqual({line.split()[0] for line in self.blobs_under(work)}, lean)
         self.assertEqual(self.verdict_of(os.path.join(work, "report.json")), "error")                   # good, but there is no export
         # not fewer than the record; fewer lines, and as many tokens as the record (20 for 2 lines, 30 for 3)
-        for rec, must_fall, judge, needle in ((2, False, "false", "not strictly fewer"), (3, False, "true", "fewer than the record 3"),
+        for rec, no_rise, judge, needle in ((2, False, "false", "not strictly fewer"), (3, False, "true", "fewer than the record 3"),
                                               (3, True, "true", "fewer than the record 3")):
-            code, out, report, text, work = self.source_lines(sha, lines_record=rec, must_fall=must_fall)
-            self.assertEqual((code, out["judge"], out["current_tokens"]), (0, judge, "30" if must_fall else ""), text)
+            code, out, report, text, work = self.source_lines(sha, lines_record=rec, no_rise=no_rise)
+            self.assertEqual((code, out["judge"], out["current_tokens"]), (0, judge, "30" if no_rise else ""), text)
             self.assertIn(needle, text)
         self.assertEqual(self.verdict_of(os.path.join(work, "report.json"), current="2"), "not-a-record")
+        # 10 tokens a line in the record; as many are permitted, and more are not
+        for words, judge in ((24, "true"), (25, "false")):
+            equal = self.pull_request({"proof-lines/FLT/A.lean": "theorem a : True := .intro " + "- " * (words - 2) + "\n", ME: meta("Me")})[1]
+            code, out, report, text, _ = self.source_lines(equal, lines_record=3, no_rise=True)
+            self.assertEqual((report["tokens"] - words, out["judge"]), (6, judge), text)
         long = self.pull_request({"proof-lines/FLT/A.lean": "theorem a : True := .intro " + "-- " * 30 + "\n", ME: meta("Me")})
-        code, out, report, text, _ = self.source_lines(long[1], lines_record=3, must_fall=True)
+        code, out, report, text, _ = self.source_lines(long[1], lines_record=3, no_rise=True)
         self.assertEqual((code, out["judge"], out["current_tokens"], report["ok"]), (0, "false", "30", True))
         self.assertIn("It has 38 tokens, and the current record 30", text)
         self.assertEqual(self.source_lines(long[1], lines_record=3)[1]["judge"], "true")               # without the condition
-        # the rules of the board, and a limit that was reached: verdicts, without an export
-        for body, needle in (("notation\n", "  | command: FLT/A.lean:1: notation: ::error::not permitted"), ("slow\n", "it took too long")):
+        # the rules of the board: invalid; a limit that was reached: an error, and no score.  Neither needs an export
+        for body, needle, verdict in (("notation\n", "  | command: FLT/A.lean:1: notation: ::error::not permitted", "invalid"), ("slow\n", "it took too long", "error")):
             code, out, report, text, work = self.source_lines(self.pull_request({"proof-lines/FLT/A.lean": body, ME: meta("Me")})[1])
             self.assertEqual((code, out["judge"], report["ok"]), (0, "false", False), text)
             self.assertIn(needle, text)
             self.assertNotIn("\n::error::", text)                               # untrusted lines are indented
-            self.assertEqual(self.verdict_of(os.path.join(work, "report.json")), "invalid")
-        # the counter failed: no report, so no verdict
+            self.assertEqual(self.verdict_of(os.path.join(work, "report.json")), verdict)
+        # something is missing on the machine: no report, so no verdict
         code, out, report, text, work = self.source_lines(self.pull_request({"proof-lines/FLT/A.lean": "broken\n", ME: meta("Me")})[1])
         self.assertEqual((code, out, report), (1, {}, None))
         self.assertIn("could not be counted (exit 2)", text)
@@ -1135,11 +1149,27 @@ json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None i
         self.assertEqual(self.blobs_under(work), [])
         # no record 0: an error, and nothing is counted
         routes = dict(store_routes([record("main", 0, 100)]), **self.tree_routes(sha, "proof-lines"))
-        code, out, text, work = self.lines_job("source-lines", ["--head", sha], routes=routes)
+        code, out, text, work = self.lines_job("fetch-lines", ["--head", sha], routes=routes, token="secret")
         self.assertEqual((code, out), (1, {}))
         self.assertIn("has no record yet", text)
-        self.assertEqual(self.quiet(F.main, ["source-lines", "--board", "tokens", "--head", sha, "--base", "b", "--counter", "c",
-                                             "--work", os.path.join(self.tmp, "no")])[0], 1)
+        for args in (["fetch-lines", "--head", sha], ["source-lines", "--base", "b", "--counter", "c"]):
+            code, text = self.quiet(F.main, args + ["--board", "tokens", "--work", os.path.join(self.tmp, "no")])
+            self.assertEqual(code, 1); self.assertIn("is not ranked by lines", text)
+
+    def test_the_counter_has_no_token(self):
+        # The counter reads hostile files.  The step that runs it refuses to start with a token in its environment.
+        sha = self.pull_request({"proof-lines/FLT/A.lean": "theorem b : True := .intro\n", ME: meta("Me")})[1]
+        routes = dict(store_routes([record("lines", 0, 100, SHA_B)]), **self.tree_routes(sha, "proof-lines"))
+        work = self.lines_job("fetch-lines", ["--head", sha], routes=routes, token="secret")[3]
+        code, out, text, _ = self.lines_job("source-lines", [], work=work, token="secret")
+        self.assertEqual((code, out), (1, {}))
+        self.assertIn("must not have a token", text)
+        self.assertEqual(sorted(os.listdir(work)), ["fetched.json", "files", "files.git"])
+        self.assertEqual(self.lines_job("source-lines", [], work=work)[1]["judge"], "true")
+        flows = workflows()
+        for name, id_ in (("judge.yml", "judge"), ("record-board.yml", "publish"), ("build.yml", "build")):
+            one = step(job(flows[name], id_), "Lines and the rules of their board" if id_ == "build" else "Count the lines")
+            self.assertNotIn("TOKEN", one); self.assertNotIn("github.token", one); self.assertNotIn("secrets", one)
 
     def test_the_advisory_check_of_the_lines(self):
         # build.yml, in the job that builds the directory: the same refusal before the build, without a token
@@ -1147,17 +1177,18 @@ json.dump({"board": a["--board"], "ok": not bad and not problem, "lines": None i
         os.makedirs(proof)
         saved = F.public_record
         try:
-            for body, current, must_fall, want, needle in (
+            for body, current, no_rise, want, needle in (
                     ("a b\n", record("lines", 3, 2), False, 0, "1 lines, fewer than the record 2"),
                     ("a b\n", record("lines", 3, 1), False, 1, "::error::Not built: Lines of code: 1 lines, not fewer than the record 1"),
                     ("a b\n", None, False, 0, "could not be read here"), ("a notation\n", None, False, 1, "breaks the rules"),
-                    ("slow\n", record("lines", 3, 2), False, 1, "cannot be counted"), ("broken\n", None, False, 1, "could not be counted (exit 2)"),
-                    ("a " * 20 + "\n", record("lines", 3, 2), True, 1, "20 tokens, not fewer than the 20 of the record"),
+                    ("slow\n", record("lines", 3, 2), False, 0, "could not be counted: it took too long"), ("broken\n", None, False, 1, "could not be counted (exit 2)"),
+                    ("a " * 20 + "\n", record("lines", 3, 2), True, 0, "1 lines, fewer than the record 2"),
+                    ("a " * 21 + "\n", record("lines", 3, 2), True, 1, "21 tokens, more than the 20 of the record"),
                     ("a " * 20 + "\n", record("lines", 3, 2), False, 0, "1 lines, fewer than the record 2")):
                 F.public_record = lambda repo, board, current=current: current
                 with open(os.path.join(proof, "FLT.lean"), "w") as f:
                     f.write(body)
-                code, out, text, work = self.lines_job("line-check", ["--proof", proof], must_fall=must_fall)
+                code, out, text, work = self.lines_job("line-check", ["--proof", proof], no_rise=no_rise)
                 self.assertEqual(code, want, text)
                 self.assertIn(needle, text)
         finally:
@@ -1750,12 +1781,12 @@ class Records(Base):
                 F.read_records(REPO, "lines")
         routes["repos/%s/releases/assets/1301" % REPO] = no_tokens
         self.fake(routes)
-        self.assertEqual(F.read_records(REPO, "lines", last=1)[0]["tokens"], None)
+        with self.assertRaises(F.Fail):
+            F.read_records(REPO, "lines")
         saved = F.BOARD_CONFIG["lines"]
-        F.BOARD_CONFIG["lines"] = dict(saved, tokens_must_fall=True)
+        F.BOARD_CONFIG["lines"] = dict(saved, tokens_must_not_rise=False)
         try:
-            with self.assertRaises(F.Fail):
-                F.read_records(REPO, "lines")
+            self.assertEqual(F.read_records(REPO, "lines", last=1)[0]["tokens"], None)
         finally:
             F.BOARD_CONFIG["lines"] = saved
 
@@ -1909,6 +1940,16 @@ class Verdicts(Base):
         boards = {"main": dict(self.BOTH["boards"]["main"], current_score=33920067),
                   "axioms": dict(self.BOTH["boards"]["axioms"], current_score=158727714)}
         self.assertLessEqual(len(F.outcome(dict(self.BOTH, boards=boards), big)[1]), 140)
+
+    def test_no_count_of_the_lines_is_explained(self):
+        # The counter reached a limit: an error, and the comment has the judge's report.  On the other boards it has not.
+        boards = {b: {"dir": F.BOARDS[b], "artifact": "x", "current_score": 100, "current_record": 0} for b in ("lines", "main")}
+        for board, shown in (("lines", True), ("main", False)):
+            gate = dict(self.GATE, boards={board: boards[board]})
+            v = {"status": "error", "score": None, "sha256": None}
+            state, line, text = F.outcome(gate, {board: (v, "OAI/A.lean takes more than 120 s to count")})
+            self.assertEqual((state, line), ("error", "No verdict: %s: no verdict" % board))
+            self.assertEqual("takes more than 120 s" in text, shown, text)
 
     def test_the_status_line_of_a_record(self):
         # The maintainer's merge tool reads this line: its form is fixed.
@@ -2646,13 +2687,13 @@ class RecordRun(Plans):
         old = trees(SHA_B, "t1", "a1", "k1", None, "l1")
         saved = F.BOARD_CONFIG["lines"]
         try:
-            for must_fall in (False, True):
-                F.BOARD_CONFIG["lines"] = dict(saved, tokens_must_fall=must_fall)
+            for no_rise in (False, True):
+                F.BOARD_CONFIG["lines"] = dict(saved, tokens_must_not_rise=no_rise)
                 code, out = self.plan(store(trees(SHA_C, "t2", "a1", "k1", None, "l2"), old, MERGED, lines=[900, 800]))
                 self.assertEqual([(r["board"], r["mode"], r["next"], r["threshold"], r["tokens"], r["counter"], r["lines"], r["current_tokens"],
                                    r["dir"]) for r in out["records"]],
                                  [("main", "candidate", "2", "90", "", "false", "false", "", "proof"),
-                                  ("lines", "candidate", "2", "800", "", "false", "true", "8000" if must_fall else "", "proof-lines")])
+                                  ("lines", "candidate", "2", "800", "", "false", "true", "8000" if no_rise else "", "proof-lines")])
                 self.assertEqual([(b["dir"], b["board"]) for b in out["builds"]], [("proof", "main"), ("proof-lines", "lines")])
                 # verified again by hand: against the numbers that the record had to beat
                 by_hand = dict(GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="lines")
@@ -2660,7 +2701,7 @@ class RecordRun(Plans):
                 for scores, threshold, tokens in (([900, 800], "900", "9000"), ([900], "none", "")):
                     code, out = self.plan(store(same, old, lines=scores), **by_hand)
                     self.assertEqual([(r["board"], r["mode"], r["publish"], r["threshold"], r["current_tokens"]) for r in out["records"]],
-                                     [("lines", "verify", "false", threshold, tokens if must_fall else "")])
+                                     [("lines", "verify", "false", threshold, tokens if no_rise else "")])
                 # record 0, by hand; a push does not seed the board
                 before = trees(SHA_B, "t1", "a1", "k1")
                 code, out = self.plan(store(same, before, MERGED), INPUT_EXPECT="0", **by_hand)
@@ -4057,9 +4098,13 @@ class Workflows(unittest.TestCase):
             order = [text.index("- name: " + s) for s in ("Prepare the runner", prepare, "Count the lines", download, "Score and verify")]
             self.assertEqual(order, sorted(order))
         count = " ".join(step(judge, "Count the lines").split())
-        self.assertIn('fltci.py source-lines --board "$BOARD" --head "$HEAD_SHA" --base "$RUNNER_TEMP/judge/base" '
+        self.assertIn('fltci.py source-lines --board "$BOARD" --base "$RUNNER_TEMP/judge/base" '
                       '--counter "$RUNNER_TEMP/judge/line-counter" --work "$RUNNER_TEMP/judge/lines"', count)
-        self.assertIn("HEAD_SHA: " + x("github.event.workflow_run.head_sha"), count)
+        self.assertNotIn("env:", count)                 # the step before it has the token, and only fetches files
+        fetch = " ".join(step(judge, "Fetch the files whose lines are counted").split())
+        self.assertIn('fltci.py fetch-lines --board "$BOARD" --head "$HEAD_SHA" --work "$RUNNER_TEMP/judge/lines"', fetch)
+        self.assertIn("HEAD_SHA: " + x("github.event.workflow_run.head_sha"), fetch)
+        self.assertLess(judge.index("- name: Fetch the files whose lines"), judge.index("- name: Count the lines"))
         score = step(judge, "Score and verify")
         self.assertIn('if [ "$LINE_COUNT" = true ]; then more=(--line-report "$RUNNER_TEMP/judge/lines/report.json"); fi\n', score)
         self.assertIn('if [ -n "$CURRENT_TOKENS" ]; then more+=(--current-tokens "$CURRENT_TOKENS"); fi\n', score)
@@ -4080,13 +4125,14 @@ class Workflows(unittest.TestCase):
         order = [build.index("- name: " + s) for s in ("Prepare the frozen base and the exporter", "Lines and the rules of their board",
                                                        "Build and export in the sandbox")]
         self.assertEqual(order, sorted(order))
-        # the limits of the judge fit into those of its job, with half an hour for the other steps
+        # the limits of the judge fit into those of its job, with an hour for the other steps
         cfg = F.read_json(os.path.join(JUDGE, "config.json"))
         for board in F.LINE_BOARDS:
-            seconds = cfg["limits"]["score_seconds"] + len(F.for_board(cfg, board)["judging"]["kernels"]) * cfg["limits"]["kernel_seconds"]
-            for text, key in ((judge, "seconds"), (publish, "record_seconds")):
+            own, kernels = cfg["boards"][board], F.for_board(cfg, board)["judging"]["kernels"]
+            for text, before in ((judge, ""), (publish, "record_")):
                 minutes = int(re.search(r"timeout-minutes: (\d+)", text).group(1))
-                self.assertGreaterEqual(minutes * 60, seconds + cfg["boards"][board]["line_counter"][key] + 1800)
+                seconds = cfg["limits"]["score_seconds"] + len(kernels) * own[before + "kernel_seconds"] + own["line_counter"][before + "seconds"]
+                self.assertGreaterEqual(minutes * 60, seconds + 3600)
         self.assertTrue(os.access(os.path.join(JUDGE, "lines", "setup.sh"), os.X_OK))
 
     def test_ci_tests_the_counter(self):

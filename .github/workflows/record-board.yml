@@ -231,7 +231,7 @@ jobs:
       # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
       # COUNTER says whether the judge counts the instructions; empty on the other boards.  LINE_REPORT is the
       # report of the step above on the board lines, and CURRENT_TOKENS is there only if the tokens
-      # of a record of that board must fall as well (judge/config.json).
+      # of a record of that board must not rise (judge/config.json).
       # Without --opened the judge asks for a strictly smaller score only: the minimum improvement was
       # applied before the merge, and a record that is verified again may have been set by less.
       # --record gives the count 80 minutes instead of 60, because hosted runners differ in speed.

@@ -2212,6 +2212,11 @@ def load_judge() -> dict:
     return json.loads((JUDGE_DIR / "config.json").read_text(encoding="utf-8"))
 
 
+def listed(names: list[str]) -> str:
+    """Names in a sentence: "A", "A and B", "A, B and C"."""
+    return " and ".join([", ".join(names[:-1])] * (len(names) > 1) + names[-1:])
+
+
 def minimum_values(boards: list[Board], rules: dict, content: dict) -> dict:
     """The placeholders about the minimum improvement. The text of the page gives one percentage
     and one time from which on it holds, those of the first board. {{minimum_boards}} names the
@@ -2230,8 +2235,8 @@ def minimum_values(boards: list[Board], rules: dict, content: dict) -> dict:
         "minimum_from": fill(esc(L["minimum_from"]), {
             "date": fmt_date_long(since.date(), L["months_long"]), "time": since.strftime("%H:%M")},
             "labels.minimum_from"),
-        "minimum_boards": cat(*[cat(" ", fill(esc(L["minimum_always"]), {"name": b.conf["name"]},
-                                              "labels.minimum_always")) for b in always]),
+        "minimum_boards": cat(" ", fill(esc(L["minimum_always"]), {"names": listed([b.conf["name"] for b in always])},
+                                        "labels.minimum_always")) if always else "",
     }
 
 

@@ -1002,8 +1002,8 @@ class Boards(Case):
                 moment = dt.datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
                 since = "%d %s" % (moment.day, moment.strftime("%B %Y, %H:%M UTC"))
             self.present("pull requests opened from %s on" % since, text)
-            for name in ("Checking cost", "Lines of code"):
-                self.assertEqual(text.count("On %s it is the rule for every pull request." % name), 1)
+            self.assertEqual(text.count("it is the rule for every pull request."), 1)
+            self.present("On Checking cost and Lines of code it is the rule for every pull request.", text)
             self.present("only if its score is at least %s smaller" % percent, " ".join(page.split()))
             self.absent("{{", page.split("<script>")[0])
         # without a rule of its own, a board is not named there
@@ -2265,9 +2265,7 @@ class DocumentTests(unittest.TestCase):
         names = [b["name"] for b in self.config.values()]
         for board, conf in self.config.items():
             self.assertEqual(self.site[board]["name"], conf["name"])
-            # the directory of a new board comes with its first record, in a commit after this one
-            if (self.ROOT / conf["proof_dir"]).exists():
-                self.assertTrue((self.ROOT / conf["proof_dir"] / "FLT.lean").is_file(), board)
+            self.assertTrue((self.ROOT / conf["proof_dir"] / "FLT.lean").is_file(), board)
         tables = {
             "RULES.md": ("## 1. The task", ["**%s**", "[`%s/`](%s)", "`%sNNNN`"]),
             "judge/README.md": ("## The five boards", ["%s", "`%s/`", None]),

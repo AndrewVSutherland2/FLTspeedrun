@@ -378,8 +378,8 @@ tile_next_billions = "{{score}} {{unit}} or less ({{short}})"
 # Added on a leaderboard where a record may not have more source tokens than the one before it.
 tile_next_tokens = ", with at most {{tokens}} tokens"
 minimum_from = "{{date}}, {{time}} UTC"
-# Added for a leaderboard on which the minimum improvement has held from its start.
-minimum_always = "On {{name}} it is the rule for every pull request."
+# Added for the leaderboards on which the minimum improvement has held from their start.
+minimum_always = "On {{names}} it is the rule for every pull request."
 toggle_label = "Leaderboards"
 
 # A merged submission that has no record yet. The page marks it with one of three words: a run is

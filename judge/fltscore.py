@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 fltscore.py -- FLTspeedrun: checks of RULES.md sections 4.1 to 4.3 and the canonical-bytes
-scores of section 5, computed from a lean4export NDJSON export (format 3.1.0).
+scores of section 5, computed from an NDJSON export of lean4export or leanexport.  It is in the
+format that the configuration of the base names, 3.1.0 or 3.2.0 (see Export).
 
   fltscore.py score EXPORT --base-table TABLE --json OUT [--max-score N] [--max-total N]
   fltscore.py probe EXPORT [--json OUT]        is this an export of the theorem? (cheap)
@@ -46,7 +47,7 @@ VERSION = "1.0"
 sha256 = hashlib.sha256
 
 # ----------------------------------------------------------------------------- tags
-BVAR, SORT, CONST, APP, LAM, PI, LET, PROJ, NAT, STR = range(10)
+BVAR, SORT, CONST, APP, LAM, PI, LET, PROJ, NAT, STR, BYTES = range(11)
 L_ZERO, L_SUCC, L_MAX, L_IMAX, L_PARAM = range(5)
 MAX_INT = (1 << 31) - 1               # every index, count and de Bruijn index
 QUOT_KIND = {"type": b"\x00", "ctor": b"\x01", "lift": b"\x02", "ind": b"\x03"}
@@ -87,6 +88,7 @@ RE_LET = _rx(rb'\{"ie":' + _N + rb',"letE":\{"body":' + _N + rb',"name":' + _N +
 RE_PROJ = _rx(rb'\{"ie":' + _N + rb',"proj":\{"idx":' + _N + rb',"struct":' + _N + rb',"typeName":' + _N + rb'\}\}')
 RE_SORT = _rx(rb'\{"ie":' + _N + rb',"sort":' + _N + rb'\}')
 RE_NAT = _rx(rb'\{"ie":' + _N + rb',"natVal":"' + _N + rb'"\}')
+RE_BYTES = _rx(rb'\{"byteArrayVal":"((?:[0-9a-f]{2})*)","ie":' + _N + rb'\}')
 RE_STR = _rx(rb'\{"ie":' + _N + rb',"strVal":(".*")\}')
 RE_LSUCC = _rx(rb'\{"il":' + _N + rb',"succ":' + _N + rb'\}')
 RE_LMAX = _rx(rb'\{"il":' + _N + rb',"(i?max)":\[' + _N + rb',' + _N + rb'\]\}')
@@ -169,8 +171,13 @@ def _u32(x):
 class Export:
     """One export file, validated and held in flat arrays."""
 
-    def __init__(self, limits, forbidden=()):
+    def __init__(self, limits, forbidden=(), format="3.1.0"):
         self.L = limits
+        # The format of the base in use (config.json, "export": "format"), never the file's own claim.
+        # 3.2.0 has byte array literals, and other flags in the record of an inductive type.
+        if format not in ("3.1.0", "3.2.0"):
+            raise ValueError("unknown export format %s" % format)
+        self.v32 = format == "3.2.0"
         self.forbidden = frozenset(forbidden)
         self.meta = None
         self.names = ["[anonymous]"]              # name index -> rendering (injective)
@@ -384,6 +391,15 @@ class Export:
                         eps.append(0); eloose.append(i + 1)
                         ehash += sha256(b"E\x00" + b"%d" % i).digest()
                         ne += 1
+                    elif p == b'{"byte' and self.v32:
+                        m = RE_BYTES(line)
+                        if int(m[2]) != ne:
+                            raise Malformed("bad index")
+                        s = bytes.fromhex(m[1].decode("ascii"))
+                        etag.append(BYTES); ea.append(len(lits)); eb.append(0); ec.append(0)
+                        eps.append(0); eloose.append(0); lits.append(s)
+                        ehash += sha256(b"E\x0a" + s).digest()
+                        ne += 1
                     elif p == b'{"in":':
                         m = RE_NSTR(line)
                         if m:
@@ -587,15 +603,17 @@ class Export:
                 raise Malformed("bad inductive block")
             parts = [b"D\x05", _u32(len(types)), _u32(len(ctors)), _u32(len(recs))]
             for x in types:
-                (al, cs, un, isrec, isrefl, lp, n, nidx, nnest, npar, t) = keys(
-                    x, "all", "ctors", "isUnsafe", "isRec", "isReflexive", "levelParams", "name",
-                    "numIndices", "numNested", "numParams", "type")
+                shape = (("hasEta", "hasLargeElim", "hasProjections", "isImpredicative", "isK") if self.v32
+                         else ("isReflexive",))
+                (al, cs, un, isrec, lp, n, nidx, nnest, npar, t, *fl) = keys(
+                    x, "all", "ctors", "isUnsafe", "isRec", "levelParams", "name",
+                    "numIndices", "numNested", "numParams", "type", *shape)
                 ps = lparams(lp)
                 c = Decl("ind", name(n), ps, expr(t, ps), unsafe=boolean(un), all_=namelist(al),
                          ctors=namelist(cs), line=lineno)
                 parts.append(sha256(b"I\x00" + nhash[c.name] + hnames(ps) + eh(c.type) + _u32(nat(npar))
                                     + _u32(nat(nidx)) + hnames(c.all) + hnames(c.ctors) + _u32(nat(nnest))
-                                    + flag(boolean(isrec)) + flag(boolean(isrefl)) + flag(c.unsafe)).digest())
+                                    + flag(boolean(isrec)) + b"".join([flag(boolean(z)) for z in fl]) + flag(c.unsafe)).digest())
                 new.append(c)
             tnames = tuple(c.name for c in new)
             owner = {}
@@ -874,6 +892,9 @@ class Scorer:
                 digits = lits[ea[e]]
                 key = b"\x08" + digits               # canonical decimal: one spelling per number
                 cost = 5 + (max(int(digits).bit_length(), 1) + 7) // 8
+            elif t == BYTES:
+                key = b"\x0a" + lits[ea[e]]
+                cost = 5 + len(lits[ea[e]])
             else:                                    # STR
                 key = b"\x09" + lits[ea[e]]
                 cost = 5 + len(lits[ea[e]])
@@ -1088,7 +1109,7 @@ def cmd_score(a, cfg, log):
             if size > cfg["export"]["max_bytes"]:
                 raise Malformed("the export is %d bytes; the limit is %d" % (size, cfg["export"]["max_bytes"]))
             t1 = time.time()
-            ex = Export(limits, cfg["forbidden_constants"]).load(a.export, progress=log)
+            ex = Export(limits, cfg["forbidden_constants"], cfg["export"]["format"]).load(a.export, progress=log)
             t2 = time.time()
             report["export"] = {"sha256": ex.sha256, "bytes": ex.bytes, "lines": ex.lines,
                                 "names": len(ex.names), "levels": len(ex.ltag), "expressions": len(ex.etag),
@@ -1171,7 +1192,7 @@ def cmd_table(a, cfg, log):
     install_guards(0, 0)
     limits = dict(DEFAULT_LIMITS)
     limits.update(max_names=1 << 30, max_levels=1 << 30, max_expressions=MAX_INT, max_declarations=1 << 30)
-    ex = Export(limits).load(a.export, progress=log)
+    ex = Export(limits, format=cfg["export"]["format"]).load(a.export, progress=log)
     bad = [ex.names[c.name] for c in ex.order if c.unsafe]
     if bad:
         raise Malformed("the base export contains unsafe or partial declarations, e.g. %s" % bad[0])

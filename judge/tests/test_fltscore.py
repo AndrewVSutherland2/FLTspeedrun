@@ -6,7 +6,9 @@
 Part 1: the scoring rules.  Part 2: what the base hash covers.  Part 3: malformed and
 dishonest exports, each of which must be refused for the expected reason.  Part 4: the
 input shapes that made the reference scorer slow (hash collisions, deep chains, shared
-terms): they must be handled in linear time.  Part 5: the limits.
+terms): they must be handled in linear time.  Part 5: the limits.  All of it is done for
+each of the export formats, 3.1.0 (the format of config.json, which is what a test that
+imports this file gets) and 3.2.0.  Part 6: what is new in 3.2.0.
 """
 import json, os, subprocess, sys, tempfile, time
 
@@ -15,9 +17,25 @@ JUDGE = os.path.dirname(HERE)
 sys.path.insert(0, JUDGE)
 import fltscore as fs
 
-CFG = fs.load_config(os.path.join(JUDGE, "config.json"))
+CONFIG = os.path.join(JUDGE, "config.json")
+CFG = fs.load_config(CONFIG)
+FORMATS = ("3.1.0", "3.2.0"); FORMAT = CFG["export"]["format"]
 META = {"meta": fs.expected_meta(CFG)}
 THM = CFG["theorem"]; STMT = CFG["statement"]
+
+
+def use_format(format):
+    """From here on the exports have this format, and so has the configuration of the scorer."""
+    global CONFIG, CFG, FORMAT, META
+    cfg = json.load(open(os.path.join(JUDGE, "config.json"), encoding="utf-8")); cfg["export"]["format"] = format
+    CONFIG = write("config-%s.json" % format, json.dumps(cfg))
+    CFG = fs.load_config(CONFIG); FORMAT = format; META = {"meta": fs.expected_meta(CFG)}
+
+
+def flags(k=False):
+    """The flags of an inductive type that depend on the format."""
+    return ({"isReflexive": k} if FORMAT == "3.1.0" else
+            {"hasEta": k, "hasLargeElim": False, "hasProjections": k, "isImpredicative": False, "isK": k})
 
 
 class Builder:
@@ -68,6 +86,7 @@ class Builder:
     def sort(self, u): return self.expr("sort", u)
     def nat(self, n): return self.expr("natVal", str(n))
     def string(self, s): return self.expr("strVal", s)
+    def bytearray(self, s): return self.expr("byteArrayVal", s.hex())
 
     def binder(self, kind, n, t, b, bi="default"):
         n = self.name(n); return self.expr(kind, {"name": n, "type": t, "body": b, "binderInfo": bi})
@@ -107,7 +126,7 @@ class Builder:
         scorer does not type-check, so the constructor and recursor types are placeholders.)"""
         i = self.name(n); k = self.name(n + ".mk"); r = self.name(n + ".rec")
         self.emit({"inductive": {
-            "types": [{"all": [i], "ctors": [k], "isRec": False, "isReflexive": False, "isUnsafe": unsafe,
+            "types": [{"all": [i], "ctors": [k], "isRec": False, **flags(), "isUnsafe": unsafe,
                        "levelParams": [], "name": i, "numIndices": 0, "numNested": 0, "numParams": 0, "type": ty}],
             "ctors": [{"cidx": 0, "induct": i, "isUnsafe": unsafe, "levelParams": [], "name": k, "numFields": 0,
                        "numParams": 0, "type": ctor_type}],
@@ -158,9 +177,7 @@ def score(text, table, *opts, config=None):
     path = write("x.ndjson", text); out = os.path.join(TMP, "x.json")
     if os.path.exists(out):
         os.remove(out)
-    cmd = [sys.executable, "-I", os.path.join(JUDGE, "fltscore.py")]
-    if config:
-        cmd += ["--config", config]
+    cmd = [sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--config", config or CONFIG]
     cmd += ["score", path, "--base-table", table, "--unpinned-table", "--json", out, "-q"] + list(opts)
     t = time.time()
     p = subprocess.run(cmd, capture_output=True)
@@ -192,6 +209,8 @@ def hash_coverage():
     let = b.let("z", sim, lam, pi)
     proj = b.proj("S", 1, let)
     n7 = b.nat(7); st = b.string("abc")
+    if FORMAT == "3.2.0":
+        b.defn("bytes", p, b.bytearray(b"\x01\xff"))
     b.axiom("ax", C)
     b.defn("d1", lam, let, lps=("u", "v"), hints={"regular": 5})
     b.defn("d2", p, proj, lps=("u", "v"), hints="abbrev")
@@ -201,7 +220,7 @@ def hash_coverage():
     I = b.name("I"); J = b.name("J"); Ic = b.name("I.c"); Jc = b.name("J.c"); Jd = b.name("J.d")
     Ir = b.name("I.rec"); Jr = b.name("J.rec")
     lp = [b.name("u"), b.name("v")]
-    ty = lambda n, cs, t: {"all": [I, J], "ctors": cs, "isRec": True, "isReflexive": False, "isUnsafe": False,
+    ty = lambda n, cs, t: {"all": [I, J], "ctors": cs, "isRec": True, **flags(), "isUnsafe": False,
                            "levelParams": lp, "name": n, "numIndices": 1, "numNested": 0, "numParams": 2, "type": t}
     ct = lambda n, ind, i, t: {"cidx": i, "induct": ind, "isUnsafe": False, "levelParams": lp, "name": n,
                                "numFields": 3, "numParams": 2, "type": t}
@@ -218,7 +237,7 @@ def hash_coverage():
     limits = dict(fs.DEFAULT_LIMITS)
 
     def load(ls):
-        return fs.Export(limits).load(write("h.ndjson", "\n".join(ls) + "\n"))
+        return fs.Export(limits, format=FORMAT).load(write("h.ndjson", "\n".join(ls) + "\n"))
 
     def digest(ex, o, lineno):
         if "ie" in o: return bytes(ex.ehash[32 * o["ie"]:32 * o["ie"] + 32])
@@ -249,6 +268,7 @@ def hash_coverage():
         if isinstance(leaf, bool): return [put(not leaf)]
         if isinstance(leaf, int): return [put(leaf + 1)] + ([put(leaf - 1)] if leaf > 0 else [])
         if path[-1] == "natVal": return [put(str(int(leaf) + 1))]
+        if path[-1] == "byteArrayVal": return [put(leaf[:-1] + "0"), put(leaf[2:]), put(leaf + "00"), put(leaf[1:])]
         return [put(ENUMS.get(leaf, leaf + "x"))]
 
     ex0 = load(lines)
@@ -276,13 +296,63 @@ def hash_coverage():
           % (covered, refusals, ignored_ok), not bad and covered > 150 and ignored_ok >= 5, "; ".join(bad[:5]))
 
 
+def new_in_320(table, submission):
+    """Part 6: byte array literals and the flags of inductive types, and that neither format is taken for the other."""
+    def with_bytes(s):
+        b, k = submission()
+        b.defn("d", k["True"], b.bytearray(s)); b.thm(THM, b.const(STMT), b.const("d"))
+        return b
+
+    cost = lambda s: score(with_bytes(s).text(), table)[1]["result"]["score"]
+    check("byte array payload: one byte costs 1, whatever its value", cost(b"\x00") - cost(b"") == 1
+          and cost(b"\xff" * 9) - cost(b"\x00") == 8)
+    b, k = submission(); b.defn("d", k["True"], b.string("ab")); b.thm(THM, b.const(STMT), b.const("d"))
+    check("a byte array costs like a string of as many bytes", score(b.text(), table)[1]["result"]["score"] == cost(b"ab"))
+    b, k = submission()
+    b.defn("d", k["True"], b.string("ab")); b.defn("e", k["True"], b.bytearray(b"ab"))
+    b.thm(THM, b.const(STMT), b.app(b.const("d"), b.const("e")))
+    r = score(b.text(), table)[1]["result"]          # the constants d, e, True and the statement, one application, two literals
+    check("a string and a byte array with the same bytes are two nodes", r["expressions"] == 4 + 1 + 2, r)
+    for what, line in (("an odd number of digits", '{"byteArrayVal":"0","ie":%d}'), ("capital digits", '{"byteArrayVal":"0A","ie":%d}'),
+                       ("another character", '{"byteArrayVal":"0g","ie":%d}'), ("a list of numbers", '{"byteArrayVal":[1],"ie":%d}'),
+                       ("another key order", '{"ie":%d,"byteArrayVal":"00"}')):
+        b, k = submission(); b.raw(line % b.ne); b.ne += 1
+        b.thm(THM, b.const(STMT), k["intro"])
+        refused("byte array literal: " + what, b.text(), table, "malformed", 2)
+    b, k = submission(); b.raw('{"byteArrayVal":"00","ie":%d}' % (b.ne + 1)); b.ne += 1
+    b.thm(THM, b.const(STMT), k["intro"])
+    refused("byte array literal with a wrong index", b.text(), table, "bad index", 2)
+    for name in ("hasEta", "hasLargeElim", "hasProjections", "isImpredicative", "isK"):
+        text = submission()[0].text()
+        refused("an inductive type without " + name, text.replace('"%s":false,' % name, "", 1), table, "bad inductive record", 2)
+        refused("the flag %s of a base type changed" % name, "\n".join(
+            [l.replace('"%s":false' % name, '"%s":true' % name) for l in with_bytes(b"").text().split("\n")]), table, "but differs", 1)
+    refused("an inductive type with isReflexive", submission()[0].text().replace('"isRec":false,', '"isRec":false,"isReflexive":false,', 1),
+            table, "bad inductive record", 2)
+    try:
+        fs.Export({}, format="3.3.0"); unknown = False
+    except ValueError:
+        unknown = True
+    check("an unknown export format in the configuration is an error", unknown)
+
+
 def main():
+    for format in FORMATS:
+        print("---- export format " + format)
+        use_format(format)
+        run_all()
+    print()
+    print("%d of %d checks FAILED" % (len(FAILED), COUNT[0]) if FAILED else "all %d checks passed" % COUNT[0])
+    return 1 if FAILED else 0
+
+
+def run_all():
     # ------------------------------------------------------------------ the base table
     b = Builder(); base(b)
     # the real base contains the constants that submissions may not use
     b.opaque("Lean.reduceBool", b.const("Nat"), b.const("Nat.mk"))
     table = os.path.join(TMP, "base.table")
-    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "table",
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--config", CONFIG, "table",
                         write("base.ndjson", b.text()), "-o", table, "-q"], capture_output=True)
     info = json.loads(p.stdout) if p.returncode == 0 else {}
     check("table command: 14 base constants", info.get("entries") == 14, p.stderr.decode() + str(info))
@@ -385,7 +455,7 @@ def main():
     refused("new declaration that the theorem does not need", b.text(), table, "not needed by", 1)
     # binder names are not part of the base hash: a base declaration exported with other binder names is still base
     limits = dict(fs.DEFAULT_LIMITS)
-    h = lambda b: [c.hash for c in (lambda ex: ex.order)(fs.Export(limits).load(write("a.ndjson", b.text())))
+    h = lambda b: [c.hash for c in (lambda ex: ex.order)(fs.Export(limits, format=FORMAT).load(write("a.ndjson", b.text())))
                    if c.type is not None][-2]
     check("declaration hash ignores binder names and binder info",
           h(with_defs(lambda b, k: [])) == h(with_defs(lambda b, k: [], binder="other", bi="strictImplicit")))
@@ -475,15 +545,19 @@ def main():
     b.thm("wide", k["True"], k["intro"], lps=ps)
     refused("more than 64 universe parameters", finish(b), table, "universe parameters", M)
     b, k = good()
-    refused("another format version", finish(b).replace('"format":{"version":"3.1.0"}', '"format":{"version":"3.2.0"}'),
+    other = [f for f in FORMATS if f != FORMAT][0]
+    refused("another format version", finish(b).replace('"format":{"version":"%s"}' % FORMAT, '"format":{"version":"%s"}' % other),
             table, "pinned Lean and lean4export", M)
+    if FORMAT == "3.1.0":
+        b, k = good(); b.raw('{"byteArrayVal":"00","ie":%d}' % b.ne); b.ne += 1
+        refused("a byte array literal in an export of format 3.1.0", finish(b), table, "malformed", M)
     b, k = good()
     refused("another Lean version", finish(b).replace('"version":"4.34.1"', '"version":"4.34.0"'), table,
             "pinned Lean and lean4export", M)
     b, k = good()
     refused("no meta line", "\n".join(finish(b).split("\n")[1:]), table, "bad meta line", M)
     b, k = good(); i = b.name("Bad"); c = b.name("Bad.mk"); other = b.name("Bad.other")
-    b.emit({"inductive": {"types": [{"all": [i], "ctors": [other], "isRec": False, "isReflexive": False, "isUnsafe": False,
+    b.emit({"inductive": {"types": [{"all": [i], "ctors": [other], "isRec": False, **flags(), "isUnsafe": False,
                                       "levelParams": [], "name": i, "numIndices": 0, "numNested": 0, "numParams": 0, "type": k["prop"]}],
                           "ctors": [{"cidx": 0, "induct": i, "isUnsafe": False, "levelParams": [], "name": c, "numFields": 0,
                                      "numParams": 0, "type": k["True"]}], "recs": []}})
@@ -546,17 +620,17 @@ def main():
 
     # the published table is pinned: without --unpinned-table another table is refused
     b, k = good(); path = write("pin.ndjson", finish(b))
-    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "score", path, "--base-table", table, "-q",
-                        "--json", os.path.join(TMP, "pin.json")], capture_output=True)
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--config", CONFIG, "score", path,
+                        "--base-table", table, "-q", "--json", os.path.join(TMP, "pin.json")], capture_output=True)
     check("a base table other than the published one is refused",
           p.returncode == 2 and "not the published one" in json.load(open(os.path.join(TMP, "pin.json")))["problems"][0])
 
     # probe
     b, k = good(); path = write("probe.ndjson", finish(b))
-    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "probe", path], capture_output=True)
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--config", CONFIG, "probe", path], capture_output=True)
     check("probe finds the theorem", p.returncode == 0 and json.loads(p.stdout)["theoremFound"])
     b, k = good(); b.thm("Other." + THM, b.const(STMT), b.const("helper")); path = write("probe.ndjson", b.text())
-    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "probe", path], capture_output=True)
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--config", CONFIG, "probe", path], capture_output=True)
     check("probe: no such theorem", p.returncode == 2 and "does not contain a theorem" in json.loads(p.stdout)["problem"])
 
     # ------------------------------------------------------------------ part 4: hostile shapes
@@ -640,13 +714,13 @@ def main():
     small["export"] = dict(CFG["export"]); small["export"]["max_bytes"] = 1000
     refused("export size limit", big, table, "the limit is 1000", 2, config=write("small.json", json.dumps(small)))
     env = dict(os.environ, PYTHONHASHSEED="0")
-    p = subprocess.run([sys.executable, os.path.join(JUDGE, "fltscore.py"), "score", write("x.ndjson", big), "--base-table", table,
-                        "--unpinned-table", "-q"], capture_output=True, env=env)
+    p = subprocess.run([sys.executable, os.path.join(JUDGE, "fltscore.py"), "--config", CONFIG, "score", write("x.ndjson", big),
+                        "--base-table", table, "--unpinned-table", "-q"], capture_output=True, env=env)
     check("refuses to run without hash randomization", p.returncode != 0 and b"hash randomization" in p.stderr)
 
-    print()
-    print("%d of %d checks FAILED" % (len(FAILED), COUNT[0]) if FAILED else "all %d checks passed" % COUNT[0])
-    return 1 if FAILED else 0
+    # ------------------------------------------------------------------ part 6: format 3.2.0
+    if FORMAT == "3.2.0":
+        new_in_320(table, submission)
 
 
 if __name__ == "__main__":

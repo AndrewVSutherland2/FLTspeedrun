@@ -5,7 +5,7 @@ workflow, and the token used for automation cannot read or change Actions settin
 has to be set by hand in the GitHub web interface. Every item says where it is, what to
 choose and, in one sentence, why.
 
-There are four leaderboards, of equal standing, each with its own directory and its own
+There are five leaderboards, of equal standing, each with its own directory and its own
 records (`judge/config.json`, `"boards"`, is the list every program reads):
 
 | Board | Name on the page | Record proof | Records |
@@ -14,14 +14,18 @@ records (`judge/config.json`, `"boards"`, is the list every program reads):
 | `axioms` | Bytes from the axioms | `proof-axioms/` | releases `axioms-0000`, `axioms-0001`, ... |
 | `tokens` | Source tokens | `proof-tokens/` | releases `tokens-0000`, `tokens-0001`, ... |
 | `cost` | Checking cost | `proof-cost/` | releases `cost-0000`, `cost-0001`, ... |
+| `lines` | Lines of code | `proof-lines/` | releases `lines-0000`, `lines-0001`, ... |
 
-A pull request may change one or more of the four directories; each changed directory is judged on
+A pull request may change one or more of the five directories; each changed directory is judged on
 its own board, and the status is green only if every one of them is a new record there. The board
 `tokens` ranks the source tokens of its directory (`judge/flttokens.py`), has source rules of its
 own and a build limit of 30 minutes; a directory that breaks those rules or does not have fewer
 tokens than the record is refused before anything is built. The board `cost` ranks the number of
 instructions that Lean's kernel executes to check the export. The judge counts them with the
 programs in `judge/cost/`, and the minimum improvement of 0.5% holds there for every pull request.
+The board `lines` ranks the lines of its directory, which the judge counts from the source with the
+counter of `judge/lines/`. It has source rules and a base of its own, another version of Lean and of
+Mathlib (`judge/bases/`), and the minimum improvement holds there for every pull request too.
 Each record also carries an entry number, the number of the submission, which is the same on every
 board on which one commit set a record. The page identifies records by their entry numbers, and the
 release tags keep the record number of each board.
@@ -116,13 +120,13 @@ ticked. It was switched off on 2026-12-23 (section 8.8), and it stays off.
 |---|---|---|
 | Enforcement status | Active | |
 | Bypass list | empty | |
-| Target tags | five patterns: `main-*`, `axioms-*`, `tokens-*`, `cost-*` and `base-*` | The record stores of the four leaderboards and the base table. |
+| Target tags | six patterns: `main-*`, `axioms-*`, `tokens-*`, `cost-*`, `lines-*` and `base-*` | The record stores of the five leaderboards and the base tables. |
 | Restrict updates, Restrict deletions, Block force pushes | on | A record tag, once created, cannot be moved or removed. |
-| Restrict creations | **off** | `record.yml` creates `main-NNNN`, `axioms-NNNN`, `tokens-NNNN` and `cost-NNNN` with the workflow token, and that token cannot be put on a bypass list. |
+| Restrict creations | **off** | `record.yml` creates `main-NNNN`, `axioms-NNNN`, `tokens-NNNN`, `cost-NNNN` and `lines-NNNN` with the workflow token, and that token cannot be put on a bypass list. |
 
 After saving, open both rulesets again and check them. `main` must list the status
-`FLTspeedrun judge` explicitly, with GitHub Actions as its source. `records` must show five separate
-inclusion patterns, one each for `main-*`, `axioms-*`, `tokens-*`, `cost-*` and `base-*` (typed
+`FLTspeedrun judge` explicitly, with GitHub Actions as its source. `records` must show six separate
+inclusion patterns, one each for `main-*`, `axioms-*`, `tokens-*`, `cost-*`, `lines-*` and `base-*` (typed
 into one field, separated by commas, they become a single pattern that matches nothing). The
 `github-pages` environment must allow `main` and no other branch.
 
@@ -175,7 +179,8 @@ submission.
 
 1. **Base table.** `judge/config.json` pins the base table by URL and SHA-256. Create the
    release it names (`base-v1`) with the asset `base.table.zst`, as described in
-   `judge/README.md`.
+   `judge/README.md`. (The base of the board `lines` has its own table, in the release `base-v2`:
+   section 8.11.)
 2. **Seed records.** Each seed is a commit of `main` whose `proof/` (or `proof-axioms/`)
    is that record, and which adds or changes the one file under `submissions/` that names
    its submitter. (The seeds of season 1 are older than that directory. Their commits have
@@ -188,8 +193,8 @@ submission.
 
    and likewise with `board=axioms`, `board=tokens` or `board=cost`. With `board=all` (and no
    `expect-record`; `both`, its former name, is still accepted) one run handles every directory that
-   the commit changes, each in a job of its own. The boards `tokens` and `cost` were seeded
-   differently, by hand (sections 8.6 and 8.9). The runs of one board queue and execute one
+   the commit changes, each in a job of its own. The boards `tokens`, `cost` and `lines` were
+   added later (sections 8.6, 8.9 and 8.11). The runs of one board queue and execute one
    at a time. A run refuses to publish unless the proof is valid, strictly smaller than the
    previous record of its board and from a later commit than that record, and unless `N` is the
    next number of the board. The page is built as soon as one leaderboard has a record, and
@@ -206,8 +211,8 @@ submission.
 ### 8.1 Approving a build
 
 A pull request from a contestant shows "workflows awaiting approval". Approve only if the
-pull request changes nothing but Lean files under `proof/`, `proof-axioms/`, `proof-tokens/` and
-`proof-cost/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` or
+pull request changes nothing but Lean files under `proof/`, `proof-axioms/`, `proof-tokens/`,
+`proof-cost/` and `proof-lines/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` or
 `submissions/YOUR-GITHUB-LOGIN.TAG.json`, where `YOUR-GITHUB-LOGIN` is the GitHub login of the
 author of the pull request and `TAG` is a name the author chose (RULES.md, section 3):
 
@@ -223,7 +228,8 @@ instead that the pull request is not current, there is nothing to approve: the a
 `main` first, which starts a new build. A pull request that
 changes `proof-tokens/` is checked against the rules of that board before anything is built:
 if the comment already says "not accepted" with a list of violations or a token count that is
-not below the record, there is nothing to approve.
+not below the record, there is nothing to approve. The lines of `proof-lines/` are counted by the job
+that builds the directory, before the build, so nothing is known about them at this point.
 The instructions of `proof-cost/` are counted only after the build, so nothing is known about them
 at this point.
 
@@ -260,6 +266,7 @@ board `cost` has a time of its own there (`boards.cost.minimum_improvement`), be
 so on it the minimum holds for every pull request. For a pull request that was opened from that time
 on and improves a record by too little, the status is a failure ("Not accepted: BOARD only ...
 smaller, needs ... or less"). The record run after the merge asks only for a strictly smaller score.
+The board `lines` has such a time of its own as well.
 
 **Between merges.** Two things make the next merge wait.
 
@@ -283,7 +290,7 @@ that concerns the submission has changed.
 
 The run **FLTspeedrun record** starts on `main`. It first deploys the page, which now lists the
 submission as being verified on each board whose directory changed. It then publishes a record
-(`main-NNNN`, `axioms-NNNN`, `tokens-NNNN`, `cost-NNNN`) for each of these boards, all with the same
+(`main-NNNN`, `axioms-NNNN`, `tokens-NNNN`, `cost-NNNN`, `lines-NNNN`) for each of these boards, all with the same
 entry number, and deploys the page again after each of them. The run **FLTspeedrun stale** starts as
 well and, within about a minute, marks the open pull requests that the merge has made stale
 (section 8.7). If no run starts (the commit message contained a skip instruction), start it:
@@ -486,7 +493,7 @@ Three places check it, all from commits and trees, never from the contents of a 
 |---|---|---|
 | the gate of `judge.yml` | when a judgment starts, before the approval of the build matters | nothing is judged, and the report writes the status failure, "main changed DIR/ after this branch was last updated: merge main and push", and a comment "not current" that says what to do |
 | the report of `judge.yml` | when the judgment ends: it reads the tip of `main` through the API before it writes success and again after it | the same failure, and the same note at the top of the comment, with the verdict below it marked as for information only |
-| `stale.yml` (**FLTspeedrun stale**) | after every push to `main` that changes `proof/`, `proof-axioms/`, `proof-tokens/` or `proof-cost/`, and by hand (`gh workflow run stale.yml`) | for every open pull request into `main`: the same failure on its head commit and the note at the top of the judge's comment (or a comment that holds the note), each only if it is not there yet |
+| `stale.yml` (**FLTspeedrun stale**) | after every push to `main` that changes `proof/`, `proof-axioms/`, `proof-tokens/`, `proof-cost/` or `proof-lines/`, and by hand (`gh workflow run stale.yml`) | for every open pull request into `main`: the same failure on its head commit and the note at the top of the judge's comment (or a comment that holds the note), each only if it is not there yet |
 
 Only the report ever writes success, and it reads the tip of `main` itself, so a judgment that began
 before a push cannot undo a mark. A pull request that is current is left alone. The marker writes
@@ -610,7 +617,9 @@ There is nothing to do for a new record. When a run of **FLTspeedrun record** en
 outcome, **FLTspeedrun cost** starts. It counts every published export that has no count, neither in
 the file nor in a record of the board `cost`, adds the numbers to `instructions.json` on the branch
 `checking-cost` and builds the page again. If it fails, the record is not affected: the table says
-"not yet measured", and the next run, or `gh workflow run cost.yml`, tries again.
+"not yet measured", and the next run, or `gh workflow run cost.yml`, tries again. The exports of the
+board `lines` are left out: they are those of another version of Lean, whose kernel would give numbers
+that cannot be compared.
 
 **The counter.** The number is that of the user-space instructions executed by `lake comparator`
 with all the processes it starts. It is counted by a program, DynamoRIO with the small client in
@@ -662,6 +671,37 @@ counter stay the same, and the page is not built if two records of that board na
 So do not change either while the board is open. A small correction of the client that does not
 change the numbers is possible: count a few published exports before and after, and compare.
 
+### 8.11 Introducing the board `lines` (once)
+
+This board has its own base, Lean and Mathlib `v4.38.0-rc2`, which stays as it is for the season. Its
+record 0 is record 8 of `tokens`, ported to that base. In this order:
+
+1. **Tag ruleset.** Add the pattern `lines-*` to the ruleset `records` (section 5.2) and check that it
+   shows six separate patterns. The tags must be protected from the moment they exist.
+2. **Base table.** Create the release `base-v2` with the asset `base.table.zst` of the new base, as
+   `base-v1` was created. `judge/README.md` says how the file is made (with
+   `FLT_JUDGE_BOARD=lines`); its SHA-256 and that of the uncompressed table must be the ones in
+   `judge/config.json` (`bases`, `base_table`). Download it once and check:
+   `FLT_JUDGE_BOARD=lines judge/fetch_base_table.sh FILE`.
+3. **Merge the maintenance pull request** that adds the board, with the bypass, while no record run is
+   in progress (section 7, item 3). **FLTspeedrun record** starts, finds no record of `lines` and does
+   nothing for it. Until step 4 the judge answers a pull request that changes `proof-lines/` with "the
+   board lines has no record yet", so no submission to it can be merged.
+4. **Record 0.** The commit that adds `proof-lines/` must add or change one file under `submissions/`,
+   which names whom the record is credited to. Publish it as in section 7, item 2:
+   `gh workflow run record.yml -f board=lines -f ref=FULL_SHA -f publish=true -f expect-record=0`
+   (with `date` and `label`). The run builds the proof, counts its lines and runs the three kernels.
+5. **Check.** `gh release list` shows `lines-0000`, immutable, and the page shows five boards. Then
+   `gh workflow run record.yml -f board=lines` must end with "verified again: same export".
+
+**What must not change while the board is open:** the base (`bases` in `judge/config.json`), and the
+counter with its rules. The number of lines of a record is compared with that of the next one, so both
+have to be counted in the same way.
+
+**If the judge reaches no verdict on this board,** look at the step "Count the lines" of the judge job.
+A counter that fails, or that prints anything but the JSON object that `judge/lines/measure.py`
+describes, is an error of the judge and never a verdict about the submission.
+
 ## 9. Checks after setup
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
@@ -671,7 +711,7 @@ Run these once, in order, before announcing the contest. Each names what must be
    `cost.yml`, which use `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
-   records (the boards `tokens` and `cost` were added later, sections 8.6 and 8.9).
+   records (the boards `tokens`, `cost` and `lines` were added later, sections 8.6, 8.9 and 8.11).
 3. From a second account, open a pull request from a fork that changes one file under
    `proof/` and adds `submissions/LOGIN.json`, named after the login of that account.
    *Expected:* no job starts; after approval one build runs; a comment by
@@ -684,8 +724,8 @@ Run these once, in order, before announcing the contest. Each names what must be
 4. From the fork, open a pull request that also edits `.github/workflows/submission.yml`.
    *Expected:* after approval, the comment says "not accepted", the status is red, and the
    merge box demands a code owner's review.
-5. Try to delete the tags `main-0000`, `axioms-0000`, `tokens-0000` and `cost-0000` and to push to
-   `main` directly. *Expected:* all refused.
+5. Try to delete the tags `main-0000`, `axioms-0000`, `tokens-0000`, `cost-0000` and `lines-0000` and
+   to push to `main` directly. *Expected:* all refused.
 
 ## 10. Opening submissions
 

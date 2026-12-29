@@ -3,11 +3,12 @@
 run_kernels.py -- check an export with the required kernels, one at a time (RULES.md 4.4, 6).
 
   run_kernels.sh --export FILE --out DIR [--only ID[,ID...]] [--also ID[,ID...]]
-                 [--keep-going] [--config FILE]
-  run_kernels.sh --export FILE --out DIR --counter TOOLS [--record] [--config FILE]
+                 [--keep-going] [--board NAME] [--config FILE]
+  run_kernels.sh --export FILE --out DIR --counter TOOLS [--record] [--board NAME] [--config FILE]
 
-All programs are the ones bundled with the judging toolchain (Lean v4.36.0).  Required
-(config.json, judging.kernels):
+All programs are the ones bundled with the judging toolchain (Lean v4.36.0).  With --board the
+judging toolchain, the challenge export and the kernels are those of the base of this board, if it
+has one of its own (judge/cfg.py).  Required (config.json, judging.kernels):
 
   lean       lake comparator --challenge-from-export judge/challenge/challenge.ndjson
                              --solution-from-export FILE
@@ -58,6 +59,7 @@ import argparse, hashlib, json, os, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sandbox
+from cfg import for_board
 from build_export import toolchain_dir, tool_output
 
 OK_LINE = "Your solution is okay!"
@@ -232,11 +234,15 @@ def main():
     ap.add_argument("--keep-going", action="store_true", help="run the remaining kernels after one did not pass")
     ap.add_argument("--counter", metavar="TOOLS", help="count the instructions of Lean's kernel instead (cost/setup.sh TOOLS)")
     ap.add_argument("--record", action="store_true", help="with --counter: the time limit of the record run after the merge")
+    ap.add_argument("--board", metavar="NAME", help="the board, for the base that it names")
     ap.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
     a = ap.parse_args()
     with open(a.config, "rb") as f:
         raw = f.read()
     cfg = json.loads(raw.decode("utf-8"))
+    if a.board is not None and a.board not in cfg["boards"]:
+        ap.error("--board must be one of: %s" % ", ".join(cfg["boards"]))
+    cfg = for_board(cfg, a.board)
     export = os.path.abspath(a.export); out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     report = {"config_sha256": hashlib.sha256(raw).hexdigest(), "all_pass": False, "error": None, "kernels": [], "optional": [],

@@ -61,6 +61,7 @@ import argparse, datetime, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from cfg import for_board
 from textclean import clean_text
 
 MAX_INT = 2**53 - 1
@@ -109,6 +110,7 @@ def build(a):
     boards = cfg["boards"]
     if a.board not in boards or v.get("board") != a.board:
         raise Refuse("the verdict is for board %r, not %r" % (v.get("board"), a.board))
+    cfg = for_board(cfg, a.board)
     proof_dir = boards[a.board]["proof_dir"]
     source_board = a.board
     if a.source_dir is not None:

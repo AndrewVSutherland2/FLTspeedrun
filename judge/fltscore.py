@@ -6,6 +6,8 @@ scores of section 5, computed from a lean4export NDJSON export (format 3.1.0).
   fltscore.py score EXPORT --base-table TABLE --json OUT [--max-score N] [--max-total N]
   fltscore.py probe EXPORT [--json OUT]        is this an export of the theorem? (cheap)
   fltscore.py table BASE_EXPORT -o TABLE       build the base table (organizers, once)
+With --board NAME before the command, everything is that of the base of this board, if it has one
+of its own (judge/cfg.py): the versions in the first line of an export, the targets, the table.
 
 Exit status of score: 0 accepted; 1 a rule is violated; 2 the file is malformed or exceeds
 a limit; 3 internal error.  Anything but 0 means "not accepted".
@@ -37,6 +39,9 @@ import argparse, hashlib, json, os, re, resource, signal, struct, sys, time
 from array import array
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from cfg import for_board
+
 VERSION = "1.0"
 sha256 = hashlib.sha256
 
@@ -1040,12 +1045,14 @@ def install_guards(seconds, memory_mb):
         resource.setrlimit(resource.RLIMIT_CPU, (int(seconds) + 60, int(seconds) + 90))
 
 
-def load_config(path):
+def load_config(path, board=None):
     with open(path, "rb") as f:
         raw = f.read()
     cfg = json.loads(raw.decode("utf-8"))
     cfg["_sha256"] = sha256(raw).hexdigest()
-    return cfg
+    if board is not None and board not in cfg["boards"]:
+        raise Malformed("--board must be one of: %s" % ", ".join(cfg["boards"]))
+    return for_board(cfg, board)
 
 
 def peak_rss_mb():
@@ -1185,6 +1192,7 @@ def cmd_table(a, cfg, log):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
+    ap.add_argument("--board", metavar="NAME", help="the board, for the base that it names")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("score", help="check and score an export")
     s.add_argument("export")
@@ -1206,7 +1214,7 @@ def main(argv=None):
     sys.set_int_max_str_digits(DEFAULT_LIMITS["max_nat_digits"] + 100)
     log = (lambda m: None) if a.quiet else (lambda m: print(m, file=sys.stderr, flush=True))
     try:
-        cfg = load_config(a.config)
+        cfg = load_config(a.config, a.board)
         return {"score": cmd_score, "probe": cmd_probe, "table": cmd_table}[a.cmd](a, cfg, log)
     except Malformed as e:
         print("fltscore: %s" % e, file=sys.stderr)

@@ -67,6 +67,8 @@
     "Lean.reduceNat",
     "Lean.trustCompiler"
   ],
+  "project_dir": "project",
+  "modules": "base/modules.txt",
   "build": {
     "toolchain": "leanprover/lean4:v4.34.1",
     "lean_version": "4.34.1",

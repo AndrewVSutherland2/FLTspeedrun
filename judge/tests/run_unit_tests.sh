@@ -4,7 +4,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 failed=
-for t in test_fltscore test_check_source test_judge test_count test_flttokens; do
+for t in test_fltscore test_check_source test_bases test_judge test_count test_flttokens; do
   echo "== $t"
   if out=$(python3 -I "$HERE/$t.py"); then
     printf '%s\n' "$out" | tail -n 1

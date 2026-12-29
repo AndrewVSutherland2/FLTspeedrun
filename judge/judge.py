@@ -81,6 +81,7 @@ import argparse, hashlib, json, math, os, platform, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import improvement
+from cfg import for_board
 from textclean import md_safe
 
 FIELDS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes", "score")
@@ -223,7 +224,8 @@ def run_kernels(a, export, out, *options):
     report = os.path.join(out, "kernels.json")
     if os.path.exists(report):
         os.remove(report)
-    cmd = [sys.executable, "-I", os.path.join(HERE, "run_kernels.py"), "--config", a.config, "--export", export, "--out", out]
+    cmd = [sys.executable, "-I", os.path.join(HERE, "run_kernels.py"), "--config", a.config, "--board", a.board,
+           "--export", export, "--out", out]
     return subprocess.run(cmd + list(options), stdin=subprocess.DEVNULL).returncode, read_json(report)
 
 
@@ -237,6 +239,7 @@ def verify(a):
         raise JudgeError("--current-record must be a positive integer or 'none'")
     if a.board not in cfg["boards"]:
         raise JudgeError("--board must be one of: %s" % ", ".join(cfg["boards"]))
+    cfg = for_board(cfg, a.board)                 # with the base of the board, if it has one of its own
     # The largest score that would be a record.  An opening time that cannot be read is an error
     # (a ValueError, see main): neither the old rule nor the new one is assumed.
     largest = None
@@ -353,7 +356,7 @@ def verify(a):
     score_json = os.path.join(out, "score.json")
     if os.path.exists(score_json):
         os.remove(score_json)
-    cmd = [sys.executable, "-I", os.path.join(HERE, "fltscore.py"), "--config", a.config, "score", export,
+    cmd = [sys.executable, "-I", os.path.join(HERE, "fltscore.py"), "--config", a.config, "--board", a.board, "score", export,
            "--base-table", os.path.abspath(a.base_table), "--json", score_json, "-q"]
     if current is not None and ranked in ("result", "total"):    # far above the record: no need for the exact number
         cmd += ["--max-score" if ranked == "result" else "--max-total", str(cfg["limits"]["score_cap_factor"] * current)]

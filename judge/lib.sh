@@ -5,7 +5,14 @@ die() { echo "$0: $*" >&2; exit 2; }
 
 # Optional alternative configuration (tests use one with shorter limits).
 : "${FLT_JUDGE_CONFIG:=$HERE/config.json}"
-cfg() { python3 -I "$HERE/cfg.py" --config "$FLT_JUDGE_CONFIG" "$@"; }
+# FLT_JUDGE_BOARD=NAME: work for this board, which matters only if it has a base of its own
+# (judge/cfg.py).  Without it the scripts work with the frozen base of the season.
+cfg() { python3 -I "$HERE/cfg.py" --config "$FLT_JUDGE_CONFIG" ${FLT_JUDGE_BOARD:+--board "$FLT_JUDGE_BOARD"} "$@"; }
+
+# judge/base/modules.py for the base in use
+base_modules() {
+  python3 -I "$HERE/base/modules.py" "$@" --config "$FLT_JUDGE_CONFIG" ${FLT_JUDGE_BOARD:+--board "$FLT_JUDGE_BOARD"}
+}
 
 # Where built tools live (the pinned lean4export).  Override with FLT_JUDGE_HOME.
 : "${FLT_JUDGE_HOME:=${XDG_CACHE_HOME:-$HOME/.cache}/fltspeedrun}"

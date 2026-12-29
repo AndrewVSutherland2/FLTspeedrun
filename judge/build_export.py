@@ -10,7 +10,8 @@ build_export.py -- build a proof tree from source and export the theorem, in a s
                   build_export_seconds, if it has one, is the time limit for build and
                   export together (the board tokens: 30 minutes).  Without it, or for a
                   board without its own limit, the limit is limits.build_export_seconds
-                  (90 minutes).
+                  (90 minutes).  A board with a base of its own (judge/cfg.py) is built with
+                  the toolchain, the packages and the Lake files of that base.
   --record        this is the rebuild of a submission that was accepted and merged: the limit
                   is record_build_export_seconds in the same place (150 minutes; the board
                   tokens: 50), so that a slower machine does not fail it.
@@ -24,7 +25,8 @@ build_export.py -- build a proof tree from source and export the theorem, in a s
 What happens:
   1. A fresh workspace receives ONLY the permitted .lean files of DIR (the same path rule
      as check_source.py) and the judge's own lakefile.toml, lake-manifest.json and
-     lean-toolchain from judge/project/.  Nothing else of DIR is read.
+     lean-toolchain from judge/project/ (or those of the base of the board).  Nothing else
+     of DIR is read.
   2. "lake build +FLT" runs in the sandbox of sandbox.py: no network, the toolchain and
      the base packages read-only, the workspace as the only writable place, an empty
      environment, a time limit and a memory limit.
@@ -46,6 +48,7 @@ import argparse, hashlib, json, os, platform, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sandbox
+from cfg import for_board
 from check_source import module_of_path
 
 
@@ -86,7 +89,7 @@ def stage(proof, ws, cfg):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
     for name in cfg["build"]["project_files"]:   # always the judge's, never the submission's
-        shutil.copyfile(os.path.join(HERE, "project", name), os.path.join(ws, name))
+        shutil.copyfile(os.path.join(HERE, cfg["project_dir"], name), os.path.join(ws, name))
     if not os.path.isfile(os.path.join(ws, cfg["entry_module"] + ".lean")):
         raise ValueError("%s.lean is missing" % cfg["entry_module"])
     return {"files": files, "bytes": nbytes}
@@ -114,6 +117,7 @@ def main():
     cfg = json.loads(raw.decode("utf-8"))
     if a.board is not None and a.board not in cfg["boards"]:
         ap.error("--board must be one of: %s" % ", ".join(cfg["boards"]))
+    cfg = for_board(cfg, a.board)
     out = os.path.abspath(a.out); os.makedirs(out, exist_ok=True)
     for name in ("export.ndjson", "export.ndjson.partial", "build.json"):
         if os.path.exists(os.path.join(out, name)):
@@ -226,8 +230,8 @@ def main():
         return finish(2 if rep["status"] == "launch-error" else 1, "export", why)
 
     # ---- 4. look at the export, as data
-    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "fltscore.py"), "--config", a.config, "probe", partial],
-                       capture_output=True)
+    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "fltscore.py"), "--config", a.config,
+                        *(["--board", a.board] if a.board else []), "probe", partial], capture_output=True)
     try:
         probe = json.loads(p.stdout)
     except ValueError:

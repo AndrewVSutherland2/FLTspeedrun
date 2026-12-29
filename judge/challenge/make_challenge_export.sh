@@ -1,18 +1,19 @@
 #!/bin/sh
-# make_challenge_export.sh BASE_DIR [OUT_FILE]
+# [FLT_JUDGE_BOARD=NAME] make_challenge_export.sh BASE_DIR [OUT_FILE]
 #
 # Produces the frozen challenge export: Challenge.lean (the statement, proved by sorry)
 # compiled against the pristine base and exported with the pinned lean4export and the
 # same list of targets as every submission.  lake comparator compares a submission's
 # statement, and everything the statement depends on, with this file.
-# OUT_FILE defaults to challenge.ndjson next to this script; its SHA-256 is recorded in
-# judge/config.json ("challenge.sha256").  Only trusted input is involved, so no sandbox.
+# OUT_FILE defaults to challenge.ndjson next to this script, or for a board with a base of its
+# own to the file that this base names; its SHA-256 is recorded in judge/config.json
+# ("challenge.sha256").  Only trusted input is involved, so no sandbox.
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 . "$HERE/lib.sh"
 [ $# -ge 1 ] || die "usage: make_challenge_export.sh BASE_DIR [OUT_FILE]"
 BASE=$(cd "$1" && pwd)
-OUT=${2:-$HERE/challenge/challenge.ndjson}
+OUT=${2:-$HERE/$(cfg challenge.export)}
 TC=$(toolchain_dir build)
 EXPORTER="$FLT_JUDGE_HOME/lean4export/.lake/build/bin/lean4export"
 [ -x "$EXPORTER" ] || die "run judge/build_lean4export.sh first"

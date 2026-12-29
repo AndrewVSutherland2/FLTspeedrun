@@ -152,13 +152,13 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
   order «G» h «S» fixed := by
     let mk l receipt hl mem ⟨r⟩ := h.exists_routing «S» fixed
     use l.length, l.get, hl.injective_get
-    simp [mem]
+    simp_all
     intro «u» hu hb
     obtain ⟨f,rfl⟩ : E f l.map f = «u»
     use l.get.extend (u.get ∘ Fin.cast hu.symm) 0
     apply List.ext_get
     simp_all
-    intro j h h'
+    intros
     simp
     exact hl.injective_get.extend_apply ..
     have hx := congrArg Res AddMonoidHom.fst hb

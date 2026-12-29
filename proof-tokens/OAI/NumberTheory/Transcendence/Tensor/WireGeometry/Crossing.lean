@@ -452,11 +452,11 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       V V ht'.mul_const _ add eK hu'.mul_const add eK hv.mul_const
     rw [← add_zero Res Max.max]
     apply le_of_tendsto_of_tendsto w V ht'.mul_const _ add hu'.mul_const _
-      <| (cp z «w» «p» p' hr' |>.max <| By.tauto).add
+      <| (cp z «w» «p» p' hr' |>.max By.tauto).add
         <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
     filter_upwards [Filter.eventually_gt_atTop 0, ht'.eventually_const_lt ht,
         hu'.eventually_const_lt hu, hr'.eventually_const_lt <| Real.sqrt_pos.mpr By.linarith ,
-      hs.eventually_const_lt <| By.positivity, this]
+      hs.eventually_const_lt By.positivity, this]
       with n hn ha hb hc hd he
     let receipt «X» Y receipt «R» R' receipt _ _ receipt _ _ receipt f g receipt hX hY receipt hR
         hR' hw := he
@@ -512,7 +512,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           (k k k ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val F (WireGeometry.wl
               ..).prod Res WireGeometry.wl (g.eval ∘ WireGeometry.rev) ≤
         P.val F (WireGeometry.wl ..).prod Res WireGeometry.wl g.eval) R cut g «w» z m m') _
-    rw [← hw, P.val_tmul, P.val_wire, P.val_wire, WithBot.coe_max.infer2.symm,
+    rw [hw.symm, P.val_tmul, P.val_wire, P.val_wire, WithBot.coe_max.infer2.symm,
         WithBot.coe_add.infer2.symm,
       WithBot.coe_add.infer2.symm, WithBot.coe_le_coe, ← P max_mul_of_nonneg Flat.log_two.le,
       ← Flat.bits_log, ← Flat.bits_log, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at this

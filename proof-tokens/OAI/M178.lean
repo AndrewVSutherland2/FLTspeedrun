@@ -110,7 +110,7 @@ theorem _root_.IsNonarchimedean.isoMk : names → v.Size A 1 → v A.val.det = 1
   intro hv hA h
   use hA
   intro i j
-  rw [← mul_one eK v, ← h, map_mul.infer3.symm, smul_eq_mul.infer2.symm,
+  rw [← mul_one eK v, h.symm, map_mul.infer3.symm, smul_eq_mul.infer2.symm,
     ← A.val.det_updateCol_sum i (A⁻¹ · j), h,
     ← Finset.prod_const_one ]
   apply v.av_det_le hv
@@ -119,7 +119,7 @@ theorem _root_.IsNonarchimedean.isoMk : names → v.Size A 1 → v A.val.det = 1
   split
   have : (A * A⁻¹) «k» j = S i A⁻¹ i j • A «k» i
   simp only [Units.val_mul, Matrix.mul_apply, smul_eq_mul, mul_comm]
-  simpa only [← this, mul_inv_cancel] using Degree.size_one ..
+  simpa only [this.symm, mul_inv_cancel] using Degree.size_one ..
   tauto
 def _root_.Matrix.Tri («M» : Matrix n n «K») := ∀ σ : Equiv.Perm n, (Q i σ i ≠ i → «M» F σ i i ≠ 0)
     → G σ
@@ -146,6 +146,7 @@ def _root_.AbsoluteValue.Sing d := ∃ «P» «Q», v₁.Iso «P» ∧ v₁.Iso 
     «Q»
 def _root_.AbsoluteValue.TDiag (e : n → «K»ˣ) :=
   E «Q» v₁.Iso «Q» ∧ Matrix.Tri (A₂*«Q»).val ∧ Q i M A₂ «Q» i i = T F e i «K»
+set_option maxHeartbeats 400000 in
 theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Sing A d ∧ v.TDiag
     A
     d := by
@@ -182,7 +183,7 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
   let U := this * Y
   have col «k» l : M A U «k» l = «B» «k» l + «B» «k» i * x l
   unfold U
-  simp [← mul_assoc, Hy, mul_add,mul_vecMulVec,vecMulVec_apply, «B»]
+  simp [mul_assoc.infer3.symm, Hy, mul_add,mul_vecMulVec,vecMulVec_apply, «B»]
   have : v.Iso this
   have : v.Size this 1 := cap P Degree.size_one
   tauto
@@ -205,9 +206,7 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
   refine receipt J J μ σ hn J
   grind
   grind
-  have := zt σ μ «k» hk hn «k» hk.mem_of_mem_erase
-  have := σ.injective
-  grind
+  grind [zt σ μ «k» hk hn «k» hk.mem_of_mem_erase, σ.injective]
   let receipt «Q» iq receipt _ hb ht := ech A Finset.univ By.simp
   let «B» := A*«Q»
   have t : B.val.Tri := μ σ h Equiv.ext ν i ht σ By.tauto i Finset.mem_univ.infer1
@@ -272,7 +271,7 @@ def _root_.IsNonarchimedean.hinge_max (he : v₁.TDiag A₁ e) «u» :
   by_cases hi : v₁.sp «u» ≤ v₁.sp F e i
   let := «P» * Degree.dia d
   have : M «M» «Q»⁻¹.val i j = this i j
-  rw [← mul_inv_cancel_right this «Q», ← hA]
+  rw [← mul_inv_cancel_right this «Q», hA.symm]
   simp [Matrix.mul_apply, «M», ite_eq_left hi]
   rw [this, Units.val_mul]
   simp [Degree.dia]
@@ -357,7 +356,7 @@ theorem _root_.Cone.PriceModel.Stage.val_scale (f₁ g : «L».Lines «X» D) (a
     → (∀ j x «k», g j x «k» = a j * f₁ j x «k») → S.val g = S.val f₁ + S j Real.log w «L».av a j
         := by
   intros
-  let := Fintype.ofFinite «X»
+  cases nonempty_fintype «X»
   rw [Cone.PriceModel.Stage.val, (by
     funext
     simp_all [Cone.Fam.total_apply, mul_left_comm] : V
@@ -406,7 +405,7 @@ theorem _root_.Cone.PriceModel.Stage.proj {s : Finset Plane} (hs : s.Nonempty) (
     simp  [Cone.Fam.total_apply,    «F»]
     rw [Finset.sum_comm]
     congr with x
-    simp [← Finset.mul_sum, ← Fintype.prod_sum
+    simp [Finset.mul_sum.infer3.symm, ← Fintype.prod_sum
       μ j a W G label j F «p».2 j a W f j x F «p».2 j] : S d V S.fam F «F» d total =
         V S.fam f total)]
   apply «L».price.exists_term <;> assumption
@@ -491,11 +490,11 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
                                        simp, Cone.PriceModel.Lines.act_one] at this
     exact this.trans <| max_le hx hy
   have hv := «L».core.ultra
-  have ho : Function.Surjective «L».av.sp := by
-    intro x
-    let mk a ha := «L».core.onto _ x.exp_pos
-    use Units.mk0 a <| «L».av.pos_iff.mp <| ha.symm ▸ x.exp_pos, Real.exp_injective <| Degree.exp_sp
-        .. R ha
+  have ho : Function.Surjective «L».av.sp
+  intro x
+  let mk a ha := «L».core.onto _ x.exp_pos
+  use Units.mk0 a <| «L».av.pos_iff.mp <| ha.symm ▸ x.exp_pos, Real.exp_injective <| Degree.exp_sp
+      .. R ha
   have hiU «B» g : pr «B» t → pr M «B» F U g t
   intro hx «w»
   let mk w' receipt e he hf := hsymm «w» g
@@ -577,7 +576,7 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
   let A := «B» j
   let mk (r,i) hm := Finite.exists_max (fun «p» : D j × D j => «L».av <| A «p».1 «p».2)
   intro «k» l
-  rw [Real.exp_sub, le_div_iff₀' <| Real.exp_pos.infer1]
+  rw [Real.exp_sub, le_div_iff₀' Real.exp_pos.infer1]
   apply X mul_le_mul_of_nonneg_right (by
     have := Fintype.card_ne_zero (α := D j)
     apply this.le_of_pow_le_pow_left₀ eK «L».av.nonneg
@@ -668,7 +667,7 @@ def _root_.Function.degreeRep : (I₁ → GL n.Fin «R») →* GL F n.degreeKeys
           Degree.Homog.mat_mul, Matrix.mul_apply, Fintype.prod_sum]}
 theorem _root_.Degree.rep_action x :
     V d.degreeRep «G» val *ᵥ d.blockMon x = d.blockMon ν i V «G» i val *ᵥ x i := by
-  funext m
+  funext
   change _ = ∏ i, Nat.WeakComposition.homogMon ..
   simp_rw [show Q i Nat.WeakComposition.homogMon.infer1 (V «G» i val *ᵥ _) _ = _ from ν i
       Matrix.eval_mat.infer2 F RingHom.id «R» ..]
@@ -756,9 +755,9 @@ theorem _root_.Cone.PriceModel.Scene.gen_raw {D} n j (e : FnN D) (h : Q i V L₁
   have gen {«X» I} [Fintype I] {«M» : I → L₁.Leg «X»} {D : TyOn I} {f : J Q i D «X» → L₁.K}
       (h : Q i «M» i K Gen f i) : S i «M» i |>.Gen fun «k» : Q i D i => ∏ i, f i «k».infer1
   classical
-  rw [Cone.PriceModel.Leg.Gen, show (S i «M» i).space = ∏ i, V «M» i space by
+  unfold Cone.PriceModel.Leg.Gen at h ⊢
+  rw [show (S i «M» i).space = ∏ i, V «M» i space by
     induction T Finset.univ F Finset I using Finset.induction_on <;> simp [*]]
-  unfold Cone.PriceModel.Leg.Gen at h
   simp_rw [← h, Submodule.prod_span]
   congr
   ext
@@ -787,7 +786,7 @@ theorem _root_.Cone.PriceModel.Scene.good (hs : Z s) {ε} : OVal ε → J E n E 
   let receipt n hn h := (Filter.eventually_gt_atTop 0 K and h.eventually <| ge_mem_nhds hε).exists
   have ht : this.flatWidth * Real.log (Nat.card <| «J» → I → Fin u M n F Nat.card «X») ≤ n * ε
   rw [← div_le_iff₀' By.positivity]
-  simp [← mul_assoc]
+  simp [mul_assoc.infer3.symm]
   grind
   let «S» := C.stage n
   have hh j : C.h j ∈ this := by simp [this]
@@ -796,8 +795,7 @@ theorem _root_.Cone.PriceModel.Scene.good (hs : Z s) {ε} : OVal ε → J E n E 
   let label (_ : «J») («k» : D) i : Fin _ := mk _ Nat.lt_succ_of_le <| by
       simpa using Finset.sum_le_sum (s := Finset.univ) Local r «k» r i |>.isLt.le
   let mk a ha := S.proj Finset.insert_nonempty.infer2 (Layout.supp_pi.infer1 R Set.iUnion_subset <|
-      by intro _ a ha
-         simp [ha]) hh label this
+      by simp_all [Set.subset_def]) hh label this
   use n, hn, μ j i a j i |>.val
   unfold Cone.PriceModel.Scene.Good
   rw [← WithBot.add_le_add_iff_right WithBot.coe_ne_bot ,
@@ -861,7 +859,7 @@ theorem _root_.Function.Load.translate {«M»} {z : C} {pen} (h : z.Load «M» p
   classical
   intro
   have e i := by
-    simpa only [add_sub_cancel, mul_assoc, Fin.sum_univ_eq_sum_range.infer2.symm] using
+    simpa [add_sub_cancel, mul_assoc, Fin.sum_univ_eq_sum_range.infer2.symm] using
       add_pow F z i <| y i - z i
   simp_rw [e, Fintype.prod_sum, Finset.smul_sum]
   apply Submodule.sum_mem
@@ -1116,7 +1114,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
     have : «L».av (z m l * ∏ i, c i) ≤ Real.exp B b localVal
     rw [← (by
       simp_rw [Finset.mul_sum, mul_left_comm.infer1]
-      simp [Finset.sum_comm (s:= Finset.univ (α:= Q i «T» i)),← Finset.mul_sum,test,
+      simp [Finset.sum_comm (s:= Finset.univ (α:= Q i «T» i)),Finset.mul_sum.infer3.symm,test,
           ite_and]: S x
           «W» x * S r S s z r s * Function.degreeRep d V H x val r s = z .. * ∏ i,c i)]
     apply hv.av_sum_le V Real.exp_pos _ le
@@ -1177,11 +1175,11 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       field_simp
       apply le_trans _ <| mul_le_mul_of_nonneg_left (by
         exact_mod_cast V hp.two_le.mul_le_mul_left _ trans Nat.div_mul_le_self.infer2 :
-          T (localVal:) ℝ *2 ≤ m) <| By.positivity
+          T (localVal:) ℝ *2 ≤ m) By.positivity
       nlinarith
     calc
       _ ≤ L i s eK p.degreeDefect := by
-        simp [Nat.degreeDefect, ← Finset.sum_div]
+        simp [Nat.degreeDefect, Finset.sum_div.infer3.symm]
         have : Z Nat.degreeDefect ..
         rw [Nat.degreeDefect, sub_nonneg, le_div_iff₀' p sub_pos.mpr by exact_mod_cast hp.one_lt, ←
             Nat.cast_one
@@ -1190,7 +1188,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
         rw [Nat.degreeDefect, Nat.cast_sum] at this
         linarith
       _ ≤ _ := by
-        simpa [s, f, ← Nat.cast_sum, l i |>.property, ← Finset.sum_div]
+        simpa [s, f, ← Nat.cast_sum, l i |>.property, Finset.sum_div.infer3.symm]
           using Finset.sum_le_sum (s :=
               s) μ i _ aux F f i _ R ht.le.floor_le.add_le_add G ht.div_le_div_of_nonneg_left (by
               positivity) F Nat.lt_floor_add_one t
@@ -1452,7 +1450,7 @@ def _root_.Nat.segreLoss «K» := «K»* ν «K»
 def _root_.Function.segreCount {«K»} («k» : Bool × Fin «K» → ℕ) :=
   Min.min (S i «k» fee Bool.false i) S i «k» fee Bool.true i - K.segreLoss
 class _root_.Degree.SegreTheory where
-  bound {«B»: Type} [Field «B»] [CharZero «B»] {«p» Ω} «u» («L»: Ω → Nat.Primes.LocalModel «B» «p»)
+  bound {«B»: Type} [FieldZero «B»] {«p» Ω} «u» («L»: Ω → Nat.Primes.LocalModel «B» «p»)
       b
       (rate: «u».degreeRate «L» b) {«J»} [Fintype «J»] [DecidableEq «J»] {«K»} «S» d h (s a e : «J»
           →
@@ -1464,10 +1462,10 @@ class _root_.Degree.SegreTheory where
           ≤
       «u».multiCost «L» «S» d h «M» - Ultrafilter.multiCost «u» «L» «S» d h G «L».degreePlain b s
 class _root_.Degree.PenaltyTheory where
-  bound {«B»: Type} [Field «B»] [CharZero «B»] {«p» Ω} «u» («L»: Ω → Nat.Primes.LocalModel «B» «p»)
+  bound {«B»: Type} [FieldZero «B»] {«p» Ω} «u» («L»: Ω → Nat.Primes.LocalModel «B» «p»)
       b
-      (rate: Ultrafilter.degreeRate «u» «L» b) {«X» : TyOn Ω} [Finite.Each «X»] [Nonempty.Each
-          «X»]
+      (rate: Ultrafilter.degreeRate «u» «L» b) {«X» : TyOn Ω} [FiniteFamily «X»]
+
       (A : Q ω Cone.Env _) (c : Q ω Cone.PriceModel.Body V «L» ω lab _) «S» («Z» : J Q ω «X» «B») d
       h s (hd : d < h) (hs : OVal s) (pen : Ω → FnR ℕ) «G» (ct : ContinuousAt «G» (0, C h
       d*S.mass/s)) (ok : tail ω «u» V c ω Sep ∧ V A ω Typed «S» F «Z» ω ∧ (Q x V «L» ω av G «Z» ω x

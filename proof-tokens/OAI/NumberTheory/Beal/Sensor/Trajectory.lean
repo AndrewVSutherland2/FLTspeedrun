@@ -1,5 +1,6 @@
 import OAI.M86
 noncomputable section
+open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 @[ext] structure _root_.Beal.Cut where
   I : Cone.Sector
@@ -139,7 +140,7 @@ def _root_.Fin.prob «B» j := «B».ratio ^ j.val * if j = Fin.last N₁ then 1
 variable (j₂ : Fin u N₁)
 theorem _root_.Sensor.prob_pos : OVal j₂.prob n := by
   apply mul_pos n.sensorRatio_pos.pow_pos.infer1
-  split <;> linarith [n.ratio_lt]
+  grind [n.ratio_lt]
 theorem _root_.Sensor.prob_zero : Fin.prob n T 0 F Fin B N₁ 2 = B n.ratio := by
     simp [Fin.prob]
 theorem _root_.Sensor.prob_succ : j₂.succ.prob n = n.ratio * j₂.prob n := by
@@ -147,8 +148,7 @@ theorem _root_.Sensor.prob_succ : j₂.succ.prob n = n.ratio * j₂.prob n := by
 theorem _root_.Sensor.sum_prob N : ∑ j : Fin u N, j.prob n = 1 := by
   induction N
   simp [Fin.prob]
-  rename_i ih
-  simp [Fin.sum_univ_succ, Sensor.prob_zero, Sensor.prob_succ, Finset.mul_sum.infer3.symm, ih]
+  simp_all [Fin.sum_univ_succ, Sensor.prob_zero, Sensor.prob_succ, Finset.mul_sum.infer3.symm]
 structure _root_.Nat.Curve N where
   H : ℝ
   «Q» : ℝ
@@ -228,7 +228,7 @@ structure _root_.Nat.Port N where
 variable («p» : N₁.Port) (c₁ : Nat.Curve N₁)
 def _root_.Nat.Port.line j r := p.level j + p.slope j / r
 variable (lower : Bool) (j)
-open Classical in
+
 def _root_.Nat.Port.channel r := if lower → ∀ «k» ≠ j, c₁.cap r ≤ p.line «k» r then c₁.cap r else 0
 def _root_.Nat.Port.depth := Function.sensorListen F p.level j F p.slope j <| p.channel c₁ lower j
 structure _root_.Nat.Port.Valid where
@@ -334,7 +334,7 @@ def _root_.Band.region :=
 variable {B₁}
 theorem _root_.Sensor.mem_region {j r} : r ∈ B₁.region j ↔ V j.val.bandAt B₁ lo ≤ r ∧ (j ≠
     Fin.last N₁ → r < V j.val.bandAt B₁ hi) := by
-  by_cases h : j = N₁.last <;> simp [Band.region, h, Band.mem_iff]
+  by_cases j = N₁.last <;> simp_all [Band.region, Band.mem_iff]
 theorem _root_.Sensor.region_unique {j : Fin u N₁} {«k» r} : r ∈ B₁.region j → r ∈ B₁.region «k» → j
     = «k» := by
   intro hj hk
@@ -410,11 +410,11 @@ theorem _root_.Nat.Trajectory.eventually_port (hd : z.off ≤ a) σ :
 local notation "ΣK" => z.curve γ
 theorem _root_.Nat.Trajectory.curve_line «T» j r : X z.curve γ «T» line j r = B z.off G z.B.lead
     j.val r * M z.h «T» + B F z.top j X F γ j r := by
-  simp [Nat.Trajectory.curve, Nat.Curve.line, Band.lead]
+  unfold Nat.Trajectory.curve Nat.Curve.line Band.lead
   ring
 theorem _root_.Nat.Trajectory.port_line d «T» j r : (z.port d σ «T»).line j r = B d G z.B.lead j.val
     r * M z.h «T» + σ j / r := by
-  simp [Nat.Trajectory.port, Nat.Port.line, Band.lead]
+  unfold Nat.Trajectory.port Nat.Port.line Band.lead
   ring
 theorem _root_.Nat.Trajectory.full «T» r : X z.curve γ «T» full r = Max.max 0 M C 1 J C z.B.lo r M
     z.h μ «T» := by
@@ -446,10 +446,8 @@ theorem _root_.Nat.Trajectory.eventually_cap {j} : z.B.Winner j «K» → tail �
     Filter.tendsto_id.const_mul_atTop this).atTop_mul_atTop₀
       F Filter.tendsto_id.const_mul_atTop z.pos |>.eventually_ge_atTop (z.top j + γ j / «K»)]
       with «T» h
-  rw [Nat.Trajectory.curve_line, Nat.Trajectory.full]
-  apply le_max_of_le_right
-  simp at h
-  linarith
+  simp [Nat.Trajectory.curve_line, Nat.Trajectory.full] at *
+  grind
   filter_upwards [hl, this] with «T» hl this
   exact le_antisymm Nat.Curve.cap_le_line.infer3 w this.le_min eK Nat.Curve.le_lid hl
 variable (lower j)

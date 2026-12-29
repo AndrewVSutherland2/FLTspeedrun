@@ -240,7 +240,7 @@ def _root_.Finset.mixedNormal : List SpectralBooks.Fermion.FieldLabel → Spectr
 def _root_.List.listWeight (l : List ℕ) := l.map (u ν ·) |>.sum
 theorem _root_.SpectralBooks.Fermion.listWeight_sort : «S».sort.listWeight =
     Finset.fermionWeight «S» := by
-  change X Multiset.map _ («S».sort : Multiset ℕ) sum = _
+  change X Multiset.map _ (Multiset.ofList «S».sort) sum = _
   simp
   rfl
 theorem _root_.SpectralBooks.Fermion.mixedNormal_coeff l α β b :
@@ -336,7 +336,7 @@ theorem _root_.SpectralBooks.Fermion.wickSum_normal_cons : κ.wickSum («C».fer
     have := List.length_eraseIdx_add_one j.2
     grind
   simp [Function.wickSum, Function.fermionNormal, Finset.mul_sum, Finset.sum_mul,
-    Finset.smul_sum, Finset.sum_add_distrib, hs, smul_add, mul_smul_comm, smul_mul_assoc,
+    Finset.smul_sum, Finset.sum_add_distrib, hs, smul_add,
     smul_smul, mul_comm]
 theorem _root_.SpectralBooks.Fermion.mul_normal a (d : α → «k») (hc : Q y a * «C» y + «C» y
     * a = Algebra.algebraMap «k» «E» (κ x y - d y)) (hd : Q y a * A y + A y * a = Algebra.algebraMap
@@ -378,8 +378,7 @@ theorem _root_.SpectralBooks.Fermion.wickSum_reverse (hcc : R x y K «C» x * «
     By.grind r,
     Function.contractions, Finset.sum_mul, Finset.smul_sum, add_mul, mul_add, smul_smul,
     mul_assoc, mul_left_comm, mul_comm]
-  have hs (j : r.length.Fin) := List.length_eraseIdx_add_one j.2
-  simp [← mul_assoc <| Q ^ l.length, ← pow_succ', hs]
+  simp [← mul_assoc (Q ^ l.length), ← pow_succ', List.length_eraseIdx_add_one, Fin.is_lt]
   abel
 end
 theorem _root_.SpectralBooks.Fermion.weighted_anticommutator {ι} [CommRing α]
@@ -425,7 +424,7 @@ theorem _root_.SpectralBooks.Fermion.creation_mul_creation (j : N.Fin) :
     and_assoc, and_left_comm, and_comm]
   split
   next h =>
-    obtain ⟨hne, _, hi, hj⟩ := h
+    let L hne _ hi hj := h
     rw [hi.wedgeSign_erase, hj.wedgeSign_erase]
     push_cast
     grind

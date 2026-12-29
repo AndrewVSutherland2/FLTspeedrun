@@ -28,7 +28,7 @@ variable {«K» : Type}
 section
 open NumberField Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable [Field «K»] [NumberField «K»] (v : FinPlace «K»)
+variable [NFld «K»] (v : FinPlace «K»)
 structure _root_.FinPlace.ScaledModel κ where
   «B» : Type
   [field : Field «B»] [charZero : CharZero «B»]
@@ -78,7 +78,7 @@ section
 -- From OAI/NumberTheory/Beal/Profile/Definitions.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {K₁} [Field K₁] [NumberField K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
+variable {K₁} [NFld K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
 abbrev _root_.FinPlace.ScaledModel.series : Z.U.Series := ⟨ν j Z.lab j.1 |>.toPriceAt.lab⟩
 def _root_.FinPlace.ScaledModel.win I («S» : Profile.Shape) : ℝ → W ℝ → Cone.Sector.Probe Z.series I
     J w S.X Z.R := μ a f Z.u.probePack ν i Z.lab i |>.raster I «S» a (f <| Z.b i * ·)
@@ -130,20 +130,20 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   have hS i := hO i R Nat.Primes.LocalModel.Construction.scalars_le_int.infer2
   have hft i : Algebra.FiniteType ℤ <| «S» i := Subalgebra.fg_iff_finiteType.infer1 F
       Subalgebra.fg_def.mpr G By.tauto Algebra.adjoin_int.infer1
-  have fin i : Finite W p.RingAt «P» F hS i i.prec := by
-    let n := i.prec
-    have auxLemma x : IsIntegral ℤ <| p.construction_π «P» F hS i n x
-    let receipt y hy he := hO i x.property
-    let receipt f hf hy := hy
-    have := Res az hy
-    use f ^ n, hf.pow.infer1, az .. |>.mpr J
-    simp_all [pow_le_pow_left₀]
-    have := Algebra.finite_iff_isIntegral_and_finiteType.mpr mk
-        ⟨Ideal.Quotient.mk_surjective.forall.mpr auxLemma⟩ Algebra.FiniteType.of_surjective
-          (Nat.Primes.construction_π ..).toIntAlgHom Ideal.Quotient.mk_surjective
-    let := X ZMod.castHom F ringChar.dvd Res Nat.Primes.cast_pow W p.RingAt «P» F hS i n toAlgebra
-    have := Module.Finite.of_restrictScalars_finite ℤ
-    exact Module.finite_of_finite (p.val ^ n).ZMod
+  have fin i : Finite W p.RingAt «P» F hS i i.prec
+  let n := i.prec
+  have auxLemma x : IsIntegral ℤ <| p.construction_π «P» F hS i n x
+  let receipt y hy he := hO i x.property
+  let receipt f hf hy := hy
+  have := Res az hy
+  use f ^ n, hf.pow _, az .. |>.mpr J
+  simp_all [pow_le_pow_left₀]
+  have := Algebra.finite_iff_isIntegral_and_finiteType.mpr mk
+      ⟨Ideal.Quotient.mk_surjective.forall.mpr auxLemma⟩ Algebra.FiniteType.of_surjective
+        (Nat.Primes.construction_π ..).toIntAlgHom Ideal.Quotient.mk_surjective
+  let := X ZMod.castHom F ringChar.dvd Res Nat.Primes.cast_pow W p.RingAt «P» F hS i n toAlgebra
+  have := Module.Finite.of_restrictScalars_finite ℤ
+  exact Module.finite_of_finite (p.val ^ n).ZMod
   refine receipt ⟨«P»,hp,halg,this,Nat.Primes.LocalModel.Construction.scalars_le_int
       ..,auxLemma,J,«S»,hO, μ x hx Nat.eventually_ge_mem 0 _ |>.mono μ _ hi Subring.subset_closure
       ⟨Or.inr receipt x w hi.2 Finset.mem_singleton_self x rfl,By.tauto⟩, ν i Nat.Primes.RingAt ..,
@@ -206,7 +206,7 @@ def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.Pri
       change this x ∈ _
       rw [← NumberField.RingOfIntegers.basis «K» |>.sum_repr x, map_sum]
       apply Subring.sum_mem
-      intro i hi
+      intros
       rw [map_zsmul]
       apply Subring.zsmul_mem
       refine (P Nat.Primes.exists_of_price F hp z hq _).choose_spec.2 _ J J j

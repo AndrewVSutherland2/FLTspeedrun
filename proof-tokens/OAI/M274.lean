@@ -26,11 +26,11 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
   {
   markers := (by
     have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a s.reb.infer1.slot t
-    simp only [Nat.Packet.markers, slots, Multiset.map_map]
+    simp [Nat.Packet.markers, slots, Multiset.map_map]
     rfl
     refine Ultrafilter.Series.Read.UB.bound <| Ultrafilter.Series.Read.UB.mono («S» := X
         s.P.markers s.slots s.base read L₁) J le_rfl J
-    simp only [he, Cone.Env.Test.read_sum, Nat.SweepData.markerCost, Finset.mul_sum, map_sum, ←
+    simp [he, Cone.Env.Test.read_sum, Nat.SweepData.markerCost, Finset.mul_sum, map_sum, ←
         mul_assoc]
     refine Ultrafilter.Series.Read.ub_finset_sup Local a Ultrafilter.Series.Read.ub_finset_sup
         Local j J
@@ -66,14 +66,14 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
     let b := V s.labels a map hs.slotEmb
     have := r.joint (s := b) v.sweepDataTile.play eK Nat.ModO.modO_rep
         (Finset.forall_mem_map.mpr Local j hs.slot_le j) (by
-      simp only [b, Finset.coe_map]
+      simp [b, Finset.coe_map]
       apply Set.Pairwise.image
       intro i _ j _ hne hσ
       have := hs.apart i j hne
-      simp only [Nat.SweepData.Valid.slotEmb, Function.Embedding.coeFn_mk, Band.coe_eq,
+      simp [Nat.SweepData.Valid.slotEmb, Function.Embedding.coeFn_mk, Band.coe_eq,
           Set.Ico_disjoint_Ico, min_le_iff, le_max_iff] at hσ ⊢
       tauto : (b : Set <| Slot «K»).Pairwise _) hs.base_nonneg hs.base.2
-    simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
+    simp [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
     simp [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
     assumption
   ceil j _ hd := r.ceil _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
@@ -101,7 +101,7 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
         names «W» y hy J
     rw [Nat.SweepData.jointBasal, Ultrafilter.Series.World.sees_tap] at hy
     exact Ultrafilter.Series.World.sees_tap.mpr mk hy.1 hy.2.map μ _ x s.mix v.sweepDataTile _ x _
-    intro i _
+    intros
     refine s.P.angle.mass_mid ▸ hEnt «L» (.«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h
         |>.imp_right fun mk hr
         hd =>
@@ -165,7 +165,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
             Filter.eventually_ge_atTop 50,
         Filter.eventually_ge_atTop M 8 T G Module.finrank ℚ «K» ℝ] with d h₁ h₂ hd hm
       have hd0 : Z d := by positivity
-      intro ι «u» _ «L» A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ _ «E» f hf hn
+      intro ι «u» _ «L» A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ «E» f hf hn
       have hH := ht.trans htH
       have hR0 := hd0.trans hR
       -- Cast shadows: two expansions of log-radius by d.

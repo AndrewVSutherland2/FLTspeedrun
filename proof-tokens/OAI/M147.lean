@@ -39,6 +39,7 @@ theorem exp_le_r (hx : x ≤ -g.r 2) : exp x ≤ g.r (-10000000000) := by
 end
 end OAI.NumberTheory.Beal.Rate
 noncomputable section
+open Classical
 variable {ι K₁ A₁ K₂ : Type}
 
 local notation "B" => Fin 2
@@ -188,7 +189,7 @@ lemma _root_.FinPlace.boxTriangle (hd: B.UnitDet v) {«E»}: «E» = v.step.log 
   let t := y 1 - z * y 0
   have : x 0 * t = x 0 * y 1 - x 1 * y 0
   grind
-  rw [← this, map_mul] at hD
+  rw [this.symm, map_mul] at hD
   have := pos_of_mul_pos_right G Trans.trans Real.exp_pos.infer1 hD eK v.abv.nonneg
   have hl := v.abv.pos h
   refine ⟨_, _, z, By.tauto, J, mk F x 0 hl.exp_log.symm, mk t this.exp_log.symm, J⟩
@@ -947,7 +948,7 @@ def _root_.Spectral.Input.Supply (s : Spectral.Input «K») {«X» «J»} [Finit
         Real.cyclicFreq.scale κ hk⟩ M a B F Y.t j δ μ i «w» S «k» s.L F s.slot τ
     «k» * Y.y j G x i «w» «k»
 def _root_.WindowPrice.System.neutralSubstitutionRule («P» : WindowPrice.System «K») s := ∀ {«X»
-  «J»} [Finite «X»] [Nonempty «X»] [Fintype «J»] {A : Cone.Env «X»} (Y : A.Signals «K» «J») «T»,
+  «J»} [FiniteNE «X»] [Fintype «J»] {A : Cone.Env «X»} (Y : A.Signals «K» «J») «T»,
   Y.Large s → T.Pure → ∀ {κ} (hk : OVal κ) {δ}, OVal δ → (tail v Filter.cofinite s.Supply Y «T» hk δ
   v) → R «S» H (Q v tail V s.flag v «w» → v ∈ «S») → Disjoint «S» H → L v «S» M v.place.weight
       (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» w Y.flagTaps s.flag v) + L v H M
@@ -1107,7 +1108,7 @@ def _root_.Real.ramp (H : ℝ) (i : Fin q) := H - H / q * i.val
 variable (a₂ : Angle) (H) (i : Fin q)
 def _root_.Angle.top₁ := names B a₂.η * B H F H.ramp i
 def _root_.Angle.top₂ := names B a₂.η * Real.ramp H i
-variable (a : Angle) (D : Band) {«X» : TyOn ι} [Finite.Each «X»] [Nonempty.Each «X»] {A :
+variable (a : Angle) (D : Band) {«X» : TyOn ι} [FiniteNE.Each «X»] {A :
     Cone.Env.Each «X»} {J₁ H} {«R» : J₁ → Ultrafilter.Series.Read L₁ A} {e : FnR J₁} {«T»}
 def _root_.Angle.taperCharge e H «M» (i : q.Fin) :=
   e * 2 * V a.leaf D len * Max.max C G Real.ramp H i «M» 0
@@ -1142,7 +1143,7 @@ theorem _root_.Spectral.Input.Taper.last_rebate j (h : Q i V «R» i UB «T» w
     (h' : Q «S» «T» ≤ «S» → (∀ i ≠ j , «R» i ≤ «S») →
       V «R» j UB «S» p «u».asymptoticConst e j - H) :
     Finset.univ.sup «R» |>.UB «T» <| Ultrafilter.asymptoticConst «u» <| S i e i - H := by
-  classical
+
   let := Finset.univ.erase j
   rw [show Finset.univ = Insert.insert j this by grind,
     Finset.sup_insert, Finset.sum_insert By.grind, add_sub_right_comm, map_add]
@@ -1238,7 +1239,7 @@ theorem _root_.Spectral.Input.State.harvest j {y} (hv : s₁.taperAux v₂ y) {d
           split_ifs with he he'
           simpa using! send 1 F .inl (by
             have : H₂.ramp i + H₂.ramp l = H₂ + H₂.ramp j.2
-            simp [Real.ramp, ← he]
+            simp [Real.ramp, he.symm]
             ring
             rw [this]
             use le_rfl
@@ -1323,7 +1324,7 @@ theorem _root_.Spectral.Input.eventually_old_fee :
     OAI.NumberTheory.Beal.Rate.big_r <|
       ABC.logRootDiscriminant K₂ / 2 + Real.cyclicFreq.spectralTheta] with
     g hcard hdisc q A _ _ «S» ε hr hε
-  classical
+
   apply le_trans (b := S.h * M F Fintype.card s₁.m.calibrationLetter M M 2 J C 3 w exp g.r 49000 G
       Max.max 0 B F g.r 510000 B F g.r 1 ε)
   · rw [hr.denom_pos.div_le_iff₀', Spectral.Input.State.h, Finset.expect_mul, ← S.sum_eq_denom,
@@ -1806,7 +1807,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {d r} {«X» : TyOn ι} [Finite.Each «X»] [Nonempty.Each «X»] {A : Cone.Env.Each «X»} {«R» «B»
+variable {d r} {«X» : TyOn ι} [FiniteNE.Each «X»] {A : Cone.Env.Each «X»} {«R» «B»
     B'
     : L₁.Read A}
 def _root_.Ultrafilter.Series.Read.Afford («R» : L₁.Read A) «B» d := R.UB «B» F «u».asymptoticConst
@@ -1851,7 +1852,7 @@ theorem _root_.SpectralBound.flagged_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
   intro ha hle i
   let := ν «p» (s₁.cipherFlag v₁ *ᵥ «p») i
   apply Ultrafilter.Series.World.At.hasTapMod_of_at eK ht.map eK hf.map <| ha.map k this
-  intro _ _
+  intros
   simpa using! add_le_add_right (s₁.mix_h_mem v₁ w sub_nonneg.mpr z.flag_lt v₁ F z.flag_add_lt v₁ F
       .inl i).2 r R hle
 def _root_.Nat.spectralBoundResidue m : (ι → 𝓞 K₂) →+ ι → Nat.ModO K₂ m where
@@ -1925,7 +1926,7 @@ def _root_.Spectral.Input.Scene.Doors.reserveReading :=
 theorem _root_.Spectral.Input.Scene.Doors.archive_le_reserveReading :
     S₁.archive.read «L» ≤ «P».reserveReading := le_sup_left
 end
-open Classical BigOperators
+open BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable («L» : v₁.ScaledModel «S».κ) (l : ℝ) (j : A₁ × q.Fin) (b₁) {«S»}
 def _root_.FinPlace.ScaledModel.cellWin : s₁.m.calibrationLetter → Slot K₂ → «L».series.Read k

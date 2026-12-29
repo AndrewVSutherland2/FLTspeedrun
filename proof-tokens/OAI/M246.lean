@@ -18,6 +18,8 @@ coefficients needn't belong to it. Weight-descent code adapted from
 -- From OAI/NumberTheory/Beal/Gauss/Existence.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
+attribute [local instance 1] Fintype.ofFinite
+open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology
 variable {A₂ B₁ : Type}
@@ -240,7 +242,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   simp  [term,map_mul, Finsupp.mon_radius <| val i] at hp ⊢
   rw [hp.ne'.left_ne_zero_of_mul.log_mul hp.ne'.right_ne_zero_of_mul, Real.log_exp]
   have dense : Dense {x | g t x ≠ g s x}
-  classical
+
   let mk j hj := DFunLike.ne_iff.mp F Subtype.val_injective.ne h
   let y : FnR Gauss.Vars := (W F e j · 1)
   have hy d : Finsupp.gaussWt d J W y e = d j
@@ -250,7 +252,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply dense_iff_inter_open.mpr
   rintro _ hs ⟨x,hx⟩
   by_cases h : g t x = g s x
-  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage <| by fun_prop).mem_nhds <| by simpa
+  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage By.fun_prop).mem_nhds <| by simpa
   let receipt b hn hts := (eventually_mem_nhdsWithin (s := Set.Ioi T 0 ℝ).and F
       eventually_nhdsWithin_of_eventually_nhds ht).exists
   use x + b • y, hts
@@ -296,7 +298,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   rw [← V div_eq_iff F X map_ne_zero_iff _ Res IsFractionRing.injective mpr V hq y ne_zero mp F eq
       y,hp,hq₂] at hk
   refine (hc0 y |>.le_div_iff₀.mpr w V hj.le.mul_le_mul_of_nonneg_left eK v.nonneg trans)
-  rw [map_mul.infer3.symm, ← hk]
+  rw [map_mul.infer3.symm, hk.symm]
   change v F P MvPolynomial.eval₂Hom _ ≤ _
   rw [LE.le.gaussExpand k id]
   refine v.sum_le .. R Finset.sum_le_sum Local d J
@@ -337,7 +339,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
     congr 1
     ext
     simp [x,ar, hi, MvPolynomial.eval_rename]
-  classical
+
   let Dd : D := mk d (by
     let mk x hx := Function.ne_iff.mp hd
     exact hD x F MvPolynomial.mem_support_iff.mpr hx)
@@ -479,7 +481,7 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
           Real.exp G b j x := by
             simp
             tauto
-      classical
+
       let (i₁ : _) := Fintype.ofFinite <| T.idx i₁
       have hb0 x := by
         have := hb x «k»
@@ -551,15 +553,15 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   bdd «T» «w» v _ _ := V Real.bddConst _ sub Res hs.bounded_price
   bound := by
     intro «ν» «X» _ _ _ «T» v
-    let := Fintype.ofFinite «X»
+
     obtain ⟨c,hc⟩ : E c T.Arch i₁ (cap 0) J k c J S _ Unit k Bool.false
     let «p» (t : «X» × T.gears.idx) := T.gears.coeff t.1 t.2
     choose «M» hM using ν t RingHom.exists_arch G Algebra.algebraMap ℚ A₁ <| fun d : V «p» t support
         => V «p» t coeff d
     choose «B» hB using ν t Set.finite_range F «M» t |>.bddAbove
     let mk c hc := Set.finite_range «B» |>.bddAbove
-    use c, names σ z hz receipt c J By.simp
-    intro _ x «k»
+    use c, names σ z hz receipt c J by simp
+    intros
     rw [norm_prod.infer2.symm, map_prod.infer3.symm, le_rfl.gaussExpand]
     apply norm_sum_le.infer2 |>.trans
     apply le_trans _ (Trans.trans By.tauto p Real.exp_le_exp.mpr hB _ V rfl R hc V rfl)
@@ -585,7 +587,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
         let L H metric hom square := cube «K»
         use H, metric, hom
         intro _
-        have h {«S»} [Finite «S»] [Nonempty «S»] s : TensorPrice.Price.FiniteObstruction «K» «S» <|
+        have h {«S»} [FiniteNE «S»] s : TensorPrice.Price.FiniteObstruction «K» «S» <|
             H.pull
             s := by
           apply TensorHeight.fence_of_no_discount
@@ -658,7 +660,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
                         «C» := by
             rcases off F p.pull f with ⟨t, ht, mem, _, yield⟩ | ⟨_, yield⟩
             obtain ⟨q',ext,sp,e,_,he,low⟩ := h.upper f G p.scale t ht.le mem
-            have hn : T 0 ℝ < d.N := by exact_mod_cast d.Npos
+            have hn : T 0 ℝ < d.N
+            exact_mod_cast d.Npos
             let := t⁻¹ * (d.N:ℝ)⁻¹
             refine ⟨q'.scale t⁻¹ By.positivity, this, (this * e ·), J, By.positivity, J⟩
             change V q'.pull Sum.inl scale _ By.positivity = «p»
@@ -688,7 +691,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
             nlinarith
           choose q scale err ext nn track hi using upper
           let : TensorHeight.WeightedPrices .. := .«mk» q _ ν «p» mul_nonneg F nn «p» sale.nonneg
-          have nz i : d.place i sale.tile ≠ 0 := by simp [Schanuel.Cube.Device.place,sale.live]
+          have nz i : d.place i sale.tile ≠ 0
+          simp [Schanuel.Cube.Device.place,sale.live]
           have live : d.tensorHeightGrid sale.tile ≠ 0 := d.live.mul_ne_zero F
               Finset.prod_ne_zero_iff.mpr By.tauto
           refine receipt d.J d.Jpos receipt _ inferInstance receipt Sum.inl Sum.inl_injective
@@ -704,12 +708,12 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
           rw [Function.objMap_map.infer3.symm]
           tauto
           rw [Schanuel.Cube.Device.tensorHeightGrid, map_mul, map_prod]
-          classical
+
           have aux (t : Finset d.Tile) : (this.PowerBound (∏ i ∈ t, «F».objMap G d.place i
               sale.tile) L i
               t ν <| ν «p» L i t B M F scale «p» C F H₀ sale.tile 20 ν G err «p» i)
           induction t using Finset.induction_on
-          simpa using TensorHeight.WeightedPrices.PowerBound.one
+          exact TensorHeight.WeightedPrices.PowerBound.one
           rename_i j _ hj ih
           simp only [hj.prod_insert,hj.sum_insert]
           exact V tiles j mul ih
@@ -717,7 +721,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
           have : this.PowerBound r.obj T M w.C d.J ℕ ..
           have ind := d.indicator
           have sp := h.sparse
-          let := Fintype.ofFinite d.scaffold.X
+
           have : d.scaffold.val.IntegralEntries
           intro
           grind [isIntegral_zero, isIntegral_one]
@@ -770,7 +774,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
         intro n h t
         let receipt «w» hw g := h t
         use «w», hw
-        rw [(by rw [← this]
+        rw [(by rw [this.symm]
                 rfl : H.pull f _ = H X Layout.rawOf «L» v obj)]
         intro nz
         rw [← (by simp [this] : V M.pow n map f = «L».pow n)] at g
@@ -834,7 +838,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   let receipt q hgood receipt hbdd hav hpr := hg _ p.price (by
     intro x
     have h := hi x
-    have hpos := v.abv.pos <| show T (z x) «K» ≠ 0 by exact_mod_cast hz x
+    have hpos := v.abv.pos <| show T F z x «K» ≠ 0 by exact_mod_cast hz x
     apply V le_div_iff₀' eK hpos.rpow_pos_of_pos mpr
     simp at h
     have := p.price.ultra.abv_le_one_of_isIntegral h
@@ -851,19 +855,19 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     let mk z hz := IsAlgClosed.exists_pow_nat_eq a q.den_pos
     use Units.mk0 J G z q.num <| zpow_ne_zero _ <| by
       rintro rfl
-      rw [← hz, q.den_ne_zero.zero_pow, map_zero] at ha
+      rw [hz.symm, q.den_ne_zero.zero_pow, map_zero] at ha
       linarith
     change Real.log (p.av <| z ^ q.num) = q * Real.log _
-    rw [← hz,map_pow,Real.log_pow,map_zpow₀,Real.log_zpow,Rat.cast_def]
+    rw [hz.symm,map_pow,Real.log_pow,map_zpow₀,Real.log_zpow,Rat.cast_def]
     field_simp
-  have hv : ExtendedRiemannHypothesis.ColdPrice.Valid H a g q := by
-    use hgood
-    intro «X» _ «L» «T» hT
-    rw [hpr]
-    rcases eq_or_ne «T» 0 with rfl | hn
-    simp
-    rw [WithBot.coe_le_coe.symm, ← p.price.val_eq_real _ hn, ← H.val_eq_real _ hn]
-    exact p.upper «L» J w p.price.ultra.abv_le_one_of_isIntegral hT
+  have hv : ExtendedRiemannHypothesis.ColdPrice.Valid H a g q
+  use hgood
+  intro «X» _ «L» «T» hT
+  rw [hpr]
+  rcases eq_or_ne «T» 0 with rfl | hn
+  simp
+  rw [WithBot.coe_le_coe.symm, ← p.price.val_eq_real _ hn, ← H.val_eq_real _ hn]
+  exact p.upper «L» J w p.price.ultra.abv_le_one_of_isIntegral hT
   let s : «S» := receipt _ q mk hv rfl
   use s, ν x congrArg (·.1 <| a.emb x) F he s R hav x
   intro «X» _ «L» «T»
@@ -874,16 +878,16 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
       «V» : E s Z t.gaussCharge b r «V» s
   cases r
   rename_i «X» _ «L» «T» hn hi «M» h
-  classical
+
   obtain ⟨«E»,_,_,j,«k»,U,rfl,rfl⟩ := i.gaussDown «T»
   have : U ≠ 0
   rintro rfl
   simp_all
   have hui x := isIntegral_algHom_iff k.toIntAlgHom k.injective (x := U x) F hi x
-  let mk «P» hP := pf (k.comp j) «k» «L» this hui «V» ht
+  let mk «P» hP := pf F k.comp j «k» «L» this hui «V» ht
   let «p» v  :=
     if hv : v ∈ «V» then «P» mk v hv else (LT.lt.sample_nonempty P pf ht v).some
-  choose s _ hs using ν v hb v («p» v)
+  choose s _ hs using ν v hb v F «p» v
   use s
   simp only [Real.gaussCharge, ExtendedRiemannHypothesis.ColdPrice.Box.loss,hs]
   rw [sub_eq_add_neg, add_comm, Finset.sum_attach.infer2.symm, Finset.sum_neg_distrib.infer1.symm]
@@ -971,11 +975,11 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   intro «X» _ «L» «T» hi
   rcases eq_or_ne «T» 0 with rfl | hn
   simp
-  let := Fintype.ofFinite «X»
+
   let mk «M» this := RingHom.exists_arch i «T»
   exact le_antisymm F P C₀.upper hi F sub_nonpos.mp G Set.mem_iInter.mp hs
       ⟨«X»,«L»,«T»,hn,hi,«M»,this⟩
-  use .«mk» «B» a (C₀.lab s) _ _ (μ v t «M» ..) (fun {v t} ht => by
+  use .«mk» «B» a F C₀.lab s _ _ (μ v t «M» ..) (fun {v t} ht => by
       simpa [«u», ht] using! base t v) ν s b .. |>.good
     s |>.generic
   constructor

@@ -75,12 +75,12 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   let good z (r : PNat × («J» → FnN I)) :=
     V T.scene z Good F T.scores z.1.1 J C 1 F T.zoom z r.1.val r.2
   let r z := Classical.epsilon F good z
-  have hr : tail z T.full good z F r z := by
-    filter_upwards [T.pos] with z hz
-    apply Classical.epsilon_spec
-    let mk n receipt hn D hd := T.scene z|>.good
-      (μ i j div_nonneg X T.hs i j le hz.le) F one_div_pos.mpr hz
-    exact ⟨mk J L n hn D,hd⟩
+  have hr : tail z T.full good z F r z
+  filter_upwards [T.pos] with z hz
+  apply Classical.epsilon_spec
+  let mk n receipt hn D hd := T.scene z|>.good
+    (μ i j div_nonneg X T.hs i j le hz.le) F one_div_pos.mpr hz
+  exact ⟨mk J L n hn D,hd⟩
   let frac j i z := (r z).2 j i / (r z).1.val / T.zoom z
   have scale i j : Filter.Tendsto G frac j i T.full <| 𝓝 <| T.a i j
   have auxLemma s (hs : Z s) :
@@ -221,7 +221,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
         «L».red_eq_iff
         W hz i _ s eK «L».lift_mem V «L».red_lift _ symm R he
     simp [Cone.PriceModel.Scene.copies_base, Cone.PriceModel.Body.comap_add]
-    apply add_le_add _ <| P Cone.PriceModel.Body.tap_mono <| By.simp
+    apply add_le_add _ <| P Cone.PriceModel.Body.tap_mono By.simp
     simp [Cone.PriceModel.Body.degreeCopies, Nat.Primes.LocalModel.ι.rearScene, ←
         Cone.PriceModel.Body.view_join]
     apply Cone.PriceModel.bodyView_mono
@@ -229,7 +229,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     exact V g i injective F funext (he · a' ha i hi) s
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
-  bound «B» _ _ {«p» Ω} «u» «L» b rate _ _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
+  bound «B» _ {«p» Ω} «u» «L» b rate _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
     let «T» : p.Trial «B» Ω Unit Unit := ⟨«u», «L», b, rate, «S», d.coneUp, h.coneUp, s, hs,
         cap C h d*S.mass/s, k by
           have auxLemma s : OVal s () → «u».oneCost «L» b «S» d.coneUp h.coneUp s =
@@ -320,13 +320,13 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     let «u» := M'.lab.scl <| s / b ω
     have hzO x : «Z» ω x / «u» ∈ M'.O
     apply M'.mem_O_of_lt
-    rw [map_div₀, M'.lab.av_scl , div_lt_one <| Real.exp_pos.infer1]
+    rw [map_div₀, M'.lab.av_scl , div_lt_one Real.exp_pos.infer1]
     grind
     filter_upwards [Filter.eventually_all.mpr J w M'.eventually_mem_S hzO,
       M'.tendsto_threshold.eventually w ge_mem_nhds Real.exp_pos (-b ω)] with i hi hb'
     have eY Y : Function.Each.envPi F «S».atom Y = «S».atom (Unit → Y) := Cone.Env.ext k cap by
       constructor
-      exact μ h e funext <| By.tauto
+      exact μ h e funext By.tauto
       tauto
     simp [Function.degreePlain, «T», eY]
     apply «S».penaltyTransfer _ hw.1 _ hw.2.1 (ν x M'.lab.int.mul_mem F M'.lab.scl_mem_int.mpr this
@@ -340,5 +340,5 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     rw [mul_sub.infer3.symm, mul_sub.infer3.symm, map_mul]
     refine mul_le_of_le_one_left By.positivity F M'.lab.scl_mem_int.mpr this R le_trans J hb'
     rw [← M'.red_eq_iff G V M'.S i sub_mem eK M'.lift_mem By.tauto eK M'.lift_mem,
-      M'.red_sub eK M'.lift_mem <| By.tauto, M'.red_lift, M'.red_lift]
+      M'.red_sub eK M'.lift_mem By.tauto, M'.red_lift, M'.red_lift]
     rfl

@@ -23,6 +23,7 @@ This construction uses Jiedong Jiang's implementation of Fontaine's theta map in
 -- From OAI/NumberTheory/Beal/JetBounds/LocalJets.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
+open Classical
 variable («p» : Nat.Primes)
 section
 local instance : Fact ¬IsUnit T p.val p.OC := ⟨P «Local».p_mem_maximalIdeal⟩
@@ -306,7 +307,7 @@ lemma _root_.Nat.Primes.Fontaine.scale_mem : F.Fraction x → S x.fst ≤ S x₁
   use c, (by
       rwa [TrivSqZeroExt.isUnit_iff_isUnit_fst, F.fst_dual, isUnit_iff_ne_zero] : IsUnit
           _).mul_left_cancel
-    <| by rw [map_mul.infer3.symm, ← he, mul_comm]
+    <| by rw [map_mul.infer3.symm, he.symm, mul_comm]
 lemma _root_.Nat.Primes.Fontaine.scale_bound {x z} : tail z → TrivSqZeroExt.fst x = 0 → F.jet z⁻¹ *
     x ∈ F.dual.range → S x.snd ≤ S z := by
   intro hz h0 hr
@@ -368,7 +369,7 @@ structure _root_.Nat.Primes.Budget.Design (b : Nat.Primes.Budget p₁) D (f : Sp
   net : 2*g.area - B h₁.area h₂.area + C extra.area free.area =
     2*C U A*D.len + 2*«Z» * D.width - f.psi D
 section
-open Classical
+
 variable {b : Nat.Primes.Budget p₁} {g h : b.Strip}
 
 variable (hg : g.On D₁)
@@ -413,12 +414,12 @@ theorem _root_.Nat.Primes.designEventually p₁ D₁ f {A «Z»} (hA : names f.w
   have peak {r} hr : U ≤ hot r := le_add_of_nonneg_right F hc.div_nonneg V D₁.mem_pos hr le
   have create φ (hm : Measurable φ) (hn : J Local r D₁ Z φ r)
       (hle : J Local r D₁ φ r ≤ hot r) : ∃ g : b.Strip, g.On D₁ ∧ J Local r D₁ g r = φ r := by
-    have he : J Local r D₁ r * φ r ≤ b.energy := by
-      intro r hr
-      have := D₁.mem_pos hr
-      refine mul_le_mul_of_nonneg_left G hle r hr this.le R le_trans J he
-      rw [mul_add, this.ne'.mul_div_cancel₀.infer1]
-      exact add_le_add F hr.2.le.mul_le_mul_of_nonneg_right pos le_rfl
+    have he : J Local r D₁ r * φ r ≤ b.energy
+    intro r hr
+    have := D₁.mem_pos hr
+    refine mul_le_mul_of_nonneg_left G hle r hr this.le R le_trans J he
+    rw [mul_add, this.ne'.mul_div_cancel₀ _]
+    exact add_le_add F hr.2.le.mul_le_mul_of_nonneg_right pos le_rfl
     let := (D₁ : Set ℝ).indicator φ
     have inD {r} hr : this r = φ r := Set.indicator_of_mem hr _
     have outD {r} hr : this r = 0 := Set.indicator_of_notMem hr _
@@ -500,7 +501,7 @@ theorem _root_.Nat.Primes.designEventually p₁ D₁ f {A «Z»} (hA : names f.w
       k.integral.integrableOn, ← MeasureTheory.integral_sub V g.integral.const_mul 2 integrableOn V
       h.integral.add k.integral integrableOn, ← u.integral.integrableOn.integral_sub
       w.integral.integrableOn, ← h₂.integrableOn.integral_add h₃.integrableOn]
-  rw [← this]
+  rw [this.symm]
   erw [V ha.add hc integral_sub V h₂.add h₃ integrableOn, ha.integral_add hc,
       MeasureTheory.setIntegral_const, D₁.logHaar_real, smul_eq_mul,
       MeasureTheory.integral_const_mul, D₁.integral_inv, mul_comm D₁.len, sub_sub_cancel]
@@ -566,7 +567,8 @@ theorem _root_.Spectral.Input.exists_clearing s v («P» : v.resPrime.Prism «K�
   have wr : -Real.log ‖r‖ = s.δ v
   rw [norm_e]
   exact s.fits v |>.delta_eq.symm
-  have hp : 1 < T v.resPrime.val ℝ := by exact_mod_cast v.resPrime.prop.one_lt
+  have hp : 1 < T v.resPrime.val ℝ
+  exact_mod_cast v.resPrime.prop.one_lt
   have hx := s.fits v |>.2.val
   have hdx := (s.fits v).2.der «P».derivation
   simp only [Nat.VBound, Real.rpow_def_of_pos F zero_lt_one.trans hp, mul_neg,
@@ -830,7 +832,7 @@ section
 variable (s₁) («σ» : «p».Branch K₁)
 lemma _root_.Nat.Primes.Fontaine.ev_eta : K F.ev s₁ σ G F.eta s₁ σ := F.factor ..|>.choose_spec.2 σ
 lemma _root_.Nat.Primes.Fontaine.kernel x : F.ev s₁ σ x = 0 ↔ F.eta s₁ σ ∣ x := by
-  classical
+
   constructor
   intro
   let c := ∏ τ ∈ Finset.univ.erase σ, F.eta s₁ τ
@@ -1064,7 +1066,7 @@ def _root_.LT.lt.buildAssemble : Z.series.Frame «P» b where
       have := Z.view_pull_final («p» := v₂.resPrime.val) (c := I.cutFull) (n := «k») F
           M.pos.radial_strip g
       simp [← div_eq_inv_mul, div_div, Z.view_full] at this
-      rw [← this, ← M.pull]
+      rw [this.symm, ← M.pull]
       have := ht.tap_map μ j m T V d F f m val F Z.R j
       refine Ultrafilter.Series.World.has_pull.mpr mk this Ultrafilter.Series.BProbe.has_pull.mpr mk
           eK this.tap_map J
@@ -1091,7 +1093,7 @@ def _root_.LT.lt.buildAssemble : Z.series.Frame «P» b where
             J
         let mk «w» hw := Nat.ModO.modO_surjective G z j ω
         unfold x f
-        erw [← hw]
+        erw [hw.symm]
         change (Jets.Over.basis ι |>.baseChange _).repr (1 ⊗ₜ[ℤ] «w») i = _
         simp [← map_natCast F c j, this])
       exact (this.map μ _ m T m eK ZMod).congr (by simp [x,f])
@@ -1145,11 +1147,11 @@ def _root_.LT.lt.buildAssemble : Z.series.Frame «P» b where
         J).congr F Filter.Eventually.of_forall ν j funext ν ω J
     let «P» := «Z».deep hκ b le_rfl
     let mk β hβ := P.mul
-    obtain ⟨x', hx', ex⟩ := Ultrafilter.Series.World.has_push P.surj F (Jets.Build.has_main.mp F
+    let receipt x' hx' ex := Ultrafilter.Series.World.has_push P.surj F (Jets.Build.has_main.mp F
         hx.has_main_mul k Jets.Over.r <| Jets.Over.basis ι «k»).2 i
-    obtain ⟨y',hy',ey⟩ :=
+    let receipt y' hy' ey :=
         Ultrafilter.Series.World.has_push P.surj F J receipt Jets.Build.has_main.mp hy «k»
-    rw [← ex, ← ey]
+    rw [ex.symm, ey.symm]
     have := Z.has_view_bilin_mixed (D := .«mk» a.all a.mid a.mid_le) F P.pos.radial_strip
         f F P.pos.radial_strip g F P.pos.radial_strip h le_rfl le_rfl a.left_le a.right_le
         (by simpa [div_eq_inv_mul] using (by
@@ -1162,7 +1164,7 @@ def _root_.LT.lt.buildAssemble : Z.series.Frame «P» b where
     exact this.2.congr F Filter.Eventually.of_forall k funext k hβ ..
     rw [Pi.mul_apply, Pi.mul_apply, Jets.Over.proj_mul_left, Finset.sum_apply, Finset.sum_apply]
     congr with i
-    simp only [Pi.mul_apply]
+    simp [Pi.mul_apply]
     ring
   ghost := ΣK
   ghost_le {s} hs I g := by
@@ -1245,8 +1247,8 @@ lemma _root_.LT.lt.buildRealized : Ultrafilter.Series.Frame.Realized <|
 end
 variable {c : Beal.Cut} {d}
 section
-variable {«W» : «L».World} {«X» Y : TyOn ι} [Finite.Each
-    «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] {«P» «Q»} {«G» : «L».BProbe
+variable {«W» : «L».World} {«X» Y : TyOn ι} [FiniteGroups «X»]
+     [FiniteGroups Y] {«P» «Q»} {«G» : «L».BProbe
         c.J Y} {x : «W».Val «X»} {x₁ : «R» → «W».Val F 𝓞 «K»}
 def _root_.Ultrafilter.Series.World.Gets («W» : «L».World) (c : Beal.Cut) d («P» : «L».BProbe c.J
     «X»)
@@ -1266,7 +1268,7 @@ theorem _root_.Jets.FlagOverlap.gets_bot : B ↔ W.Has (Plane.probeMask c.J d.co
 theorem _root_.Jets.FlagOverlap.gets_all {α} {«S»: Finset α} {f} : B → (J Local i «S»
     ΣK F f i x)
     → ΣK F S.sup f x := by
-  classical
+
   induction «S» using Finset.induction_on
   simpa
   grind [Jets.FlagOverlap.gets_sup]
@@ -1300,7 +1302,8 @@ variable («K»)
 set_option maxHeartbeats 1600000 in
 theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
   have hzero {n } : Z n := Nat.zero_le.infer1
-  have hj2 : 1 ≤ 2 := by decide
+  have hj2 : 1 ≤ 2
+  decide
   have lo : Jets.Lower «K»
   intro v
   use v.resPrime.wittBuildModel.prism «K»
@@ -1340,7 +1343,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
       Res D.window_up J |>.mpr receipt F ht _ F hf _ Ultrafilter.Series.World.supplies_full.mpr J
     intro r hr
     rw [hb.flat.2 r hr, Jets.freq_zero]
-    classical
+
     have := h.pos
     simp [Band.up,Real.rise,D,Band.mem_scale]
     grind
@@ -1350,7 +1353,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
     let D := Real.cyclicFreq
     have price : tail U Filter.atTop tail b v.resPrime.ample Spectral.Input.Priced s v «P» b A U D
     obtain ⟨c⟩ := s.exists_clearing v «P»
-    classical
+
     let := S σ P.coeta fee 0 σ ^ 2 * c.a
     have hx σ : P.ev (0, σ) this ≠ 0
     rw [map_sum, Finset.sum_eq_single_of_mem σ Finset.mem_univ.infer1]
@@ -1380,8 +1383,8 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
     apply le_trans _ <| T.le_envelope c I g σ
     rw [Ultrafilter.Series.Frame.jet, ← Ultrafilter.Coeff.star_mul]
     exact T.C.star_anti (T.stable_block I 0 2 g) dvd_mul_right.infer2
-    have hj : 1 ≤ b.n := by
-      have := b.big; omega
+    have hj : 1 ≤ b.n
+    have := b.big; omega
     let := (T.block I 0 1 R.extra).pull β ⊔ «G»
     refine Ultrafilter.Series.BProbe.defect_triangle _ this _ R add_le_add (LE.le.bProbeDefect_mono
         (by
@@ -1442,7 +1445,8 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
     exact P T.block_one_le_two _ R T.block_mono I _ _ R.shorter
     exact T.block_mono I _ _ <| R.order.trans R.shorter
     have hg := R.high
-    have hs : J Local i Finset.univ V e i «fst» ≤ b.shifts := by tauto
+    have hs : J Local i Finset.univ V e i «fst» ≤ b.shifts
+    tauto
     have inj : Set.InjOn e ↑T Finset.univ w Finset v.resPrime.Branch
         «K» := k k k k congrArg Prod.snd
     rw [Ultrafilter.Series.Frame.envelope, Ultrafilter.Coeff.cap_star, T.loss_joint_of I hs hj2
@@ -1624,7 +1628,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
   let D := s.band.scale _ <| inv_pos.mpr hk
   have d r : r ∈ D ↔ κ*r ∈ s.band
   rw [Band.mem_scale, div_inv_eq_mul, mul_comm]
-  classical
+
   simp [Band.up, Real.rise,← d,max_eq_right ht] at gl
   rw [SemigroupAction.mul_smul.infer3.symm,
       show FinPlace.bealFrob v * s.σ⁻¹ = (FinPlace.jetsTwist v s.σ)⁻¹
@@ -1712,7 +1716,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ «K»] : JetAPI «K» := by
   have hf := ht.rect_flat F this.trans he
   have hw r hr : b.stripRect «R» t r ≤ D.up 0 t M G v.jetsFreq κ 0 r
   rw [Jets.freq_zero, hf.2 r hr]
-  classical
+
   simp [Band.up, Real.rise,«R», Band.mem_scale, div_inv_eq_mul, mul_comm]
   have one τ := h.of_realizesProfile hzero F hx τ⁻¹ Res D.window_up hw
   have := by simpa using hx 1

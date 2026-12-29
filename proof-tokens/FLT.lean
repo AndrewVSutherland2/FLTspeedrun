@@ -52,7 +52,8 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     let mk x hx := hdiag «B» Bs Bf
     let mk i hi := f.infer1.trans F g x
     simp [hx] at hi
-    have hi : |1 - 2*(i : ℝ)| < 1 := By.linarith
+    have hi : |1 - 2*(i : ℝ)| < 1
+    linarith
     norm_cast at hi
     grind)
   have small : z^«p» < Q 75 := by
@@ -75,7 +76,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     apply Real.log_le_log _ Res Real.le_sqrt_of_sq_le
     positivity
     linarith [sq_nonneg <| √U - √«V», U.cast_nonneg.sq_sqrt, «V».cast_nonneg.sq_sqrt]
-    let «X» : ℤ := U
+    let «X» := U
     let Y := - T «V» ℤ
     have := Real.log_le_log By.positivity <| show T 2 ℝ ^75 ≤ «T» by exact_mod_cast ge
     rw [Real.log_pow] at this
@@ -133,7 +134,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         apply pow_le_pow_iff_left₀ By.norm_num By.positivity (by decide : 4 ≠ 0) |>.mp
         rw [← Real.exp_nat_mul, show ((4:) * names L names F Real.log 2 = -Real.log 2) by ring,
             Real.exp_neg, Real.exp_log By.norm_num]
-        norm_num : 0.84089 ≤ Real.exp _) this By.norm_num <| By.positivity
+        norm_num : 0.84089 ≤ Real.exp _) this By.norm_num By.positivity
       simp [gain, Real.shapeScore, Bool.weightLog, q]
       grind
     simp only [«X»,Y, Int.cast_neg, Int.cast_natCast]
@@ -194,10 +195,10 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       rw [Real.log_div By.positivity By.positivity, Real.log_pow] at this
       norm_num [expense, Real.cyclicBudget, q]
       grind [Real.log_two_lt_d9] : expense ≤ 2.283), Real.log_two_gt_d9]
-  have xz : x < z
+  have : x < z
   apply p.lt_of_pow_lt_pow_left'
   grind
-  have yz : y < z
+  have : y < z
   apply p.lt_of_pow_lt_pow_left'
   grind
   let test «p» n := let q := u M «p» n
@@ -225,16 +226,17 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   by_cases «p» = 5
   · subst «p»
     have : z < 32768 := lt_of_pow_lt_pow_left' 5 <| small.trans_le By.decide
-    have : ¬(101 ∣ x ∧ 101 ∣ y) := by
-      rintro ⟨a,b⟩
-      have := Nat.dvd_gcd a b
-      grind
-    have : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5 := By.linarith
+    have : ¬(101 ∣ x ∧ 101 ∣ y)
+    rintro ⟨a,b⟩
+    have := Nat.dvd_gcd a b
+    grind
+    have : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5
+    linarith
     have ff {a b z} : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
         ∧ 101 ∣ b) → False := by
       intro hab hb ha eq hz cop
       have roots : a = 24504 ∧ b = 7111 ∨ a = -7111 ∧ b = -24504 := by
-        have h : 101^5 ∣ a^5-b^5 := eq.symm ▸ hz.pow_dvd_pow_of_dvd _
+        have h := eq.symm ▸ hz.pow_dvd_pow_of_dvd _
         have hp : Prime T 101 ℤ
         decide
         have : 101^5 ∣ B M 1 a M J M 1 b * B M 7111 a M J M 24504 b * B M 24504 a M J M 7111 b *
@@ -242,14 +244,14 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         convert dvd_add F h.dvd_mul_of_dvd_right 74331945498931848 F eK dvd_mul_right M M M a b C a
             b C M 35318763 J G C a b 2 M M 179390396 a b using 1
         ring
-        have sep {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
-          intro h
-          by_cases ha : 101 ∣ a
-          by_cases hb : 101 ∣ b
-          tauto
-          left
-          exact hp.pow_dvd_of_dvd_mul_right 5 hb h
-          exact .inr F Or.inl W hp.pow_dvd_of_dvd_mul_left 5 ha h
+        have sep {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b
+        intro h
+        by_cases ha : 101 ∣ a
+        by_cases hb : 101 ∣ b
+        tauto
+        left
+        exact hp.pow_dvd_of_dvd_mul_right 5 hb h
+        exact .inr F Or.inl W hp.pow_dvd_of_dvd_mul_left 5 ha h
         have det {x y «u» v: ℤ}: 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y → False := by
           intro h «k» det
           apply cop
@@ -262,16 +264,18 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         all_goals try
           let mk «k» hk := this
           clear * - hab hb ha hk
-          have : «k» = 0 := By.grind
+          have : «k» = 0
+          grind
           grind
         all_goals
           try simp only [hp.dvd_mul] at this
-          obtain ⟨left,right⟩ := this
+          let mk left right := this
           repeat' refine Or.elim left J J <;> clear left <;> intro left
           all_goals exact (det left right By.decide).elim
-      have : ∀ i : ZMod 11, i^5 ≠ 24504^5 - 7111^5 := By.decide
+      have : ∀ i : ZMod 11, i^5 ≠ 24504^5 - 7111^5
+      decide
       apply this z
-      rw [Int.cast_pow.infer2.symm, ← eq]
+      rw [Int.cast_pow.infer2.symm, eq.symm]
       rcases roots with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> norm_num
     rcases aux 20 <| by decide +kernel with h|h|h
     · apply @ff z y x <;> omega

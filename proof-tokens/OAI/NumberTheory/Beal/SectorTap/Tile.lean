@@ -194,7 +194,8 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   intros
   positivity
   have hw : Z «w» := MeasureTheory.setIntegral_nonneg I.measurableSet <| by grind
-  have hy : Z y := By.positivity
+  have hy : Z y
+  positivity
   have nn (a : ℝ) : n*a = ∑ _ : localVal, a := by simp [n]
   have hb : y ≤ n*B (μ) 2
   rw [this,nn]
@@ -334,7 +335,8 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   simp_all
   have hp0 := hp1.trans' one_pos
   let ℓ := 4*t
-  have : Z ℓ := By.positivity
+  have : Z ℓ
+  positivity
   intro _ ι «u» «L»
   let «E» := c.J.atom F p.ModO «K»
   have hf := hf.comp <| Cone.Env.local_fst («B» := «E»)

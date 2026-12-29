@@ -32,7 +32,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
     all_goals
       refine Filter.Eventually.filter_mono nhdsWithin_le_nhds <|
         ContinuousAt.eventually_lt By.fun_prop By.fun_prop J
-      simp only [mul_zero]
+      simp [mul_zero]
       try apply D₁.pos.mul_pos
       linarith [D₁.pos, D₁.lt, g₁.mean_lo, g₁.mean_hi]
   intro ht hb
@@ -102,7 +102,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
     subst r
     constructor <;> nlinarith [abs_le.mp
         this,hx.1,hx.2,hy.1,hy.2,G.small.low,G.small.high,hr.1,g₁.mean_lo,g₁.mean_hi], hr
-  simp only [«M», Angle.Grid.bonus, ite_eq_left hp]
+  simp [«M», Angle.Grid.bonus, ite_eq_left hp]
   nlinarith
   let := M.ne
   let : Band := ⟨D₁.lo/2+4*d₁,D₁.hi/2-4*d₁,by linarith [D₁.pos,G.small.pos], G.small.width⟩
@@ -187,10 +187,10 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
   let D : Band := ⟨d*a/q/c, a, By.positivity, hc.div_lt_iff₀.mpr p hq0.div_lt_iff₀.mpr
     by nlinarith [hq.mul_le_mul_of_nonneg_left hc.le, show d < 2*c by grind]⟩
   let «E» := g.leaf D
-  have he : q * E.lo = E.hi := by
-    change q * (c * (d*a/q/c)) = d*a
-    rw [hc.ne'.mul_div_cancel₀, hq0.ne'.mul_div_cancel₀]
-  have hlen : E.len = q.log := congrArg Real.log F V div_eq_iff E.pos.ne' mpr he.symm
+  have he : q * E.lo = E.hi
+  change q * (c * (d*a/q/c)) = d*a
+  rw [hc.ne'.mul_div_cancel₀, hq0.ne'.mul_div_cancel₀]
+  have hlen : E.len = q.log := congrArg Real.log F (div_eq_iff E.pos.ne').mpr he.symm
   refine ⟨D,«E»,E.covers hq1 he.le,hlen,J,J,J⟩
   have hlog : 1/2 ≤ q.log
   linarith [Real.log_two_gt_d9, hq.log_le_log two_pos]
@@ -366,7 +366,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   exact map_sum (⟨mk (·.atSite _) Cone.PriceModel.Leg.atSite_zero _, By.simp⟩ : Cone.PriceModel.Leg
       .. →+ Cone.PriceModel.Body
     ..) .. |>.symm
-  have rr {I «X»} [Finite.Each «X»] [Nonempty.Each «X»] {A s} (hs : Q j OVal s j)
+  have rr {I «X»} [FiniteNE.Each «X»] {A s} (hs : Q j OVal s j)
     (x : J Q z «X» Z.B) y (hx : Q z A z |>.Typed I <| x z)
     (hy : R z «w» x z «w» ∈ V Z.lab z.1 «S» z.2 ∧ Z.red z G x z «w» = y z «w») :
     (Z.win I .id 0 F M.h.roof s |>.read y : Z.series.Read A).Realizes ν z S j

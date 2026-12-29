@@ -77,7 +77,8 @@ theorem _root_.Cone.Env.Typed.sees_tapMod {x} : W.Sees (c.tapMod (A := A) d m f)
   apply Filter.tendsto_atTop_mono.infer1 V «u».not_countableInterFilter_iff_exists_tendsto_atTop
       Fact.out choose_spec
   simp [Ultrafilter.sectorTapSeq, Fact.out]
-  have : NeZero m := By.tauto
+  have : NeZero m
+  tauto
   exact hf₁.sees_tapMod_ne_zero
 omit [Fact.infer1] in
 theorem _root_.Cone.Env.Typed.tapMod_le_tap :
@@ -121,7 +122,7 @@ def _root_.Real.SweepEntropy «K» [NFld «K»] d := ∀ {ι} {«u» : Ultrafilt
   CountableInterFilter u.toFilter] «L» {A} [Fintype A] {«B» h «w» len}, Matrix.Residual «B» h «w»
       len
   → ∀ {c t H «R»}, c.I.hi - c.I.lo ≤ 2 → Z t → t ≤ H → (Q a h a ∈ Set.Icc t H) → d ≤ «R» → (Q a «w»
-  a ∈ Set.Icc 0 «R») → ∀ {«X»} [Finite «X»] [Nonempty «X»] {«E»} (f : A → «X» → 𝓞 «K»), X a F
+  a ∈ Set.Icc 0 «R») → ∀ {«X»} [FiniteNE «X»] {«E»} (f : A → «X» → 𝓞 «K»), X a F
       E.Typed c.I f → (∀ (σ : «K» →+* ℂ) a x, ‖σ <| f a x‖ ≤ Real.exp B F «w» a d) →
           (Finset.univ.sup ν a Beal.Cut.tapMod c F h a 0 (S b «B» a b * f b ·) :
               Ultrafilter.Series.Read «L» k «E»).Bound F Finset.univ.sup (Beal.Cut.tapMod c t 0 <| f
@@ -161,7 +162,8 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype
       _ t _ (by
       let «E» := Real.exp L s
       let q := Real.exp L «E»
-      have hq : Z q := By.positivity
+      have hq : Z q
+      positivity
       have : q < 1 := Real.exp_lt_one_iff.mpr w neg_neg_of_pos Real.exp_pos _
       have hs := hasSum_geometric_of_lt_one hq this K mul_right q * «E» / 2
       apply (sum_le_hasSum t (by bound) <| by
@@ -199,12 +201,12 @@ def _root_.Matrix.Residual.code := ⌊(r.value a σ y).re + (r.value a σ y).im�
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.WindowPrice.TestPrice «K» [Field «K»] where
-  cost {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} : A.Test «K» → ℝ
+  cost {«X»} [FiniteNE «X»] {A : Cone.Env «X»} : A.Test «K» → ℝ
 variable [Field K₁] {D} {f₁ g₁ : WindowPrice.TestPrice K₁ → ℝ} {ι₁} {c₁ : ι₁ →
     WindowPrice.TestPrice K₁}
 inductive _root_.Function.Aff : (WindowPrice.TestPrice K₁ → ℝ) → Prop
   | const c : Aff k c
-  | cost {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : A.Test K₁) : Aff ν b b.cost t
+  | cost {«X»} [FiniteNE «X»] {A : Cone.Env «X»} (t : A.Test K₁) : Aff ν b b.cost t
   | add {f g} : Aff f → Aff g → Aff ν b f b + g b
   | const_mul c {f} : Aff f → Aff (c * f ·)
 structure _root_.WindowPrice.TestPrice.Transfer b {ι} (c : ι → WindowPrice.TestPrice K₁) where

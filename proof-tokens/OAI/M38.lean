@@ -38,7 +38,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.wt_b
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.weights]
   exact mul_le_of_le_one_left abs_nonneg.infer1 A.weight_bound.infer1 R ih
   grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.wt]
-theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.sum_mask {I «M» : Type}
+theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.sum_mask {I «M»}
     [Fintype I] [AddCommMonoid «M»] «p» [DecidablePred «p»] (f : I → «M») : S i μ F «p» i F f i = ∑ᶠ
         i : {i // «p» i}, f i.val := by
   rw [finsum_eq_sum_of_fintype, Finset.sum_filter.infer3.symm]
@@ -120,7 +120,7 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.em
     j) := v.rows.map <| E.decorate j
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit_ne v :
     E.emit s₁ v ≠ 0 := by
-  intro e
+  intro
   have := v.valid.roots
   simp_all [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit, Nat.Knit.roots]
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.faithful :
@@ -177,7 +177,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
   apply Finset.sum_bij.infer1 cap Finset.mem_univ.infer1
   intro a ha c hc e
   exact E.each f h .. |>.unique ⟨e, Finset.mem_filter.mp ha⟩ mk rfl Finset.mem_filter.mp hc |>.2
-  intro i _
+  intros
   obtain ⟨a,⟨ea,eb⟩,-⟩ := E.each f h ..
   use a, Finset.mem_filter.mpr mk Finset.mem_univ.infer1 eb
   intro a ha
@@ -943,7 +943,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.CompressionImpliesPhaseB := by
       have sub («p» q : {«p» // B'.Allowed x «p»}) (he : code «p» = code q) : p.val ⊆ q.val
       rintro ⟨«k», n, v⟩ hp
       have mem i : («k», n, i.castLE n.isLt, v i) ∈ code q
-      rw [← he]
+      rw [he.symm]
       simp [code,Multiset.mem_sum,-Subtype.exists,-Prod.mk.injEq]
       exact receipt G .«mk» _ hp i rfl
       simp [code,Multiset.mem_sum,-Subtype.exists] at mem

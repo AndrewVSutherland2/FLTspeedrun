@@ -1,5 +1,6 @@
 import OAI.NumberTheory.Beal.Profile.RasterDensity
 noncomputable section
+open Classical
 variable {«p»} {«S» : Profile.Shape} {f₁ : W ℝ}
 section
 
@@ -59,7 +60,7 @@ def _root_.Nat.Primes.LocalModel.raster («L» : Nat.Primes.LocalModel «B» «p
     ℝ → FnR ℝ → «L».Screen I «S» := μ a f haveI : Nonempty <| «L».Screen I «S» :=
         ⟨a.coneUp.probeTap⟩
   Classical.epsilon F a.Completion f
-open Classical in
+
 lemma _root_.Real.Radial.raster_completion {«L» : Nat.Primes.LocalModel «B» «p»} {I «S» a} [Bose]
     (hf : a.Radial f₁) : Real.Completion a f₁ <| «L».raster I «S» a f₁ := by
   apply Classical.epsilon_spec
@@ -97,7 +98,7 @@ lemma _root_.Real.Radial.raster_completion {«L» : Nat.Primes.LocalModel «B» 
     I.defectAt F «G» j F «G» n i ≤ t j ∧ I.defectAt F «G» n F «G» j i ≤ t j
   let q i n := ∀ j : n.Fin, «p» j n i
   have hh n : tail i F Nat.Primes.LocalModel.U «B» q i n
-  simp only [q, Filter.eventually_all, «p», Filter.eventually_and]
+  simp [q, Filter.eventually_all, «p», Filter.eventually_and]
   intro j
   have := hδ.antitone j.isLt.le
   have pair a b (ha : δ a ≤ δ j) (hb : δ b ≤ δ j) := by
@@ -122,7 +123,8 @@ lemma _root_.Real.Radial.raster_completion {«L» : Nat.Primes.LocalModel «B» 
     exact receipt this.1.sep this.1.taps this.1.shear.mono hj⟩, hf
   intro ε this
   let mk j hj := V hδt.2.eventually w ge_mem_nhds this.div_pos three_pos «exists»
-  have : t j ≤ ε := By.linarith
+  have : t j ≤ ε
+  linarith
   refine ⟨_,_,hc j,By.grind,By.grind,J⟩
   rw [← Cone.Sector.Probe.mk_rep F «R» j, Cone.Sector.Probe.Close,
       Cone.Sector.Probe.defect_eq_mk, Cone.Sector.Probe.defect_eq_mk]
@@ -224,7 +226,7 @@ lemma _root_.Real.Radial.raster_shift t : (Q).shift t.coneUp = (k) B a t (f₁ �
   rwa [← le_rfl.shift_q, ← hs.le.shift_q, Cone.Sector.Probe.shift_sup.infer3.symm,
       Cone.Sector.Probe.shift_le_shift_iff]
   constructor
-  rw [← xa, Cone.up_add, Cone.Sector.Probe.shift_sup, Cone.Sector.Probe.shift_tap]
+  rw [xa.symm, Cone.up_add, Cone.Sector.Probe.shift_sup, Cone.Sector.Probe.shift_tap]
   rw [Cone.up_add, ← Cone.Sector.Probe.shift_pull]
   apply xp.shift.infer1.congr
   grind [Real.bend]
@@ -476,7 +478,7 @@ def _root_.Real.Radial.raster_pull_unary : g.Reflects → X (fee) a₁ f₁ pull
   rw [← hi.raster_sup hj]
   exact pi.sup_le pj
   intro b
-  classical
+
   let s := s b
   let f₁ := line' b
   have hf' := hf
@@ -645,7 +647,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J»} [Bose] {«V» D a «u» v
   simp at hn
   have hm {x y : ℝ} (le : x ≤ y) := le.mul_le_mul_of_nonneg_left n.cast_nonneg
   linarith  [ hfail (by
-    simp only [ok, Cone.temp_smul]
+    simp [ok, Cone.temp_smul]
     tauto : ok
       (T n ℝ • «S») ..)]
   have hup c : ok c.coneUp c c c
@@ -754,7 +756,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J»} [Bose] {«V» D a «u» v
   have : Real.Radial b F' := hf.radial_bend_pos hk
   let g := ν j b.gLine V d j height B V d j score «k»
   let sig r := {i | g i r ≤ F' r}
-  classical
+
   let v (d : ↥(sig '' Set.Ioi 0)) (i : Option ↥d.val) := i.elim G Function.const _ b (g ·)
   let j d := Finset.univ.sup' Finset.univ_nonempty <| v d
   have hj d  := by

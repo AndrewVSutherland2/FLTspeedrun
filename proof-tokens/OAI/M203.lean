@@ -40,9 +40,9 @@ def _root_.Filter.GermRing.witt {«p» : ℕ} [Fact p.Prime] {n} : p.WittVector 
     «u».germRingMk G WittVector.map_surjective _ «u».germRingSurj ⟨«u».germRingMk.comp F RingHom.pi
     ν i Nat.wittW.map G Pi.evalRingHom «X» i |>.comp Nat.wittW.ofFull, by
       intro x hx
-      have : tail i «u» ∀ j : n.Fin, x.coeff j i = 0 := by
-        refine Filter.eventually_all.mpr ν j Filter.GermRing.eq_zero.mp J
-        rw [WittVector.map_coeff.infer3.symm, hx, WittVector.zero_coeff]
+      have : tail i «u» ∀ j : n.Fin, x.coeff j i = 0
+      refine Filter.eventually_all.mpr ν j Filter.GermRing.eq_zero.mp J
+      rw [WittVector.map_coeff.infer3.symm, hx, WittVector.zero_coeff]
       exact Filter.GermRing.eq_zero.mpr F this.mono μ i hi TruncatedWittVector.ext By.simp_all⟩
 end
 -- From OAI/NumberTheory/Beal/Jets/Place.lean:
@@ -146,7 +146,8 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
         Filter.GermRing.eq]
     apply Filter.Eventually.of_forall
     intro
-    have h j x : Z.glob j x = Z.sec b.n F v.embedding x j := by simp [FinPlace.ScaledModel.sec,
+    have h j x : Z.glob j x = Z.sec b.n F v.embedding x j
+    simp [FinPlace.ScaledModel.sec,
         FinPlace.ScaledModel.cp_embedding]
     simp [Jets.Build.listen_r, FinPlace.ScaledModel.buildBranch, RingHom.comp_apply, h]
     rfl
@@ -170,7 +171,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
 end
 section
 variable {«u»} {«L» : Ultrafilter.Series «u»} {I «p»} {b : Nat.Primes.Budget «p»} {«X» Y : ι →
-  Type} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] {P₁ :
+  Type} [FiniteGroups «X»] [FiniteGroups Y] {P₁ :
       b.Strip → «L».BProbe I Y}
 structure _root_.Jets.Build.Tracks («P» : b.Strip → «L».BProbe I «X») where
   ceil {t g} : g.Ceil t → V «P» g Ceil t
@@ -253,7 +254,7 @@ lemma _root_.LT.lt.tracks_win (ha : OVal a₁) {«F» : b₁.Strip → _} (h : Q
     exact Z.win_congr F this.shift.infer1.raise ht' F ha.radial_strip g μ _ hr hc _ F hr.div_pos ha
   curved := by
     intro t f g «k» hc _ _ _ x
-    simp [h]
+    simp_all
     simpa [FinPlace.ScaledModel.view_full] using! Z.interp_view (c := «J».cutFull) F
         ha.radial_strip f
         F ha.radial_strip g F ha.radial_strip «k» hc.1 (μ _ hr hc.2.infer1 F hr.div_pos ha) F

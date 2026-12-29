@@ -8,7 +8,7 @@ lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+*
   simp_all
   intro
   simp
-  refine lt_of_le_of_lt G mul_le_of_le_one_right By.positivity J <| By.tauto
+  refine lt_of_le_of_lt G mul_le_of_le_one_right By.positivity J By.tauto
   exact p.ultra.abv_le_one_of_isIntegral <| R.integral .. |>.map e.toIntAlgHom
 variable [Finite «X»]
 def _root_.Function.Rig.leg («p» : Cone.PriceAt «B») (e : A →+* «B») (z : J Q s ι «B») s f :=
@@ -28,7 +28,7 @@ lemma _root_.Function.charges_mono m α {b ε} (hb : OVal b) (hε : Z ε) (s : S
   intro «k» l h
   unfold Function.powerPriceCharges Real.pen
   by_cases hk : K «k»
-  simp [hk]
+  simp_all
   positivity
   gcongr
 variable [Fintype S₁] [Fintype.Each ι₁] (R₁ : ι₁.Rig A X₁) [FiniteNE X₁]

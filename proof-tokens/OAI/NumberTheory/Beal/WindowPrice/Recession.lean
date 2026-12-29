@@ -1,6 +1,7 @@
 import OAI.NumberTheory.Beal.SectorTap.Sweep
 import OAI.NumberTheory.Beal.PowerPrice.Zoom
 noncomputable section
+open Classical
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {ι}
@@ -16,7 +17,7 @@ theorem _root_.WindowPrice.TapList.read_ask {Y} (f : «X» → Y) h :
 theorem _root_.WindowPrice.TapList.read_add (s : WindowPrice.TapList «X») t :
     (s + t).read .. = s.read .. ⊔ t.read «L» A := by simp [WindowPrice.TapList.read]
 end
-open Classical
+
 variable [Field ι] [NumberField ι] {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«J» D N} («P» : A.Mux ι
     «J» D N) {v : FinPlace ι} {κ} («L» : v.ScaledModel κ) (δ : FnR D)
 def _root_.Cone.Env.Mux.slot i j :=
@@ -415,7 +416,7 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
       ext
       simp [g]
 end
-open Classical
+
 variable [NFld «K»] {A : Cone.Env D} {J' «T» : Cone.Sector} (a : A.Tap «K») (s : J'.Bisect a.cut.J
     «T») (hi)
 def _root_.Cone.Env.Tap.Literal  := tail a.m ∧ a.cut.J = a.cut.I

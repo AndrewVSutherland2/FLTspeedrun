@@ -18,7 +18,7 @@ lemma _root_.Function.Growth.bound_mul s x : Z x → ‖f x * Complex.exp M J M 
     M C a s.re x :=
   by
   intro hx
-  simp [Complex.norm_exp,sub_eq_add_neg,add_mul,Real.exp_add,← mul_assoc]
+  simp [Complex.norm_exp,sub_eq_add_neg,add_mul,Real.exp_add,mul_assoc.infer3.symm]
   apply mul_le_mul_of_nonneg_right <| h.bound x hx
   positivity
 lemma _root_.Function.Growth.integrable : a < s.re → MeasureTheory.Integrable (ν x f x *
@@ -42,7 +42,7 @@ lemma _root_.Function.Growth.lap_sub_exp : Function.Growth f 1 «C» → 1 < s.r
   intro hf hs
   simpa [← (by
     simp_rw [Function.lap, Complex.ofReal_exp, Complex.exp_add.infer2.symm, one_add_mul.infer2.symm]
-    rw [integral_exp_mul_complex_Ioi <| By.simp_all]
+    rw [integral_exp_mul_complex_Ioi By.simp_all]
     grind [Complex.ofReal_zero, Complex.exp_zero] : Function.lap Real.exp s = 1/C s 1),
         Function.lap, sub_mul] using MeasureTheory.integral_sub F hf.integrable hs <|
       Function.Growth.integrable («C» := 1) mk Real.measurable_exp by simp hs
@@ -74,7 +74,7 @@ lemma _root_.PrimeEstimate.growth_A : Real.primeEstimateA.Growth 1 1 := by
   unfold Real.primeEstimateA
   constructor
   fun_prop
-  intro x _
+  intros
   simp
   apply Nat.floor_le
   positivity
@@ -261,12 +261,12 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal r) (hL : OVal x) (hf : Differe
     intro
     simpa
     have := Complex.borelCaratheodory_zero hL By.fun_prop (μ «u» hu hre.infer1 <| this hu) hR
-      (mem_ball_zero_iff.mpr By.linarith) <| By.simpa
+      F mem_ball_zero_iff.mpr By.linarith By.simpa
     simp at this
     exact this.trans <| V div_le_iff₀ By.linarith mpr
       <| mul_le_mul_of_nonneg_left By.linarith By.positivity
   apply X hg z F hsub this deriv ▸ show 16 * x / r = 4 * x / J C r 4
-      by ring ▸ Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| By.positivity
+      by ring ▸ Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ By.positivity
   intro «w» hw
   rw [Metric.mem_closedBall, dist_eq_norm_sub]
   linarith [hnorm z this, hnorm «w» hw, norm_sub_le F g «w» <| g z]
@@ -340,7 +340,8 @@ lemma _root_.Real.Large.primeEstimateRatio_bound : 1 + r.primeEstimateWidth ≤ 
       rw [Real.primeEstimateHeight, sq, mul_assoc.infer3.symm, Real.exp_add.infer2.symm,
           Real.exp_add.infer2.symm,
         show 10*r + 10*r + r = 21*r by ring]
-  have : 1/2 ≤ z.re := by linarith [hz.disk_re]
+  have : 1/2 ≤ z.re
+  linarith [hz.disk_re]
   rw [Complex.primeEstimateF,norm_mul]
   gcongr
   apply norm_add_le.infer2 |>.trans
@@ -386,7 +387,8 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
           Q ρ Dist.dist ρ c < 1/8 → ρ.primeEstimateF = 0 →
             c.primeEstimateW.re ≤ ‖c-1‖⁻¹ + 2688 * r - (1/C c ρ).re := by
       intro c
-      have hc' : 1 < c.re := By.grind
+      have hc' : 1 < c.re
+      grind
       have auxLemma {f : ℂ → ℂ} {«R»
           r} : OVal «R» → OVal r → W DifferentiableOn ℂ f F «R».ball c → f c ≠ 0 →
           (J Local z F «R».ball c f z = 0 → z.re ≤ c.re) → (J Local z F «R».ball c ‖f z‖ ≤ r.exp
@@ -494,7 +496,8 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
         |2*t|)]
   have := Complex.norm_le_abs_re_add_abs_im <| «w»-1
   suffices 1/2 ≤ ‖«w»-1‖ by grind [Complex.sub_re,Complex.sub_im,Complex.one_re,Complex.one_im]
-  have hz : OVal «w».re := By.linarith
+  have hz : OVal «w».re
+  linarith
   rw [Complex.primeEstimateF,mul_eq_zero] at he
   have := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left p he.resolve_left by
       grind [Complex.zero_re]
@@ -516,9 +519,9 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   nlinarith [h.one]
   intro hx hx'
   let b := 1 + r.exp⁻¹
-  have hb : 1 < b := by
-    simp [b]
-    positivity
+  have hb : 1 < b
+  simp [b]
+  positivity
   have := h.one
   have := h.big
   have hb' : b ≤ 1 + r.primeEstimateWidth
@@ -640,8 +643,10 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   let a := 1 - r.primeEstimateWidth
   let «T» := r.primeEstimateHeight
   let «M» := Real.exp <| -18*r
-  have hab : a ≤ b := By.linarith
-  have : b-a ≤ «T» := By.linarith
+  have hab : a ≤ b
+  linarith
+  have : b-a ≤ «T»
+  linarith
   have hd : Q s s.re ∈ Set.Icc a b → |s.im| ≤ «T» → DifferentiableAt ℂ f s ∧ (s.re = a ∨ |s.im| =
       «T» →
       ‖f s‖ ≤ «M»)
@@ -712,7 +717,7 @@ open Real
 lemma _root_.PrimeEstimate.th_eq x : Chebyshev.theta x.exp =
     ∑ «p» ∈ Real.primeEstimatePrimes x, log p.val := by
   symm
-  refine Finset.sum_bij.infer1 J (cap cap Subtype.ext) J <| By.simp
+  refine Finset.sum_bij.infer1 J (cap cap Subtype.ext) J By.simp
   all_goals simp [PrimeEstimate.mem_primes, Nat.le_floor_iff, Real.exp_nonneg]
   intro q h
   exact mk (mk q.2.pos G log_le_iff_le_exp NumberTheory.prime_pos.infer1 h) q.2
@@ -745,7 +750,7 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
   calc
     _ ≤ |Chebyshev.theta _ -  _| + |x.primeEstimateError| := abs_sub_le.infer3
     _ ≤ localVal.exp + 3 * localVal.exp := add_le_add By.grind <| by
-        let d := exp (-3*«L»)
+        let d := exp <| -3*«L»
         have hd : OVal d := exp_pos _
         have : d ≤ 1
         apply exp_le_one_iff.mpr

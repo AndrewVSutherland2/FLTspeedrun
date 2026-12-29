@@ -206,7 +206,7 @@ theorem _root_.Ultrafilter.Series.BProbe.cap_tuple [Fintype a] («Q» : a → μ
     apply Cone.Sector.Probe.ext
     simp [Ultrafilter.Series.World.has_mk,
         Ultrafilter.Series.World.supplies_pi, Cone.Sector.Probe.pi, q]
-    simp_rw [← this, Cone.Sector.Probe.len_mk, Cone.Sector.Probe.len_def]
+    simp_rw [this.symm, Cone.Sector.Probe.len_mk, Cone.Sector.Probe.len_def]
     unfold Ultrafilter.Series.Raw.len
     rw [(⟨.of_forall ν i k cap by
     constructor

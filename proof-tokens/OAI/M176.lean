@@ -226,7 +226,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.nIn_tap «u» : W.Typed «u».2.2.val W
 theorem _root_.Cone.Env.Mux.Schedule.Run.apart_block i a b (hne : b ≠ a) f : W.Has («L».view G
     «P».runFocus i a .id 0 f) <| R.nBlock «W» x₁ i b := by
   apply Ultrafilter.Series.World.has_sum
-  intro j _
+  intros
   have := X «P».runFocus i b le
   refine this.has_res.mp J |>.2
   rw [FinPlace.ScaledModel.view, Cone.Sector.Probe.res_focus_apart.infer2 X «P».runFocus i a le this
@@ -489,7 +489,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.cost_full : V R.transcript R.full cost 
     have body «M» b (f : R.Data «k» → «X») : Cone.PriceModel.tapListBody «M» F b.pull f = X
         Cone.PriceModel.tapListBody «M» b comap f
     induction b using WindowPrice.TapList.induct <;> simp_all [WindowPrice.TapList.body_ask]
-    simp only [Cone.Env.Mux.rigTap, map_add, map_sum, body, WindowPrice.TapList.body_ask,
+    simp [Cone.Env.Mux.rigTap, map_add, map_sum, body, WindowPrice.TapList.body_ask,
         Cone.up_zero, Cone.PriceModel.Body.comap_sum, Cone.PriceModel.Body.comap_comap,
         Cone.PriceModel.Body.comap_tap]
     rfl : R.base.Realizes ν «k» Cone.PriceModel.bodyView _ V R.hardware «k».1 tap) |>.sup F
@@ -828,7 +828,7 @@ theorem _root_.Cone.Env.Mux.near_bid {«F»} [FieldZero «F»] [IsAlgClosed «F�
         simp [Nat.Trajectory.reduction, Nat.Curve.resid, Nat.Trajectory.full, z.cap_zero γ h hr
             he.le, z.cap_zero 0 h₀ hr he.le]
         exact Finset.sum_eq_zero cap Set.indicator_of_notMem
-          (ν h he.not_ge <| Sensor.lo_base.infer2 |>.trans J mk Sensor.mem_region.mp h) _
+          (ν h he.not_ge <| Sensor.lo_base.infer2 |>.trans w Sensor.mem_region.mp h) _
         filter_upwards [z.eventually_cap γ hj, z.eventually_cap 0 hj] with «T» h h₀
         rw [Nat.Trajectory.limiting, Finset.sum_eq_single_of_mem j Finset.mem_univ.infer1,
             hj.mem.indicator_of_mem]

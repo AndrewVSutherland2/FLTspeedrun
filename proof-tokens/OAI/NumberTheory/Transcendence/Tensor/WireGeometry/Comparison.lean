@@ -268,7 +268,7 @@ def _root_.Function.Frame.progress x := Q * C G D.pot x₁ x G D.pot x₁ B x G 
 def _root_.Schanuel.Cube.Batch.time (r b : Schanuel.Cube.Batch) : I := by
   use r.h / r.cubeN b
   use r.hpos.le.div_nonneg By.positivity, div_le_one_of_le₀ (r.h_le.trans <| by
-    exact_mod_cast Schanuel.Cube.Batch.N_pos ..) <| By.positivity
+    exact_mod_cast Schanuel.Cube.Batch.N_pos ..) By.positivity
 lemma _root_.Function.Frame.n_mul_time b : x₁.cubeN b * T G Schanuel.Cube.Batch.time x₁ b ℝ =
   x₁.h := by
   apply mul_div_cancel₀
@@ -362,7 +362,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   rw [sum_range_sub' _]
   have hx' «k» (hk : «k» ≤ D.m) := (reach j (x := Function.update x i «k») <| by
       grind [Schanuel.Cube.mem_box, Schanuel.Cube.mem_grid]).2
-  simp [← mul_div_assoc, abs_div, abs_mul,
+  simp [mul_div_assoc.infer3.symm, abs_div, abs_mul,
       div_le_iff₀ T F Nat.cast_pos.mpr D.m_pos OVal T D.m ℝ]
   calc
     _ ≤ ν D.m * C G v.frameErr j t := by
@@ -471,9 +471,9 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   have hn : OVal T localVal ℝ
   exact_mod_cast Schanuel.Cube.Batch.N_pos ..
   have hr := r.hpos
-  have nn : Z v.extent := by
-    unfold Function.extent
-    positivity
+  have nn : Z v.extent
+  unfold Function.extent
+  positivity
   let := Nat.cubeBox ι B m l
   let cell (x : FnN ι) := (b.n.cubeCell x · * b.n)
   have er x (hx : x ∈ this) : r.refPos v G r.cubeMark b x = v.cubePos localVal F cell x
@@ -514,7 +514,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   refine receipt F g.cubeMid (g B · this) J J
   intro i x hx
   have bound j : B B x G Nat.cubeStep i F h i this j ≤ m + B h this j
-  exact Nat.add_le_add_right (hx j) _ R (Nat.add_assoc ..).le
+  exact Nat.add_le_add_right F hx j _ R (Nat.add_assoc ..).le
   unfold Schanuel.Cube.Mesh.cubeMid
   by_cases hik : i = «k»
   subst i
@@ -537,7 +537,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   linear_combination hg x (ν j Nat.le_add_right .. R bound j)/2 + this bound /2
   intro y hy «Q» base move
   have := H _ F hy.add_le_add le_rfl «Q» base move
-  simp [← add_assoc] at this
+  simp [add_assoc.infer3.symm] at this
   exact P move G W H y (hy.trans T Nat.le_add_right) «Q» base move this
   let mk a ha := hl
   rw [ha] at base
@@ -571,7 +571,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   have e : cell z + this = z
   ext i
   simp [cell, this, Nat.cubeCell, Nat.div_add_mod, Nat.mul_comm]
-  rw [← congrArg (v.cubePos localVal) e, Schanuel.Cube.pos_add, dist_self_add_right]
+  rw [← congrArg F v.cubePos localVal e, Schanuel.Cube.pos_add, dist_self_add_right]
   refine Membership.mem.norm_pos v (Schanuel.Cube.mem_box.mpr k b.pos.mod_lt _ |>.le :
     this ∈ Nat.cubeBox ..) localVal R mul_le_mul_of_nonneg_right J nn
   exact Trans.trans (Schanuel.Cube.cell_div_N r b) r.sq_le
@@ -579,7 +579,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
     (abs_sub_le.infer3 R add_le_add Res h <| abs_dist_sub_le.infer3 R ha _ hx') R
     le_sub_iff_add_le.mp J
   apply H (ν g Dist.dist F g x _ ≤ _) _ μ «u» v by
-    intro hu hv
+    intros
     have := (names w w CAT.halfTime.dist_chord_le «u» x v x F A G r.cubeMark b x)
     simp at this
     unfold Schanuel.Cube.Mesh.cubeMid
@@ -594,7 +594,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   linear_combination hf _ hz + «C»*r.h* vhi.trans r.h_le + «C»*hr.le + h.bound .. +
     2*r.cube_le + (Res dist_triangle4_right R add_le_add (add_le_add (ha _ hx') (ha _ hz)) this) +
     v.extent*vhi
-  intro i j
+  intros
   apply mul_le_mul_of_nonneg_left Res h.bound hr.le |>.trans
   simp [Schanuel.Cube.Batch.cubeFar, Schanuel.Cube.Batch.refPos, dist_smul₀]
   rw [mul_add, mul_assoc.infer3.symm, mul_comm r.h _, r.n_mul_h, one_mul]
@@ -931,9 +931,9 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
       rw [hl, hv.1] at hleft
       rw [hr', hv.2] at hright
       have htri := dist_triangle m W g i j t n
-      have he : v = g i j t := by
-        apply uniq hr hv
-        constructor <;> linarith only [hleft, hright, htri]
+      have he : v = g i j t
+      apply uniq hr hv
+      constructor <;> linarith only [hleft, hright, htri]
       rw [he]
       exact hw
     let «k» := B t • «p» + t • q
@@ -998,9 +998,9 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   apply sec (P hg) (P hg)
   intro s hs'
   rw [hp, mul_comm]
-  have hs : e x y = e o x + e o y := by
-    rw [hor, hx, ho.2, hxy]
-    ring
+  have hs : e x y = e o x + e o y
+  rw [hor, hx, ho.2, hxy]
+  ring
   let q i := g F «p» o F «p» i s
   have hq i : s.SectorFraction F «p» o F «p» i F q i := V hg hs'
   have hle a b : Dist.dist F q a .. ≤ s * e ..

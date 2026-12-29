@@ -1,11 +1,13 @@
 {
   "submitter": "Rudy Alvarez",
   "models": [
-    "GPT-6.3 Astra (Codex)",
-    "GPT-6 (Codex)",
-    "Claude Opus 5.6",
-    "Claude Opus 5.5",
-    "Gemini 4 Neon"
+    "Claude Haiku 5.5 and Sonnet 5.5",
+    "Codex incl. GPT-6 Luna and GPT-6.2 Sol",
+    "Gemini 4 Neon",
+    "DeepSeek Flash",
+    "Inkling 2 Small",
+    "Qwen 3.8 27B",
+    "GPT-OSS 120B"
   ],
-  "summary": "Used LeanBoost to shorten proofs across the project, including direct constructions for radial test probes, simpler cost bounds for schedules, and shorter prime estimates."
+  "summary": "Built on manvirjaswal's #100. We used LeanBoost and proof search to reuse lemmas and simplify witnesses and rewrites. We also bundled recurring assumptions about finite types and indexed families, preserving separate binders where proofs depend on them."
 }

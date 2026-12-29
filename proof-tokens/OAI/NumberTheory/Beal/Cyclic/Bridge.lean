@@ -28,9 +28,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       refine le_of_mul_le_mul_left (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
         <| J) hq'
       let mk r receipt hr hr' hrq : E r r = q.sqrt ∧ 1 < r ∧ q = r^2 :=
-        receipt _ rfl mk (Real.lt_sqrt zero_le_one |>.mpr <| By.linarith) By.grind
+        receipt _ rfl mk (Real.lt_sqrt zero_le_one |>.mpr By.linarith) By.grind
       have := zero_lt_one.trans hr'
-      rw [← hr, hrq] at hW ⊢
+      rw [hr.symm, hrq] at hW ⊢
       rw [one_sub_div this.ne', mul_div_assoc.infer3.symm, div_mul_eq_mul_div, this.div_le_iff₀]
       let := r - 1
       linear_combination ν this * hW + this^2 * r * hH + 4 * this^2 * hr'.le
@@ -137,7 +137,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         have ha : tail a := by simp [a,hd]
         have ho (τ : Gal(«K»/ℚ)) : E j Q «k» «u» j «k» = τ G «u» Cyclic.Bridge.base «k»
         have sign (x t : «K») (h : μ x = t^2) : E b (bif b then -x else x) = t :=
-          Bool.exists_bool.mpr <| By.grind
+          Bool.exists_bool.mpr By.grind
         have hw' : μ «w» = -1 := hw
         let mk b hb := sign «w» F τ «w» <| by simp [map_pow.infer3.symm, hw', map_one]
         have := hz τ
@@ -272,7 +272,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         linarith
         have : OVal 1 + 4*H
         positivity
-        rw [RingHom.bridgeRebate, ← hu, hg σ |>.2, Matrix.det_smul, Matrix.det_one, mul_one,
+        rw [RingHom.bridgeRebate, hu.symm, hg σ |>.2, Matrix.det_smul, Matrix.det_one, mul_one,
             norm_pow, Real.log_pow, Complex.norm_real, Real.norm_eq_abs, this.abs_of_pos]
         change names M ↑(2:) eK Real.log - H.log ≤ _
         simp [Nat.cast_ofNat, ← this.ne'.log_div hp.ne']
@@ -290,11 +290,11 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           rw [Real.log_mul By.positivity By.positivity, Real.log_exp]
           linarith [(by
             let localVal := M 2 π^2
-            have := Real.log_le_sub_one_of_pos <| show OVal J B 5 / localVal by positivity
+            have := Real.log_le_sub_one_of_pos <| show OVal Q 5 / localVal by positivity
             rw [Real.log_div By.positivity By.positivity, Real.log_pow, Real.log_pow] at this
             linarith [ (by
               rw [div_le_iff₀ By.positivity]
-              nlinarith [Real.pi_gt_d2]: J B 5 / localVal ≤ 0.812),Real.log_two_gt_d9]: 3.653 ≤ 2
+              nlinarith [Real.pi_gt_d2]: Q 5 / localVal ≤ 0.812),Real.log_two_gt_d9]: 3.653 ≤ 2
                   * Real.log M 2 π), Real.one_half_lt_eulerMascheroniConstant, (by
                     rw [Real.exp_neg, inv_le_comm₀ By.positivity By.positivity]
                     grind [Real.add_one_le_exp 800] : Real.exp (-(2 * 400)) ≤ 0.0015)] :
@@ -309,7 +309,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       rw [pow_mul.infer3.symm]
       exact eq_div_iff By.positivity |>.mpr hz
     have h₁ : μ z ≠ 1 ∧ z^2 ≠ -1 := by
-      have  : this ≠ 1 := mt F div_eq_one_iff_eq By.positivity <| By.simp_all
+      have  : this ≠ 1 := mt F div_eq_one_iff_eq By.positivity By.simp_all
       grind
     have hh (v) := hlb v.resPrime F v.embedding «w» F v.embedding z F v.embedding J G z 2 F d v
         F hw.map _ By.simp
@@ -340,7 +340,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         F V Weighted.total_log _ div 2 congr ν v by
           have hp : Max.max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1 := by
               simp_all
-          rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
+          rw [v.norm_embedding, v.norm_embedding, hz.symm, map_mul, map_pow] at hp
           have hl := congrArg Real.log (by
             have hmono : MonotoneOn (fun x : ℝ ↦ x^4) <| Set.Ici 0 :=
               fun _ hx _ _ h ↦ hx.pow_le_pow_left₀ h _
@@ -370,7 +370,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     unfold Function.bridgeHt
     linarith
     have hcle:= hC.le F V Cyclic.HasPrimeSum.two.fin.total_primes «K» mul 2 ν v
-        mul_le_mul_of_nonneg_left (hh v).1 <| By.norm_num
+        mul_le_mul_of_nonneg_left (hh v).1 By.norm_num
     rw [Cyclic.HasPrimeSum.two.eq] at hcle
     have hG := Weighted.total_wsum' (f := ν v d v * v.bridgeLp) (by
       filter_upwards [hf]
@@ -378,7 +378,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     refine receipt _ hG J
     linear_combination bound hF (by
       refine receipt J rfl receipt «w» z receipt hw rfl J
-      · exact Function.ne_iff.mpr mk 0 sub_ne_zero.mpr ν h h₁.1 <| by simp [← h]
+      · exact Function.ne_iff.mpr mk 0 sub_ne_zero.mpr ν h h₁.1 <| by simp [h.symm]
       · rw [pow_mul.infer3.symm] at hz4
         intro τ
         rw [map_pow.infer3.symm, hz4, map_div₀, map_intCast,
@@ -389,7 +389,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
   have := NumberField.of_module_finite ℚ «K»
   let f := K.toIntermediateField.val.toRingHom
   let w' : «K» := mk «w» FiniteGaloisIntermediateField.subset_adjoin ℚ _ Set.mem_insert.infer2
-  let z' : «K» := mk z FiniteGaloisIntermediateField.subset_adjoin ℚ _ <| By.simp
+  let z' : «K» := mk z FiniteGaloisIntermediateField.subset_adjoin ℚ _ By.simp
   have hw' : Cyclic.Shape.Root w'
   apply f.injective
   tauto

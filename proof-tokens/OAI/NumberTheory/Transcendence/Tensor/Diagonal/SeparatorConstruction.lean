@@ -554,7 +554,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   simp only [a,c,mul_ite,MulZeroClass.mul_zero,mul_assoc.infer3.symm] at this
   split at this
   next e =>
-    have pos : OVal «G».separatorWt «p» i j := by grind
+    have pos : OVal «G».separatorWt «p» i j
+    grind
     simp [Map.separatorWt, Finset.Nonempty,-Prod.exists] at pos
     let mk d receipt hi ne hj := pos
     simp only [Map.mem_arcs, mem_filter, mem_univ, true_and]

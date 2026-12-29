@@ -28,9 +28,9 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
       i) * m c)) mp
       <| by grind [map_natCast]
   push_cast [m] at this
-  have h1 : «L».av (1 + p.val * «L».lift i c) = 1 := by
-    grind [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, (mul_le_of_le_one_right
-        By.positivity <| «L».lift_av c).trans_lt «L».av_p_lt]
+  have h1 : «L».av (1 + p.val * «L».lift i c) = 1
+  grind [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, (mul_le_of_le_one_right
+      By.positivity <| «L».lift_av c).trans_lt «L».av_p_lt]
   have := «L».ultra.add_eq_right_of_lt «L».av.map_neg <| (this.trans_lt <|
       «L».threshold_lt i).trans_eq h1.symm
   simp [h1] at this

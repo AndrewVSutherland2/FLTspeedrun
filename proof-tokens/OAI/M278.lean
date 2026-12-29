@@ -674,7 +674,7 @@ lemma _root_.Spectral.Input.eventually_mix ε : Z C t names V s.flag v «w» →
       s.gSY
   simp [«L», fromBlocks_mul_fromRows, Matrix.mul_assoc, ← Matrix.mul_add] at this
   rw [add_comm, ← Spectral.Input.gSProj] at this
-  rw [← this, Matrix.gSGram, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+  rw [this.symm, Matrix.gSGram, conjTranspose_fromRows_eq_fromCols_conjTranspose,
       fromRows_mul_fromCols, show F s.flg v * Spectral.Input.gSProj s σ * (Spectral.Input.gSC s σ)ᴴ
           = 0 by
         simp [Matrix.mul_assoc, Calibration.GS.proj_eq, Spectral.Input.gSC,
@@ -724,7 +724,7 @@ def _root_.Spectral.Input.gSSent := V X s.backward n «B» map F RingHom.gSEmb �
 end
 open NumberField BigOperators
 variable [NFld A₁]
-def _root_.Spectral.Input.Taper s (cost : ∀ {«X»} [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»},
+def _root_.Spectral.Input.Taper s (cost : ∀ {«X»} [FiniteNE «X»] {e : Cone.Env «X»},
     e.Test A₁ → ℝ) :=
   E m tail m ∧ tail g Filter.atTop ∀ D : ℕ, tail D → m ∣ D →
     ∀ {q A} [Fintype A] [Nonempty A] («S» : Spectral.Input.State s q A)

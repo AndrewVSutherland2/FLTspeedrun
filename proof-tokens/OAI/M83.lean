@@ -1,5 +1,7 @@
 import OAI.NumberTheory.Beal.Cone.PriceModel
 noncomputable section
+attribute [local instance 1] Fintype.ofFinite
+open Classical
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 @[ext] structure _root_.Cone.Sector where
@@ -42,17 +44,9 @@ def _root_.Cone.Sector.w := I.width <| Real.topTemp «S»
 def _root_.Cone.Sector.dot  := I.width J F Real.temp a
 theorem _root_.Cone.temp_up : Real.temp s h.coneUp = h := by simp [Real.temp, Real.coneUp]
 theorem _root_.Cone.up_zero : K Real.coneUp 0 := by simp [Real.coneUp]
-theorem _root_.Cone.up_add : Real.coneUp B h c = h.coneUp + c.coneUp := by
-  ext
-  simp [Real.coneUp]
-  grind
-theorem _root_.Cone.up_neg : Real.coneUp L h = -h.coneUp := by
-  ext
-  simp [Real.coneUp]
-  grind
-theorem _root_.Cone.up_sub : Real.coneUp C h c = h.coneUp - c.coneUp := by
-    simp [sub_eq_add_neg, Cone.up_add,
-    Cone.up_neg]
+theorem _root_.Cone.up_add : Real.coneUp B h c = h.coneUp + c.coneUp := PiLp.single_add ..
+theorem _root_.Cone.up_neg : Real.coneUp L h = -h.coneUp := PiLp.single_neg ..
+theorem _root_.Cone.up_sub : Real.coneUp C h c = h.coneUp - c.coneUp := PiLp.single_sub ..
 theorem _root_.Cone.up_mul : Real.coneUp M s h = s • h.coneUp := by
   ext
   simp [Real.coneUp]
@@ -77,7 +71,7 @@ theorem _root_.Cone.temp_smul : s.temp (c • a) = c * Real.temp s a := by
 @[fun_prop] theorem _root_.Cone.continuous_topTemp : Continuous <| Real.topTemp «S» := by
   by_cases h : S.Nonempty
   unfold Real.topTemp
-  simp [h]
+  simp_all
   fun_prop
   unfold Real.topTemp
   simp_all [continuous_const]
@@ -94,7 +88,7 @@ theorem _root_.Finset.Nonempty.topTemp_mono (h : S.Nonempty) (ht : «S» ⊆ a) 
     «S» ≤ Real.topTemp a s := h.topTemp_le k names ha s.le_topTemp ht
 variable («S» a)
 def _root_.Finset.half := {g | OVal g 1}.indicator <| Plane.capSupport «S»
-lemma _root_.Cone.wt_top (g : Plane) : (ENNReal.ofReal <| √ν Real.pi * g 1).toReal * Real.topTemp
+lemma _root_.Cone.wt_top g : (ENNReal.ofReal <| √ν Real.pi * g 1).toReal * Real.topTemp
     «S» X F g 0 F g 1 = √ν Real.pi * «S».half g := by
   simp only [Finset.half, Set.indicator, Set.mem_ofPred_eq]
   split
@@ -103,12 +97,8 @@ lemma _root_.Cone.wt_top (g : Plane) : (ENNReal.ofReal <| √ν Real.pi * g 1).t
   split
   rw [hg.le.mul₀_sup']
   congr with
-  simp [Real.temp, PiLp.inner_apply]
+  all_goals simp_all [Real.temp, PiLp.inner_apply, ENNReal.ofReal_of_nonpos]
   field_simp
-  simp
-  rename_i hg
-  rw [ENNReal.ofReal_of_nonpos <| mul_nonpos_of_nonneg_of_nonpos By.positivity <| not_lt.mp hg]
-  simp
 lemma _root_.Finset.half_integrable : Flat.Cap.μ.Integrable F Finset.half «S» :=
   «S».capIntegrable.indicator <| measurableSet_lt measurable_const By.fun_prop
 theorem _root_.Finset.integrable_topTemp : Cone.slopeVol.Integrable F Real.topTemp «S» := by
@@ -137,8 +127,8 @@ theorem _root_.Cone.width_eq_integral_add : «S».flatWidth = ∫ s, s.topTemp �
   filter_upwards [Ne.projection_ae <| show Real.coneUp 1 ≠ 0 by simp [Real.coneUp]] with g hg
   have : Plane.capSupport F S.image (-·) L g = g.capSupport «S»
   simp [Plane.capSupport]
-  simp [Real.coneUp, PiLp.inner_apply] at hg
-  rcases hg.lt_or_gt_of_ne with hg|hg <;> simp [Finset.half, Set.indicator, hg, hg.not_gt, «T»,this]
+  simp_all [Real.coneUp, PiLp.inner_apply]
+  rcases hg.lt_or_gt_of_ne with hg|hg <;> simp_all [Finset.half, Set.indicator, hg.not_gt, «T»]
 lemma _root_.Plane.integrable_temp : Cone.slopeVol.Integrable J F Real.temp a := V
     Finset.integrable_topTemp _ congr F .of_forall a.topTemp_singleton
 
@@ -153,8 +143,7 @@ instance : MeasureTheory.IsProbabilityMeasure Cone.slopeVol := by
   simp [Real.coneUp] at this
   exact ⟨ENNReal.toReal_eq_one_iff.infer1 this⟩
 lemma _root_.Real.normDeriv : HasDerivAt (ν x √B 1 μ x) (s / √B 1 μ s) s := by
-    convert V V hasDerivAt_id' s fun_pow 2 const_add 1 K sqrt By.positivity using 1
-    grind
+  grind [V V hasDerivAt_id' s fun_pow 2 const_add 1 K sqrt By.positivity]
 theorem _root_.LE.le.slopeVol_Icc {l h} : l ≤ h → Cone.slopeVol.real G Set.Icc l h = names (h / √B 1
     μ h - l / √B 1 μ l) :=
   by
@@ -205,8 +194,8 @@ theorem _root_.Cone.Sector.mass_mvt : ∃ s ∈ I, I.mass = C I.hi I.lo / ν (�
   ring
 lemma _root_.Cone.Sector.mass_pos : OVal I.mass := by
   let receipt s _ he := I.mass_mvt
-  rw [he]
   have := I.lt
+  simp_all
   positivity
 lemma _root_.Cone.Sector.mass_le_one : F I.mass := MeasureTheory.measureReal_le_one
 lemma _root_.Cone.Sector.measurableSet : MeasurableSet T I F Set ℝ := measurableSet_Icc
@@ -242,7 +231,7 @@ end
 -- From OAI/NumberTheory/Beal/Cone/AtSite.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-open Classical
+
 structure _root_.Cone.Fam («K» «X» : Type) where
   idx : Type
   [finite : Finite idx]
@@ -284,7 +273,7 @@ theorem _root_.Cone.Fam.sim_iff [Fintype t.idx] : B ↔ ∃ f : _ → «R», V
   grind [Cone.Fam.Sim, finsum_eq_sum_of_fintype]
 theorem _root_.Cone.Fam.Sim.trans : B → u.Sim «R» v → t.Sim «R» v := by
   intro h «k»
-  let :=  Fintype.ofFinite
+
   rw [Cone.Fam.sim_iff] at h «k» ⊢
   let receipt f hf e := h
   let receipt g hg e' := «k»
@@ -294,28 +283,27 @@ theorem _root_.Cone.Fam.Sim.trans : B → u.Sim «R» v → t.Sim «R» v := by
 theorem _root_.Function.sim_pull e : u.lay.Local t.lay e → (R x j u.coeff x j = t.coeff x F e j) →
     B:= by
   intro hl hc
-  let := Fintype.ofFinite
-  refine Cone.Fam.sim_iff.mpr receipt _ G Layout.Local.layoutPure_eq t.lay.local_fst.infer1 w
+
+  refine Cone.Fam.sim_iff.mpr receipt _ G Layout.Local.layoutPure_eq F t.lay.local_fst u.lay w
       hl.comp t.lay.local_snd u.lay J
-  simp [hc, apply_ite]
+  simp_all [apply_ite]
 @[refl] theorem _root_.Cone.Fam.sim_refl (t : μ) : t.Sim «R» t := id.sim_pull By.tauto cap rfl
 section
 variable (h : t.Sim «R» «u»)
 include h
 theorem _root_.Cone.Fam.Sim.comap (f : Y → «X») : t.comap f |>.Sim «R» <| u.comap f := by
-  let receipt «k» hk e := h
-  use «k», hk, receipt y e
+  exact h.imp fun _ => And.imp_right fun e y => e _
 theorem _root_.Cone.Fam.Sim.map f : t.map f |>.Sim «R» <| u.map f := by
   let receipt «k» hk e := h
   have := hk.map f
-  simp at this
+  simp_all
   tauto
 end
 theorem _root_.Cone.Fam.Sim.tmul {«w»} : B → v.Sim «R» «w» → V t.tmul v Sim «R» F
     u.tmul «w» := by
   intro h «k»
-  let := Fintype.ofFinite t.idx
-  let := Fintype.ofFinite v.idx
+
+
   rw [Cone.Fam.sim_iff] at h «k» ⊢
   let receipt f hf e := h
   let receipt g hg d := «k»
@@ -323,7 +311,7 @@ theorem _root_.Cone.Fam.Sim.tmul {«w»} : B → v.Sim «R» «w» → V t.tmul 
   refine (G w V hf.pull (cap W h mk h.1.1 h.2.1 : this.Local F t.lay.prod u.lay ν x fee x.1.1 x.2.1)
       mul hg.pull (cap W h mk h.1.2 h.2.2 : this.Local F v.lay.prod w.lay ν x fee x.1.2 x.2.2) ν x E
           j)
-  simp [Fintype.sum_prod_type, e, d, Finset.sum_mul_sum]
+  simp [Fintype.sum_prod_type, *, Finset.sum_mul_sum]
   grind
 def _root_.Cone.Fam.Init «R» (t : μ) := t.Sim «R» Res Cone.Fam.unit
 theorem _root_.Cone.Fam.init_coord i (h : Q x t.coeff x i = 1) : t.Init «R» :=
@@ -425,7 +413,7 @@ theorem _root_.Cone.PriceModel.Leg.tapSpace_span :
   intro; dsimp; split <;> simp
   simp_all
   intro «u» hu
-  let := Fintype.ofFinite
+
   choose r hr using fun i : Set.range v => i.2
   let c i : «L».int := mk w «u» r i hu.1.infer1
   refine Submodule.mem_span_range_iff_exists_fun.infer1 |>.mpr mk c J
@@ -461,9 +449,7 @@ section
 variable (h : b.Gen t)
 include h
 theorem _root_.Cone.PriceModel.Body.Gen.mem : t ∈ b.lower := h ▸ Cone.Fam.sim_refl.infer1
-theorem _root_.Cone.PriceModel.Body.Gen.sim : «u» ∈ b.lower → t.Sim «L».int «u» := by
-  intro hu
-  rwa [h] at hu
+theorem _root_.Cone.PriceModel.Body.Gen.sim : «u» ∈ b.lower → t.Sim «L».int «u» := h.symm ▸ id
 theorem _root_.Cone.PriceModel.Body.Gen.init : t.Init «L».int := h.sim b.init
 theorem _root_.Cone.PriceModel.Body.Gen.le_iff («k» : c.Gen «u») : b ≤ c ↔ u.Sim «L».int t := by
   change b.lower ⊆ c.lower ↔ _
@@ -587,7 +573,7 @@ theorem _root_.Cone.Fam.sim_basis_kernel {t : Cone.Fam «K» «X»} {«k» : _ �
   have hg' i : Q x g' i F f x = g i x
   have : g i K FactorsThrough r i ∘ f := J P a hg i F Res W.rel_layout_encode a
   exact this.extend_apply 1
-  let := Fintype.ofFinite
+
   refine Cone.Fam.sim_iff.mpr receipt _ ⟨s, c, g', ν i J P a congrArg F b i <| W.rel_layout_encode
       .. |>.mpr a,k rfl⟩ J
   simp_all [f]
@@ -596,8 +582,7 @@ theorem _root_.Cone.Fam.sim_basis [Finite «J»] {D'} {g : «X» → «J»} : D'
   intro h
   apply Cone.Fam.sim_basis_kernel («k» := ν x W F g x.1 x.2 1)
   let «W» := D'.view
-  let := W.finite_supp.toFinset
-  use this, 1, μ i x if W.rel i F g x.1 x.2 then 1 else 0
+  use W.finite_supp.toFinset, 1, μ i x if W.rel i F g x.1 x.2 then 1 else 0
   constructor
   intro i x y e
   have := h e.1
@@ -610,8 +595,8 @@ theorem _root_.Cone.Fam.sim_basis [Finite «J»] {D'} {g : «X» → «J»} : D'
     apply Classical.byCases <| h i
     intro hi
     apply W.rel_of_notMem
-    simpa [this] using hi : (J Local i this W.rel i F g x.1 x.2) ↔ g x.1 = x.2)]
-  intro x j
+    simpa using hi : (J Local i W.supp W.rel i F g x.1 x.2) ↔ g x.1 = x.2)]
+  intros
   dsimp
   split <;> rfl
 end
@@ -727,14 +712,14 @@ theorem _root_.Cone.PriceModel.Body.map_taps «p» : X «L».bodyTaps «S» f ma
 theorem _root_.Cone.PriceModel.Body.shift_tap «p» : (S).shift «p» = Cone.PriceModel.bodyTap
     «L» B a «p» f := Cone.PriceModel.Body.map_tap ..
 end
-open Classical
+
 variable {«L» «X» «J» I} {«M» N : Cone.PriceModel.Leg «L» «X»} {f : I → «X» → «L».K} {g : «J» → «X»
     → «L».K} [Finite I]
 theorem _root_.Cone.PriceModel.Leg.Gen.sim [Finite «J»] (hf : M.Gen f) a (hg : Q j g j ∈ M.space) :
     Plane.atom a f |>.Sim «L».int <| Plane.atom a g := by
-  let := Fintype.ofFinite
+
   rw [hf.symm] at hg
-  choose «k» hk using ν j Submodule.mem_span_range_iff_exists_fun.infer1 F hg j
+  choose «k» hk using ν j Submodule.mem_span_range_iff_exists_fun _ F hg j
   refine Cone.Fam.sim_iff.mpr ⟨ν «p» «k» «p».2 «p».1, Layout.At.pure (s := a) J, J⟩
   intro
   simp_all

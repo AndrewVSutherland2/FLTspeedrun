@@ -233,7 +233,7 @@ def _root_.AbsoluteValue.PlanePrice.priceScale («P» : v.PlanePrice) {g : ℝ} 
   val_smul «L» c  := by
     simp  [P.val_smul, IsNonarchimedean.powAbs, ExtendedRiemannHypothesis.scaleBot_add]
     rcases v.nonneg c |>.eq_or_lt with hx | hx
-    simp [← hx,  V inv_pos.mpr hg ne']
+    simp [hx.symm,  V inv_pos.mpr hg ne']
     simp [Real.logBot, hx.ne'.ite_eq_right,  V hx.rpow_pos_of_pos _ ne',
       Real.log_rpow hx, Real.scaleBot_coe]
   mono_kernel hf hi h := by
@@ -268,6 +268,7 @@ theorem _root_.Cone.PriceAt.scale_real {«X»} [Finite «X»] «L» («T» : «X
   simp [AbsoluteValue.FlexPrice.real, Cone.PriceAt.scale, AbsoluteValue.PlanePrice.priceScale]
   cases p.price.val _ «T» <;> simp [Real.scaleBot_coe]
 end
+open Classical
 section
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -291,7 +292,7 @@ theorem _root_.Gauss.Arena.Generic.scale {g} (hg : OVal g) : a.scale g K Generic
   change p.av _ ^ g⁻¹ = _
   rw [h, Real.exp_mul.infer2.symm]
   grind
-variable {«K» A : Type} [Field «K»] [NumberField «K»] [Field A] (i : «K» →+* A)
+variable {«K» A : Type} [NFld «K»] [Field A] (i : «K» →+* A)
 structure _root_.RingHom.System where
   «B» : Type
   [field : Field «B»] [charZero : CharZero «B»]
@@ -496,7 +497,7 @@ theorem _root_.Nat.Primes.LocalModel.lift_av x : F p «L».av «L».lift i x := 
 def _root_.Nat.Primes.LocalModel.lift_red_sub := «L».red_eq_iff eK «L».lift_mem hx eK «L».red_lift
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-abbrev _root_.Nat.Primes.Modp («p» : Nat.Primes) («R» : Type) [CommRing «R»] := «R» ⧸ Ideal.span {T
+abbrev _root_.Nat.Primes.Modp («p» : Nat.Primes) «R» [CommRing «R»] := «R» ⧸ Ideal.span {T
     p.val «R»}
 abbrev _root_.Nat.Primes.modp «p» {«R»} [CommRing «R»] : «R» →+* Nat.Primes.Modp «p» «R» :=
     Ideal.Quotient.mk.infer1
@@ -545,7 +546,7 @@ lemma _root_.Segre.labels {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.
   exact mk φ By.simp_all
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-open Classical
+
 variable {«S» «K» X₁ I₁ : Type} [Field «K»] {«W» : Finset «S» → ℝ} {v₁ : AbsoluteValue «K» ℝ}
     [Finite X₁] [Fintype I₁] («P» : «W».Price v₁) {«L» : Layout «S» X₁} {s : Finset «S»} (hs :
         s.Nonempty) (hL : «L».supp ⊆ s)
@@ -729,7 +730,7 @@ def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr
           ExtendedRiemannHypothesis.logBot_one.le : Real.soft 0 (Real.logBot p v f ·) ≤ 0)
     apply le_of_tendsto_of_tendsto Res hp <| hp .. |>.add w V le_rfl.continuous_soft.tendsto _ comp
         tendsto_pi_nhds.mpr ν z ExtendedRiemannHypothesis.continuous_logBot.tendsto _ K comp tr _
-    obtain ⟨s,c,g,he⟩ := hf
+    let L s c g he := hf
     have auxLemma x s : tail i l φ i (∏ j ∈ s, g j x) = ∏ j ∈ s, φ i G g j x
     induction s using Finset.induction_on
     simpa using m.one
@@ -841,7 +842,7 @@ lemma _root_.AbsoluteValue.FlexPrice.continuous_real :
 lemma _root_.Layout.exists_split {«S» «X»} [FiniteNE «X»] «L» i : ∃ (A Y : Type) (_ :
     Finite A) (_ : Finite Y) (_ : Nonempty A) («R» : Layout «S» Y) (e : «X» ≃ _), Nat.card F
     «L».Leg i = Nat.card A ∧ i ∉ R.supp ∧ «L» = V X Layout.atom i A prod «R» comap e := by
-  classical
+
   let := «L».legEquiv.trans <| Equiv.piSplitAt i _
   refine ⟨_, _, inferInstance, J, inferInstance, Layout.pi ν j Layout.atom j.val _, this, rfl,
       J, J⟩
@@ -880,7 +881,7 @@ lemma _root_.Function.Price.move_on («L» : Layout ..) («T» : «X» → «K»
     Local i «L».supp i ∉ s → f i = g i) :
     |p.real F «L».map f «T» - p.real F «L».map g «T»| ≤
       ∑ i ∈ s, «W» {f i,g i} * Real.log w Nat.card «L».Leg i := by
-  classical
+
   induction s using Finset.induction_on generalizing f
   simp [«L».map_congr μ i hi h i hi By.simp]
   rename_i i s hi ih

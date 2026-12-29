@@ -13,12 +13,14 @@ import OAI.M147
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- From OAI/NumberTheory/Beal/Width/Result.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
+local instance {ι α : Type} [Finite α] [Nonempty α] : FiniteFamily (fun _ : ι => α) :=
+  FiniteFamily.mk
 noncomputable section
 variable {D₁ : ℕ}
 section
 open NumberField Matrix Real Pointwise Kronecker
 section
-variable («K» : Type) [Field «K»] [NumberField «K»]
+variable («K» : Type) [NFld «K»]
 local notation "ΣK" => «K» →+* ℂ
 open ComplexConjugate
 def _root_.Width.fold (z : ℂ) := z.re + z.im
@@ -195,7 +197,7 @@ def _root_.Function.miss («p» : «K» → Y) : Y → ℝ :=
 def _root_.Width.ker y := fee W x₁ y T F Fintype.card Y ℝ
 theorem _root_.Width.expect_ker : K 𝔼 y, Width.ker x₁ y := by
   simp [Fintype.expect_eq_sum_div_card, Width.ker]
-variable [Field «K»] [NumberField «K»] (v₁ : FinPlace «K»)
+variable [NFld «K»] (v₁ : FinPlace «K»)
 local notation "Q" => Module.finrank ℚ «K»
 def _root_.FinPlace.widthRes (v : FinPlace «K») := _ ⧸ v.asIdeal
 instance : Field <| FinPlace.widthRes v₁ := Ideal.Quotient.field.infer1
@@ -238,9 +240,9 @@ theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v₁ B₁ «L» �
   have hv : vf.Injective
   intro x y h
   refine s.vec.injective F funext ν i sub_eq_zero.mp J
-  have : v₁.resRed (s.vec x i - s.vec y i) = 0 := by
-    simp
-    exact sub_eq_zero.mpr F h.congrFun i
+  have : v₁.resRed (s.vec x i - s.vec y i) = 0
+  simp
+  exact sub_eq_zero.mpr F h.congrFun i
   have h := aux x y i
   let x := s.vec x i - s.vec y i
   by_contra hne
@@ -282,7 +284,7 @@ theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v₁ B₁ «L» �
     simp [Width.expect_ker]
     have auxLemma («p» : s.X → this) : 𝔼 y, p.miss y ≤ 𝔼 x, 𝔼 z, Width.ker F «p» x F «p» z
     have auxLemma (x z : this) : 𝔼 y, Width.ker x y * Width.ker z y = Width.ker x z
-    simp only [Width.ker.eq_def z, mul_sub, mul_one, Finset.expect_sub_distrib, Width.expect_ker,
+    simp [Width.ker.eq_def z, mul_sub, mul_one, Finset.expect_sub_distrib, Width.expect_ker,
         sub_zero, mul_ite, MulZeroClass.mul_zero]
     rw [Fintype.expect_eq_sum_div_card, Finset.sum_ite_eq, ite_eq_left Finset.mem_univ.infer1,
       mul_div_cancel_right₀ _ By.positivity]
@@ -294,7 +296,8 @@ theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v₁ B₁ «L» �
         split
         positivity
         rename_i h
-        have this x : «p» x ≠ y := By.tauto
+        have this x : «p» x ≠ y
+        tauto
         simp [Width.ker, this]
       p _ := by
         simp_rw [pow_two, Finset.expect_mul, Finset.mul_expect]
@@ -372,7 +375,7 @@ end
 
 variable {«K»} [Field «K»]
 section
-structure _root_.Nat.widthLow («K» : Type) [Field «K»] [NumberField «K»] D where
+structure _root_.Nat.widthLow («K» : Type) [NFld «K»] D where
   gt : 1 < D
   ι : Type
   [fin : Fintype ι]
@@ -450,7 +453,7 @@ abbrev _root_.Nat.widthLow.Digits := Q i Fin G «L».len q i → «L».k i
 def _root_.Nat.widthLow.signal (z : «L».Digits q₁) j := «L».table μ i «k» z i F finProdFinEquiv fee
     «k» j
 end
-structure _root_.Nat.Setup «K» [Field «K»] [NumberField «K»] D₁ where
+structure _root_.Nat.Setup «K» [NFld «K»] D₁ where
   angle : _root_.Angle
   q : ℕ
   pos : OVal q
@@ -884,7 +887,7 @@ variable ( hx : Ultrafilter.Series.World.Side W₁ g₁ Bool.false s₁ x₁ ) (
     Ultrafilter.Series.World.Side W₁ g₁ Bool.true t y ) ( hh : ν h ≤ s₁ + t )
 include hx hy hh
 theorem _root_.Ultrafilter.Series.World.Side.combine
-    {«G» } [Finite.Each «G»] [AddCommGroup.Each «G»] (f : Q i «X» → Y → «G» i) : W₁.Has
+    {«G» } [FiniteGroups «G»] (f : Q i «X» → Y → «G» i) : W₁.Has
     (Plane.probeMask (I := g₁.all) g₁.mid h.coneUp) μ i «w» f i G x₁ i «w» <| y i «w» := by
   let L a ha hb hc : E a (J Local r g₁.left r.temp a ≤ g₁.widthWiden s₁) ∧ (J Local r g₁.right
       r.temp a ≤ g₁.widthWiden t) ∧ J Local r g₁.mid h ≤ r.temp a := by
@@ -975,7 +978,7 @@ def _root_.Nat.Setup.Run.digits a i (z : r.large.Assign) (j : Bool × Fin F P.N 
   z a j.1 |>.2 i j.2
 def _root_.Nat.Setup.Run.pfx a i («k» : P.CO i) z :=
   P.L.clip i X k.val P.q <| r.large.out a F P.slot «k» z
-def _root_.Nat.Setup.Run.mask {«G»} [Finite.Each «G»] [AddCommGroup.Each «G»]
+def _root_.Nat.Setup.Run.mask {«G»} [FiniteGroups «G»]
     (s : ℝ) i : P.CO i → Cone.Sector.Probe «L» P.angle.all «G» :=
         ν «k» Plane.probeMask P.angle.mid p Real.coneUp Nat.og F P.N i s r.H «k»
 def _root_.Nat.Setup.Run.Given (h : Q i _ → ℝ) := ∀ a i j, W.At F Real.coneUp G h i j.2 μ z «w»
@@ -1194,7 +1197,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
   have := lo a b (σ • P.L.signal · j)
   apply FinPlace.ScaledModel.RealizesProfile.up_of_exact ..
   apply this.floor.hasTapMod_of_at (c := c) this.typed this.high
-  intro _ _
+  intros
   simp
   have := r.nonneg
   exact r.top_le.trans By.linarith R Angle.le_widen _ By.positivity
@@ -1277,7 +1280,7 @@ def _root_.Nat.Setup.Run.sees_independent «T» : W.Sees G r.independent «L» �
   simp  [Ultrafilter.Series.World.sees_pi]
   rfl
 end
-variable [Field ι] [NumberField ι]
+variable [NFld ι]
 section
 variable («P» : Nat.Setup ι D₁)
 def _root_.Nat.Setup.solo := P.packet J S _ Unit P.S.leaf
@@ -1322,7 +1325,7 @@ def _root_.Nat.Packet.slicesTaps [DecidableEq «J»] «B» h m : (P.taps («B» 
     Cone.Env.Cmd.pull]
   refine rfl.sum_congr Local j rfl.sum_congr Local a rfl.sum_congr Local i congrArg (ν t
       Cone.Env.Cmd.testRun ..) <| Cone.Env.Tap.ext rfl (funext ν x J) rfl
-  simp only [Cone.Env.Tap.pull_x, Nat.Packet.rowTap, Function.comp_apply, Nat.Packet.row,
+  simp [Cone.Env.Tap.pull_x, Nat.Packet.rowTap, Function.comp_apply, Nat.Packet.row,
     Fintype.sum_prod_type, Matrix.kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one,
     MulZeroClass.mul_zero, ite_mul, MulZeroClass.zero_mul, Finset.sum_ite_eq, Finset.mem_univ]
   rfl
@@ -1371,7 +1374,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       simp [Nat.Setup.Run.mask]
       apply X r.unit.hasTapMod_of_mulVec (ν a r.large.sees_taps.mp h.2 |>.2 ..) a send k
           P.L.clip .. |>.toAddMonoidHom
-      intro _ _
+      intros
       rw [map_nsmul, nsmul_eq_mul, ← map_natCast Res P.L.clip]
       apply mul_eq_zero_of_left
       erw [Ideal.Quotient.eq_zero_iff_mem, Nat.cast_pow]
@@ -1405,12 +1408,12 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       conv => rhs; ext z; erw [Finset.sum_fn.infer2.symm]
       erw [Finset.sum_fn.infer2.symm]
       apply Ultrafilter.Series.World.has_sum
-      intro _ _
+      intros
     rename_i d _ e _
     split_ifs
     apply side .. |>.combine Res side ..
     rename_i he
-    rw [← he]
+    rw [he.symm]
     dsimp only
     rw [Nat.og, Nat.ig, Nat.ig, add_add_add_comm .., mul_add.infer3.symm, Nat.cast_add.infer2.symm,
         (by
@@ -1454,9 +1457,9 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       (Ultrafilter.Series.purePlus «L».series g n «F» H).cost := by
     let hi := «L».series.purePlus g n «F» H
     let c := Nat.center n H
-    have hc : Z c := by
-      unfold c Nat.center
-      positivity
+    have hc : Z c
+    unfold c Nat.center
+    positivity
     have : Ultrafilter.Series.Read.Interp _ hi _ <| «L».series.purePair g n «F» J k c k c + H
     refine (Ultrafilter.Series.Read.interp_finset_sup Local i Ultrafilter.Series.Read.interp_tap _
         <| mid <| Width.ig_rev ..).sup <| Ultrafilter.Series.Read.interp_finset_sup Local r
@@ -1488,7 +1491,8 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
           let f : Function.End <| Bool × n.Fin → «F» := μ x i x fee i.1 i.2.rev
           have : Function.Involutive f := ν x funext ν i by simp [f]
           let A (_ : «L».ι) := Angle.segreEnv g n «F»
-          have he j : A j |>.«Local» F A j f := By.tauto
+          have he j : A j |>.«Local» F A j f
+          tauto
           have hi j : A j |>.IsIso _ this.toPerm := Cone.Env.isIso_iff.mpr mk F he j he j
           refine le_trans F LE.le.cost_mono ?_ V w Filter.Eventually.cost_comap
               Filter.Eventually.of_forall hi _ le
@@ -1545,7 +1549,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   have hq : g.r 10000000 ≤ (P.q : ℝ) :=
     V g.cast_n 10000000 ge.trans (Nat.cast_le.mpr hs.q_lo)
   have gain {H} (hH : 0 ≤ H) (hh : H ≤ g.r 500000) {n : ℕ} (lo : g.r 9000000 ≤ ν n)
-    (hi : ν n ≤ g.r 200000000) («F» : Type) [Finite «F»] [Nonempty «F»] :
+    (hi : ν n ≤ g.r 200000000) («F» : Type) [FiniteNE «F»] :
     P.angle.ω * log F Nat.card «F» * M M 2 n C H g.ρ ≤ Angle.widthGain P.angle n H w log Nat.card
     «F»
   rw [Width.gain_eq, mul_sub.infer1]
@@ -1570,7 +1574,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   intro hH hh
   have := congrArg J S n ℕ F log n P.L.prod_card
   simp [Real.log_prod] at this
-  rw [mul_assoc 2 _, ← this, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
+  rw [mul_assoc 2 _, this.symm, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_le_sum Local i J
   apply le_trans _ <| gain hH hh ..
   simp

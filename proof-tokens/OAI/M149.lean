@@ -55,7 +55,7 @@ set_option maxHeartbeats 1000000 in
 theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»] [Profiles] [JetAPI
     «K»] (hpnt : PrimeEstimate.Result) «P» (s : Spectral.Input «K») :
         WindowPrice.System.neutralSubstitutionRule «P» s := by
-  intro «X» «J» _ _ _ A Y «T» hY hT κ hk δ hδ hs «S» H hS hSH
+  intro «X» «J» _ _ A Y «T» hY hT κ hk δ hδ hs «S» H hS hSH
   have ht j := V Real.cyclicFreq.width_pos.trans_le F hY.1 j le
   have : Continuous ν d P.C.cost <| «T» + Y.taps d
   suffices h : ConvexOn .. from continuousOn_univ.mp <| h.continuousOn isOpen_univ
@@ -180,7 +180,8 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     let y := σ • Y.neutralSubstitutionSignal (μ j ω (x j ω).1) j
     let b := a.χ i
     have hw : «L».RealizesProfile «W» c G V D i up 0 t <| y «k»
-    have : Q l Ultrafilter.Series.World.RealizesRow «W» c F D i t F b l y := By.tauto
+    have : Q l Ultrafilter.Series.World.RealizesRow «W» c F D i t F b l y
+    tauto
     simp only [Ultrafilter.Series.World.RealizesRow, MulZeroClass.zero_mul, Band.lid_zero] at this
     let a i := b.repr G Pi.single «k» 1 i
     refine Finset.univ.linearCombination (ν i a i / V NeutralSubstitution.Row.clearRow F b i d)

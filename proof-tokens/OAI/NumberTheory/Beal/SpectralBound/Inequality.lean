@@ -28,7 +28,7 @@ def _root_.Nat.segreInputs.segreSign : Nat.segreInputs «K» → ℝ := ν i if 
 def _root_.Real.segreBound e (x : ℝ × R F Nat.segreInputs «K» ℝ) := names e * (S i x.2 i - √B (μ S i
     i.segreSign * x.2 i) S i x.2 i * B F x.2 i x.1 - ν K.segreLoss * x.1)
 theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
-  bound «B» _ _ {«p» Ω} «u» «L» b rate rfl _ _ «K» «S» d h s a e «M» hs hes he ha ex bonus :=
+  bound «B» _ {«p» Ω} «u» «L» b rate rfl _ _ «K» «S» d h s a e «M» hs hes he ha ex bonus :=
       by
     let «T» : Nat.Primes.Trial .. := .«mk» «u» «L» b rate «S» d h _ hs _ ex
     rw [Finset.mul_sum]
@@ -72,7 +72,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           rw [Finset.mul_expect.infer3.symm, Finset.expect_sub_distrib, Fintype.expect_const,
               Finset.expect_sub_distrib,
             Finset.expect_sum_comm]
-          apply mul_le_mul_of_nonneg_left _ <| By.positivity
+          apply mul_le_mul_of_nonneg_left _ By.positivity
           gcongr
           rename_i i _
           exact (Degree.Segre.marginal («X» := ν i Nat.WeakComposition ..) .. R hy i).ge
@@ -364,7 +364,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
                 Spectral.Input.State.sees_ask, Finset.mem_univ, forall_true_left] at hx
               simpa [Spectral.Input.cipherVal, Pi.add_def, Pi.neg_def] using! hs.add F V
                   FinPlace.ScaledModel.Feeds.exact J receipt J receipt hx.1.2.1.2 j F s.slot τ smul
-                      J M 1) z.small «F» (μ v hv by_contra ν h hv
+                      L 1) z.small «F» (μ v hv by_contra ν h hv
            (z.covers.flag v h).1) hd, ν v div_le_div_of_nonneg_right W P.dom v S.κ_pos
                S.archive_pure hpos.le, by
     intro v

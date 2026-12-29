@@ -4,7 +4,7 @@ variable {«K» : Type}
 section
 open NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
+variable [NFld «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
 structure _root_.FinPlace.ScaledModel.RealizesProfile («W» : «L».series.World) (c : Beal.Cut) f
     x where
   typed : W.Typed c.I x

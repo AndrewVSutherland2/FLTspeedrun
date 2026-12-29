@@ -99,7 +99,7 @@ theorem _root_.Spectral.Input.State.oldMarks_eq_sum : S₁.oldMarks = S x ∑ z 
     fee x i z S₁.top := by
   rw [Spectral.Input.State.oldMarks, Nat.Packet.markers, Fintype.sum_prod_type]
   apply rfl.sum_congr
-  intro x _
+  intros
   rw [Finset.sum_comm]
   exact rfl.sum_congr Local i congrArg.infer1 Multiset.map_univ.infer2.symm
 theorem _root_.Spectral.Input.State.oldMarks_pure : S₁.oldMarks.Pure := S₁.P.markers_pure.infer2
@@ -315,7 +315,7 @@ theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Real.cyclicFreq.echoProfi
     _ Local r Real.cyclicFreq.le_depth hk ..
   exact Measurable.ite w this.measurable.inter Real.cyclicFreq.measurableSet.preimage By.fun_prop
     By.fun_prop measurable_const
-  intro _ _ h
+  intros
   apply ite_eq_right
   grind
 end
@@ -335,7 +335,7 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
         C E.len η * ν Real.cyclicFreq.width ≤ ∑ «p» ∈ «u».echoPrimes «w», Real.cyclicFreq.echoAmount
             κ
             «E» «p» := by
-  intro hlo hhi hη
+  intros
   have hi «p» (_ : «p» ∈ «u».echoPrimes «w»)  :=
       by simpa using hk.echoWindow «E» «p» |>.logIntegrable
   have := Real.cyclicFreq.pos

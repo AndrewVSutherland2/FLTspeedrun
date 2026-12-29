@@ -7,7 +7,7 @@ abbrev _root_.MvPolynomial.coeff {σ «R»} [CommSemiring «R»] m («p» : MvPo
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {ν₂} {«J» ν₁ : Type}
 noncomputable section
-def _root_.Gauss.intPoly («ν» A : Type) [Field A] : Subring <| MvPolynomial «ν» A :=
+def _root_.Gauss.intPoly «ν» A [Field A] : Subring <| MvPolynomial «ν» A :=
   MvPolynomial.map X integralClosure ℤ A toSubring.subtype |>.range
 variable [Field «J»] [Finite ν₁] {v : AbsoluteValue «J» ℝ} («p» : v.FlexPrice ν₂) («L») {«T» : ν₁ →
     «J»}
@@ -69,14 +69,15 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
   simp at hl
   let receipt n hn hl := (Filter.eventually_gt_atTop 0 K and hl.eventually_le_const hε).exists
   let D := Finset.univ.biUnion (Nat.tpow «P» n · |>.support)
-  have hD : Q x (Nat.tpow «P» n x).support ⊆ D := By.grind
+  have hD : Q x (Nat.tpow «P» n x).support ⊆ D
+  grind
   have hsmall : this.flatWidth * Real.log D.card ≤ n * ε := by
     rcases D.eq_empty_or_nonempty with hd | hd
-    simp [hd]
+    simp_all
     positivity
     rw [mul_div_assoc.infer3.symm, mul_assoc, div_le_iff₀' By.positivity] at hl
     apply le_trans _ hl
-    apply mul_le_mul_of_nonneg_left _ (p.price.width_nonneg _ hs)
+    apply mul_le_mul_of_nonneg_left _ <| p.price.width_nonneg _ hs
     rw [Real.log_pow.infer2.symm]
     apply Real.log_le_log
     positivity
@@ -93,7 +94,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
       let receipt x _ hx := Finset.mem_biUnion.mp hd
       apply V MvPolynomial.le_totalDegree hx trans
       apply MvPolynomial.totalDegree_finsetProd.infer2.trans
-      apply le_trans (Finset.sum_le_card_nsmul.infer2 m J)
+      apply le_trans <| Finset.sum_le_card_nsmul.infer2 m J
       simp
       exact cap Finset.le_sup (f := J V «P» totalDegree) Finset.mem_univ.infer1
   have hL' := «L».supp_pow n R (by simp [this] : «L».supp ⊆ this)
@@ -105,7 +106,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
   rw [dec] at this
   let receipt d hne' h := p.price.exists_term_real hs hL' this
   have  := right_ne_zero_of_smul hne'
-  rw [← dec, P Gauss.real_tpow hne, P Gauss.real_smul F left_ne_zero_of_smul hne' this,
+  rw [dec.symm, P Gauss.real_tpow hne, P Gauss.real_smul F left_ne_zero_of_smul hne' this,
       Fintype.card_coe,
     Finsupp.mon_radius («w» := -«w») hz, Real.log_exp, map_neg, sub_eq_neg_add.infer2.symm] at h
   have : tail eK d.val.gaussCoeff := ν hh by
@@ -317,7 +318,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         simp [Finsupp.gaussMon, Finsupp.prod, hg]
         apply le_of_mul_le_mul_left _ two_pos
         convert ih _ he.erase_ssubset By.grind _ b J using 1
-        norm_num [b, ← two_mul,this,← Finset.mul_sum]
+        norm_num [b, ← two_mul,this,Finset.mul_sum.infer3.symm]
         ring
         intro z hz
         rw [two_mul]
@@ -326,7 +327,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         refine Finset.sum_le_sum Local x J
         rw [Finset.sum_erase_eq_sub he, show K b .. by
             simp [b, hge], MulZeroClass.mul_zero, sub_zero]
-        conv_rhs => rw [← one_mul S _, ← this, norm_mul.infer2.symm]
+        conv_rhs => rw [← one_mul S _, this.symm, norm_mul.infer2.symm]
         apply le_of_eq_of_le _ norm_add_le.infer2
         simp_rw [Finset.mul_sum, Finset.sum_add_distrib.symm]
         congr with m

@@ -10,7 +10,7 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) 
     Function.Surjective f) (d : Q i «X» i →+ «X» i) : P.pull d = ⊥ → (R i x f i x = 0 → E z d
     i z = x) → ∃ «Q» : «L».BProbe I Y, Q.pull f = «P» ∧ Q.Ceil t :=
   by
-  intro kill hk
+  intros
   have hF := P.floor.tap_le_push hf
   have he := P.floor.pull_push_of_kernel f hf <| by
     intro «W» x hx hz
@@ -28,8 +28,8 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) 
 def _root_.NumberField.RingOfIntegers.mulBy (a : 𝓞 «K») {n} : ι → n.ModO «K» →+ Nat.ModO «K» n :=
   .mulLeft F n.modO a
 variable [NumberField «K»] {b} {«P» : Nat.Primes.Prism «p» «K»} {«T» : «L».Frame «P» b} {Y₁}
-    [Finite.Each Y₁] [Nonempty.Each
-  Y₁] (g : Q i Y₁ i → «X» i)
+    [FiniteFamily Y₁]
+     (g : Q i Y₁ i → «X» i)
 theorem _root_.Ultrafilter.Series.Frame.lit_mulBy (A : «L».BProbe I T.X) a :
     V A.pull T.lit pull a.mulBy = X T.C.star F P.of a A pull T.lit := T.lit_star .. |>.symm
 theorem _root_.Jets.down_mulBy {n} [NeZero t] [NeZero n] (hd : t ∣ n) («Q» : «L».BProbe I _) (a : 𝓞

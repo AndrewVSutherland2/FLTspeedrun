@@ -2,8 +2,9 @@ import OAI.M178
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
 import OAI.M176
 noncomputable section
+open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {K₁} [Field K₁] [NumberField K₁] {A₁} [Field A₁] {i : K₁ →+* A₁} {«S» : i.System} («Q» :
+variable {K₁} [NFld K₁] {A₁} [Field A₁] {i : K₁ →+* A₁} {«S» : i.System} («Q» :
     «S».Zoom)
 theorem _root_.RingHom.System.Zoom.tendsto_b_real : Filter.Tendsto (ν j T F Q.b j ℝ) Q.U
     Filter.atTop := tendsto_natCast_atTop_atTop.comp Q.tendsto_b
@@ -54,7 +55,7 @@ variable {«K» «X» «J» D} [NFld «K»] {A : Cone.Env «X»} {N} («P» : A.
 
 variable [Finite «X»]
 section
-open Classical
+
 variable («σ» : «K» →+* ℂ) («w» : A.Win «K»)
 def _root_.Cone.Env.Mux.rad i (j : Fin u N) :=
   Real.log w j.prob P.base i/2 - V P.win i rms - Real.log ‖σ V P.win i d‖
@@ -159,7 +160,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   have auxLemma (P₁ : (Z.I → D₁ → FnR ℕ) → Z.U.Asymptotic) f (g : D₁ → Z.U.Asymptotic)
     (h : ∀ s a b, (Q j K a j s) → (Q j b j s = f j s) → (R j t t ≠ s → b j t = a j t) → P₁ a ≤ P₁
         b + g s) : P₁ 0 - P₁ f ≤ S s g s
-  classical
+
   suffices ∀ «T» : Finset D₁, P₁ 0 ≤ P₁ ((«T» : Set D₁).indicator <| f ·) + L s «T» F g s by
     rw [sub_le_iff_le_add']
     simpa using this Finset.univ
@@ -204,7 +205,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
        «R» _ |>.signal_typed eK P P P₁.rig_typed ..,
        V «R» F Z.b j av_signal_lt _ S₁.arena.emb _ s Real.exp_pos.infer1 <| By.tauto,
        By.simp, P Function.charges_mono F Z.b_pos_real j hε.le _, by
-         intro n _ «k»
+         intros
          unfold Function.powerPriceCharges
          rw [Finset.mul_expect.infer3.symm]
          exact mul_le_mul_of_nonneg_left (PowerPrice.expect_pen_le G mul_pos F P₁.weight_pos s
@@ -405,7 +406,7 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
   simp_rw [H, mul_add, Finset.sum_add_distrib, (((by
     simp only [Cone.Env.Mux.duesInf, Finset.expect_sum_comm, Finset.mul_expect.infer3.symm]
     unfold Cone.Env.Mux.dues
-    classical
+
     generalize (Finset.univ : Finset D) = s
     induction s using Finset.induction_on
     simpa using Weighted.total_zero («K» := «K»)

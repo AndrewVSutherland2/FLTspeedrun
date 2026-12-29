@@ -1,0 +1,8 @@
+{
+  "submitter": "Andrew Sutherland",
+  "models": [
+    "GPT 6.3 Astra",
+    "Claude Opus 5.6"
+  ],
+  "summary": "Record 8 of Source tokens, ported to Lean v4.38.0-rc2 and Mathlib v4.38.0-rc2."
+}

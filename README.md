@@ -29,7 +29,8 @@ and the data behind the [leaderboards](https://andrewvsutherland2.github.io/FLTs
   instructions. Record 17 of the two leaderboards of canonical bytes scores 33,920,067 and
   158,727,714 bytes. Record 8 of Source tokens has 1,046,985 tokens. Record 13 of Checking cost
   takes 1,312 billion instructions. Record 0 of Lines of code, which is record 8 of Source tokens
-  carried over to a newer Lean, has 81,800 lines.
+  carried over to a newer Lean, has 81,800 lines. OpenAI's proof is the baseline there too, but not
+  a record ([see below](#lines-of-code)).
 - **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
   [`proof-axioms/`](proof-axioms), [`proof-tokens/`](proof-tokens), [`proof-cost/`](proof-cost) or
   [`proof-lines/`](proof-lines) at least 0.5% smaller on its leaderboard. See [How to
@@ -184,8 +185,9 @@ and the score from the axioms by 22.45%. Source tokens, added later, begins with
 these records, 0 to 8, over which the number of tokens fell by 50.64%.
 Checking cost, added after them, begins with fourteen proofs that had been records of Bytes from
 the axioms, chosen as if the leaderboard had existed from the first day. Lines of code, the last to
-be added, begins with a single proof, record 8 of Source tokens, carried over to a newer version of
-Lean ([RULES.md, section 7](RULES.md#7-records)).
+be added, begins with a single record, the proof of record 8 of Source tokens, carried over to a
+newer version of Lean ([RULES.md, section 7](RULES.md#7-records)). OpenAI's proof is its baseline as
+well, but it is not a record there ([see below](#lines-of-code)).
 
 ## How the scores work
 
@@ -359,10 +361,13 @@ lines than the same steps as tactics, and one call of a strong tactic takes fewe
 argument that explains itself. The condition on tokens and the minimum of 0.5% limit what packing
 alone can gain, but they do not exclude it.
 
-OpenAI's original proof defines tactics and notation of its own, so it could not enter this
-leaderboard. For comparison, an earlier version of the counter that refuses nothing gives about
-156,400 lines for it, and gives 81,800 lines for record 0, as the judge's counter does. This is a
-reference number and not a record.
+The leaderboard page measures the progress from OpenAI's original proof, as on the other
+leaderboards. This proof defines tactics and notation of its own, so it could not enter Lines of
+code and is not a record there. It was counted for comparison, in the same layout and by the same
+counting rules, and has 156,429 lines. The judge's counter refuses a file that defines syntax, so
+this count was made with a version of the counter that also reads the syntax which a file defines.
+One import was added to one file, `OAI/NumberTheory/Beal/Klein/Definitions.lean`, so that Lean 4.38
+can read it. For record 0 this version gives 81,800 lines, as the judge's counter does.
 
 The programs that count are in [`judge/lines/`](judge/lines). You can
 [run them yourself](#checking-a-proof-for-lines-of-code). The exact definition is in

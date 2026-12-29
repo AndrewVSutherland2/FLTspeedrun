@@ -14,7 +14,7 @@ import cfg as config
 import fltscore as fs
 import build_export, judge, run_kernels, sandbox
 import test_fltscore as T
-from lines import measure, names, source_rules
+from lines import measure, names
 
 CONFIG = os.path.join(JUDGE, "config.json")
 RAW = config.load()[0]
@@ -44,31 +44,6 @@ def config_with(name, change):
     return put(name, c)
 
 
-# ----------------------------------------------------------------------------- the rules that need no Lean
-def test_source_rules():
-    words = source_rules.forbidden_words()
-    broken = lambda text: [(v["rule"], v["line"], v["word"]) for v in source_rules.check([("A.lean", text.encode("utf-8"))])["violations"]]
-    missed = [w for w in words if broken("import Mathlib\n\n%s foo\n" % w) != [("command", 3, w)]]
-    check("every word of the list is refused where a command begins (%d words)" % len(words), not missed and len(words) > 100, missed[:9])
-    must = ("syntax macro macro_rules elab elab_rules notation notation3 infix infixl infixr prefix postfix declare_syntax_cat "
-            "run_cmd run_elab run_meta initialize simproc #eval #print #check #synth #reduce #guard_msgs").split()
-    check("the list has the commands that everybody knows", set(must) <= set(words), set(must) - set(words))
-    for text in ("local notation \"x\" => 1\n", "open Nat in\nscoped syntax \"x\" : term\n", "@[simp] macro \"x\" : term => `(1)\n",
-                 "set_option autoImplicit false in run_cmd pure ()\n", "theorem a : True := trivial#eval 1\n", "/- a /- b -/ -/#eval 1\n",
-                 "@[simproc] def x := 1\n", "«macro» x\n", "def a := \"\\\"\"\n#check' a\n"):
-        check("refused: %r" % text, [r for r, _, _ in broken(text)] == ["command"] or "macro" in text and broken(text), broken(text))
-    for text in ("-- #eval 1, notation\n/- macro\n#print -/\ndef a := 1\n", 'def a := "notation #eval"\n', "theorem List.prefix_a : List.prefix = 1 := h.syntax\n",
-                 "theorem a : #s = 1 := #(s)\n", "def myMacro := notation' + elab2\n", "example := x.macro.elab\n"):
-        check("allowed: %r" % text, not broken(text), broken(text))
-    check("lexical errors are violations", [r for r, _, _ in broken("def a := 1\n/- open")] == ["lexical"]
-          and [r for r, _, _ in broken('def a := "open')] == ["lexical"])
-    r = source_rules.check([("A.lean", b"def a := 1 -- \xff\n")])
-    check("a file that is not UTF-8 is refused", not r["ok"] and r["counts"] == {"lexical": 1}, r)
-    r = source_rules.check([("A.lean", b"#eval 1\n" * 3000), ("B.lean", b"macro\n")])
-    check("all violations are counted, the first ones listed", r["counts"] == {"command": 3001} and len(r["violations"]) == source_rules.MAX_LISTED
-          and r["violations"][499]["line"] == 500, (r["counts"], len(r["violations"])))
-
-
 # ----------------------------------------------------------------------------- check_source.py on this board
 def tree(name, files, project=None):
     top = os.path.join(TMP, name); d = os.path.join(top, "proof-lines")
@@ -93,15 +68,14 @@ def test_check_source():
     good = "import %s\ntheorem fermatLastTheorem : True := trivial\n"
     rc, r = check_source(tree("s1", {"FLT.lean": good % only_new})[0])
     check("check_source: a tree with the Lake files and a module of the base of the board", rc == 0 and r["board"] == "lines"
-          and r["token_rules"] == {"ok": True, "counts": {}} and r["stats"]["tokens"] > 0, r["errors"])
+          and "token_rules" not in r and r["stats"]["tokens"] > 0, r["errors"])
     rc, r = check_source(tree("s2", {"FLT.lean": good % only_old})[0])
     check("check_source: a module that only the other base has is refused", rc == 1 and "neither a module" in r["errors"][0], r["errors"])
     rc, r = check_source(tree("s3", {"FLT.lean": good % only_new}, os.path.join(JUDGE, "project"))[0])
     check("check_source: the Lake files of the other base are refused", rc == 1
           and [e.split(" ")[0] for e in r["errors"]] == ["proof-lines/lake-manifest.json", "proof-lines/lakefile.toml", "proof-lines/lean-toolchain"], r["errors"])
-    rc, r = check_source(tree("s4", {"FLT.lean": good % only_new + 'notation "x" => 1\n#eval x\n'})[0])
-    check("check_source: commands that define syntax or begin with # are refused", rc == 1 and r["token_rules"] == {"ok": False, "counts": {"command": 2}}
-          and "proof-lines/FLT.lean:3: notation: defines syntax" in r["errors"][0] and "'#eval'" in r["errors"][1], r["errors"])
+    rc, r = check_source(tree("s4", {"FLT.lean": good % only_new + "#eval 1\n"})[0])
+    check("check_source: the rules of the board are not its business", rc == 0 and "token_rules" not in r, r["errors"])
 
 
 # ----------------------------------------------------------------------------- the counter, with stubs
@@ -281,9 +255,9 @@ class Bench:
 
 def test_measure():
     b = Bench()
-    rc, r, text = b.run("print(%r)" % GOOD, proof=tree("w2", {"FLT.lean": "import Mathlib\nsyntax \"x\" : term\n"})[1])
-    check("measure: a rule of the source is broken: refused without the counter", rc == 0 and r["ok"] is False and r["lines"] is None
-          and r["counts"] == {"command": 1} and r["violations"][0]["line"] == 2 and r["counter"]["seconds"] is None, (rc, r, text))
+    rc, r, text = b.run("print(%r)" % GOOD, proof=tree("w2", {"FLT.lean": b"import Mathlib\ndef x := 1 -- \xff\n"})[1])
+    check("measure: a file that is not UTF-8: refused without the counter", rc == 0 and r["ok"] is False and r["lines"] is None and r["error"] is None
+          and "UTF-8" in r["problem"] and r["counter"]["seconds"] is None, (rc, r, text))
     rc, r, text = b.run("", board="main")
     check("measure: a board that is not ranked by lines", rc == 2 and r is None and "ranked by lines" in text, text)
     rc, r, text = b.run("", proof=os.path.join(TMP, "nothing"))
@@ -550,7 +524,6 @@ def test_record(v):
 
 
 def main():
-    test_source_rules()
     test_check_source()
     test_answers()
     test_plausible()

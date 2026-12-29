@@ -165,8 +165,16 @@ judge/build_lean4export.sh                         # the pinned exporter, into ~
 judge/fetch_base_table.sh "$HOME/flt/base.table"   # the published base table, 94 MB
 ```
 
-For the board `lines` do the same with `FLT_JUDGE_BOARD=lines` in the environment and other
-directories. Its base takes 8 GB too, and there is no exporter to build.
+The board `lines` has a base of its own, which takes 8 GB too, and a counter instead of the exporter
+(its version of Lean comes with one):
+
+```sh
+export FLT_JUDGE_BOARD=lines
+judge/setup_base.sh "$HOME/flt/base-lines"
+judge/fetch_base_table.sh "$HOME/flt/base-lines.table"
+judge/lines/setup.sh "$HOME/flt/line-counter"
+unset FLT_JUDGE_BOARD
+```
 
 For the board `cost`, install the instruction counter too. This needs `gcc` with the headers of the
 C library (packages `gcc` and `libc6-dev`). It goes into the directory of the Lean version that the
@@ -177,32 +185,40 @@ lean=$(elan run --install leanprover/lean4:v4.36.0 lean --print-prefix)
 judge/cost/setup.sh "$lean/counter"
 ```
 
-Then, for one leaderboard, set `board` to `main`, `axioms`, `tokens` or `cost`:
+Then, for one leaderboard, set `board` to `main`, `axioms`, `tokens`, `cost` or `lines`:
 
 ```sh
 (
   set -eu
-  board=CHOOSE                                    # main, axioms, tokens or cost
+  board=CHOOSE                                    # main, axioms, tokens, cost or lines
   metadata=submissions/YOUR-GITHUB-LOGIN.json     # your metadata file (RULES.md, section 3)
-  counter=
+  base=$HOME/flt/base
+  options=()
   case "$board" in
     main) proof=proof ;;
     axioms) proof=proof-axioms ;;
     tokens) proof=proof-tokens ;;
     cost) proof=proof-cost
-      counter=$(elan run leanprover/lean4:v4.36.0 lean --print-prefix)/counter ;;
-    *) echo "board must be main, axioms, tokens or cost"; exit 1 ;;
+      options=(--counter "$(elan run leanprover/lean4:v4.36.0 lean --print-prefix)/counter") ;;
+    lines) proof=proof-lines; base=$HOME/flt/base-lines ;;
+    *) echo "board must be main, axioms, tokens, cost or lines"; exit 1 ;;
   esac
   out=$(mktemp -d "$HOME/flt/$board.XXXXXX")
   echo "Results in $out"
   python3 -I judge/check_source.py --repo . --local --proof-dir "$proof" \
     --metadata "$metadata"                                 # the source rules (for tokens, its own too)
   tokens=$(python3 -I judge/flttokens.py count --dir "$proof" | sed -n 's/^tokens: \([0-9]*\) .*/\1/p')
-  judge/build_export.sh --board "$board" --proof "$proof" --base "$HOME/flt/base" \
+  if [ "$board" = lines ]; then                            # the lines and the rules of the source
+    python3 -I judge/lines/measure.py --board lines --proof "$proof" --base "$base" \
+      --counter "$HOME/flt/line-counter" --out "$out/lines.json"
+    options=(--line-report "$out/lines.json")
+  else
+    options+=(--tokens "$tokens")
+  fi
+  judge/build_export.sh --board "$board" --proof "$proof" --base "$base" \
     --out "$out"                                           # build and export, the board's time limit
-  python3 -I judge/judge.py verify --board "$board" --tokens "$tokens" \
-    ${counter:+--counter "$counter"} \
-    --export "$out/export.ndjson" --base-table "$HOME/flt/base.table" \
+  python3 -I judge/judge.py verify --board "$board" "${options[@]}" \
+    --export "$out/export.ndjson" --base-table "$base.table" --build-json "$out/build.json" \
     --current-record none --out "$out/judge"               # scores and kernels
 )
 ```
@@ -211,7 +227,7 @@ The token count is the score of the board `tokens`; on the other boards `judge.p
 On the board `cost` the judge runs Lean's kernel twice, the first time under the counter, which
 takes 1.5 to 3 times as long, depending on the machine.
 
-With `--current-record none` there is no record to compare with, so the judge runs both kernels,
+With `--current-record none` there is no record to compare with, so the judge runs all kernels,
 and the verdict `record` only means that the proof passed every check. To see whether it beats
 the published record, give the current record of your leaderboard instead of `none`, and add
 `--opened "$(date -u +%Y-%m-%dT%H:%M:%SZ)"` for a pull request that you open now, or the time at
@@ -225,10 +241,12 @@ for a new record (RULES.md, section 7). The current records are the last entries
 | `axioms` | `proof-axioms/` | `total.score` of the last entry of `boards.axioms` | `158727714` |
 | `tokens` | `proof-tokens/` | `source.tokens` of the last entry of `boards.tokens` | `1046985` |
 | `cost` | `proof-cost/` | `cost.instructions` of the last entry of `boards.cost` | see the table in RULES.md, section 7 |
+| `lines` | `proof-lines/` | `lines.lines` of the last entry of `boards.lines`, and its `source.tokens` with `--current-tokens` | `81800` and `1048631` (record 0) |
 
 On the board `tokens`, `flttokens.py check --dir proof-tokens` (which `check_source.py
 --proof-dir proof-tokens` also runs) tells you within seconds whether the judge would refuse
-the directory before building it.
+the directory before building it. On the board `lines`, `python3 judge/lines/local.py proof-lines` does
+so in about two minutes, and needs only elan and Mathlib's build cache.
 
 If you have already built the proof with `lake build` and only want the numbers,
 `judge/export_local.sh proof out.ndjson` exports without a sandbox (it runs the exporter
@@ -251,7 +269,7 @@ pin and limit.
 | `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
 | `tokens/` | the data of those rules: the symbol table and the vocabulary of the base, the words that record 8 uses, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
 | `cost/` | the score of the board `cost`: `setup.sh` installs the instruction counter, `count.py` counts, `icount_client.c` is the part of the counter that was written for this contest |
-| `lines/` | the score of the board `lines`: `measure.py` applies the source rules, runs the counter in the sandbox and writes the report for `judge.py`; `source_rules.py` with `forbidden_words.txt` are the rules that need no Lean; `setup.sh` installs the counter (none is chosen yet, so it fails) |
+| `lines/` | the score of the board `lines`: `setup.sh` builds and installs the counter, `measure.py` runs it in the sandbox and writes the report for `judge.py`, `counter/` is the counter with the rules of the board, `names.py` compares the names of the source with those of the export, `local.py` counts on the machine of a contestant |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
@@ -290,9 +308,9 @@ On a tree it also counts the source tokens of the directory (`stats.tokens`, by
 `flttokens.py`), for every board, and for a board whose configuration says
 `"source_rules": "flttokens"` (the board `tokens`) it applies the rules of `flttokens.py
 check`: each violation is an error that names the directory, the file, the line and the word,
-and the report has `token_rules` (`ok`, `counts` by rule). With `"source_rules": "lines"` (the board
-`lines`) it applies those of `lines/source_rules.py` in the same way. The project files and the modules
-that may be imported are those of the base of the board.
+and the report has `token_rules` (`ok`, `counts` by rule). The rules of the board `lines` need Lean's
+parser, so its counter applies them (below). The project files and the modules that may be imported are
+those of the base of the board.
 
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
 modules under the proof directories (`proof/`, `proof-axioms/`, `proof-tokens/`, `proof-cost/`,
@@ -420,9 +438,10 @@ written by hand and change only with the rules.
 
 ### `lines/measure.py --board lines --proof DIR --base DIR --counter DIR --out REPORT.json`
 
-Applies the source rules (no command that defines syntax, no command that begins with `#`), then runs
-the counter on a fresh copy of the permitted files, in the sandbox described below, with the
-limits of `line_counter` in the configuration of the board. The counter is one command. It prints one
+Runs the counter on a fresh copy of the permitted files, in the sandbox described below, with the
+limits of `line_counter` in the configuration of the board. The counter counts the lines and the tokens
+and applies the rules of the source. In the build job it does this before the build, and a violation
+stops the job; the count in the judge job is the one that decides. The counter is one command. It prints one
 JSON object with exactly the keys `score`, `tokens`, `violations` and `names`, and the head of the
 program says what it finds in the sandbox. The report has `ok`, `lines`,
 `tokens`, `violations`, `counts` (by rule), `code_lines` (the lines of code as they were written, by
@@ -451,6 +470,8 @@ from there with the pinned toolchain, in a few seconds:
   what keeps the code of a submission from running in it.
 - `counter/rules.txt`: the commands and attributes that are permitted, the options with their largest value, and
   the classes that may not be derived. `counter/kinds.txt`: the other kinds of syntax that are permitted.
+  What is not on a list is refused, so nothing has to be forbidden by name. `.github/SETUP.md`, section 8.11,
+  says how the lists may change while the board is open.
 - `count_entry.py` runs that program for each file, four at a time and each with 2 minutes, takes the
   result of each from a new file, and adds the numbers up. Anything unexpected is a failure, never a zero.
 

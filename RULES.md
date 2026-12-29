@@ -231,7 +231,7 @@ functions, structures, classes, instances and lemmas. It may not define tactics,
 and none of its code runs while it is built. Layout, comments and the length of names do not affect
 the score, so there is no reason to give them up.
 
-The exact rules are the following. Lean itself enforces rule 1 when the proof is built. Rules 2 to 8
+The exact rules are the following. Lean itself enforces rule 1 when the proof is built. Rules 2 to 7
 are checked on every `.lean` file of `proof-lines/` by the programs in
 [`judge/lines/`](judge/lines), which do not need a build.
 
@@ -245,22 +245,18 @@ are checked on every `.lean` file of `proof-lines/` by the programs in
    - An argument with a tactic as its default value, `(h : P := by tac)`, does not work in a
      declaration of the submission. Some lemmas of Mathlib have default arguments that fail for the
      same reason, for example those with `by finiteness`. Give the argument explicitly there.
-2. **Words.** No word of [`judge/lines/forbidden_words.txt`](judge/lines/forbidden_words.txt) may
-   occur outside comments and strings. These are the commands that define syntax, run code or
-   register it, such as `macro`, `notation`, `infix`, `simproc` and `initialize`, and the commands
-   that begin with a number sign, such as `#eval` and `#check`. The role of the word does not
-   matter, so a variable cannot be called `prefix` or `syntax` either. As a part of a longer dotted
-   name, as in `List.prefix`, such a word is permitted.
-3. **Commands and attributes.** Only the commands and attributes listed in
+2. **Commands and attributes.** Only the commands and attributes listed in
    [`rules.txt`](judge/lines/counter/rules.txt) may be used. They are the ordinary ones of Mathlib.
-   `deriving` may not be used for the classes that this file lists as `noderive`, such as `Repr` and
-   `ToExpr`.
-4. **Options.** `set_option` may set only the following options, also inside a term or a tactic
+   Not on the list are the commands that define syntax, run code or register it, such as `macro`,
+   `notation`, `infix`, `simproc` and `initialize`, and the commands that begin with a number sign,
+   such as `#eval` and `#check`. `deriving` may not be used for the classes that this file lists as
+   `noderive`, such as `Repr` and `ToExpr`.
+3. **Options.** `set_option` may set only the following options, also inside a term or a tactic
    block: `maxHeartbeats` from 1 to 1,600,000, `synthInstance.maxHeartbeats` from 1 to 400,000,
    `maxRecDepth` from 1 to 5,000, `exponentiation.threshold` from 1 to 6,000, `autoImplicit` and
    `relaxedAutoImplicit` to `false`, and the options that begin with `linter.`, `pp.` or `backward.`
    to `true` or `false`, except `linter.all` and `linter.ambiguousOpen`.
-5. **Kinds of syntax.** Every term, tactic and command, at any depth, must be of a kind that is
+4. **Kinds of syntax.** Every term, tactic and command, at any depth, must be of a kind that is
    listed in [`kinds.txt`](judge/lines/counter/kinds.txt). The list has the kinds that ordinary
    files of Mathlib use, together with the other notations and proof tactics of Mathlib. Not on it
    are
@@ -268,21 +264,23 @@ are checked on every `.lean` file of `proof-lines/` by the programs in
      `raw⟦ ⟧`, `q( )`, `json%`, interpolated strings, `panic!`, `assert!` and `dbg_trace`;
    - `unsafe`, `axiom` and `sorry`;
    - the tactics that search and print a proposal: `exact?`, `apply?`, `rw?`, `hint` and `polyrith`.
-6. **Comments and strings.** The judge and Lean must agree on what is a comment and what is a
+5. **Comments and strings.** The judge and Lean must agree on what is a comment and what is a
    string. So a comment sign (`--`, `/-`, `/--` or `/-!`) must stand at the start of the file or
    directly after white space, and a doc comment may not begin with another comment sign. A string
    literal must stand after white space or directly after one of `(` `[` `{` `⟨` `,`. Character
    literals are not permitted.
-7. **Names.** A name has at most 100 characters. A name in guillemets, `«…»`, may not contain white
+6. **Names.** A name has at most 100 characters. A name in guillemets, `«…»`, may not contain white
    space, a quotation mark, an apostrophe, a hyphen or a slash. A command `open N` is refused if `N`
    can mean more than one namespace at that place, or none, and so is a proof whose build prints
    Lean's warning `linter.ambiguousOpen`. Write `open _root_.N` or the full name then.
-8. **Every file can be counted.** Lean's parser must read the whole file without an error, and
+7. **Every file can be counted.** Lean's parser must read the whole file without an error, and
    Lean's formatter must be able to lay it out (section 5.6).
 
-The lists of rules 3 and 5 are meant to contain everything that ordinary mathematics in Lean needs.
+The lists of rules 2 and 4 are meant to contain everything that ordinary mathematics in Lean needs.
 If a usual command, attribute, notation or tactic of Mathlib is missing, ask for it in
-[Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
+[Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions). The lists may grow
+while the leaderboard is open, as long as the count of no record changes. Nothing is taken from them,
+except to close a hole, and the way of counting stays as it is.
 
 **The metadata file.** A record is credited to the submitter named in the metadata file of its
 submission.

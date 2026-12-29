@@ -172,7 +172,7 @@ def as_repo(work, name, tree, proof_dir="proof", adopt=False):
 # i1_forge_code are proofs for Lean, and print a count of 1 line if a counter runs the code in them.
 EXAMPLES = {"h10_eval": ("command", 2), "h11_export": None, "h1_open": ("comment", 5), "h1_open_clean": ("comment", 5), "h2_in_exec": ("command", 2), "h2b_in_thm": None,
             "h2c_ax": ("command", 3), "h2d_forge": ("comment", 5), "h2e_inspect": ("comment", 5), "h3_ws_string": ("layout", 2), "h4_rawstr": None, "h4_wsdata": ("string", 6),
-            "h5_hiding": None, "h6_trace": ("name", 8), "h7_lrat": ("syntax", 2), "h8_exit": ("command", 3), "h9_focus": None, "i1_forge_code": ("comment", 4),
+            "h5_hiding": None, "h6_trace": ("name", 8), "h7_lrat": ("syntax", 2), "h8_exit": ("string", 4), "h9_focus": None, "i1_forge_code": ("comment", 4),
             "i2_eval_code": ("command", 2), "i3_runtac_code": ("syntax", 3), "i4_elab_code": ("command", 2), "j1_dash": ("comment", 3), "j2_block": ("comment", 2),
             "j3_doc": ("comment", 2), "j4_string": ("string", 3), "j5_char": ("string", 2), "j6_quoted_name": ("name", 2), "j8_attr_name": ("open", 4), "j9_export": ("open", 5),
             "k1_ok": None}
@@ -180,7 +180,7 @@ EXAMPLES = {"h10_eval": ("command", 2), "h11_export": None, "h1_open": ("comment
 
 def line_rules(env, board, counter):
     """The compiled counter (judge/lines/counter/FltLines.lean) on small files: the same count whatever the layout and
-    the names, and the rules that judge/lines/source_rules.py leaves to it."""
+    the names, and the rules of the source."""
     cfg = load(os.path.join(JUDGE, "config.json"))
     small, slow = (os.path.join(env.work, n) for n in ("config-small.json", "config-slow.json"))
     cfg["boards"][board]["line_counter"]["plausible"] = {"min_lines": 1, "min_tokens": 1, "tokens_percent": 10**9, "tokens_per_line": 10**9}
@@ -212,6 +212,21 @@ def line_rules(env, board, counter):
         rc, x = count(case, text)
         got = [(v["rule"], v["line"]) for v in x.get("violations", [])]
         check("lines: %s: refused with the rule and the line" % case, rc == 0 and not x["ok"] and (rule, line) in got, (rc, x.get("violations"), x.get("error")))
+    # Commands that define syntax, run code or register it, and those that begin with #: by their kind, wherever they stand.
+    for k, text in enumerate(("notation \"x\" => 1", "local infixl:65 \" +++ \" => Nat.add", "open Nat in\nscoped prefix:max \"x\" => Nat.succ", "syntax \"x\" : term", "macro \"x\" : term => `(1)",
+                              "macro_rules | `(1) => `(2)", "elab \"x\" : term => return .bvar 0", "declare_syntax_cat x", "simproc x (1) := fun _ => return .continue", "simproc_decl x (1) := fun _ => return .continue",
+                              "initialize pure ()", "run_cmd pure ()", "run_meta pure ()", "register_option x : Nat := { defValue := 1 }", "#eval 1", "#check 1", "#print Nat", "#synth Inhabited Nat",
+                              "#guard_msgs in\ntheorem x : True := trivial", "#adaptation_note /-- x -/", "theorem x : True := by\n  #adaptation_note /-- x -/\n  trivial", "def x := #adaptation_note 1")):
+        rc, x = count("command%d" % k, text + "\n")
+        check("lines: %s: refused by its kind" % ascii(text), rc == 0 and x["error"] is None and not x["ok"] and x["violations"][0]["rule"] in ("command", "syntax"), (rc, x.get("violations"), x.get("error")))
+    for case, text in (("a comment without an end", "theorem x : True := trivial\n/- a"), ("a string without an end", "def x := \"a\n")):
+        rc, x = count(case.replace(" ", "_"), text)
+        check("lines: %s: refused" % case, rc == 0 and x["error"] is None and not x["ok"] and x["violations"], (rc, x))
+    # A word of such a command is permitted as a name.  An attribute that is not on the list is refused.
+    for case, good, text in (("name", True, "theorem List.prefix_x («prefix» : Nat) : «prefix» = «prefix» := rfl\n"),
+                       ("simproc", False, "attribute [local simproc] Nat.divisors_ofNat\ntheorem x : True := trivial\n")):
+        rc, x = count("word_" + case, text)
+        check("lines: %s: %s" % (case, "permitted" if good else "refused"), rc == 0 and x["error"] is None and x["ok"] is good and x["counts"] == ({} if good else {"attribute": 1, "syntax": 1}), (rc, x))
     # The examples: hidden comments, strings and code.  Code of a submission must not run in the counter.
     top = os.path.join(JUDGE, "lines", "test", "ex")
     check("lines: every example has its expectation", sorted(os.listdir(top)) == sorted(EXAMPLES), sorted(set(os.listdir(top)) ^ set(EXAMPLES)))

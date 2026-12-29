@@ -49,7 +49,6 @@
       "unit": "lines",
       "description": "lines of the Lean files of the proof directory as the judge lays them out: parsed and formatted by Lean, without comments, with names of one length and one tactic per line, counted from the source by judge/lines; the export must pass the same checks as on the other boards, on a base of its own",
       "base": "v4.38.0-rc2",
-      "source_rules": "lines",
       "line_counter": {
         "name": "fltlines 1",
         "command": [

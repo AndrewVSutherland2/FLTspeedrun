@@ -28,7 +28,6 @@ command Lean.Parser.Command.example
 command lemma
 command Batteries.Tactic.Alias.alias
 command Batteries.Tactic.Alias.aliasLR
-command adaptationNoteCmd
 command commandSuppress_compilation
 command Batteries.Util.LibraryNote.commandLibrary_note___
 command Lean.Elab.Command.command_Irreducible_def____
@@ -84,7 +83,6 @@ attribute pp_nodot
 attribute to_additive_dont_translate
 attribute elementwise
 attribute bound
-attribute notation_class
 attribute default_instance
 attribute basify_simp
 attribute oeis
@@ -93,22 +91,18 @@ attribute monad_norm
 attribute functor_norm
 attribute deprecated_arg
 attribute algebraize
-attribute qify_simps
 attribute to_app
 attribute alias_in
 attribute basify_op
 attribute measurability
 attribute class
 attribute kerodon
-attribute is_poly
 attribute higher_order
 attribute grind!
-attribute integral_simps
 attribute to_set_notation
 attribute cat_nfs
 attribute compactness
 attribute closedness
-attribute ghost_simps
 attribute inline
 attribute always_inline
 attribute noinline
@@ -116,21 +110,12 @@ attribute specialize
 attribute nospecialize
 attribute elab_without_expected_type
 attribute coe_decl
-attribute simproc
-attribute eqns
-attribute lmfdb
 attribute dlmf
 attribute use_set_notation_for_order
-attribute zify_simps
 attribute rify_simps
 attribute parity_simps
-attribute rclike_simps
 attribute field_simps
 attribute nat_cast
-attribute typevec
-attribute recursor
-attribute cat_nf
-attribute wf_preprocess
 attribute partial_fixpoint_monotone
 attribute method_specs
 attribute unbox
@@ -141,7 +126,6 @@ attribute bitvec_to_nat
 attribute bool_to_prop
 attribute int_toBitVec
 attribute pull
-attribute push_end
 # Options with the largest value (0: only false; 1: true or false; no: refused, before the lines with a star)
 option linter.all no
 option linter.ambiguousOpen no

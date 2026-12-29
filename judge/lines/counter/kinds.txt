@@ -1749,7 +1749,6 @@ ZMod.term𝓕
 ZMod.term𝓕⁻
 ZeroAtInfty.termC₀(_,_)
 ZeroAtInfty.term_→C₀_
-adaptationNoteTermStx
 aesop_graph
 aliasIn
 antiquotNestedExpr
@@ -1807,7 +1806,6 @@ stacksTag
 str
 symmDiff.term_⇔_
 symmDiff.term_∆_
-tactic#adaptation_note_
 tacticBddDefault
 tacticBound[_]
 tacticBy_cases_:_

@@ -15,7 +15,7 @@ measure.py -- the score of the leaderboard "lines", counted from the source, for
 
 Nothing of a build is used: the caller gives the source, and this program runs before the export of
 the build is there.  Steps:
-  1. The rules that need no Lean (source_rules.py).  If one is broken, the counter does not run.
+  1. The files are read.  They must be regular files, UTF-8, and within the limits on their size.
   2. A fresh directory receives the permitted Lean files and the judge's own Lake files, as for a build.
   3. The counter runs in the sandbox of judge/sandbox.py: no network, everything read-only except /tmp,
      an empty environment, and the limits of the configuration on time, memory and output.
@@ -61,7 +61,6 @@ import sandbox
 from check_source import count_lines
 from build_export import stage, toolchain_dir
 from cfg import for_board
-from lines import source_rules
 
 MAX_NUMBER = 10 ** 9
 MAX_VIOLATIONS = 100            # violations in the report; all are counted
@@ -165,11 +164,7 @@ def measure(a, cfg, report):
     spec = cfg["boards"][a.board]["line_counter"]
     proof = os.path.abspath(a.proof)
 
-    def refuse(violations, counts):
-        report["counts"] = counts
-        report["violations"] = [dict({k: v[k][:n] for k, n in TEXT.items()}, line=v["line"]) for v in violations[:MAX_VIOLATIONS]]
-
-    # ---- 1. the rules that need no Lean
+    # ---- 1. the files
     try:
         files = ft.files_from_dir(proof)
     except ft.InputError as e:
@@ -177,10 +172,13 @@ def measure(a, cfg, report):
         return
     except ft.SourceError as e:
         raise Broken("%s: %s" % (proof, e))
-    rules = source_rules.check(files)
-    if not rules["ok"]:
-        return refuse(rules["violations"], rules["counts"])
-    texts, tables = [raw.decode("utf-8") for _, raw in files], ft.rules()
+    texts, tables = [], ft.rules()
+    for path, raw in files:
+        try:
+            texts.append(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            report["problem"] = "%s is not valid UTF-8" % ascii(path)
+            return
     report["code_lines"] = sum(count_lines(t)[2] for t in texts)
     report["tokens_here"] = sum(ft.count_text(t, tables)[0] for t in texts)
 
@@ -226,10 +224,10 @@ def measure(a, cfg, report):
     # ---- 4. the answer
     lines, tokens, violations, names = read_answer(raw)
     if violations:
-        counts = {}
         for v in violations:
-            counts[v["rule"]] = counts.get(v["rule"], 0) + 1
-        return refuse(violations, counts)
+            report["counts"][v["rule"]] = report["counts"].get(v["rule"], 0) + 1
+        report["violations"] = [dict({k: v[k][:n] for k, n in TEXT.items()}, line=v["line"]) for v in violations[:MAX_VIOLATIONS]]
+        return
     why = implausible(lines, tokens, report["tokens_here"], spec["plausible"])
     if why:
         raise NoCount("the counter gave %d lines and %d tokens, which is not plausible (%s); somebody has to look at it" % (lines, tokens, why))

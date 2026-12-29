@@ -12,8 +12,8 @@ local.py -- for contestants: counts the lines of a proof on your own machine, as
                     linter.ambiguousOpen, and with this option so does this program
   --env             run a command with the environment of the counter, for the programs in judge/lines/test/
 
-It checks the rules of the source, builds the counter (once, with elan and the toolchain of the board, in
-~/.cache/fltspeedrun), and prints the lines, the tokens, or what is refused.  Unlike the judge it uses no sandbox.
+It builds the counter (once, with elan and the toolchain of the board, in ~/.cache/fltspeedrun), and prints the lines
+and the tokens, or what is refused.  The rules for the files themselves are checked by judge/check_source.py.  Unlike the judge it uses no sandbox.
 The counter does not run what it reads, but the sandbox is there in case that fails: count only proofs that you trust.
 Exit status: 0 counted, 1 refused, 3 not counted.  Standard library only.
 """
@@ -26,7 +26,6 @@ import cfg as config
 import flttokens as ft
 from build_export import toolchain_dir
 from check_source import count_lines
-from lines import source_rules
 
 SOURCES = ("setup.sh", "count.py", "count_entry.py", "counter/FltLines.lean", "counter/rules.txt", "counter/kinds.txt")
 
@@ -79,12 +78,7 @@ def main(argv=None):
         ap.add_argument("--jobs", type=int, default=4); ap.add_argument("--text"); ap.add_argument("--build-log")
         a = ap.parse_args(argv)
         top = os.path.abspath(a.dir)
-        files = ft.files_from_dir(top)
-        rules = source_rules.check(files)
-        for v in rules["violations"]:
-            print("%s:%d: %s: %s" % (v["file"], v["line"], v["word"], v["message"]))
-        if not rules["ok"]:
-            return 1
+        texts = [raw.decode("utf-8") for _, raw in ft.files_from_dir(top)]
         env, d = environment(cfg, top)
         cmd = [sys.executable, "-I", os.path.join(d, "count_entry.py"), top, "-j", str(a.jobs), "--timeout", str(cfg["boards"]["lines"]["line_counter"]["file_seconds"])]
         for name, x in (("--text", a.text), ("--build-log", a.build_log)):
@@ -98,7 +92,7 @@ def main(argv=None):
             print("%s.lean:%s" % (module.replace(".", "/"), rest) if " " not in module else v)
         if j["score"] is not None:
             print("%d lines, %d tokens (%d lines of code as they are written; %.0f s)"
-                  % (j["score"], j["tokens"], sum(count_lines(raw.decode("utf-8"))[2] for _, raw in files), j["seconds"]))
+                  % (j["score"], j["tokens"], sum(count_lines(t)[2] for t in texts), j["seconds"]))
         return p.returncode
     except (Stop, ft.SourceError, OSError, ValueError) as e:
         print("not counted: %s" % e, file=sys.stderr)

@@ -3,3 +3,8 @@
 _site/
 __pycache__/
 *.pyc
+# the counter of the lines, compiled in place, and what its tests leave
+judge/lines/counter/fltlines
+judge/lines/counter/FltLines.c
+judge/lines/test/build/
+judge/lines/test/fake/

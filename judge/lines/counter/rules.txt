@@ -1,0 +1,165 @@
+# Rules of the lines board. Everything that is not on a list is refused; the kinds of syntax other than
+# commands are in kinds.txt.
+# Commands
+command Lean.Parser.Command.declaration
+command Lean.Parser.Command.variable
+command Lean.Parser.Command.end
+command Lean.Parser.Command.namespace
+command Lean.Parser.Command.open
+command Lean.Parser.Command.section
+command Lean.Parser.Command.moduleDoc
+command Lean.Parser.Command.in
+command Lean.Parser.Command.omit
+command Lean.Parser.Command.include
+command Lean.Parser.Command.attribute
+command Lean.Parser.Command.set_option
+command Lean.Parser.Command.export
+command Lean.Parser.Command.universe
+command Lean.Parser.Command.mutual
+command Lean.Parser.Command.deriving
+command Lean.Parser.Command.addDocString
+command Lean.Parser.Command.classAbbrev
+command Lean.Parser.Command.assertNotExists
+command Lean.Parser.Command.assertNotImported
+command Lean.Parser.Command.initialize_simps_projections
+command Lean.Parser.Command.deprecated_module
+command Lean.Parser.Command.grindPattern
+command Lean.Parser.Command.example
+command lemma
+command Batteries.Tactic.Alias.alias
+command Batteries.Tactic.Alias.aliasLR
+command adaptationNoteCmd
+command commandSuppress_compilation
+command Batteries.Util.LibraryNote.commandLibrary_note___
+command Lean.Elab.Command.command_Irreducible_def____
+command Lean.Parser.commandUnseal__
+command Lean.Parser.commandSeal__
+# Attributes (the first word)
+attribute simp
+attribute expose
+attribute instance
+attribute ext
+attribute no_expose
+attribute simps
+attribute fun_prop
+attribute elab_as_elim
+attribute refl
+attribute to_additive
+attribute simps!
+attribute implicit_reducible
+attribute mk_iff
+attribute trans
+attribute symm
+attribute cases_eliminator
+attribute deprecated
+attribute reassoc
+attribute norm_cast
+attribute instance_reducible
+attribute gcongr
+attribute inherit_doc
+attribute to_dual
+attribute stacks
+attribute grind
+attribute coe
+attribute wikidata
+attribute macro_inline
+attribute nolint
+attribute continuity
+attribute mono
+attribute nontriviality
+attribute aesop
+attribute to_fun
+attribute reducible
+attribute semireducible
+attribute push
+attribute congr
+attribute irreducible
+attribute mfld_simps
+attribute pibase
+attribute membership
+attribute match_pattern
+attribute pp_with_univ
+attribute induction_eliminator
+attribute pp_nodot
+attribute to_additive_dont_translate
+attribute elementwise
+attribute bound
+attribute notation_class
+attribute default_instance
+attribute basify_simp
+attribute oeis
+attribute push_cast
+attribute monad_norm
+attribute functor_norm
+attribute deprecated_arg
+attribute algebraize
+attribute qify_simps
+attribute to_app
+attribute alias_in
+attribute basify_op
+attribute measurability
+attribute class
+attribute kerodon
+attribute is_poly
+attribute higher_order
+attribute grind!
+attribute integral_simps
+attribute to_set_notation
+attribute cat_nfs
+attribute compactness
+attribute closedness
+attribute ghost_simps
+attribute inline
+attribute always_inline
+attribute noinline
+attribute specialize
+attribute nospecialize
+attribute elab_without_expected_type
+attribute coe_decl
+attribute simproc
+attribute eqns
+attribute lmfdb
+attribute dlmf
+attribute use_set_notation_for_order
+attribute zify_simps
+attribute rify_simps
+attribute parity_simps
+attribute rclike_simps
+attribute field_simps
+attribute nat_cast
+attribute typevec
+attribute recursor
+attribute cat_nf
+attribute wf_preprocess
+attribute partial_fixpoint_monotone
+attribute method_specs
+attribute unbox
+attribute univ_out_params
+attribute SetLike
+attribute reduce_mod_char
+attribute bitvec_to_nat
+attribute bool_to_prop
+attribute int_toBitVec
+attribute pull
+attribute push_end
+# Options with the largest value (0: only false; 1: true or false; no: refused, before the lines with a star)
+option linter.all no
+option linter.ambiguousOpen no
+option maxHeartbeats 1600000
+option maxRecDepth 5000
+option exponentiation.threshold 6000
+option synthInstance.maxHeartbeats 400000
+option autoImplicit 0
+option relaxedAutoImplicit 0
+option backward.* 1
+option linter.* 1
+option pp.* 1
+# Classes that may not be derived, since that makes data or code out of names
+noderive Repr
+noderive ToJson
+noderive FromJson
+noderive ToExpr
+noderive TypeName
+noderive RpcEncodable
+noderive ToSExpr
+noderive TypeInfo

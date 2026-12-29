@@ -8,8 +8,8 @@
 #           file contents), and whether it is current: main must not have changed any of the
 #           directories it changes since its merge base (RULES.md, section 7).  A pull request
 #           that is not current is not judged.  A pull request that touches anything but Lean
-#           files under proof/, proof-axioms/, proof-tokens/ and proof-cost/ and one metadata
-#           file under submissions/, the one named after the GitHub login of its author (from the
+#           files under proof/, proof-axioms/, proof-tokens/, proof-cost/ and proof-lines/ and one
+#           metadata file under submissions/, the one named after the GitHub login of its author (from the
 #           API), is refused here, which also means that the build ran the workflow and the
 #           judge code of the default branch.  The time at which the pull request was opened
 #           is read from the API too: it decides whether the minimum improvement holds
@@ -28,7 +28,10 @@
 #           build (the build workflow refuses such a directory before building) this job
 #           runs for proof-tokens/ alone, so that the comment gives the count.  For
 #           proof-cost/ it installs the instruction counter of judge/cost/, before anything
-#           of the pull request is on the runner, and judge.py counts with it.
+#           of the pull request is on the runner, and judge.py counts with it.  For
+#           proof-lines/ it prepares the base of that board and the counter of judge/lines/,
+#           fetches the Lean files of the directory as for proof-tokens/, and counts them
+#           in the sandbox before it downloads the export; this count is the score.
 #   report  one comment on the pull request, with a section per judged board, and the
 #           commit status "FLTspeedrun judge" on the exact commit that was judged: green
 #           only if every changed directory is a new record of its board and the pull request
@@ -125,12 +128,40 @@ jobs:
           python3 -I .github/scripts/fltci.py source-tokens --board "$BOARD" --head "$HEAD_SHA"
           --work "$RUNNER_TEMP/judge/tokens"
 
+      # The kernels are those of the base of the board.  A board ranked by lines needs the whole
+      # base here, also after a failed build, because its source is counted here.
       - name: Prepare the runner
-        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
+        if: matrix.lines == 'true' || (matrix.built == 'true' && steps.count.outputs.judge != 'false')
+        env:
+          FREE: ${{ matrix.lines == 'true' && '22' || '12' }}
         run: |
-          .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
-            --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
+          .github/scripts/prepare_host.sh --free-disk "$FREE" --sandbox \
+            --toolchain "$(python3 -I judge/cfg.py --board "$BOARD" judging.toolchain)"
           python3 -I judge/sandbox.py --self-test
+
+      # Before anything of the pull request is on the runner, and without a token.
+      - name: Prepare the base and the counter of the lines
+        if: matrix.lines == 'true'
+        timeout-minutes: 30
+        env:
+          FLT_JUDGE_BOARD: ${{ matrix.board }}
+        run: |
+          .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/judge/base"
+          .github/scripts/retry.sh 3 judge/lines/setup.sh "$RUNNER_TEMP/judge/line-counter"
+
+      # A board ranked by lines: the count and the rules of the board, from the Lean files of its
+      # directory at the head of the pull request, before the export is there.  Output judge=false: they
+      # decide the verdict at once.  The counter itself runs without the token, in the sandbox.
+      - name: Count the lines
+        id: lines
+        if: matrix.lines == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: >-
+          python3 -I .github/scripts/fltci.py source-lines --board "$BOARD" --head "$HEAD_SHA"
+          --base "$RUNNER_TEMP/judge/base" --counter "$RUNNER_TEMP/judge/line-counter"
+          --work "$RUNNER_TEMP/judge/lines"
 
       # A board ranked by the instructions of Lean's kernel.  In /opt, because lake runs the kernel
       # in a sandbox where /home, /root, /run, /tmp and /var are empty.
@@ -142,26 +173,27 @@ jobs:
           .github/scripts/retry.sh 3 judge/cost/setup.sh /opt/softcount/tools
 
       - name: Download the export (as data, under size limits)
-        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
+        if: matrix.built == 'true' && steps.count.outputs.judge != 'false' && steps.lines.outputs.judge != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ARTIFACT: ${{ matrix.artifact }}
         run: >-
           python3 -I .github/scripts/fltci.py fetch-artifact --run-id "$RUN_ID"
-          --name "$ARTIFACT" --out "$RUNNER_TEMP/judge/artifact"
+          --name "$ARTIFACT" --out "$RUNNER_TEMP/judge/artifact" --board "$BOARD"
 
       - name: Download the base table
-        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
-        run: python3 -I .github/scripts/fltci.py base-table --out "$RUNNER_TEMP/judge/base.table"
+        if: matrix.built == 'true' && steps.count.outputs.judge != 'false' && steps.lines.outputs.judge != 'false'
+        run: python3 -I .github/scripts/fltci.py base-table --board "$BOARD" --out "$RUNNER_TEMP/judge/base.table"
 
       # The judge's exit status is not used: the report job reads verdict.json, and treats
       # a missing or unreadable verdict as an error, never as a pass.  No token is in the
       # environment of the programs that read the export.  On a board ranked by source
-      # tokens the report of the step above gives the count and the result of the rules.
+      # tokens or by lines the report of a step above gives the count and the result of the rules.
       # OPENED, the time at which the pull request was opened, is the API's (the gate took it).
       # Time limits in judge/config.json: score 20 minutes, count of the instructions 60
-      # (proof-cost/ only), two kernels 90 each.  The limit of the job covers their sum.
+      # (proof-cost/ only), two kernels 90 each (three for proof-lines/).  The limit of the job
+      # covers their sum.
       - name: Score and verify
         continue-on-error: true
         env:
@@ -169,10 +201,14 @@ jobs:
           OPENED: ${{ matrix.opened }}
           COUNT: ${{ matrix.count }}
           COUNTER: ${{ matrix.counter }}
+          LINE_COUNT: ${{ matrix.lines }}
+          CURRENT_TOKENS: ${{ steps.lines.outputs.current_tokens }}
         run: |
           more=()
           if [ "$COUNT" = true ]; then more=(--token-report "$RUNNER_TEMP/judge/tokens/report.json"); fi
           if [ "$COUNTER" = true ]; then more=(--counter /opt/softcount/tools); fi
+          if [ "$LINE_COUNT" = true ]; then more=(--line-report "$RUNNER_TEMP/judge/lines/report.json"); fi
+          if [ -n "$CURRENT_TOKENS" ]; then more+=(--current-tokens "$CURRENT_TOKENS"); fi
           python3 -I judge/judge.py verify --board "$BOARD" \
             --export "$RUNNER_TEMP/judge/artifact/export.ndjson" \
             --base-table "$RUNNER_TEMP/judge/base.table" \

@@ -20,6 +20,10 @@
 # current record is verified again its export must be the same, and the count within 0.5% (fltci.py,
 # decide).
 #
+# The board lines is ranked by the lines of its directory.  The publish job prepares the base of that
+# board (it has a Lean and a Mathlib of its own) and the counter of judge/lines/, and counts the files
+# that check_source.py wrote from git objects, in the sandbox, before the export is there.
+#
 # Nothing a pull request ran is reused.  The proof is built again from the commit in the
 # sandbox, and the export is verified again exactly as judge.yml does.  A record is
 # published only if the export is valid and its score is strictly smaller than the
@@ -87,6 +91,8 @@ jobs:
       metadata: ${{ steps.plan.outputs.metadata }}
       tokens: ${{ steps.plan.outputs.tokens }}
       counter: ${{ steps.plan.outputs.counter }}
+      lines: ${{ steps.plan.outputs.lines }}
+      current_tokens: ${{ steps.plan.outputs.current_tokens }}
       entry: ${{ steps.plan.outputs.entry }}
       pull_request: ${{ steps.plan.outputs.pull_request }}
       dir: ${{ steps.plan.outputs.dir }}
@@ -176,10 +182,30 @@ jobs:
             ${none:+--metadata none} --json "$RUNNER_TEMP/record/source.json"
 
       - name: Prepare the runner
+        env:
+          FREE: ${{ needs.plan.outputs.lines == 'true' && '22' || '12' }}
         run: |
-          .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
-            --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
+          .github/scripts/prepare_host.sh --free-disk "$FREE" --sandbox \
+            --toolchain "$(python3 -I judge/cfg.py --board "$BOARD" judging.toolchain)"
           python3 -I judge/sandbox.py --self-test
+
+      # As in judge.yml: for the board lines only, and before the export is there.  The files are those of
+      # the first step.  --record gives the count more time.
+      - name: Prepare the base and the counter of the lines
+        if: needs.plan.outputs.lines == 'true'
+        timeout-minutes: 30
+        env:
+          FLT_JUDGE_BOARD: ${{ inputs.board }}
+        run: |
+          .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/base"
+          .github/scripts/retry.sh 3 judge/lines/setup.sh "$RUNNER_TEMP/line-counter"
+
+      - name: Count the lines
+        if: needs.plan.outputs.lines == 'true'
+        run: >-
+          python3 -I judge/lines/measure.py --board "$BOARD" --record
+          --proof "$RUNNER_TEMP/submission/$PROOF_DIR" --base "$RUNNER_TEMP/base"
+          --counter "$RUNNER_TEMP/line-counter" --out "$RUNNER_TEMP/record/lines.json"
 
       # As in judge.yml: for the board cost only, and before the export is there.
       - name: Install the instruction counter
@@ -195,15 +221,17 @@ jobs:
           ARTIFACT: ${{ needs.plan.outputs.artifact }}
         run: >-
           python3 -I .github/scripts/fltci.py fetch-artifact --run-id "$GITHUB_RUN_ID"
-          --name "$ARTIFACT" --out "$RUNNER_TEMP/record/artifact"
+          --name "$ARTIFACT" --out "$RUNNER_TEMP/record/artifact" --board "$BOARD"
 
       - name: Download the base table
-        run: python3 -I .github/scripts/fltci.py base-table --out "$RUNNER_TEMP/record/base.table"
+        run: python3 -I .github/scripts/fltci.py base-table --board "$BOARD" --out "$RUNNER_TEMP/record/base.table"
 
       # The judge's exit status is not used: the next step reads verdict.json.  No token
       # is in the environment of the programs that read the export.  TOKENS is the score of a
       # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
-      # COUNTER says whether the judge counts the instructions; empty on the other boards.
+      # COUNTER says whether the judge counts the instructions; empty on the other boards.  LINE_REPORT is the
+      # report of the step above on the board lines, and CURRENT_TOKENS is there only if the tokens
+      # of a record of that board must fall as well (judge/config.json).
       # Without --opened the judge asks for a strictly smaller score only: the minimum improvement was
       # applied before the merge, and a record that is verified again may have been set by less.
       # --record gives the count 80 minutes instead of 60, because hosted runners differ in speed.
@@ -213,11 +241,14 @@ jobs:
           THRESHOLD: ${{ needs.plan.outputs.threshold }}
           TOKENS: ${{ needs.plan.outputs.tokens }}
           COUNTER: ${{ needs.plan.outputs.counter == 'true' && '/opt/softcount/tools' || '' }}
+          LINE_REPORT: ${{ needs.plan.outputs.lines == 'true' && 'lines.json' || '' }}
+          CURRENT_TOKENS: ${{ needs.plan.outputs.current_tokens }}
         run: >-
           python3 -I judge/judge.py verify --board "$BOARD" --record
           --export "$RUNNER_TEMP/record/artifact/export.ndjson"
           --base-table "$RUNNER_TEMP/record/base.table"
           --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"} ${COUNTER:+--counter "$COUNTER"}
+          ${LINE_REPORT:+--line-report "$RUNNER_TEMP/record/$LINE_REPORT"} ${CURRENT_TOKENS:+--current-tokens "$CURRENT_TOKENS"}
           --build-json "$RUNNER_TEMP/record/artifact/build.json"
           --out "$RUNNER_TEMP/record/verdict"
 

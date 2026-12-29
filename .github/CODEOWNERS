@@ -12,4 +12,5 @@
 /proof-axioms/**/*.lean
 /proof-tokens/**/*.lean
 /proof-cost/**/*.lean
+/proof-lines/**/*.lean
 /submissions/*.json

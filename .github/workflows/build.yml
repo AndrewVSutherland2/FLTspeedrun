@@ -1,16 +1,19 @@
 # The one place where submitted code runs.
 #
 # Called by submission.yml (for a pull request) and by record-board.yml (for a commit of main).
-# There are four proof directories, one per leaderboard: proof/ (board main),
-# proof-axioms/ (board axioms), proof-tokens/ (board tokens) and proof-cost/ (board cost).
+# There are five proof directories, one per leaderboard: proof/ (board main), proof-axioms/
+# (board axioms), proof-tokens/ (board tokens), proof-cost/ (board cost) and proof-lines/ (board lines).
 # Each directory that has to be judged is built by its own job.  For a pull request, directories
 # with identical contents and the same time limit are built once (the board tokens has a limit of
-# its own, judge/config.json).  A record run builds each leaderboard on its own.
+# its own, judge/config.json).  The board lines is built on a base of its own: another version of
+# Lean and of Mathlib (judge/cfg.py).  A record run builds each leaderboard on its own.
 #
 # For a pull request, the first job also refuses a changed proof-tokens/ that breaks the
 # rules of its board or does not have fewer source tokens than its record, before anything
 # is built.  That check is advisory (this file can be changed by the pull request); the
 # judge job of judge.yml makes it again from the default branch, and gives the count.
+# proof-lines/ is checked in the same way by the job that builds it, before the build,
+# because its counter needs the base.
 #
 # The judge code comes from a trusted ref of this repository.  The submission is never
 # checked out: its commit is fetched into a bare repository and judge/check_source.py
@@ -43,7 +46,7 @@ on:
       builds:
         description: >-
           JSON list of {dir, artifact, metadata, board}, one entry per directory to build.
-          board names the board whose time limit the build has.  metadata
+          board names the board whose base and time limit the build has.  metadata
           says where the metadata file of the commit is found: parent (the file under
           submissions/ that the commit adds or changes relative to its first parent) or none
           (the build needs none).  Leave empty for a pull request: the list is then derived
@@ -166,13 +169,25 @@ jobs:
       - name: Prepare the runner
         run: |
           .github/scripts/prepare_host.sh --free-disk 18 --sandbox \
-            --toolchain "$(python3 -I judge/cfg.py build.toolchain)"
+            --toolchain "$(python3 -I judge/cfg.py ${BOARD:+--board "$BOARD"} build.toolchain)"
           python3 -I judge/sandbox.py --self-test
 
+      # FLT_JUDGE_BOARD: the board whose base is prepared (judge/lib.sh).
       - name: Prepare the frozen base and the exporter
+        env:
+          FLT_JUDGE_BOARD: ${{ matrix.board }}
         run: |
           .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/base"
           .github/scripts/retry.sh 3 judge/build_lean4export.sh
+
+      # Advisory, like the count of the source tokens above.  No token is needed.
+      - name: Lines and the rules of their board
+        if: inputs.pull-request != 0 && matrix.board == 'lines'
+        run: |
+          .github/scripts/retry.sh 3 judge/lines/setup.sh "$RUNNER_TEMP/line-counter"
+          python3 -I .github/scripts/fltci.py line-check --board "$BOARD" \
+            --proof "$RUNNER_TEMP/submission/$PROOF_DIR" --base "$RUNNER_TEMP/base" \
+            --counter "$RUNNER_TEMP/line-counter" --work "$RUNNER_TEMP/lines"
 
       # The limit is that of RULES.md, section 6.  A record run builds a submission that was already
       # accepted, perhaps on a slower machine, and has the longer limit of judge/config.json.

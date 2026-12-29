@@ -1,7 +1,7 @@
 # Builds a submitted proof and hands its export to the judge.
 #
-# Runs for pull requests into main that touch proof/, proof-axioms/, proof-tokens/, proof-cost/ or
-# submissions/, with a read-only token and no secrets.  The definition of this workflow comes from
+# Runs for pull requests into main that touch proof/, proof-axioms/, proof-tokens/, proof-cost/,
+# proof-lines/ or submissions/, with a read-only token and no secrets.  The definition of this workflow comes from
 # the pull request's merge commit, so everything it reports is treated as attacker-controlled: the
 # verdict is reached by judge.yml, which runs from the default branch, re-derives what the
 # pull request changes, and checks the exports itself.
@@ -19,6 +19,7 @@ on:
       - 'proof-axioms/**'
       - 'proof-tokens/**'
       - 'proof-cost/**'
+      - 'proof-lines/**'
       - 'submissions/**'
       - 'submission.json'
 

@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # test_count.py needs bubblewrap, which the runner does not have.
+      # test_count.py and test_lines.py need bubblewrap, which the runner does not have.
       - name: Install bubblewrap
         timeout-minutes: 10
         run: .github/scripts/prepare_host.sh --sandbox
@@ -83,4 +83,4 @@ jobs:
           # actionlint 1.7.12 predates the "queue" key of concurrency (used by the
           # record and page workflows).
           "$RUNNER_TEMP/actionlint" -color -ignore 'unexpected key "queue" for "concurrency" section'
-          shellcheck .github/scripts/*.sh judge/cost/*.sh
+          shellcheck .github/scripts/*.sh judge/cost/*.sh judge/lines/*.sh

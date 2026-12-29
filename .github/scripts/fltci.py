@@ -19,10 +19,15 @@ started with an argument list.
   source-tokens   judge.yml, judge job of a board ranked by source tokens (read-only token): check
                   the sizes of its files from tree metadata, fetch only their blobs, count and
                   check them; the count and the result decide the verdict
+  line-check      build.yml, for a pull request (advisory): the same for a directory of a board ranked by
+                  lines, in the job that builds it, before the build
+  source-lines    judge.yml, judge job of a board ranked by lines (read-only token): fetch the files in
+                  the same way and count them with judge/lines/measure.py; the report decides
+                  the verdict
   commit-objects  fetch one commit with its files (and the commit that its metadata is found
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
-  base-table      download and verify the base table pinned in judge/config.json
+  base-table      download and verify the base table pinned in judge/config.json for the base of a board
   records         read the record store; optionally write every record.json and the checking costs
                   to a directory, and with --pending the merged submissions that are not published
                   yet (page.yml)
@@ -41,19 +46,23 @@ started with an argument list.
   cost-export     cost.yml, a job that counts: download one export from its release, as data
   cost-store      cost.yml: check the counts and add them to the file on the branch checking-cost
 
-There are four leaderboards ("boards"), read from judge/config.json.  Each has its own
+There are five leaderboards ("boards"), read from judge/config.json.  Each has its own
 directory, its own record store and its own numbering:
                         main   proof/          releases main-0000, main-0001, ...
                         axioms proof-axioms/   releases axioms-0000, axioms-0001, ...
                         tokens proof-tokens/   releases tokens-0000, tokens-0001, ...
                         cost   proof-cost/     releases cost-0000, cost-0001, ...
+                        lines  proof-lines/    releases lines-0000, lines-0001, ...
 main and axioms rank numbers of the export (canonical bytes).  cost ranks the instructions that
 Lean's kernel executes to check the export, counted by the judge under the counter of judge/cost/
 (the workflows install it for that board only).  tokens ranks the source tokens of its directory,
 counted by judge/flttokens.py from git objects by this file (never by the build), and has source
 rules of its own.  For a pull request the judge job of that board makes
 the count and the check, with a read-only token; the gate, which holds the token that writes
-statuses, reads commits and trees only.
+statuses, reads commits and trees only.  lines ranks the lines of its directory, counted from git
+objects as well, by the counter that judge/lines/measure.py runs in the sandbox: also in the judge
+job, before the export is there.  This board has a base of its own (judge/cfg.py): another version of Lean
+and of Mathlib, and so another base table.
 
 A pull request is current for a board if the board's directory on the default branch is the
 tree it had at the merge base of the pull request (RULES.md, section 7).  It can be merged only if
@@ -101,10 +110,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 JUDGE_DIR = os.path.join(ROOT, "judge")
 SITE_DIR = os.path.join(ROOT, "site")
 FLTTOKENS = os.path.join(JUDGE_DIR, "flttokens.py")
+MEASURE_LINES = os.path.join(JUDGE_DIR, "lines", "measure.py")
 
 sys.path.insert(0, JUDGE_DIR)
 try:
     import improvement                 # judge/improvement.py: the minimum improvement of a record
+    from cfg import for_board          # judge/cfg.py: the configuration with the base of a board
 finally:
     sys.path.remove(JUDGE_DIR)
 
@@ -121,6 +132,10 @@ BOARDS = {b: c["proof_dir"] for b, c in BOARD_CONFIG.items()}        # board -> 
 BOARD_NAMES = {b: c["name"] for b, c in BOARD_CONFIG.items()}        # board -> its display name
 # The boards ranked by the source tokens of their directory, with the rules of flttokens.py check.
 TOKEN_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "tokens"]
+# The boards ranked by the lines of their directory, which the counter of judge/lines counts.
+LINE_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "lines"]
+# On these the source alone says whether a directory can be a record, before anything is built.
+SOURCE_BOARDS = [b for b in BOARD_CONFIG if b in TOKEN_BOARDS + LINE_BOARDS]
 # The boards ranked by the checking cost, which the judge counts.  Two counts of one export are not equal
 # (RULES.md, section 5.5), so the current record is confirmed by one that differs by at most this:
 COST_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "instructions"]
@@ -460,22 +475,22 @@ def build_limit(board):
 
 
 def assign_builds(boards, trees):
-    """{board: the board whose build it uses}, for a pull request.  Directories with identical trees
-    and the same time limit for the build are built once: the build does not depend on the directory's
-    name, and the boards read their numbers from the same export.  (A board with a time limit
-    of its own, tokens, has a build of its own.)  Every part of the pipeline derives this from
+    """{board: the board whose build it uses}, for a pull request.  Directories with identical trees,
+    the same base and the same time limit for the build are built once: the build does not depend on
+    the directory's name, and the boards read their numbers from the same export.  (A board with a time
+    limit or a base of its own, tokens and lines, has a build of its own.)  Every part of the pipeline derives this from
     the trees and the configuration alone."""
     first, out = {}, {}
     for board in BOARDS:
         if board in boards:
-            out[board] = first.setdefault((trees[board], build_limit(board)), board)
+            out[board] = first.setdefault((trees[board], build_limit(board), BOARD_CONFIG[board].get("base")), board)
     return out
 
 
 def build_matrix(assignment, prefix, metadata):
-    """The builds a run has to make: one per distinct tree and time limit.  metadata: {board:
+    """The builds a run has to make: one per distinct tree, base and time limit.  metadata: {board:
     where the build finds the metadata of the commit}, as fetch_commit_objects and
-    check_source.py take it.  board: the board whose time limit the build has."""
+    check_source.py take it.  board: the board whose base and time limit the build has."""
     return [{"dir": BOARDS[b], "artifact": "%s-%s" % (prefix, b), "metadata": metadata[b], "board": b}
             for b in BOARDS if assignment.get(b) == b]
 
@@ -899,6 +914,22 @@ def cmd_source_tokens(a):
 MAX_REPORTED = 100              # violations kept in the report of source-tokens
 
 
+def list_violations(report):
+    """(number of all violations, the lines that say which) for a source that breaks the rules of its board."""
+    counts = report["counts"]
+    total = sum(counts.values())
+    lines = ["The directory breaks the rules of the board (%d violation%s: %s). Each is listed as rule: "
+             "file:line: word: what is wrong." % (total, "" if total == 1 else "s",
+                                                  ", ".join("%s %d" % kv for kv in sorted(counts.items())))]
+    shown = report["violations"][:40]
+    for v in shown:
+        lines.append("%s: %s:%s: %s: %s" % (v.get("rule"), v.get("file"), v.get("line"), v.get("word") or "-",
+                                            v.get("message")))
+    if total > len(shown):
+        lines.append("... and %d more" % (total - len(shown)))
+    return total, lines
+
+
 def token_refusal(board, report, current):
     """(summary, details) if the directory of the board must be refused before it is built, else
     None.  current: the number of tokens of the current record of the board, or None if unknown.
@@ -915,27 +946,147 @@ def token_refusal(board, report, current):
     lines = ["Source tokens of %s: %s. Current record of the board: %s."
              % (d, number(n), number(current) if current is not None else "unknown")]
     if not report["ok"]:
-        counts = report["counts"]
-        total = sum(counts.values())
-        lines.append("The directory breaks the rules of the board (%d violation%s: %s). Each is listed as rule: "
-                     "file:line: word: what is wrong." % (total, "" if total == 1 else "s",
-                                                          ", ".join("%s %d" % kv for kv in sorted(counts.items()))))
-        shown = report["violations"][:40]
-        for v in shown:
-            lines.append("%s: %s:%s: %s: %s" % (v.get("rule"), v.get("file"), v.get("line"), v.get("word") or "-",
-                                                v.get("message")))
-        if total > len(shown):
-            lines.append("... and %d more" % (total - len(shown)))
+        total, listed = list_violations(report)
         return ("%s: breaks the rules of the board (%d violation%s); %s tokens"
-                % (name, total, "" if total == 1 else "s", number(n)), "\n".join(lines))
+                % (name, total, "" if total == 1 else "s", number(n)), "\n".join(lines + listed))
     if current is not None and n >= current:
         lines.append("That is not strictly fewer than the current record, so it cannot be a record.")
         return "%s: %s tokens, not fewer than the record %s" % (name, number(n), number(current)), "\n".join(lines)
     return None
 
 
+def write_board_files(git_dir, sha, board, dest):
+    """Writes the Lean files of the directory of the board at commit sha, which fetch_board_files has
+    fetched, into the new directory dest.  Returns None, or a problem: a file that a submission may not
+    contain.  Only a path that check_source.py permits is ever used as a path to write to."""
+    sys.path.insert(0, JUDGE_DIR)
+    try:
+        import check_source
+    finally:
+        sys.path.remove(JUDGE_DIR)
+    cfg, directory = read_json(os.path.join(JUDGE_DIR, "config.json")), BOARDS[board]
+    os.makedirs(dest)
+    rc, out, err = git(git_dir, "ls-tree", "-r", "-z", "--full-tree", sha + "^{commit}", "--", directory,
+                       extra_env={"GIT_NO_LAZY_FETCH": "1"})
+    need(rc == 0, "cannot list %s/: %s" % (directory, err[-200:]))
+    for item in out.split("\0"):
+        meta, _, path = item.partition("\t")
+        if not path.endswith(".lean"):
+            continue
+        rel = path[len(directory) + 1:]
+        if check_source.module_of_path(rel, cfg) is None:
+            return "%s/%s is not a file that a submission may contain (RULES.md, section 3)" % (directory, rel)
+        p = subprocess.run(["git", "--git-dir", git_dir, "cat-file", "blob", meta.split()[2]], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, env=dict(_git_env(), GIT_NO_LAZY_FETCH="1"))
+        need(p.returncode == 0, "cannot read a file of %s/: %s" % (directory, p.stderr.decode("utf-8", "replace")[-200:]))
+        target = os.path.join(dest, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "xb") as f:
+            f.write(p.stdout)
+    return None
+
+
+def line_report(proof, board, base, counter, work):
+    """The report of judge/lines/measure.py on a proof directory.  This is the score of the board: it is
+    counted from the source by a program of the judge, and never taken from a build.  The program gets no
+    token.  If it reaches no result, that is a Fail: it says nothing about the submission."""
+    os.makedirs(work, exist_ok=True)
+    dest = os.path.join(work, "measured.json")
+    keep = ("PATH", "HOME", "ELAN_HOME", "TMPDIR", "FLT_TOOLCHAIN_BUILD")
+    p = subprocess.run([sys.executable, "-I", MEASURE_LINES, "--board", board, "--proof", proof, "--base", base,
+                        "--counter", counter, "--out", dest], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       env={k: v for k, v in os.environ.items() if k in keep})
+    log_untrusted(p.stdout.decode("utf-8", "replace"), limit=40)
+    need(p.returncode == 0 and os.path.isfile(dest), "the lines of %s/ could not be counted (exit %d)"
+         % (BOARDS[board], p.returncode))
+    return read_json(dest, MIB)
+
+
+def tokens_must_fall(board):
+    """Whether a record of this board must also have fewer tokens than the current one."""
+    return BOARD_CONFIG[board]["tokens_must_fall"]
+
+
+def line_refusal(board, report, current, current_tokens):
+    """token_refusal for a board ranked by lines.  current_tokens: the tokens of the current record, where
+    they must fall too; None if they need not, or are unknown."""
+    d, name = BOARDS[board] + "/", BOARD_NAMES[board]
+    if report["problem"]:
+        return "%s: %s cannot be counted" % (name, d), "The lines of %s could not be counted: %s" % (d, report["problem"])
+    n, tokens = report["lines"], report["tokens"]
+    known = lambda x: number(x) if x is not None else "unknown"
+    lines = ["Lines of %s: %s. Current record of the board: %s." % (d, known(n), known(current))]
+    if not report["ok"]:
+        total, listed = list_violations(report)
+        return ("%s: breaks the rules of the board (%d violation%s)" % (name, total, "" if total == 1 else "s"),
+                "\n".join(lines + listed))
+    if current is not None and n >= current:
+        lines.append("That is not strictly fewer than the current record, so it cannot be a record.")
+        return "%s: %s lines, not fewer than the record %s" % (name, number(n), number(current)), "\n".join(lines)
+    if current_tokens is not None and tokens >= current_tokens:
+        lines.append("It has %s tokens, and the current record %s. A record of this board must have fewer lines and fewer "
+                     "tokens." % (number(tokens), number(current_tokens)))
+        return ("%s: %s tokens, not fewer than the %s of the record" % (name, number(tokens), number(current_tokens)),
+                "\n".join(lines))
+    return None
+
+
+def cmd_source_lines(a):
+    """judge.yml, the judge job of a board ranked by lines (read-only token), before the export is there:
+    the count and the rules of the board, from the Lean files of its directory at the head of the pull
+    request, fetched as for source-tokens.  Writes WORK/report.json for judge.py --line-report and says
+    whether the export must be judged."""
+    repo = repo_name()
+    need(a.board in LINE_BOARDS, "board %s is not ranked by lines" % a.board)
+    need(SHA_RE.match(a.head), "bad commit id")
+    os.makedirs(a.work, exist_ok=True)
+    store = read_records(repo, a.board, last=1)
+    need(store, "the board %s has no record yet: nothing to compare a submission with" % a.board)
+    current, current_tokens = store[-1]["score"], store[-1]["tokens"] if tokens_must_fall(a.board) else None
+    git_dir, proof = os.path.join(a.work, "files.git"), os.path.join(a.work, "files")
+    problem = fetch_board_files(repo, a.head, a.board, git_dir) or write_board_files(git_dir, a.head, a.board, proof)
+    if problem:
+        report = {"board": a.board, "ok": False, "lines": None, "tokens": None, "violations": [], "counts": {}, "problem": problem}
+    else:
+        report = line_report(proof, a.board, a.base, a.counter, a.work)
+    write_json(os.path.join(a.work, "report.json"), report)
+    refusal = line_refusal(a.board, report, current, current_tokens)
+    if refusal:
+        log_untrusted(refusal[1], limit=60)
+    else:
+        log("%s: %s lines, fewer than the record %s; the rules of the board are met."
+            % (BOARDS[a.board] + "/", number(report["lines"]), number(current)))
+    set_outputs(judge=refusal is None, lines=report["lines"] or "",
+                current_tokens="" if current_tokens is None else current_tokens)
+
+
+def cmd_line_check(a):
+    """build.yml, for a pull request, in the job that builds a directory of a board ranked by lines, before
+    the build: refuse it if it breaks the rules of the board or does not have fewer lines than its record.
+    Advisory, as token-check is: the judge job counts again, and its result is what counts."""
+    repo = repo_name()
+    need(a.board in LINE_BOARDS, "board %s is not ranked by lines" % a.board)
+    report = line_report(a.proof, a.board, a.base, a.counter, a.work)
+    record = public_record(repo, a.board) or {}
+    current, tokens = ranked_score(record, a.board), (record.get("source") or {}).get("tokens")
+    if current is None:
+        log("::notice::The current record of board %s could not be read here; the judge compares the count with it." % a.board)
+    refusal = line_refusal(a.board, report, current, tokens if tokens_must_fall(a.board) else None)
+    if refusal:
+        log_untrusted(refusal[1], limit=60)
+    need(not refusal, "Not built: %s" % (refusal or ("",))[0])
+    log("%s: %s lines, fewer than the record %s; the rules of the board are met."
+        % (BOARDS[a.board] + "/", number(report["lines"]), number(current) if current is not None else "(unknown)"))
+
+
 def public_current_record(repo, board):
-    """The ranked number of the latest record of a board, read without a token (build.yml has
+    """The ranked number of the latest record of a board (public_record), or None."""
+    d = public_record(repo, board)
+    return ranked_score(d, board) if d else None
+
+
+def public_record(repo, board):
+    """The latest record of a board, read without a token (build.yml has
     none): the highest tag BOARD-NNNN from git ls-remote, and the record.json of its release from
     the public download URL.  None if it cannot be read: the check that uses it is advisory."""
     e = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
@@ -960,7 +1111,7 @@ def public_current_record(repo, board):
     except (Fail, OSError, ValueError):
         return None
     score = ranked_score(d, board) if isinstance(d, dict) and d.get("record") == n and d.get("board") == board else None
-    return score if isinstance(score, int) and not isinstance(score, bool) and score > 0 else None
+    return d if isinstance(score, int) and not isinstance(score, bool) and score > 0 else None
 
 
 def cmd_token_check(a):
@@ -1022,8 +1173,8 @@ def cmd_gate(a):
     def finish(kind, details=""):
         gate.update(kind=kind, details=details[:4000])
         # judge jobs run for every changed board of a pull request that is judged, and after a
-        # failed build for the boards ranked by source tokens (their count says whether the
-        # build workflow refused them before building, and the comment gives it)
+        # failed build for the boards ranked by the source, by tokens or lines (their count says
+        # whether the build workflow refused them before building, and the comment gives it)
         out["go"] = kind in ("go", "build-failed") and bool(gate["boards"])
         out["gate"] = compact(gate)
         if out["go"]:
@@ -1032,6 +1183,7 @@ def cmd_gate(a):
                                       "current_score": str(v["current_score"]), "opened": gate["opened"],
                                       "count": str(b in TOKEN_BOARDS).lower(),
                                       "counter": str(b in COST_BOARDS).lower(),     # judge.yml installs it
+                                      "lines": str(b in LINE_BOARDS).lower(),
                                       "built": str(kind == "go").lower()}
                                      for b, v in gate["boards"].items()])
         set_outputs(**out)
@@ -1089,12 +1241,12 @@ def cmd_gate(a):
              "GitHub does not say when the pull request was opened")
         gate["opened"] = opened
         if conclusion != "success":
-            # The build workflow refuses a directory of a board ranked by source tokens that
-            # breaks the rules of the board or does not have fewer tokens than its record,
+            # The build workflow refuses a directory of a board ranked by source tokens (or lines) that
+            # breaks the rules of the board or does not have fewer tokens (lines) than its record,
             # before it builds anything.  The judge job of such a board counts again (without
             # an export) and its verdict goes into the comment.
             on_main = tree_ids_api(repo, tip)
-            for board in [b for b in changed if b in TOKEN_BOARDS]:
+            for board in [b for b in changed if b in SOURCE_BOARDS]:
                 store = read_records(repo, board, last=1)
                 if store and on_main[board] == tree_ids_api(repo, store[-1]["commit"])[board]:
                     gate["boards"][board] = {"dir": BOARDS[board], "artifact": "", "current_score": store[-1]["score"],
@@ -1256,7 +1408,9 @@ def cmd_fetch_artifact(a):
         if name in sizes:
             need(isinstance(read_json(os.path.join(a.out, name)), dict), "%s is not a JSON object" % name)
     zst = os.path.join(a.out, "export.ndjson.zst")
-    max_export = int(read_json(a.config)["export"]["max_bytes"])
+    cfg = read_json(a.config)
+    need(a.board is None or a.board in cfg["boards"], "unknown board")
+    max_export = int(for_board(cfg, a.board)["export"]["max_bytes"])
     size, sha = zstd_decompress(zst, os.path.join(a.out, "export.ndjson"), max_export)
     os.unlink(zst)
     write_json(os.path.join(a.out, "artifact.json"),
@@ -1329,7 +1483,9 @@ def fetch_url(url, dest, limit, tries=4):
 
 
 def cmd_base_table(a):
-    cfg = read_json(a.config)["base_table"]
+    cfg = read_json(a.config)
+    need(a.board is None or a.board in cfg["boards"], "unknown board")
+    cfg = for_board(cfg, a.board)["base_table"]
     url, want, want_zst = cfg["url"], cfg["sha256"], cfg.get("zst_sha256") or ""
     need(isinstance(url, str) and url.startswith("https://github.com/"), "base table URL is not on github.com")
     need(isinstance(want, str) and HEX64_RE.match(want),
@@ -1356,7 +1512,8 @@ def ranked_score(record, board):
     """The number a record is ranked by on its board ("ranked" in judge/config.json).  In
     record.json (judge/make_record.py) "score" is always the canonical bytes above the base,
     "total" holds the numbers from the axioms, "source"."tokens" the source tokens, and
-    "cost"."instructions", on the board ranked by it, the checking cost."""
+    "cost"."instructions" and "lines"."lines", on the board ranked by it, the checking cost and
+    the lines."""
     ranked = BOARD_CONFIG[board]["ranked"]
     if ranked == "result":
         return record.get("score")
@@ -1364,6 +1521,8 @@ def ranked_score(record, board):
         return (record.get("total") or {}).get("score")
     if ranked == "instructions":
         return (record.get("cost") or {}).get("instructions")
+    if ranked == "lines":
+        return (record.get("lines") or {}).get("lines")
     need(ranked == "tokens", "unknown ranking of board %s" % board)
     return (record.get("source") or {}).get("tokens")
 
@@ -1446,13 +1605,16 @@ def read_record(repo, board, number, rel, dest=None):
     except ValueError as e:                  # UnicodeDecodeError and JSONDecodeError are ValueErrors
         raise Fail("release %s: record.json cannot be read: %s" % (tag, e))
     need(isinstance(d, dict) and isinstance(d.get("source", {}), dict) and isinstance(d.get("export", {}), dict)
-         and all(isinstance(d.get(k) or {}, dict) for k in ("total", "cost")),
+         and all(isinstance(d.get(k) or {}, dict) for k in ("total", "cost", "lines")),
          "release %s: record.json does not have the form of a record" % tag)
     need(d.get("record") == number and d.get("board", board) == board, "record.json of %s names another record" % tag)
     score, commit, sha = ranked_score(d, board), d.get("source", {}).get("commit"), d.get("export", {}).get("sha256")
     need(isinstance(score, int) and not isinstance(score, bool) and score > 0, "bad score in %s" % tag)
     need(isinstance(commit, str) and SHA_RE.match(commit), "bad commit in %s" % tag)
     need(isinstance(sha, str) and HEX64_RE.match(sha), "bad export hash in %s" % tag)
+    tokens = d["source"].get("tokens")
+    need(tokens is None or (type(tokens) is int and tokens > 0), "bad tokens in %s" % tag)
+    need(tokens is not None or not (board in LINE_BOARDS and tokens_must_fall(board)), "%s has no tokens" % tag)
     entry = d.get("entry")
     need(entry is None or (isinstance(entry, int) and not isinstance(entry, bool) and 0 <= entry < 10 ** 6),
          "bad entry in %s" % tag)
@@ -1463,7 +1625,7 @@ def read_record(repo, board, number, rel, dest=None):
             f.write(raw)
     created = rel.get("created_at")
     return {"board": board, "record": number, "score": score, "commit": commit, "export_sha256": sha,
-            "has_export": any(x["name"] == EXPORT_ASSET for x in rel["assets"]),
+            "has_export": any(x["name"] == EXPORT_ASSET for x in rel["assets"]), "tokens": tokens,
             "date": d.get("date"), "entry": entry,
             "created": created if isinstance(created, str) and TIME_RE.fullmatch(created) else None}
 
@@ -1675,6 +1837,7 @@ def summarize_verdict(v, board=None):
              "verdict.json claims a record without every kernel passing")
         need(v["board"] not in COST_BOARDS or v.get("instructions") == score,
              "verdict.json claims a record without a count of the instructions")
+        need(v["board"] not in LINE_BOARDS or v.get("lines") == score, "verdict.json claims a record without a count of the lines")
     largest = v.get("largest_record")
     need(largest is None or (type(largest) is int and largest >= 0), "verdict.json has a bad largest_record")
     return {"status": status, "score": score, "sha256": sha, "largest": largest}
@@ -1825,7 +1988,7 @@ def cmd_plan_board(a):
     store = read_records(repo, board, last=2)
     cur = store[-1] if store else None
     nxt = cur["record"] + 1 if cur else 0
-    threshold = cur["score"] if cur else "none"          # what judge.py takes as --current-record
+    beat = cur                                           # the record whose numbers must be beaten
     tree = history.trees(commit)[board]
     if tree is None:
         return nothing("the commit has no %s Nothing to do." % directory)
@@ -1850,7 +2013,7 @@ def cmd_plan_board(a):
             if not dispatch:
                 return nothing("%s is identical to record %d. Nothing to do." % (directory, cur["record"]))
             mode, publish = "verify", False
-            threshold = store[0]["score"] if len(store) == 2 else "none"
+            beat = store[0] if len(store) == 2 else None
         elif history.position[commit] < history.position[cur["commit"]]:
             for r in read_records(repo, board):
                 if r["commit"] == commit:
@@ -1894,10 +2057,14 @@ def cmd_plan_board(a):
         log("%s: %s tokens in %s%s" % (board, number(tokens), directory,
                                        "" if report["ok"] else " (it breaks the rules of the board: %s)"
                                        % ", ".join("%s %d" % kv for kv in sorted(report["counts"].items()))))
+    # A board ranked by lines: the publish job counts them from git objects, before it has the export.
+    # Where the tokens of a record must fall as well, the judge is told those of the record to beat.
+    threshold = beat["score"] if beat else "none"        # what judge.py takes as --current-record
+    current_tokens = beat["tokens"] if beat and board in LINE_BOARDS and tokens_must_fall(board) else ""
     log("%s: %s (record %d, threshold %s)" % (board, mode, nxt, threshold))
     builds = build_matrix({board: board}, "record-export", {board: metadata})
     set_outputs(mode=mode, publish=publish, next=nxt, threshold=threshold, date=date, metadata=metadata, tokens=tokens,
-                counter=board in COST_BOARDS, entry=entry,
+                counter=board in COST_BOARDS, lines=board in LINE_BOARDS, current_tokens=current_tokens, entry=entry,
                 pull_request=merged_pull_request(repo, commit), dir=BOARDS[board],
                 artifact=builds[0]["artifact"], builds=compact(builds))
 
@@ -1941,15 +2108,15 @@ def cmd_decide(a):
     # branch is no longer the record: the judge refuses every submission to this board until it
     # is restored.  That must not look like a success.  On a board ranked by numbers of the export
     # the same export means the same number, and on a board ranked by the checking cost the same proof,
-    # whatever this count of it says.  On a board ranked by source tokens a smaller source may well
-    # give the same export (a pair of parentheses less), so there the count decides.
+    # whatever this count of it says.  On a board ranked by source tokens, or by lines, a smaller source
+    # may well give the same export (a pair of parentheses less), so there the count decides.
     restore = ("Restore the directory to the tree of that record (SETUP.md, section 8.3); until then submissions "
                "to this leaderboard are refused")
-    if board in TOKEN_BOARDS:
+    if board in SOURCE_BOARDS:
         need(not (cur and v["score"] is not None and v["score"] >= cur["score"]),
-             "NOT PUBLISHED: %s on the default branch differs from %s but does not have fewer tokens (%s, record %s). %s"
+             "NOT PUBLISHED: %s on the default branch differs from %s but does not have fewer %s (%s, record %s). %s"
              % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record",
-                v["score"], cur["score"] if cur else "", restore))
+                "tokens" if board in TOKEN_BOARDS else "lines", v["score"], cur["score"] if cur else "", restore))
     else:
         need(not (cur and art["export_sha256"] == cur["export_sha256"]),
              "NOT PUBLISHED: %s on the default branch differs from %s but gives the same export. %s"
@@ -2329,13 +2496,18 @@ def cmd_cost_plan(a):
     """cost.yml, first job: the exports of published records that have no count, neither in the file
     nor in a record, each with a release that has the file of the export.  (Records 0 to 8 of tokens
     have none, but main has the same exports.)  ONLY, from a run by hand, names one export.  It is
-    counted even if it has a count, as a check: cost-store does not change a count that exists."""
+    counted even if it has a count, as a check: cost-store does not change a count that exists.
+    Counts of two versions of Lean cannot be compared, and the kernel of one cannot read the exports of
+    the other.  So the exports of a board whose base has another judging toolchain are left out."""
     repo, only = repo_name(), os.environ.get("ONLY", "").strip()
     need(only == "" or HEX64_RE.match(only),
          "only must be the SHA-256 of an export, 64 lowercase hexadecimal digits")
     counted = {**parse_counts(fetch_counts(repo)[0])["exports"], **recorded_counts(repo)}
     exports = {}
+    config = read_json(os.path.join(JUDGE_DIR, "config.json"))
     for board in BOARDS:
+        if for_board(config, board)["judging"]["toolchain"] != config["judging"]["toolchain"]:
+            continue
         for r in read_records(repo, board):
             if r["has_export"]:
                 exports.setdefault(r["export_sha256"], record_tag(board, r["record"]))
@@ -2568,7 +2740,7 @@ def verdict_outcome(gate, verdicts):
                   heading("the build failed",
                           "The proof could not be built and exported%s. The build log (linked below) and the "
                           "logs artifacts of that run say why." % (" within the time limit" if timed_out else "")))
-        # A board ranked by source tokens was counted again by its judge job.  If its count or its
+        # A board ranked by source tokens or by lines was counted again by its judge job.  If its count or its
         # rules refuse it, that is why nothing was built: the build workflow refuses such a pull
         # request before it builds anything.  (Not for a gain that is too small: see token_refusal.)
         refused = [board_outcome(b, gate["boards"][b], *verdicts[b]) for b in BOARDS
@@ -2577,8 +2749,8 @@ def verdict_outcome(gate, verdicts):
         if not refused:
             return failed
         note = heading("not built",
-                       "A directory of a leaderboard ranked by source tokens breaks the rules of that board, or does "
-                       "not have fewer tokens than its record, so the build workflow refused the pull request before "
+                       "A directory of a leaderboard ranked by source tokens or by lines breaks the rules of that board, "
+                       "or does not have fewer tokens (lines) than its record, so the build workflow refused the pull request before "
                        "it built anything (RULES.md). The judge counted it again:")
         return ("failure", "Not built: " + "; ".join(r[1] for r in refused),
                 "\n\n---\n\n".join([note] + [r[2] for r in refused]))
@@ -2596,9 +2768,10 @@ def verdict_outcome(gate, verdicts):
         state = "failure" if "failure" in states else "error" if "error" in states else "success"
         lead = {"success": "Valid", "failure": "Not accepted", "error": "No verdict"}[state]
         line = "%s: %s" % (lead, "; ".join(r[1] for r in results))
-        # The longest line that fits: four boards with long numbers need the short one.  The comment says all of it.
-        lines = [line, "%s: %s" % (lead, "; ".join(in_short(b, gate["boards"][b], verdicts.get(b, (None, ""))[0])
-                                                   for b in judged))]
+        # The longest line that fits: several boards with long numbers need the short one.  The comment says all of it.
+        # (All five with long numbers need one that leaves the records out.)
+        short = [in_short(b, gate["boards"][b], verdicts.get(b, (None, ""))[0]) for b in judged]
+        lines = [line, "%s: %s" % (lead, "; ".join(short)), "%s: %s" % (lead, "; ".join(s.split(" < ")[0] for s in short))]
         small = [b in verdicts and gain_too_small(b, gate["boards"][b], verdicts[b][0]) for b in judged]
         if any(small):
             more = "%s: %s" % (lead, "; ".join(s or r[1] for s, r in zip(small, results)))
@@ -2915,6 +3088,18 @@ def main(argv=None):
     p.add_argument("--work", required=True)
     p.set_defaults(fn=cmd_source_tokens)
 
+    for name, fn in (("line-check", cmd_line_check), ("source-lines", cmd_source_lines)):
+        p = sub.add_parser(name)
+        p.add_argument("--board", required=True)
+        if name == "source-lines":
+            p.add_argument("--head", required=True)
+        else:
+            p.add_argument("--proof", required=True, help="the proof directory, as check_source.py extracted it")
+        p.add_argument("--base", required=True, help="made by judge/setup_base.sh for the board")
+        p.add_argument("--counter", required=True, help="made by judge/lines/setup.sh")
+        p.add_argument("--work", required=True)
+        p.set_defaults(fn=fn)
+
     p = sub.add_parser("commit-objects")
     p.add_argument("--sha", required=True)
     p.add_argument("--git-dir", required=True)
@@ -2925,11 +3110,13 @@ def main(argv=None):
     p.add_argument("--run-id", type=int, required=True)
     p.add_argument("--name", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--board", help="the board whose limit the export has (default: that of the base of the season)")
     p.add_argument("--config", default=os.path.join(judge, "config.json"))
     p.set_defaults(fn=cmd_fetch_artifact)
 
     p = sub.add_parser("base-table")
     p.add_argument("--out", required=True)
+    p.add_argument("--board", help="the board whose base it is (default: the base of the season)")
     p.add_argument("--config", default=os.path.join(judge, "config.json"))
     p.set_defaults(fn=cmd_base_table)
 

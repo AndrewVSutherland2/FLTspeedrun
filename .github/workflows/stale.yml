@@ -7,7 +7,7 @@
 # starts and again when it reports; this workflow covers the pull requests that the judge has
 # already reported on.
 #
-# After every push to main that changes proof/, proof-axioms/, proof-tokens/ or proof-cost/ (in
+# After every push to main that changes proof/, proof-axioms/, proof-tokens/, proof-cost/ or proof-lines/ (in
 # practice: a record was merged), and by hand, it lists the open pull requests into main and fetches
 # the commits and trees of main and of their heads into a bare repository: no file contents, nothing
 # checked out, nothing of a pull request executed.  For each pull request it finds the
@@ -33,6 +33,7 @@ on:
       - 'proof-axioms/**'
       - 'proof-tokens/**'
       - 'proof-cost/**'
+      - 'proof-lines/**'
   workflow_dispatch:
 
 permissions: {}

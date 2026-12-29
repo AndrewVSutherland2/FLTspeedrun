@@ -1,5 +1,5 @@
 #!/bin/sh
-# build_lean4export.sh [DIR]
+# [FLT_JUDGE_BOARD=NAME] build_lean4export.sh [DIR]
 #
 # Builds the pinned exporter: leanprover/lean4export at the commit named in config.json
 # (tag v4.34.0), compiled with the build toolchain (Lean v4.34.1; the tag itself pins
@@ -9,11 +9,18 @@
 #   exportall     upstream's library with judge/base/ExportAll.lean as driver,
 #                 used only to regenerate the base table
 # DIR defaults to $FLT_JUDGE_HOME/lean4export.  Needs git and network access to github.com.
+# For a board whose base has the exporter in its toolchain (config.json, "export": "exporter")
+# nothing is built: the script then only makes sure that the program is there.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 DIR=${1:-$FLT_JUDGE_HOME/lean4export}
 TC=$(toolchain_dir build)
+if [ -n "$(bundled_exporter)" ]; then
+  EXPORTER=$(exporter_path "$TC")
+  echo "$(bundled_exporter)  sha256 $(sha256_of "$EXPORTER")  $EXPORTER (of the toolchain; nothing to build)"
+  exit 0
+fi
 REPO=$(cfg export.repository); COMMIT=$(cfg export.commit)
 
 if [ ! -d "$DIR/.git" ]; then

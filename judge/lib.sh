@@ -38,4 +38,18 @@ toolchain_dir() {
   echo "$_dir"
 }
 
+# bundled_exporter: the name of the exporter in the build toolchain, for a base whose toolchain has
+# one (config.json, "export": "exporter"); nothing for a base with the pinned lean4export.
+bundled_exporter() { cfg export.exporter 2>/dev/null || true; }
+
+# exporter_path TC
+# Prints the path of the exporter of the base in use: the one of the build toolchain in TC, or the
+# lean4export that judge/build_lean4export.sh built.
+exporter_path() {
+  _x=$(bundled_exporter)
+  if [ -n "$_x" ]; then _x="$1/bin/$_x"; else _x="$FLT_JUDGE_HOME/lean4export/.lake/build/bin/lean4export"; fi
+  [ -x "$_x" ] || die "no exporter at $_x (run judge/build_lean4export.sh)"
+  echo "$_x"
+}
+
 sha256_of() { sha256sum "$1" | cut -d' ' -f1; }

@@ -261,7 +261,7 @@ def verify(a):
          "export": {}, "base_table": {}, "build": None, "seconds": {},
          "tools": {"config_sha256": hashlib.sha256(raw).hexdigest(), "python": platform.python_version(),
                    "judging_toolchain": cfg["judging"]["toolchain"], "build_toolchain": cfg["build"]["toolchain"],
-                   "lean4export": cfg["export"]["commit"]},
+                   "lean4export": cfg["export"].get("commit")},    # None: the exporter of the build toolchain
          "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if tokens is not None:
         v["tokens"] = tokens

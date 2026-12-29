@@ -18,7 +18,8 @@ build_export.py -- build a proof tree from source and export the theorem, in a s
   --base DIR      base directory prepared by setup_base.sh
   --out DIR       receives export.ndjson, build.json, build.log, export.log
   --exporter FILE the pinned lean4export binary
-                  (default: $FLT_JUDGE_HOME/lean4export/.lake/build/bin/lean4export)
+                  (default: $FLT_JUDGE_HOME/lean4export/.lake/build/bin/lean4export); not for a
+                  base whose toolchain has the exporter (config.json, "export": "exporter")
   --work DIR      scratch directory for the workspace; must not exist (default: OUT/work)
   --jobs N        LEAN_NUM_THREADS for the build (default: all processors)
 
@@ -151,7 +152,12 @@ def main():
         return finish(2, "setup", "the pinned toolchain %s was not found (got: %s)" % (cfg["build"]["toolchain"], version))
     home = os.environ.get("FLT_JUDGE_HOME") or os.path.join(
         os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "fltspeedrun")
-    exporter = os.path.abspath(a.exporter or os.path.join(home, "lean4export", ".lake", "build", "bin", "lean4export"))
+    # The exporter: a program of the build toolchain, for a base that names one, or the pinned lean4export.
+    bundled = cfg["export"].get("exporter")
+    if bundled and a.exporter:
+        return finish(2, "setup", "board %s is exported with %s of its toolchain: --exporter is not possible" % (a.board, bundled))
+    exporter = (os.path.join(tc, "bin", bundled) if bundled else
+                os.path.abspath(a.exporter or os.path.join(home, "lean4export", ".lake", "build", "bin", "lean4export")))
     if not os.access(exporter, os.X_OK):
         return finish(2, "setup", "no exporter at %s (run judge/build_lean4export.sh)" % exporter)
     base = os.path.abspath(a.base); packages = os.path.join(base, ".lake", "packages")
@@ -162,7 +168,7 @@ def main():
     with open(exporter, "rb") as f:
         exporter_sha = hashlib.file_digest(f, "sha256").hexdigest()
     result["tools"] = {"lean": version, "lake": tool_output([os.path.join(tc, "bin", "lake"), "--version"]),
-                       "lean4export": {"commit": cfg["export"]["commit"], "sha256": exporter_sha},
+                       "lean4export": {"commit": cfg["export"].get("commit"), "sha256": exporter_sha},
                        "bwrap": tool_output(["bwrap", "--version"]), "python": platform.python_version()}
 
     # ---- 1. a fresh workspace
@@ -206,14 +212,15 @@ def main():
             lean_path.append("/work/.lake/packages/%s/.lake/build/lib/lean" % p["name"])
     lean_path.append("/work/.lake/build/lib/lean")
     x = cfg["export"]
-    command = (["/judge/exporter/" + os.path.basename(exporter), cfg["entry_module"], "--"]
+    where = "/judge/toolchain/bin" if bundled else "/judge/exporter"
+    command = ([where + "/" + os.path.basename(exporter), cfg["entry_module"], "--"]
                + x["targets_before"] + [cfg["theorem"]] + x["targets_after"])
     partial = os.path.join(out, "export.ndjson.partial")
     rep = sandbox.run_command(
         command, chdir="/work", seconds=max(1, budget - result["seconds"]["build"]), memory_mb=limits["memory_mb"],
         file_mb=(x["max_bytes"] + (1 << 20) - 1) >> 20, stack_unlimited=True,
-        binds=[("ro", tc, "/judge/toolchain"), ("ro", os.path.dirname(exporter), "/judge/exporter"), ("ro", ws, "/work"),
-               ("ro", packages, "/work/.lake/packages"), ("rw", tmp, "/tmp")],
+        binds=[("ro", tc, "/judge/toolchain")] + ([] if bundled else [("ro", os.path.dirname(exporter), where)])
+        + [("ro", ws, "/work"), ("ro", packages, "/work/.lake/packages"), ("rw", tmp, "/tmp")],
         env=[("PATH", "/judge/toolchain/bin:/usr/bin"), ("HOME", "/tmp"), ("LANG", "C.UTF-8"),
              ("LEAN_PATH", ":".join(lean_path)), ("LEAN_ABORT_ON_PANIC", "1")],
         stdout=partial, stderr=os.path.join(out, "export.log"))

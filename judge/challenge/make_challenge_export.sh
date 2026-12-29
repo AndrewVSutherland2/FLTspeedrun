@@ -2,7 +2,7 @@
 # [FLT_JUDGE_BOARD=NAME] make_challenge_export.sh BASE_DIR [OUT_FILE]
 #
 # Produces the frozen challenge export: Challenge.lean (the statement, proved by sorry)
-# compiled against the pristine base and exported with the pinned lean4export and the
+# compiled against the pristine base and exported with the pinned exporter and the
 # same list of targets as every submission.  lake comparator compares a submission's
 # statement, and everything the statement depends on, with this file.
 # OUT_FILE defaults to challenge.ndjson next to this script, or for a board with a base of its
@@ -15,8 +15,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 BASE=$(cd "$1" && pwd)
 OUT=${2:-$HERE/$(cfg challenge.export)}
 TC=$(toolchain_dir build)
-EXPORTER="$FLT_JUDGE_HOME/lean4export/.lake/build/bin/lean4export"
-[ -x "$EXPORTER" ] || die "run judge/build_lean4export.sh first"
+EXPORTER=$(exporter_path "$TC")
 [ -f "$BASE/.flt-base-ok" ] || die "$BASE is not a base directory (run judge/setup_base.sh)"
 
 LP="$TC/lib/lean"

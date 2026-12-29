@@ -5,6 +5,7 @@ scores of section 5, computed from an NDJSON export of lean4export or leanexport
 format that the configuration of the base names, 3.1.0 or 3.2.0 (see Export).
 
   fltscore.py score EXPORT --base-table TABLE --json OUT [--max-score N] [--max-total N]
+              [--new-names FILE]
   fltscore.py probe EXPORT [--json OUT]        is this an export of the theorem? (cheap)
   fltscore.py table BASE_EXPORT -o TABLE       build the base table (organizers, once)
 With --board NAME before the command, everything is that of the base of this board, if it has one
@@ -1042,6 +1043,7 @@ def judge(ex, table, cfg, max_score=0, max_total=0):
         return dict(sorted(out.items()))
 
     return {"problems": problems, "root": info, "result": result, "total": total, "axioms": axioms,
+            "new": [(c.kind, names[c.name]) for c in new.values()],
             "constants": {"base": n_base, "new": len(new), "newByKind": kinds(new.values()),
                           "closureByKind": kinds(order), "totalClosureByKind": kinds(order_all)}}
 
@@ -1123,6 +1125,9 @@ def cmd_score(a, cfg, log):
                           axioms=r["axioms"], constants=r["constants"])
             report["cost"] = {"tableSeconds": round(t1 - t0, 1), "parseSeconds": round(t2 - t1, 1),
                               "scoreSeconds": round(t3 - t2, 1)}
+            if a.new_names:
+                with open(a.new_names, "w", encoding="utf-8") as f:
+                    json.dump(r["new"], f)
             if r["problems"]:
                 report["status"] = "rejected"; code = 1
             else:
@@ -1222,6 +1227,7 @@ def main(argv=None):
     s.add_argument("--max-score", type=int, default=0, help="stop once the score (board main) exceeds this")
     s.add_argument("--max-total", type=int, default=0, help="stop once the total (board axioms) exceeds this")
     s.add_argument("--seconds", type=float, help="time limit (default: limits.score_seconds)")
+    s.add_argument("--new-names", metavar="FILE", help="write the kinds and names of the declarations that are not in the base here")
     s.add_argument("--root", help="TESTING: another theorem name")
     s.add_argument("--unpinned-table", action="store_true",
                    help="TESTING: accept a base table other than the published one")

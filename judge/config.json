@@ -47,21 +47,38 @@
       "release_tag_prefix": "lines-",
       "ranked": "lines",
       "unit": "lines",
-      "description": "lines of the Lean files of the proof directory after automatic formatting, counted from the source by the counter that judge/lines runs; the export must pass the same checks as on the other boards, on a base of its own",
+      "description": "lines of the Lean files of the proof directory as the judge lays them out: parsed and formatted by Lean, without comments, with names of one length and one tactic per line, counted from the source by judge/lines; the export must pass the same checks as on the other boards, on a base of its own",
       "base": "v4.38.0-rc2",
       "source_rules": "lines",
       "line_counter": {
-        "name": "none yet",
+        "name": "fltlines 1",
         "command": [
           "/judge/counter/count",
           "/work"
         ],
-        "seconds": 900,
-        "record_seconds": 1200,
+        "jobs": 4,
+        "file_seconds": 120,
+        "record_file_seconds": 180,
+        "seconds": 1200,
+        "record_seconds": 1800,
         "memory_mb": 14000,
-        "output_mb": 4
+        "output_mb": 16,
+        "plausible": {
+          "min_lines": 1000,
+          "min_tokens": 10000,
+          "tokens_percent": 10,
+          "tokens_per_line": 40
+        }
       },
-      "tokens_must_fall": false,
+      "refused_warnings": [
+        "linter.ambiguousOpen"
+      ],
+      "tokens_must_not_rise": true,
+      "max_bytes_above_base": 100000000,
+      "build_export_seconds": 1800,
+      "record_build_export_seconds": 3000,
+      "kernel_seconds": 1800,
+      "record_kernel_seconds": 3000,
       "minimum_improvement": {
         "from": "2026-12-01T00:00:00Z"
       }

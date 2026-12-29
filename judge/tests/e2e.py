@@ -54,6 +54,8 @@ import argparse, json, os, re, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUDGE = os.path.dirname(HERE)
 TREES = os.path.join(HERE, "trees")
+sys.path.insert(0, JUDGE)
+from cfg import board_of, for_board
 FAILED = []; COUNT = [0]
 with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as _f:
     REQUIRED = len(json.load(_f)["judging"]["kernels"])      # number of required kernels
@@ -109,7 +111,7 @@ class Env:
         return p.returncode, load(os.path.join(out, "build.json")), out
 
     def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None, counter=None, opened=None,
-              line_report=None):
+              line_report=None, current_tokens=None):
         out = os.path.join(self.work, case, "judge")
         shutil.rmtree(out, ignore_errors=True)
         cmd = [sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", export, "--base-table", self.table,
@@ -120,6 +122,10 @@ class Env:
             cmd += ["--counter", counter]
         if line_report:
             cmd += ["--line-report", line_report]
+            build = os.path.join(os.path.dirname(export), "build.json")
+            cmd += ["--build-json", build] if os.path.exists(build) else []
+        if current_tokens is not None:
+            cmd += ["--current-tokens", str(current_tokens)]
         if opened:
             cmd += ["--opened", opened]
         if config:
@@ -129,12 +135,12 @@ class Env:
         p = run(cmd)
         return p.returncode, load(os.path.join(out, "verdict.json"))
 
-    def lines(self, case, proof, board, counter):
+    def lines(self, case, proof, board, counter, config=None):
         """The report of judge/lines/measure.py on a proof directory, for judge()."""
         out = os.path.join(self.work, case, "lines.json")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         p = run([sys.executable, "-I", os.path.join(JUDGE, "lines", "measure.py"), "--board", board, "--proof", proof, "--base", self.base,
-                 "--counter", counter, "--out", out])
+                 "--counter", counter, "--out", out] + (["--config", config] if config else []))
         return p.returncode, load(out), out
 
     def source(self, repo, *opts):
@@ -152,13 +158,77 @@ def as_repo(work, name, tree, proof_dir="proof", adopt=False):
     shutil.rmtree(repo, ignore_errors=True)
     shutil.copytree(tree, os.path.join(repo, proof_dir), ignore=shutil.ignore_patterns(".lake"))
     cfg = load(os.path.join(JUDGE, "config.json"))
+    cfg = for_board(cfg, board_of(cfg, proof_dir))
     for f in cfg["build"]["project_files"]:
         dst = os.path.join(repo, proof_dir, f)
         if not os.path.exists(dst) or adopt:      # adopt: the tree under test may carry older copies
-            shutil.copyfile(os.path.join(JUDGE, "project", f), dst)
+            shutil.copyfile(os.path.join(JUDGE, cfg["project_dir"], f), dst)
     with open(os.path.join(repo, "submission.json"), "w") as f:
         json.dump({"submitter": "End-to-end test", "models": [], "summary": "A test."}, f)
     return repo
+
+
+# What the counter says to the examples of judge/lines/test/ex: a rule and a line, or None if they are counted.  h2d_forge and
+# i1_forge_code are proofs for Lean, and print a count of 1 line if a counter runs the code in them.
+EXAMPLES = {"h10_eval": ("command", 2), "h11_export": None, "h1_open": ("comment", 5), "h1_open_clean": ("comment", 5), "h2_in_exec": ("command", 2), "h2b_in_thm": None,
+            "h2c_ax": ("command", 3), "h2d_forge": ("comment", 5), "h2e_inspect": ("comment", 5), "h3_ws_string": ("layout", 2), "h4_rawstr": None, "h4_wsdata": ("string", 6),
+            "h5_hiding": None, "h6_trace": ("name", 8), "h7_lrat": ("syntax", 2), "h8_exit": ("command", 3), "h9_focus": None, "i1_forge_code": ("comment", 4),
+            "i2_eval_code": ("command", 2), "i3_runtac_code": ("syntax", 3), "i4_elab_code": ("command", 2), "j1_dash": ("comment", 3), "j2_block": ("comment", 2),
+            "j3_doc": ("comment", 2), "j4_string": ("string", 3), "j5_char": ("string", 2), "j6_quoted_name": ("name", 2), "j8_attr_name": ("open", 4), "j9_export": ("open", 5),
+            "k1_ok": None}
+
+
+def line_rules(env, board, counter):
+    """The compiled counter (judge/lines/counter/FltLines.lean) on small files: the same count whatever the layout and
+    the names, and the rules that judge/lines/source_rules.py leaves to it."""
+    cfg = load(os.path.join(JUDGE, "config.json"))
+    small, slow = (os.path.join(env.work, n) for n in ("config-small.json", "config-slow.json"))
+    cfg["boards"][board]["line_counter"]["plausible"] = {"min_lines": 1, "min_tokens": 1, "tokens_percent": 10**9, "tokens_per_line": 10**9}
+    with open(small, "w") as f:
+        json.dump(cfg, f)
+    cfg["boards"][board]["line_counter"].update(file_seconds=0)
+    with open(slow, "w") as f:
+        json.dump(cfg, f)
+
+    def count(case, text, config=small):
+        d = os.path.join(env.work, "lines_" + case, "proof")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "FLT.lean"), "w", encoding="utf-8") as f:
+            f.write("import Mathlib\n" + text)
+        return env.lines("lines_" + case, d, board, counter, config)[:2]
+
+    plain = "theorem foo (a b : Nat) (h : a = b) : b = a := by\n  have k := h\n  symm\n  exact k\n"
+    dense = "/-- Text. -/ theorem f (x y : Nat) (p : x = y) : y = x := by have q := p; symm; exact q -- text\n"
+    r = [count("plain", plain), count("dense", dense)]
+    check("lines: neither the layout nor the names nor comments change the count (%s lines, %s tokens)" % (r[0][1].get("lines"), r[0][1].get("tokens")),
+          all(rc == 0 and x["ok"] for rc, x in r) and r[0][1]["lines"] == r[1][1]["lines"], r)
+    for case, text, rule, line in (
+            ("deriving", "\nstructure S where\n  x : Nat\n  deriving Repr\n", "deriving", 5), ("attribute", "@[term_parser] def x := 1\n", "attribute", 2),
+            ("option", "set_option doc.verso true\n", "option", 2), ("nested", "set_option autoImplicit true in\ntheorem x : True := trivial\n", "option", 2),
+            ("quotation", "def x := `Nat.add\n", "quotation", 2), ("panic", "def x : Nat := panic! \"x\"\n", "syntax", 2),
+            ("raw", "def x := raw\N{MATHEMATICAL LEFT WHITE SQUARE BRACKET} 1 \N{MATHEMATICAL RIGHT WHITE SQUARE BRACKET}\n", "syntax", 2),
+            ("parse", "theorem x : True := := trivial\n", "syntax", 2), ("name", "def %s := 1\n" % ("x" * 101), "name", 2), ("comment", "theorem x : 2/- a -/1 = 2 := rfl\n", "comment", 2),
+            ("in", "example : True := by\n  run_tac (throwError \"x\" : Lean.Elab.Tactic.TacticM Unit)\n  trivial\nin open Nat\n", "syntax", 3)):
+        rc, x = count(case, text)
+        got = [(v["rule"], v["line"]) for v in x.get("violations", [])]
+        check("lines: %s: refused with the rule and the line" % case, rc == 0 and not x["ok"] and (rule, line) in got, (rc, x.get("violations"), x.get("error")))
+    # The examples: hidden comments, strings and code.  Code of a submission must not run in the counter.
+    top = os.path.join(JUDGE, "lines", "test", "ex")
+    check("lines: every example has its expectation", sorted(os.listdir(top)) == sorted(EXAMPLES), sorted(set(os.listdir(top)) ^ set(EXAMPLES)))
+    for case, want in sorted(EXAMPLES.items()):
+        rc, x, _ = env.lines("lines_ex_" + case, os.path.join(top, case), board, counter, small)
+        got = [(v["rule"], v["line"]) for v in x["violations"]][:1]
+        check("lines: example %s: %s" % (case, "refused, and no number" if want else "counted"), rc == 0 and x["error"] is None and x["ok"] == (want is None)
+              and got == ([want] if want else []) and (x["lines"] is None) == (x["tokens"] is None) == (want is not None), (rc, x))
+    # The build prints a warning for an open with two readings, which the judge refuses.
+    rc, b, _ = env.build("ambiguous", os.path.join(top, "h2d_forge"), board=board)
+    warned = (b or {}).get("refused_warnings") or []
+    check("lines: an open with two readings: the build says so, with the line", len(warned) == 1 and warned[0].startswith("linter.ambiguousOpen: FLT.lean:4:"), (rc, warned))
+    rc, x = count("tiny", plain, None)
+    check("lines: a count of a few lines: an error, and no number", rc == 0 and not x["ok"] and x["lines"] is None and "not plausible" in (x["error"] or ""), (rc, x))
+    rc, x = count("slow", plain, slow)
+    check("lines: the time limit for a file: an error, and no number", rc == 0 and not x["ok"] and x["lines"] is None
+          and "more than 0 s" in (x["error"] or ""), (rc, x))
 
 
 def reasons(v):
@@ -258,8 +328,9 @@ def part2(env, a):
     if cfg["boards"][a.board]["ranked"] == "lines":
         rc, lr, line_report = env.lines("proof_lines", os.path.join(repo, proof_dir), a.board, a.counter)
         check("proof: %s lines, %s tokens, and the rules of the board are met" % (lr.get("lines"), lr.get("tokens")),
-              rc == 0 and lr.get("ok"), (rc, lr.get("counts"), lr.get("problem")))
+              rc == 0 and lr.get("ok"), (rc, lr.get("counts"), lr.get("problem"), lr.get("error"), lr.get("violations")))
         own["line_report"] = line_report
+        line_rules(env, a.board, a.counter)
     # three changes of the source that the source check must refuse
     for what, change, needle in [
             ("a line of 101 characters", lambda d: open(os.path.join(d, "FLT.lean"), "a").write("-- " + "x" * 98 + "\n"), "line of 101 characters"),
@@ -285,7 +356,8 @@ def part2(env, a):
           and (a.expect is None or 1000 * abs(v.get("score") - a.expect) <= (5 * a.expect if counted else 0)), (rc, v.get("verdict"), reasons(v)))
     if rc == 0:
         rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]), tokens=tokens, counter=counter,
-                           line_report=line_report, opened="2027-01-01T00:00:00Z")      # a second count may be smaller, but not by 0.5%
+                           line_report=line_report, current_tokens=v.get("tokens") if line_report else None,
+                           opened="2027-01-01T00:00:00Z")      # a second count may be smaller, but not by 0.5%
         check("proof: not a record against its own score; no kernel is run",
               rc == 1 and v2.get("verdict") == "not-a-record" and v2.get("kernels") == [], (rc, v2.get("verdict")))
     # the export changed after the build

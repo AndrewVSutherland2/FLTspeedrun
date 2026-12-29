@@ -505,10 +505,10 @@ def main():
     import build_export
     cfg = json.load(open(os.path.join(JUDGE, "config.json"), encoding="utf-8"))
     got = {(b, r): build_export.build_seconds(cfg, b, r) for b in list(cfg["boards"]) + [None] for r in (False, True)}
-    check("a submission has 90 minutes for the build, or 30 for tokens; its rebuild 150, or 50",
+    check("a submission has 90 minutes for the build, or 30 for tokens and lines; its rebuild 150, or 50",
           got == {("main", False): 5400, ("axioms", False): 5400, (None, False): 5400, ("tokens", False): 1800,
                   ("main", True): 9000, ("axioms", True): 9000, (None, True): 9000, ("tokens", True): 3000,
-                  ("cost", False): 5400, ("cost", True): 9000, ("lines", False): 5400, ("lines", True): 9000}, got)
+                  ("cost", False): 5400, ("cost", True): 9000, ("lines", False): 1800, ("lines", True): 3000}, got)
 
     # ---- agreement with the site generator
     site = os.path.join(os.path.dirname(JUDGE), "site", "build.py")

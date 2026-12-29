@@ -54,7 +54,7 @@ them from there.
 | `axioms` | Bytes from the axioms | `proof-axioms/` | canonical bytes of every declaration the theorem depends on, base declarations included; only the three permitted axioms and `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind` are free | `total` of the scorer's report |
 | `tokens` | Source tokens | `proof-tokens/` | tokens of the Lean files of the directory | `flttokens.py count`, from the source |
 | `cost` | Checking cost | `proof-cost/` | instructions that `lake comparator` executes to read and check the export | `cost/count.py`, from the export |
-| `lines` | Lines of code | `proof-lines/` | lines of the Lean files of the directory | `lines/measure.py`, from the source |
+| `lines` | Lines of code | `proof-lines/` | lines of the Lean files of the directory as the judge lays them out | `lines/measure.py`, from the source |
 
 The validity checks of the export are identical on all five boards, and both numbers in
 canonical bytes are always computed and reported. On `main` and `axioms` the board says which
@@ -83,8 +83,12 @@ On `lines` the score is the number of lines, which a counter finds in the source
 As on `tokens` it is computed by trusted code from git objects and never taken from a build, a
 directory that breaks the rules of the board or does not have fewer lines than the record gets its
 verdict without an export, and the build job of a pull request makes the same check before it builds.
-The minimum improvement holds for every pull request. The configuration can also ask that the tokens
-of the counter fall (`tokens_must_fall`; off).
+The minimum improvement holds for every pull request, and a record must not have more source tokens
+than the record before it (`tokens_must_not_rise`). These tokens are the counter's, by Lean's own
+reading, and not those of `flttokens.py`, whose tables belong to the other base; the verdict and the record have
+them. The board has limits of its own: 100,000,000 canonical bytes above the base (`max_bytes_above_base`; more
+is `invalid`), and 30 minutes for build and export and for each kernel (`build_export_seconds`,
+`kernel_seconds`; 50 each in the record run).
 
 **Bases.** A base is a version of Lean, the packages of a manifest, and what the judge has made from
 them. Four boards share the frozen base of the season, which the sections `project_dir`, `modules`,
@@ -419,10 +423,69 @@ written by hand and change only with the rules.
 Applies the source rules (no command that defines syntax, no command that begins with `#`), then runs
 the counter on a fresh copy of the permitted files, in the sandbox described below, with the
 limits of `line_counter` in the configuration of the board. The counter is one command. It prints one
-JSON object with exactly the keys `score`, `tokens` and `violations`, and the head of the program says
-what it finds in the sandbox. The answer is read as data. The report has `ok`, `lines`, `tokens`,
-`violations`, `counts` (by rule) and `problem`, for a directory that cannot be counted within the limits. A counter that
-fails, or prints anything else, gives no report and exit status 2, so the judge reaches no verdict.
+JSON object with exactly the keys `score`, `tokens`, `violations` and `names`, and the head of the
+program says what it finds in the sandbox. The report has `ok`, `lines`,
+`tokens`, `violations`, `counts` (by rule), `code_lines` (the lines of code as they were written, by
+`check_source.py`, for information), `names`, `problem` (the files are not permitted: `invalid`) and
+`error`: the counter failed, printed anything else, reached a limit, or gave numbers that cannot be true.
+Then there is no number and the verdict is `error`. With violations there is no number either. Without a
+base, a toolchain or a counter there is no report (exit status 2).
+
+**The counter reads hostile files,** and a program as large as Lean's parser may have a hole through which
+a file runs code. The counter must not let that happen. In a first version of it a reviewer once managed it
+(`lines/test/ex/h2d_forge`). If it happened again, the code would be alone in the sandbox: no
+network, an empty environment, the files and the counter read-only, and a new `/tmp` as the only place to
+write. The step of the workflow has no token at all; the step before it fetches the files. Such code could
+still forge the answer. So `measure.py` writes the report itself, outside the sandbox, after it compared
+the numbers with `plausible` in the configuration: at least 1,000 lines and 10,000 tokens, tokens within
+10% of the count of `flttokens.py`, which only reads text (on record 0 the two differ by 0.06%), and
+at most 40 tokens for each line (13 on record 0). Other numbers are an `error`, for a person to look at.
+This limits a forged count and does not exclude one.
+
+**The counter** is `lines/count_entry.py` with `lines/counter/`, as its author made it. `lines/setup.sh DIR` builds it
+from there with the pinned toolchain, in a few seconds:
+
+- `counter/FltLines.lean` parses a file, after the files that it imports, checks every command, attribute,
+  option and piece of syntax against the two lists, and lays the syntax tree out with Lean's
+  formatter, without comments, with names of one length and one tactic per line. The head of the file says
+  what keeps the code of a submission from running in it.
+- `counter/rules.txt`: the commands and attributes that are permitted, the options with their largest value, and
+  the classes that may not be derived. `counter/kinds.txt`: the other kinds of syntax that are permitted.
+- `count_entry.py` runs that program for each file, four at a time and each with 2 minutes, takes the
+  result of each from a new file, and adds the numbers up. Anything unexpected is a failure, never a zero.
+
+`lines/count.py` is the command that `measure.py` runs. It translates the answer of `count_entry.py` into the
+JSON object above, so the files of the counter can be replaced without a change of the judge. If they are,
+change `line_counter.name` too: the verdict and the record have this name. The parts of `FltLines.lean`
+marked `(judge)` are not its author's. They write the names for `names` and do not touch the count; without
+them `count.py` fails, so they cannot be forgotten.
+
+**Tests of the counter.** `lines/test/ex/` has 30 examples, most of them attempts to hide text from the counter or to run code in
+it; `tests/e2e.py` counts them all in the sandbox. `tests/test_lines.py` runs `lines/test/fake.py`: 32 counters that
+lie. After a change of `FltLines.lean` run the two others as well, in a clone where
+`lake exe cache get` was run in `proof-lines/` (about 3 minutes): `lines/test/layers.py` takes the protections
+out one by one and shows that each alone keeps code from running, and `lines/test/run_ex.sh` compares the counter with
+the build on each example.
+
+    python3 judge/lines/local.py --env python3 judge/lines/test/layers.py
+    python3 judge/lines/local.py --env bash judge/lines/test/run_ex.sh
+
+**For contestants:** `python3 judge/lines/local.py` counts `proof-lines/` on their own machine with the same
+counter, without the sandbox. `--text DIR` writes the files as the judge lays them out, and
+`--build-log FILE` looks for the warning below in the output of `lake build`.
+
+**A warning that refuses a proof.** If `open N` could mean two namespaces, Lean opens one of them and prints the
+warning `linter.ambiguousOpen`. The counter refuses such an `open` where it sees it, but only the build knows the
+namespaces of generated names. Therefore `build_export.py` writes these warnings, with file and line, to `build.json`
+(`refused_warnings`, for the linters that the board names), and `judge.py` answers `invalid` if there is one. If
+`build.json` does not say, the verdict is `error`. The list can refuse a proof and never helps one.
+
+**Do the counter and the build read the same declarations?** Both use Lean's parser, but in two runs
+of their own. `lines/names.py` looks for every declaration of the export that is not in the base in the
+list of names that the counter saw (`names` in `verdict.json`, and a line in `verdict.md`). It knows the
+names that Lean derives from others. The result is information and changes no verdict, because
+attributes such as `to_additive` and `mk_iff` can make names that are nowhere in the source: on record 0
+it does not find 4 of 17,480. A long list means that somebody has to look.
 Nothing here relies on `meta.restrict` alone: the rules of the source refuse such commands themselves.
 
 ### `build_export.sh --proof DIR --base DIR --out DIR [--board NAME]`
@@ -438,8 +501,8 @@ own Lake files, and runs `lake build +FLT` and then lean4export inside the sandb
 - an empty environment;
 - a time limit for build and export together: 90 minutes (`limits.build_export_seconds`), or
   the board's own with `--board NAME` (`build_export_seconds` of the board: 30 minutes for
-  `tokens`). With `--record`, which only the record run uses to rebuild a merged submission, it is
-  `record_build_export_seconds` in the same places: 150 minutes, or 50 for `tokens`;
+  `tokens` and `lines`). With `--record`, which only the record run uses to rebuild a merged submission, it is
+  `record_build_export_seconds` in the same places: 150 minutes, or 50 for `tokens` and `lines`;
 - 14,000 MB of anonymous memory summed over the process tree (sampled once a
   second), 4 GiB per written file.
 
@@ -533,7 +596,8 @@ in `config.json` and checked on every run.
 
 ### `run_kernels.sh --export FILE --out DIR`
 
-Runs the required kernels, in this order, each with 90 minutes and 14,000 MB, all from the toolchain of Lean
+Runs the required kernels, in this order, each with 90 minutes (30 on the board `lines`, and 50 with
+`--record`) and 14,000 MB, all from the toolchain of Lean
 v4.36.0 (the proof's own version, 4.34.1, has no checker that reads exports), or on the board `lines`
 from v4.38.0-rc2:
 
@@ -541,7 +605,6 @@ from v4.38.0-rc2:
 |---|---|---:|---|
 | Lean kernel | `lake comparator --challenge-from-export challenge/challenge.ndjson --solution-from-export FILE`: statement comparison, axiom walk, replay in Lean's kernel | 1 | exit 0 and the closing line "Your solution is okay!"; 1 is a rejection |
 | con-ron | `con-ron --jobs=4 FILE` | 4 | exit 0; 1 is a rejection; 2 (declined) and 3 (gave up, for example out of its own fuel) are no verdict |
-
 | con-leche (`lines` only) | `con-leche --jobs=4 FILE` | 4 | as con-ron |
 
 These are the required kernels (`judging.kernels` in `config.json`, for each base). con-ron is the
@@ -641,9 +704,9 @@ never `record` without a count.
 
 On the board `lines` the option `--line-report FILE` is needed: the report of `lines/measure.py`.
 Without it the verdict is `error`. If the report has violations or a problem the verdict is `invalid`,
-and if there are not fewer lines than N it is `not-a-record`, both without reading the export. If
-the board asks for fewer tokens as well (`tokens_must_fall`), `--current-tokens T` gives those of the
-current record.
+if it has an error the verdict is `error`, and if there are not fewer lines than N, or more tokens than
+the T of `--current-tokens T` (those of the current record), it is `not-a-record`: all without reading
+the export.
 
 `--reuse-kernels VERDICT` takes the kernel results from an earlier `verdict.json` of this judge
 instead of running the kernels again, provided that verdict was made with the same `config.json` for
@@ -659,7 +722,7 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 | Key | Meaning |
 |---|---|
 | `schema` | 2 |
-| `board` | `main`, `axioms`, `tokens` or `cost` |
+| `board` | `main`, `axioms`, `tokens`, `cost` or `lines` |
 | `verdict` | `record` (valid, and small enough for a record or N is `none`), `not-a-record`, `invalid`, `error` |
 | `valid` | true only if every check of RULES.md section 4 passed, the kernels included |
 | `record` | true only for the verdict `record` |
@@ -669,7 +732,9 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 | `instructions` | the instructions counted on the board `cost`; null if there is no count, and on the other boards |
 | `count` | the run that counted them, with the same fields as a kernel; present only on the board `cost`, once the count was tried |
 | `tokens` | the source tokens given with `--tokens`; present only if given; on the board `lines` those of the line report |
-| `lines`, `current_tokens` | on the board `lines` alone: the number of lines; the tokens of the current record, only if the board asks for fewer of them |
+| `refused_warnings` | on the board `lines` alone: the warnings of the build that the board refuses, or null if `--build-json` was not given |
+| `lines`, `code_lines`, `current_tokens` | on the board `lines` alone: the number of lines, which is the score; the lines of code as they were written (information); the tokens of the current record, which a record must not exceed |
+| `names` | on the board `lines` alone, once the export was read: `checked` declarations of the export, `unexplained` among them, the first of these as `examples`, and the numbers of instances without a name in the export (`instances`) and in the source (`instances_seen`); information |
 | `main`, `total` | the seven fields of the two boards, or null |
 | `reasons` | why the submission is not valid or not a record; may quote names from the export |
 | `checks` | `export`: `pass`, `fail`, `error`, `not-run`; `kernels`: `pass`, `fail`, `error`, `not-run`; on the board `cost` also `count`, with the same values |

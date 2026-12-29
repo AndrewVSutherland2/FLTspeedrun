@@ -41,8 +41,8 @@ namespace FltLines
 
 def isWs (c : Char) : Bool := c == ' ' || c == '\n' || c == '\r' || c == '\t'
 
-/-- A string may begin after white space or one of these. No token of Mathlib has one of them before a
-quotation mark, or ends in one of them with r, r# or b behind it (study/token_check.py). -/
+/-- A string may begin after white space or one of these. No token of Mathlib has one of them
+followed by a quotation mark, an r or a b. -/
 def brackets : List Char := ['(', '[', '{', '⟨', ',']
 
 structure Span where
@@ -79,8 +79,8 @@ partial def rawEnd (s : String) (p : String.Pos.Raw) (n : Nat) : Option String.P
   else rawEnd s (p.next s) n
 
 /-- The comments and strings of a file. What this scanner takes for a comment, a string or code is
-the same for every table of tokens in which no token contains white space or a double quote, or has one
-of the brackets as described above: after white space Lean looks for a comment before it
+the same for every table of tokens in which no token contains white space, a quotation mark, or one
+of the brackets before a quotation mark, r or b: after white space Lean looks for a comment before it
 looks for a token, and there and after a bracket a token begins. The other places are refused. -/
 def scan (s : String) : Array Span × Array (String.Pos.Raw × String) := Id.run do
   let mut spans : Array Span := #[]
@@ -448,6 +448,85 @@ def agrees (spans : Array Span) (a b : String.Pos.Raw) (code : Bool) : Bool := I
   | none => return !code
   | some s => return if code then s.code && s.start == a && s.stop == b else b ≤ s.start
 
+/-! ## (judge) The names that the source declares
+
+They do not touch the count. With --text DIR they are written next to the measured text, and judge/lines/names.py
+compares them with the names in the export of the build. -/
+
+/-- The names that a declaration (also inside mutual) declares, as written. -/
+partial def declaredNames (stx : Syntax) : Array Name :=
+  if stx.isOfKind ``Parser.Command.declId then #[stx[0].getId]
+  else match stx with
+  | .node _ k args =>
+    if k == ``Parser.Term.byTactic || k == ``Parser.Command.declValSimple
+        || k == ``Parser.Command.optDeclSig || k == ``Parser.Command.declSig then #[]
+    else args.flatMap declaredNames
+  | _ => #[]
+
+/-- The names of the parts of structures: fields, and projections to parents. -/
+partial def partNames (stx : Syntax) : Array Name :=
+  match stx with
+  | .node _ k args =>
+    if k == ``Parser.Command.structure then
+      let ds := declaredNames (args.getD 1 .missing)
+      (args.flatMap parts).flatMap fun p => ds.map (· ++ p)
+    else if k == ``Parser.Term.byTactic || k == ``Parser.Command.declValSimple then #[]
+    else args.flatMap partNames
+  | _ => #[]
+where
+  parts (stx : Syntax) : Array Name :=
+    match stx with
+    | .node _ k args =>
+      if k == ``Parser.Command.structSimpleBinder then #[(args.getD 1 .missing).getId]
+      else if [``Parser.Command.structExplicitBinder, ``Parser.Command.structImplicitBinder,
+          ``Parser.Command.structInstBinder].contains k then (args.getD 2 .missing).getArgs.map (·.getId)
+      else if k == ``Parser.Command.structParent then parents stx
+      else if k == ``Parser.Command.optDeclSig then #[]
+      else args.flatMap parts
+    | _ => #[]
+  parents (stx : Syntax) : Array Name :=
+    match stx with
+    | .ident _ _ n _ => #[n, match n.eraseMacroScopes with | .str _ s => .mkSimple ("to" ++ s) | n => n]
+    | .node _ _ args => args.flatMap parents
+    | _ => #[]
+
+/-- The names that an alias command declares, and the beginning NAME_ of the names that simps makes. -/
+partial def otherNames (stx : Syntax) : Array Name :=
+  match stx with
+  | .node _ k args =>
+    if [`Batteries.Tactic.Alias.alias, `Batteries.Tactic.Alias.aliasLR].contains k then
+      ((leaves stx).toList.takeWhile (leafText · != ":=")).toArray.filter (·.isIdent) |>.map (·.getId)
+    else if k == ``Parser.Command.declaration then
+      if (attributes (args.getD 0 .missing)).any (["simps", "simps!"].contains ·) then
+        (declaredNames stx).map fun n => match n with | .str p s => .str p (s ++ "_*") | n => n
+      else #[]
+    else args.flatMap otherNames
+  | _ => #[]
+where
+  attributes (stx : Syntax) : Array String :=
+    match stx with
+    | .node _ k args => if k == ``Parser.Term.attrInstance then #[firstWord (args.getD 1 .missing)] else args.flatMap attributes
+    | _ => #[]
+
+/-- The number of instances to which Lean gives a name: those without one, and derived ones. -/
+partial def unnamed (stx : Syntax) : Nat :=
+  match stx with
+  | .node _ k args =>
+    if k == ``Parser.Command.instance then if (args.getD 3 .missing).getNumArgs == 0 then 1 else 0
+    else if k == ``Parser.Command.derivingClass then 1
+    else if k == ``Parser.Command.deriving then
+      unnamed (args.getD 3 .missing) * (((args.getD 5 .missing).getNumArgs + 1) / 2)
+    else if k == ``Parser.Term.byTactic then 0
+    else args.foldl (init := 0) fun n a => n + unnamed a
+  | _ => 0
+
+/-- The names of the commands, each with the namespace around it, and the number of instances without a name. -/
+def namesOf (cmds : Array (Name × Syntax)) : Json :=
+  let names := cmds.flatMap fun (ns, cmd) => (declaredNames cmd ++ partNames cmd ++ otherNames cmd).map fun n =>
+    if (`_root_).isPrefixOf n then n.replacePrefix `_root_ .anonymous else ns ++ n
+  let instances := cmds.foldl (init := 0) fun k (_, cmd) => k + unnamed cmd * max 1 (declaredNames cmd).size
+  Json.mkObj [("declared", toJson (names.map (·.toString (escape := false)))), ("unnamed", toJson instances)]
+
 /-! ## Namespaces -/
 
 /-- Attributes that create a declaration with the name that they are given. -/
@@ -673,6 +752,7 @@ def countFile (a : Args) (mod : Name) (path : System.FilePath) : IO (Except (Arr
   let mut st := Command.mkState env {} opts
   let mut ps := headerPS
   let mut cmds : Array Syntax := #[header]
+  let mut named : Array (Name × Syntax) := #[]     -- (judge)
   let mut tokens := tokenCount header
   repeat
     let scope := st.scopes.head!
@@ -706,7 +786,9 @@ def countFile (a : Args) (mod : Name) (path : System.FilePath) : IO (Except (Arr
           if m.severity == .error then found := { found with bad := found.bad.push (cmd.getPos?.getD 0, (← m.data.toString)) }
       | .error e => found := { found with bad := found.bad.push (cmd.getPos?.getD 0, (← e.toMessageData.toString)) }
       if stop found then return (.error (list found), found)
-    else st := { st with env := registerNames st.env scope.currNamespace cmd }
+    else
+      st := { st with env := registerNames st.env scope.currNamespace cmd }
+      named := named.push (scope.currNamespace, cmd)     -- (judge)
     if !cmd.isOfKind ``Parser.Command.moduleDoc then
       tokens := tokens + tokenCount (dropDocs cmd)
       cmds := cmds.push cmd
@@ -738,7 +820,9 @@ def countFile (a : Args) (mod : Name) (path : System.FilePath) : IO (Except (Arr
         head := head + s.lines
       else score := score.add s
     | .error e => found := { found with bad := found.bad.push (fail (e.take 100).toString) }
-  if let some dir := a.text? then IO.FS.writeFile (← out dir "lean") (trimLines txt)
+  if let some dir := a.text? then
+    IO.FS.writeFile (← out dir "lean") (trimLines txt)
+    IO.FS.writeFile (← out dir "names") (namesOf named).compress     -- (judge)
   if a.census || !found.bad.isEmpty then return (.error (list found), found)
   let sc := Json.mkObj [("lines", toJson score.lines), ("wide", toJson score.wide), ("separators", toJson score.seps), ("bys", toJson score.bys)]
   return (.ok (Json.mkObj [("module", toJson mod.toString), ("score", sc), ("tokens", toJson tokens), ("header", toJson head)]), found)

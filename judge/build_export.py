@@ -104,6 +104,18 @@ def build_seconds(cfg, board, record=False):
     return own if own else cfg["limits"][key]
 
 
+def refused_warnings(log, linters):
+    """The warnings of these linters in the output of the build: one string for each, with the file and the line (the first
+    20, cut).  Lean ends such a warning with "This linter can be disabled with `set_option NAME false`"."""
+    place, found = "?", []
+    with open(log, encoding="utf-8", errors="replace") as f:
+        for line in iter(lambda: f.readline(1 << 16), ""):
+            if line.startswith("warning: "):
+                place = line[9:].strip()[:200]
+            found += ["%s: %s" % (name, place) for name in linters if name in line and len(found) < 20]
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--proof", required=True); ap.add_argument("--base", required=True)
@@ -204,6 +216,11 @@ def main():
         return finish(2 if rep["status"] == "launch-error" else 1, "build", why)
     if not os.path.isfile(os.path.join(ws, ".lake", "build", "lib", "lean", cfg["entry_module"] + ".olean")):
         return finish(1, "build", "the build produced no %s.olean" % cfg["entry_module"])
+
+    # Warnings that the rules of the board refuse.  The judge reads them here (judge.py --build-json).
+    linters = (cfg["boards"].get(a.board) or {}).get("refused_warnings")
+    if linters:
+        result["refused_warnings"] = refused_warnings(os.path.join(out, "build.log"), linters)
 
     # ---- 3. export, in the sandbox (the workspace is now read-only)
     lean_path = ["/judge/toolchain/lib/lean"]

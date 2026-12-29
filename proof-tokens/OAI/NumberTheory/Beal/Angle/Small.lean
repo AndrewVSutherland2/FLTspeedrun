@@ -17,7 +17,7 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
   let receipt r J L hr hr' hm := intermediate_value_Ioo hR0.le ((by
    unfold f Angle.sin
    fun_prop (disch := intro; positivity) : Continuous f)).continuousOn ⟨By.grind, (by
-    let : Cone.Sector := receipt C c «R» B c «R» by linarith
+    let : Cone.Sector := receipt C c «R» B c «R» By.linarith
     let receipt «u» J L hl hu hm := this.mass_mvt
     rw [show f «R» = this.mass from this.lt.le.slopeVol_Icc.symm,hm,lt_div_iff₀ By.positivity]
     have : μ «u» ≤ μ η/36

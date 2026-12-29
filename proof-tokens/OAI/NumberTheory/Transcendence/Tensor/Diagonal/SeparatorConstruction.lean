@@ -56,7 +56,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   rcases h i with _ | ⟨_, ok⟩
   tauto
   simp_all
-  refine ⟨E i, μ i e ok i e |>.2, J⟩
+  use E i, μ i e ok i e |>.2, J
   by_cases e : f i = i
   tauto
   exact ok i e|>.2.1
@@ -83,7 +83,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   omega
   let := fee M 1024 t
   let «k» := this/d
-  use mk «k» hd.div_lt_iff_lt_mul.mpr By.omega, Res Separator.hit_iff ⟨By.omega, J⟩
+  use mk «k» hd.div_lt_iff_lt_mul.mpr By.omega, Res Separator.hit_iff M By.omega
   have : «k»*d ≤ this := Nat.div_mul_le_self.infer2
   have := hd.div_lt_iff_lt_mul.mp «k».lt_succ_self
   grind
@@ -125,7 +125,7 @@ theorem _root_.Separator.Block.checks_iff  a :
   simp [Separator.Block.mask]
   grind [Map.induce_flip_of_pos, Map.induce_flip_of_neg]
   simp_rw [Nat.SumScheme.onFiber, ← auxLemma]
-  use By.tauto, μ h v h _ mk v rfl
+  use By.tauto, μ h v h.infer1 mk v rfl
 variable [Fintype «V»]
 theorem _root_.Nat.SumScheme.blockTotal (hn : n₁.Injective) (hp : G₁.Led n₁ «p») «w» {a} (ha :
     «S».Checks G₁ n₁ «p» «w» a) v :
@@ -133,7 +133,7 @@ theorem _root_.Nat.SumScheme.blockTotal (hn : n₁.Injective) (hp : G₁.Led n�
   apply P S.sound W hn.fiberRoot hp _ G .«mk» v rfl _ _ G Res Separator.Block.checks_iff ha _ G
       .«mk» v rfl |>.trans
   rw [← sum_filter]
-  exact sum_subtype _ By.simp «w» |>.symm
+  exact sum_subtype.infer1 By.simp «w» |>.symm
 end
 structure _root_.Nat.System «M» «B» (A St : Type) where
   weight : Env (Fin «M» × A) → St → ℕ
@@ -163,11 +163,11 @@ theorem _root_.Nat.SumScheme.Valid.solution : «S».Valid «R» G₁ n₁ «p» 
   have eq v : w c v = h F «p» v
   have e : E «u» _ = «p» v := .intro v rfl
   simpa [show p eK h from dite_eq_left e] using by
-    apply hp.part _ ⟨v, e.choose_spec.symm⟩ ⟨e.choose, rfl⟩ |>.const J T c
+    apply hp.part.infer1 ⟨v, e.choose_spec.symm⟩ ⟨e.choose, rfl⟩ |>.const J T c
     intro d
-    by_cases e : «p» J mk G₁.flip fee d.1.val d.2 = «p» e.choose
-    exact G₁.induce_flip_of_pos _ d e ▸ J mk hc d.1 d.2 F e.trans d.1.property.symm
-    rw [G₁.induce_flip_of_neg _ d e]
+    by_cases e : «p» w G₁.flip fee d.1.val d.2 = «p» e.choose
+    exact G₁.induce_flip_of_pos.infer1 d e ▸ J mk hc d.1 d.2 F e.trans d.1.property.symm
+    rw [G₁.induce_flip_of_neg.infer1 d e]
   have : _ = h ∘ «p» := funext eq
   refine receipt h (ν i J) this
   by_cases e : E v «p» v = i
@@ -227,7 +227,7 @@ abbrev _root_.Nat.roundLabel := Nat.SumScheme.Label «G».roundSums F Nat.roundH
     Separator.Round.Stat
 def _root_.Separator.Round.merge (r : M₁.roundLabel) := r.1.1
 def _root_.Separator.Round.Test : Env (M₁.Fin × M₁.Fin × M₁.roundLabel) → Prop :=
-    Nat.SumScheme.blockTest _ F M₁.system «Q»
+    Nat.SumScheme.blockTest.infer1 F M₁.system «Q»
 def _root_.Separator.Round.expn := 1028 + 30 * 3074
 end
 abbrev _root_.Nat.separatorLabel t := R F Fin u t Q₁.Fin × R t.Fin F Nat.roundLabel Q₁
@@ -262,7 +262,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   split
   rw [← sum_filter]
   simp
-  exact (card_filter_le ..).trans (by simp)
+  exact (card_filter_le ..).trans By.simp
   simp
   have sol «p» h :
     «G».Solution F M₁.system «Q» «p» h ↔
@@ -333,9 +333,9 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
           i,
     «G».separatorTargets «p» i)
   simp_rw [sol]
-  use a, (by tauto)
+  use a, By.tauto
   intro b mk v receipt d t r
-  exact funext ν i Prod.ext (by grind) G Prod.ext w Fin.ext v i G Prod.ext w Fin.ext d i F t i
+  exact funext ν i Prod.ext By.grind G Prod.ext w Fin.ext v i G Prod.ext w Fin.ext d i F t i
   let «S» := M₁.roundSums
   let «R» := M₁.system «Q»
   have comp («p» : this) : ∃! c, Nat.SumScheme.Valid «S» «R» «G» n p.val c
@@ -408,7 +408,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   intro i x y
   let receipt _ r he := toCenter i x
   let receipt _ r' he' := toCenter i y
-  exact r.trans <| auxLemma F hp.part i (by grind) he he'
+  exact r.trans <| auxLemma F hp.part i By.grind he he'
       |>.trans r'.symm
   intro v
   let receipt x _ hx := toCenter _ mk v rfl
@@ -505,7 +505,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   grind [Map.separatorLoad]
   have reach t ht i  :=
     good t i |>.trans <| X Nat.mul_le_mul_right _ G Nat.pow_le_pow_right
-        (by decide) ht trans hK
+        By.decide ht trans hK
   have := V z M 4096 b property
   constructor
   exact this.part
@@ -624,7 +624,7 @@ theorem _root_.HasSeparator.assemblyStep : HasSeparator where
     simp
     rw [show 1028 = 1 + B 1 B 2 1024 from rfl, pow_add, pow_add, pow_add, pow_one]
     generalize 1024 = z
-    apply Nat.mul_le_mul _ <| Nat.mul_le_mul By.omega
+    apply Nat.mul_le_mul.infer1 <| Nat.mul_le_mul By.omega
       <| Nat.mul_le_mul By.grind
         <| Nat.pow_le_pow_left By.omega z
     omega

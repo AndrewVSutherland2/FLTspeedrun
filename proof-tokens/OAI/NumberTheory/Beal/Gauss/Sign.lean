@@ -8,7 +8,7 @@ abbrev _root_.MvPolynomial.coeff {σ «R»} [CommSemiring «R»] m («p» : MvPo
 variable {ν₂} {«J» ν₁ : Type}
 noncomputable section
 def _root_.Gauss.intPoly («ν» A : Type) [Field A] : Subring <| MvPolynomial «ν» A :=
-  MvPolynomial.map (integralClosure ℤ A).toSubring.subtype |>.range
+  MvPolynomial.map X integralClosure ℤ A toSubring.subtype |>.range
 variable [Field «J»] [Finite ν₁] {v : AbsoluteValue «J» ℝ} («p» : v.FlexPrice ν₂) («L») {«T» : ν₁ →
     «J»}
 theorem _root_.Membership.mem.intPoly_coeff {f} (hf : f ∈ Gauss.intPoly ν₂ «J») d :
@@ -27,7 +27,7 @@ theorem _root_.Gauss.real_tpow (hT : tail «T») n : p.real F «L».pow n F n.tp
 theorem _root_.Gauss.real_smul {c} : tail c → tail «T» → p.real «L» (c • «T») = Real.log F v c +
     p.real «L» «T» := by
   intro hc hT
-  simpa [p.val_eq_real _ F hc.smul_ne_zero hT, p.val_eq_real _ hT, Real.logBot, hc, ←
+  simpa [p.val_eq_real.infer1 F hc.smul_ne_zero hT, p.val_eq_real.infer1 hT, Real.logBot, hc, ←
       WithBot.coe_add] using p.val_smul «L» c «T»
 theorem _root_.Real.tendsto_log_linear : Z «L» → Filter.atTop.Tendsto J S n ℕ J C F Real.log u M n
     «L»
@@ -92,7 +92,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
       intro d hd
       let receipt x _ hx := Finset.mem_biUnion.mp hd
       apply V MvPolynomial.le_totalDegree hx trans
-      apply (MvPolynomial.totalDegree_finsetProd.infer2).trans
+      apply MvPolynomial.totalDegree_finsetProd.infer2.trans
       apply le_trans (Finset.sum_le_card_nsmul.infer2 m J)
       simp
       exact cap Finset.le_sup (f := J V «P» totalDegree) Finset.mem_univ.infer1
@@ -116,8 +116,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
   intro B' _ a q hg w'
   have := hg.lower w' hs hL' hD this
   rw [show _ ∘ n.tpow «P» = n.tpow (a.eval w' ∘ «P»)
-      by bound, P Gauss.real_tpow <| Ne.eval_ne F hg.inj w' ν h by
-    simp_all] at this
+      by bound, P Gauss.real_tpow <| Ne.eval_ne F hg.inj w' ν h By.simp_all] at this
   exact this.trans F le_rfl.add_le_add hsmall
 theorem _root_.Gauss.Arena.Dominates.eval (h : a₁.Dominates p₁ b₁ q₁) (hg : a₁.Good p₁) «L» (hi : Q
     x «P» x ∈ Gauss.intPoly ..)
@@ -128,10 +127,10 @@ theorem _root_.Gauss.Arena.Dominates.eval (h : a₁.Dominates p₁ b₁ q₁) (h
   apply le_of_forall_pos_le_add
   intro ε hε
   let L n d e h₁ := P P Gauss.extract_eval hz «L» hne hε.half_pos
-  apply le_of_mul_le_mul_left _ F Nat.cast_pos.mpr e.pos
+  apply le_of_mul_le_mul_left.infer1 F Nat.cast_pos.mpr e.pos
   linarith [h F «L».pow n G n.int_coeff_pow hi d, e.le hg «w»]
 theorem _root_.Gauss.Arena.Good.scale (h : a₁.Good p₁) {g} (hg : OVal g) : Gauss.Arena.Good F
-    a₁.scale g <| p₁.scale hg := ⟨ν «w» h.inj _, h.generic.scale hg, by
+    a₁.scale g <| p₁.scale hg := ⟨ν «w» h.inj.infer1, h.generic.scale hg, by
     intro «ν» «X» _ _ «w» «L» s hs hL «P» D hD d hd
     have := h.lower (g • «w») By.simp_all (by
       simpa using hL.image_mono : V «L».map _ supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
@@ -167,16 +166,16 @@ theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : S₁.Core) {n
     S₁.arena.Good Q «w» g «p» «w» - b ≤ n * C G f «p» «w» c) → S₁.PolynomialFormula d «M» f c:= by
   intro hn h hg hf hfg
   apply hn.le_of_mul_le_mul_left
-  apply le_trans _ Res h.trans
+  apply le_trans.infer1 Res h.trans
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
   intro v _
   rw [mul_left_comm , Mean.mul.infer3.symm]
-  apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
-  apply Mean.mono _ F V V Real.bddConst _ sub By.tauto smul n F V Real.bddConst _ sub By.tauto
+  apply mul_le_mul_of_nonneg_left.infer1 v.place.weight_pos.le
+  apply Mean.mono.infer1 F V V Real.bddConst _ sub By.tauto smul n F V Real.bddConst _ sub By.tauto
   intro s
   change n * C c _ ≤ b - _
-  linarith [hfg _ F hs.good s d.w]
+  linarith [hfg.infer1 F hs.good s d.w]
   grind [Finset.mul_expect, Finset.expect_le_expect, mul_add, mul_left_comm, add_le_add F
       le_rfl.add_le_add W hfg _ hs.cold_good _ G mul_le_mul_of_nonneg_left W hfg _
       hs.cold_good _ d.hq]
@@ -185,7 +184,7 @@ theorem _root_.Gauss.pf_eps («R» : ℝ → FnR _) (hR : Q σ Filter.Tendsto J 
   have := tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ioi 0) F V continuous_sub_left c tendsto 0
   simp  [RingHom.System.PolynomialFormula, Mean.sub] at *
   refine le_of_tendsto_of_tendsto
-    (tendsto_finsetSum.infer1 Local v V this.sub tendsto_const_nhds const_mul _) ?_ <|
+    (tendsto_finsetSum.infer1 Local v V this.sub tendsto_const_nhds const_mul.infer1) ?_ <|
     eventually_nhdsWithin_of_forall h
   exact (tendsto_finsetSum _ Local σ V V V hR σ const_mul _ add F tendsto_const_nhds.sub this add eK
       V tendsto_const_nhds.sub this const_mul).const_smul _
@@ -210,14 +209,13 @@ def _root_.Function.gaussReflect (s : FnB «ν») : MvPolynomial «ν» A →+* 
     MvPolynomial.C.eval₂Hom G Function.gaussSigned s MvPolynomial.X
 
 variable [Fintype «J»] {i₁ : ν₁ →+* A}
-def _root_.RingHom.SignArch i («P» : X₁ → MvPolynomial «ν» A) (r : (ν₁ →+* ℂ) → FnR «ν») («M» :
-    FnR _) (sign : «J» → _) := R σ z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) → ∏ j,
-    RingHom.anorm σ G Function.gaussSigned F sign j z «P» ≤ Real.exp M F Fintype.card «J» w «M»
-    σ.comp i
 set_option maxHeartbeats 400000 in
 theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : i₁.System} (hs :
     «S».Core) «L» {«P» : X₁ → MvPolynomial ..} (hP : tail «P») (hi : Q x «P» x ∈ Gauss.intPoly ..)
-        {d «M»} {sign : «J» → FnB «ν»} (ha : i₁.SignArch «P» d.radius «M» sign) :
+        {d «M»} {sign : «J» → FnB «ν»} (ha : R σ z
+            (Q j ‖z j‖ = Real.exp G d.radius F σ.comp i₁ j) →
+            ∏ j, RingHom.anorm σ G Function.gaussSigned F sign j z «P» ≤
+              Real.exp M F Fintype.card «J» w «M» σ.comp i₁) :
     «S».PolynomialFormula d «M» G S.polyProf «L» «P» <| S.polyProf «L» «P» S.cold d.w := by
   classical
   have ev {Y} [Field Y] s (e : A →+* Y) (z : «ν» → Y) f :
@@ -299,7 +297,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         | _ s ih =>
         by_cases hs : ∃ e ∈ s, e ≠ d
         let receipt e he hed := hs
-        let mk j hj := (by grind : E j e j ≠ d j)
+        let mk j hj := (By.grind : E j e j ≠ d j)
         have : T F e j ℂ - d j ≠ 0 := by simp [sub_ne_zero,hj]
         let z := Complex.exp X M Real.pi Complex.I C F e j T F d j ℂ
         let g x := if x = j then z else 1

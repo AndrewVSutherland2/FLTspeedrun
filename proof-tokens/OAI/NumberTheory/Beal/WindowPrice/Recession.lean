@@ -48,7 +48,7 @@ structure _root_.Cone.Env.Mux.Schedule («P» : A.Mux «K» «J» D N) (v : FinP
   h : ℝ
   pos : OVal h
   δ : D → ℝ
-  β : D → (μ)
+  β : D → μ
 variable («S» : «P».Schedule v κ₁) («T» : ℝ) {«P»}
 def _root_.Cone.Env.Mux.Schedule.γ i j := S.β i j + V P.win i slope v κ₁
 def _root_.Cone.Env.Mux.Schedule.η i (j : N.Fin) := S.β i j.castSucc - S.δ i
@@ -115,7 +115,7 @@ lemma _root_.WindowPrice.exists_targets : ∃ m : Mean WindowPrice.Factor, J Loc
       rw [Fintype.sum_prod_type_right]
       apply Finset.sum_nonneg
       intro j _
-      simpa only [mul_comm.infer1 <| v j, mul_assoc.infer3.symm] using hf _
+      simpa only [mul_comm.infer1 <| v j, mul_assoc.infer3.symm] using hf.infer1
       rw [Fintype.sum_prod_type]
       apply Finset.sum_nonneg
       intro i
@@ -182,7 +182,7 @@ variable («F» : WindowPrice.Frame «K») {X₁ Y} [FiniteNE X₁] [FiniteNE Y]
 def _root_.WindowPrice.Frame.cold := F.ice.trans ν i rfl.transfer_of_eq
 structure _root_.WindowPrice.Frame.OK {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t :
     A.Test «K») where
-  same i : t.Taps → (F.lab i).testPrice.cost t = F.C.cost t
+  same i : t.Taps → V F.lab i testPrice.cost t = F.C.cost t
   hom {g} : OVal g → F.C.cost F t.scale g = g * F.C.cost t
   dom v {κ} : OVal κ → t.Pure → X F.W v κ cost t ≤ F.C.cost t
   pf {κ : ℝ} (hk : OVal κ) {s} : t.Covered s → L v s M v.place.weight C F F.C.cost t F X F.W v κ
@@ -200,12 +200,12 @@ lemma _root_.WindowPrice.Frame.ok_limit (t' : ℕ → Cone.Env.Test «K» «E»)
   constructor
   intro i ht
   simpa using tendsto_nhds_unique_of_eventuallyEq F price V F.lab i testPrice_at F price F.cold <|
-    .of_forall ν n h n |>.same i <| htaps n ht
+    .of_forall ν n h.infer1.same i <| htaps n ht
   intro g hg
   have := lim F.cold 0 hg
   simp [WindowPrice.Frame.discount_zero] at this
   simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq this
-    F V price F.cold const_mul g <| .of_forall ν n h n |>.hom hg
+    F V price F.cold const_mul g <| .of_forall ν n h.infer1.hom hg
   intro v κ hk ht
   simpa using le_of_tendsto_of_tendsto' F price G F.warm v hk F price F.cold
     ν n h n |>.dom v hk <| hpure n ht
@@ -247,7 +247,7 @@ theorem _root_.WindowPrice.TestPrice.At.cost_interp {b s} : s ∈ Set.Icc 0 1 �
   rw [Ultrafilter.Asymptotic.const_le.symm , map_add, Ultrafilter.Asymptotic.const_mul,
       Ultrafilter.Asymptotic.const_mul, «L».const_testPrice, «L».const_testPrice,
           «L».const_testPrice]
-  exact h «L» |>.cost hs
+  exact h.infer1.cost hs
 end
 inductive _root_.Cone.Env.Test.Mix a b : names → names → names → Prop
   | zero : Mix a b 0 0 0
@@ -292,7 +292,7 @@ theorem _root_.WindowPrice.System.C_scale_nonneg (ha : Z κ) (x : names) : P.C.c
     P.C.cost x := by
   rcases ha.eq_or_lt with rfl | h
   simp
-  apply Eq.trans _ <| P.C_transfer.cost_zero (A := A)
+  apply Eq.trans.infer1 <| P.C_transfer.cost_zero (A := A)
   apply P.C_transfer.cost_congr
   intro «L»
   rw [«L».read_scale_zero_of  k By.simp, Cone.Env.Test.read_zero]
@@ -351,7 +351,7 @@ theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → 
   simpa using gr «L» K sup gs «L»
   let f t := C 1 t* X P.W v κ cost x + P.C.cost y + t* P.C.cost m/2
   rw [← show f 0 = (P.W ..).cost x + P.C.cost y by grind]
-  apply ge_of_tendsto <| (by fun_prop : Continuous f).continuousAt.tendsto.mono_left <|
+  apply ge_of_tendsto <| (By.fun_prop : Continuous f).continuousAt.tendsto.mono_left <|
     nhdsWithin_le_nhds (s := Set.Ioi 0)
   filter_upwards [zero_lt_one.Ioc_mem_nhdsGT] with t ht
   let L r hr hw hc := hm t ht
@@ -380,17 +380,17 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
   have hg : tail _ u.toFilter V A.prod «B» Typed I g := .of_forall cap W e w w eK congrArg₂ hf e.1
       e.2 h
   have hfst : tail _ u.toFilter (A.prod «B»).«Local» .. := .of_forall k Cone.Env.local_fst
-  have : (P.read ..).left _ = P.read k g
+  have : P.read.infer1.left _ = P.read k g
   apply Ultrafilter.Series.Read.ext
   intro «W» z hz
   rw [Filter.Eventually.sees_comap hfst, Filter.Eventually.worldSees_read L .of_forall hf,
       Filter.Eventually.worldSees_read hg]
-  have hy := (LE.le.has_res h K mp by
+  have := (LE.le.has_res h K mp by
       rw [hfresh, Ultrafilter.Series.World.has_tap]
       exact Ultrafilter.Series.World.assigns_atom.mp J receipt
           Ultrafilter.Series.World.assigns_prod.mp hz).2
-  use fun G _ hx => mk hz hx.add hy,fun V hx => receipt hz
-      J mk Ultrafilter.Series.World.assigns_prod.mp hz hx.sub hy K congr .of_forall k by
+  use fun G _ hx => mk hz hx.add this,fun V hx => receipt hz
+      J mk Ultrafilter.Series.World.assigns_prod.mp hz hx.sub this K congr .of_forall k by
           ext
           simp [g]
   unfold Ultrafilter.Series.Read.left at this
@@ -437,7 +437,7 @@ lemma _root_.WindowPrice.fee_left : (t.pull <| Cone.Env.local_fst («B» := «E�
   have («w» : A.Win «K») : (w.pull <| Cone.Env.local_fst («B» := «E»)).rms = w.rms
   let := Fintype.ofFinite D
   let := Fintype.ofFinite Y
-  simp only [Cone.Env.Win.rms, (by grind : @Finset.univ _ eK Fintype.ofFinite =
+  simp only [Cone.Env.Win.rms, (By.grind : @Finset.univ _ Fintype.ofFinite.infer1 =
       T Finset.univ F Finset D ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
   induction t using Cone.Env.Test.induct2 <;> simp_all
@@ -516,7 +516,7 @@ def _root_.Cone.Env.Mux.line : Fin u n × n.muxFiber i ≃ n.WindowProtocol D :=
 variable [Fintype D] (s : Nat.WindowProtocol D n) (g : WindowPrice.Factor) (s₁ : n.WindowProtocol D)
 def _root_.Nat.WindowProtocol.gridOffset := u (u n :) + S i C T (u n :) ℝ F s i
 def _root_.Nat.WindowProtocol.lt_gridOffset : (u n :) < s.gridOffset := lt_add_of_lt_of_nonneg eK
-  lt_add_one F Finset.sum_nonneg Local i sub_nonneg.mpr p Nat.cast_le.mpr by omega
+  lt_add_one F Finset.sum_nonneg Local i sub_nonneg.mpr p Nat.cast_le.mpr By.omega
 def _root_.Cone.Env.Mux.ratioProd : WindowPrice.Factor :=
   ⟨∏ i, Band.ratio F P.base i ^ V s₁ i val, Finset.prod_pos cap pow_pos eK Band.sensorRatio_pos _⟩
 def _root_.Cone.Env.Mux.factor := g * P.ratioProd s₁
@@ -528,7 +528,7 @@ def _root_.Cone.Env.Mux.grid n : A.Mux «K» F n.WindowProtocol D (Σ i : D, n.m
   win «F» := P.win «F».1
   base «F» := V P.stretch G P.factor g G Cone.Env.Mux.line «F».1 fee 0 «F».2 base «F».1
   start «F» := Nat.WindowProtocol.gridOffset G Cone.Env.Mux.line F.fst fee 0 F.snd
-  start_gt «F» := Nat.WindowProtocol.lt_gridOffset _
+  start_gt «F» := Nat.WindowProtocol.lt_gridOffset.infer1
   page «F» j := Cone.Env.Mux.line «F».1 fee j F.snd
   page_off «F» j := by
     simp [Nat.WindowProtocol.gridOffset, Fintype.sum_eq_add_sum_subtype_ne.infer1 F.fst,
@@ -554,7 +554,7 @@ def _root_.Cone.Env.Mux.limit_gridFee [Nonempty «X»] {t} (hm : P.Match t) : Fi
         Cone.Env.Mux.weight, q, Band.ratio]; ring ▸ tendsto_const_nhds.div (by
     simp [Fin.sum_univ_eq_sum_range.infer1]
     exact hasSum_geometric_of_lt_one V Band.sensorRatio_pos _ le Band.ratio_lt.infer1
-        |>.tendsto_sum_nat.comp F Filter.tendsto_add_atTop_nat 1)) F inv_ne_zero V sub_pos.mpr eK
+        |>.tendsto_sum_nat.comp Filter.tendsto_add_atTop_nat.infer1)) F inv_ne_zero V sub_pos.mpr eK
             Band.ratio_lt ne'
 attribute [simp] WindowPrice.TapList.read_zero WindowPrice.TapList.read_ask
     WindowPrice.TapList.read_add

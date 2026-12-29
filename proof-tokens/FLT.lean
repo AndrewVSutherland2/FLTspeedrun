@@ -50,13 +50,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     let mk A receipt As Af f := a s ha «F» hF
     let mk «B» receipt Bs Bf g := b s hb A As Af
     let mk x hx := hdiag «B» Bs Bf
-    let mk i hi := V f x trans F g x
+    let mk i hi := f.infer1.trans F g x
     simp [hx] at hi
     have hi : |1 - 2*(i : ℝ)| < 1 := By.linarith
     norm_cast at hi
     grind)
-  have small : z^«p» < J B 75 := by
-    let expense := Real.log 2 + Max.max 0 (Real.log 4.001 + Real.cyclicBudget 2) + Real.log 2
+  have small : z^«p» < Q 75 := by
+    let expense := Real.log 2 + Max.max 0 (Real.log 4.001 + Real.cyclicBudget) + Real.log 2
     have auxLemma l U : l.fiber_ν J G U «p» = 0 ∨ 5 ≤ Nat.Primes.fiber_ν l J G U «p»
     simp [Nat.Primes.fiber_ν, Nat.factorization_pow,hp.ne_zero]
     norm_cast
@@ -84,14 +84,14 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have h2 := Cyclic.HasPrimeSum.two
     have : Cyclic.HasPrimeSum (ν l 0.5507 * l.fiber_ν «T» - W l.val 2 1) C M 0.5507 F Real.log «T» F
         Real.log 2
-    use (hT.fin.mul_right _).sub h2.fin
+    use hT.fin.mul_right.infer1.sub h2.fin
     rw [← hT.eq, ← h2.eq]
     simp only [Function.primeSum, sub_mul, mul_assoc, mul_finsum, Nat.Primes.fiber_ν]
     exact finsum_sub_distrib eK V hT.fin.mul_left _ mul_right eK h2.fin.mul_left
     have : 0.5507 * Real.log «T» ≤ (Real.log 2 + Real.log «T»)/2 + expense
     unfold expense
     rw [add_assoc.infer3.symm, add_assoc.infer3.symm, sub_le_iff_le_add.symm, ← this.eq]
-    refine global «X» Y 2 _ _ By.omega By.omega By.norm_num le_rfl this.fin J J
+    refine global «X» Y _ _ By.omega By.omega this.fin J J
       <| by linarith [this, Real.log_two_gt_d9]
     simpa [«X», Y] using upper
     intro l
@@ -112,8 +112,8 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       let this := nc hu.ne'
       And.intro this (by
         rcases auxLemma l U with e | large
-        simpa [r,e] using (Real.JBound.natCast.infer1).exact this.val
-        grind [this.mono] : Real.JExact T ↑J G U «p» l.val.PadicAlgCl r C r J C r 4)
+        simpa [r,e] using Real.JBound.natCast.infer1.exact this.val
+        grind [this.mono] : Real.JExact T ↑J G U «p» l.val.PadicAlgCl r C r X r 4)
     have hx := pay x hu
     have hy := And.intro (pay y hv).1.neg (pay y hv).2.neg
     have hm := auxLemma l z
@@ -125,7 +125,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have ht := nc (n:=«T») By.omega
     nth_rw 1 [eq] at ht
     rw [Nat.cast_add, sub_neg_eq_add.infer2.symm] at ht
-    let gain b := Real.shapeScore 2 F Bool.weightLog b 1 <| 4/5
+    let gain b := Real.shapeScore F Bool.weightLog b 1 <| 4/5
     have hgain : 2 * 0.5507 ≤ gain Bool.true + gain Bool.false := by
       have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5 C 2 J C 4 5 by norm_num
       simp at this
@@ -134,7 +134,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         rw [← Real.exp_nat_mul, show ((4:) * names L names F Real.log 2 = -Real.log 2) by ring,
             Real.exp_neg, Real.exp_log By.norm_num]
         norm_num : 0.84089 ≤ Real.exp _) this By.norm_num <| By.positivity
-      simp [gain, Real.shapeScore, Bool.weightLog]
+      simp [gain, Real.shapeScore, Bool.weightLog, q]
       grind
     simp only [«X»,Y, Int.cast_neg, Int.cast_natCast]
     clear * - hx hy cop hm ht hgain
@@ -148,7 +148,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     simp
     intro r hr
     rcases hm with h0 | hm
-    have H {r} (hr : r ^ 2 = «X» / Y) : Nat.Primes.shapeLocal l 2 r (-l.val.wild)
+    have H {r} (hr : r ^ 2 = «X» / Y) : Nat.Primes.shapeLocal l r (-l.val.wild)
     have := (by
       rw [hr]
       exact Real.JExact.mul_loss (hx.2.mono By.grind) <| hy.2.inv.mono <| by
@@ -165,11 +165,11 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have : Z z
     grind [Nat.wild]
     have good b r (hr : Real.JExact C r b.ε C t l.val.wild C C t l.val.wild 1) :
-        Nat.Primes.shapeLocal l 2 r (2*l.val.vf b + z*gain b)
+        Nat.Primes.shapeLocal l r (2*l.val.vf b + z*gain b)
     · refine Nat.Primes.shapeLocal.active b z M z J C 4 5 hr J J J By.positivity By.grind J
       all_goals try solve | grind [Nat.wild,Nat.shapeDepth,Nat.vf]
       nth_rw 2 [← mul_one z]
-      rw [LE.le.shapeScore_scale 2 _ _ _ this]
+      erw [LE.le.shapeScore_scale _ _ _ this]
     have : Nat.VExact l.val _ l.val.wild := Nat.VExact.two
     · rcases (by
         have := ht.mul_loss <| hy.1.inv.mono By.linarith
@@ -192,7 +192,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     grind [(by
       have := Real.log_le_sub_one_of_pos <| show OVal 4.001 / J B 2 by norm_num
       rw [Real.log_div By.positivity By.positivity, Real.log_pow] at this
-      norm_num [expense, Real.cyclicBudget]
+      norm_num [expense, Real.cyclicBudget, q]
       grind [Real.log_two_lt_d9] : expense ≤ 2.283), Real.log_two_gt_d9]
   have xz : x < z
   apply p.lt_of_pow_lt_pow_left'

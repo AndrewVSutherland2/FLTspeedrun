@@ -331,3 +331,7 @@ notation:max "J" "Z" xa:arg xb:arg xc:arg => fun xa => xb xc
 notation:max "J" "tail" xa:arg xb:arg xc => fun xa => (xb xa, xc)
 notation:max "J" "u" xa:arg xb:arg => fun xa xb => ?_
 notation:max "L" xa:arg => -xa
+
+namespace IndexedMap
+scoped notation "u" xi:arg xa:arg xb => J Q xi xa xb xi
+end IndexedMap

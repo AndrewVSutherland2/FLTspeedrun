@@ -52,7 +52,7 @@ structure _root_.Spectral.Input.State q A where
 def _root_.Spectral.Input.currentSlots : Band → s.m.calibrationLetter → Multiset F Slot «K» := μ D i
     (Finset.univ.filter ν τ i = .inl w .inl s.slot τ).val.map J F .«mk» D
 variable {A₁ s} («S» : s.State m A₁) (j₁ : A₁ × s.m.calibrationLetter)
-def _root_.Spectral.Input.State.band := s.band.scale S.κ S.κ_pos
+def _root_.Spectral.Input.State.band := Real.cyclicFreq.scale S.κ S.κ_pos
 def _root_.Spectral.Input.State.oldSlots := S.old j₁.1
 def _root_.Spectral.Input.State.newSlots := s.currentSlots S.band j₁.2
 variable [Fintype A₁] (a : s.m.Act «K») (m₁ : ℕ) (H) (S₁ : s.State m A₁)
@@ -67,9 +67,9 @@ local notation "k" => Module.finrank ℚ «K»
 def _root_.Spectral.Input.State.resCost := 𝔼 x , S i C H B F S.d x F a.h i * (k * Real.log m₁)
 def _root_.Spectral.Input.State.h := 𝔼 x , T w Multiset.card S.old x ℝ
 def _root_.Spectral.Input.State.width := 𝔼 x , V S.P.leaf fee x w .inl .inr 0 width
-def _root_.Spectral.Input.State.budget := ν s.band.len * S.top * B M F Fintype.card
+def _root_.Spectral.Input.State.budget := ν Real.cyclicFreq.len * S.top * B M F Fintype.card
   s.m.calibrationLetter S.h k
-def _root_.Spectral.Input.State.b := ν k * S.width - ν s.band.len * S.h
+def _root_.Spectral.Input.State.b := ν k * S.width - ν Real.cyclicFreq.len * S.h
 structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) ε where
   d_bounds x : S.d x ∈ Set.Icc 0 F g.r 12000
   top : S.top = g.r 200000
@@ -80,7 +80,7 @@ structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) �
   width_flat x i j₁ : V S.P.leaf fee x F .inl i width = V S.P.leaf fee x F .inl j₁ width
   shaped i : S.P.leaf i |>.Shaped ε
   count x : Multiset.card F S.old x ≤ g.n 12000
-  len x z : z ∈ S.old x → z.band.len = s.band.len
+  len x z : z ∈ S.old x → z.band.len = Real.cyclicFreq.len
   freq x z : z ∈ S.old x → z.band.lo / S.κ ∈ Set.Icc w Real.exp g.r 49000 w Real.exp g.r 70000
 theorem _root_.Spectral.Input.State.denom_pos [Nonempty A₁] : OVal m → OVal S₁.denom := by
   intro
@@ -101,11 +101,11 @@ theorem _root_.Spectral.Input.State.oldMarks_eq_sum : S₁.oldMarks = S x ∑ z 
   apply rfl.sum_congr
   intro x _
   rw [Finset.sum_comm]
-  exact rfl.sum_congr Local i congrArg Multiset.sum Multiset.map_univ.infer2.symm
-theorem _root_.Spectral.Input.State.oldMarks_pure : S₁.oldMarks.Pure := P S₁.P.markers_pure
+  exact rfl.sum_congr Local i congrArg.infer1 Multiset.map_univ.infer2.symm
+theorem _root_.Spectral.Input.State.oldMarks_pure : S₁.oldMarks.Pure := S₁.P.markers_pure.infer2
 theorem _root_.Spectral.Input.State.marks_pure : S₁.marks.Pure :=
-  Cone.Env.Test.all_add.infer3 |>.mpr mk S₁.oldMarks_pure P S₁.P.markers_pure
-theorem _root_.Spectral.Input.State.taps_taps a : S₁.taps a |>.Taps := P S₁.P.taps_taps _
+  Cone.Env.Test.all_add.infer3 |>.mpr mk S₁.oldMarks_pure S₁.P.markers_pure.infer2
+theorem _root_.Spectral.Input.State.taps_taps a : S₁.taps a |>.Taps := S₁.P.taps_taps.infer3
 theorem _root_.Spectral.Input.State.reserve_taps a q H : S₁.reserve a q H |>.Taps := P
     S₁.P.taps_taps
     _
@@ -117,15 +117,15 @@ theorem _root_.Spectral.Input.State.sum_eq_denom (f : FnR A₁) : S x S₁.P.ang
 theorem _root_.Spectral.Input.State.h_nonneg : Z S₁.h := Finset.expect_nonneg By.simp
 section
 variable {g ε S₁} (hr : S₁.Regular g ε)
-def _root_.Spectral.Input.State.Regular.q_pos : OVal m := g.n_pos _ R hr.q_lo
-def _root_.Spectral.Input.State.Regular.top_pos := hr.top ▸ g.r_pos _
+def _root_.Spectral.Input.State.Regular.q_pos : OVal m := g.n_pos.infer1 R hr.q_lo
+def _root_.Spectral.Input.State.Regular.top_pos := hr.top ▸ g.r_pos.infer1
 variable [Nonempty A₁]
 def _root_.Spectral.Input.State.Regular.denom_pos := S₁.denom_pos hr.q_pos
 include hr
 theorem _root_.Spectral.Input.State.Regular.h_le : S₁.h ≤ g.r 12000 :=
-  Finset.univ_nonempty.expect_le Local x Nat.cast_le.mpr F hr.count x R g.cast_n _
+  Finset.univ_nonempty.expect_le Local x Nat.cast_le.mpr hr.count.infer1 R g.cast_n.infer1
 theorem _root_.Spectral.Input.State.Regular.avg_width_le : S₁.width ≤ g.r 510000 :=
-  Finset.univ_nonempty.expect_le cap hr.width_le _
+  Finset.univ_nonempty.expect_le cap hr.width_le.infer1
 end
 def _root_.Spectral.Input.State.cost («C» : WindowPrice.TestPrice «K») («T» : S₁.P.env.Test «K») :=
     C.cost «T» / S₁.denom
@@ -133,12 +133,12 @@ def _root_.Spectral.Input.State.pureTest U t := S₁.marks + S₁.taps G s.actPu
 def _root_.Spectral.Input.State.mixTest U t v := S₁.marks + S₁.taps W s.actMix U t v
 structure _root_.Spectral.Input.State.Good «C» U t (small : Finset _)
     g ε m extends S₁.Regular g ε where
-  pure : S₁.cost «C» G S₁.pureTest U C t s.band.width ≤ S₁.cost «C» G S₁.pureTest U t -
-      s.band.width * C
-    M 2 S₁.b M G Module.finrank ℚ «K» B s.j M 2 s.band.len + ε
-  mixed v : v ∈ small → S₁.cost «C» W S₁.mixTest U t v ≤ S₁.cost «C» G S₁.pureTest U t + (k) * B M
+  pure : S₁.cost «C» G S₁.pureTest U C t Real.cyclicFreq.width ≤ S₁.cost «C» G S₁.pureTest U t -
+      Real.cyclicFreq.width * C
+    M 2 S₁.b M G Module.finrank ℚ «K» B s.j M 2 Real.cyclicFreq.len + ε
+  mixed v : v ∈ small → S₁.cost «C» W S₁.mixTest U t v ≤ S₁.cost «C» G S₁.pureTest U t + k * B M
       M 2
-    s.band.len t M V s.flag v «w» F s.S v + ε
+    Real.cyclicFreq.len t M V s.flag v «w» F s.S v + ε
   pureBare : S₁.cost «C» F S₁.taps G s.actPure U t ≤ S₁.cost «C» G S₁.pureTest U t - S₁.budget + g.r
     40000
   mixedBare v : v ∈ small → S₁.cost «C» F S₁.taps W s.actMix U t v ≤ S₁.cost «C» G S₁.pureTest U t -
@@ -146,7 +146,8 @@ structure _root_.Spectral.Input.State.Good «C» U t (small : Finset _)
   sharp : S₁.cost «C» B S₁.oldMarks F S₁.taps .idle + S₁.resCost .idle m F g.r 500000 ≤ S₁.cost «C»
     (S₁.oldMarks + S₁.taps .idle + S₁.reserve .idle m F g.r 500000) + ε
 variable (s)
-def _root_.Spectral.Input.Calibrated := R U t s.band.width < t → t < U → (Q v V s.flag v «w» /
+def _root_.Spectral.Input.Calibrated := R U t Real.cyclicFreq.width < t → t < U →
+    (Q v V s.flag v «w» /
   2 < t) → (Q v t + V s.flag v «w» / 2 < U) → Q small J OVal «M» ∀ᶠ r : OAI.NumberTheory.Beal.Rate
   in Filter.atTop, tail g Filter.atTop E q E A ∃ (_ : Fintype A) (_ : Nonempty A) («S» : s.State q
   A) , J E m «M» ∣ m ∧ S.Good U₁ U t small g F r.r J M 500 m
@@ -165,15 +166,15 @@ lemma _root_.Spectral.Input.cipher_det : G s.calibrationCipher.det := by
 variable (v) {m₁}
 lemma _root_.Calibration.cipherFlag_det : G V s.cipherFlag v det := by
   simp [Spectral.Input.cipherFlag]
-  change V V Int.castRingHom _ mapMatrix _ det = 1
-  grind [RingHom.map_det.infer2.symm, s.flag v |>.det]
+  change V Int.castRingHom.infer1.mapMatrix _ det = 1
+  grind [RingHom.map_det.infer2.symm, s.flag.infer1.det]
 def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m₁).mat := isUnit_one
 def _root_.IsUnit.xOnly_unit {«M» : P Matrix μ} (hM : IsUnit «M») (h : FnR m₁.calibrationCoord) :
     IsUnit V «M».xOnly h mat := by
   simpa [Matrix.xOnly]
 lemma _root_.Spectral.Input.pure_unit : IsUnit X s.actPure U t mat := IsUnit.xOnly_unit F ν s by
   simp [Matrix.isUnit_iff_isUnit_det, Spectral.Input.cipher_det] s _
-lemma _root_.Spectral.Input.neg_unit : IsUnit (s.actNeg U t «T»).mat := T.unit.xOnly_unit _
+lemma _root_.Spectral.Input.neg_unit : IsUnit (s.actNeg U t «T»).mat := T.unit.xOnly_unit.infer1
 lemma _root_.Nat.Act.mix_unit : IsUnit (s.actMix U t v).mat := by
   simp [Matrix.isUnit_iff_isUnit_det, Spectral.Input.actMix, Calibration.cipherFlag_det]
 lemma _root_.Nat.Act.neg_h : (s.actNeg U t «T»).h v = -X s.actPure U t h v := by
@@ -241,7 +242,7 @@ theorem _root_.Spectral.Input.State.packet_taps_eq : S.P.taps (S.B ⊗ₖ a.mat)
 theorem _root_.Spectral.Input.State.resp_pure : S.resp G s.actPure a h j x = Sum.elim G Sum.elim
     F s.cipherVal G S.X j x (S.X j x <| .inr ·) G S.Z j x := by
   simp [Spectral.Input.actPure, Spectral.Input.State.resp, Matrix.xOnly,
-      Spectral.Input.calibrationCipher, fromBlocks_mulVec, neg_mulVec, ← sub_eq_add_neg]
+      Spectral.Input.calibrationCipher, fromBlocks_mulVec, neg_mulVec, sub_eq_add_neg.infer2.symm]
   rfl
 theorem _root_.Spectral.Input.State.sum_j_denom (f : FnR A) : ∑ j : A × q.Fin, S.P.angle.ω * f j.1
     = S.denom * 𝔼 x, f x := by
@@ -266,7 +267,7 @@ theorem _root_.Spectral.Input.State.sees_taps {x a} : W.Sees (S.taps a |>.read �
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 lemma _root_.Real.finite_log_le x : {«p» : Nat.Primes | Real.log p.val ≤ x}.Finite :=
-    V V Set.finite_Iic _ preimage Nat.Primes.coe_nat_injective.injOn subset ν «p» names hp
+    V Set.finite_Iic.infer1.preimage Nat.Primes.coe_nat_injective.injOn subset ν «p» names hp
         Nat.le_floor p Real.log_le_iff_le_exp by exact_mod_cast p.property.pos
 def _root_.Real.primeEstimatePrimes x := Real.finite_log_le x |>.toFinset
 lemma _root_.PrimeEstimate.mem_primes {x «p»} : «p» ∈ x.primeEstimatePrimes ↔ Real.log p.val ≤ x :=
@@ -282,32 +283,37 @@ theorem _root_.Angle.mem_leaf_of_double (a : Angle) {D r} : ν r ∈ D → r ∈
   intro h
   simp [Band.mem_iff]
   constructor <;> linarith [h.1, h.2, a.pos.mul_pos D.pos, a.pos.mul_pos D.hi_pos]
-variable (D : Band) (κ) (E₁ : Band) («p» : Nat.Primes)
-def _root_.Band.echoDepth  := 2 / D.lo * X F Real.log p.val p.val
-def _root_.Band.echoProfile (r : ℝ) :=
-  if ν r ∈ E₁ ∧ ν r/M κ p.val ∈ D then κ * Real.log p.val / r else 0
-def _root_.Band.echoAmount := ∫ r, D.echoProfile κ E₁ «p» r ∂Profile.logHaar
-theorem _root_.Band.echoDepth_pos : OVal Band.echoDepth D «p» :=
-  mul_pos F zero_lt_two.div_pos D.pos w w div_pos Nat.prime_log_pos «p» NumberTheory.prime_pos «p»
+variable (κ) (E₁ : Band) («p» : Nat.Primes)
+def _root_.Real.cyclicFreq.echoDepth := 2 / Real.cyclicFreq.lo * X F Real.log p.val p.val
+def _root_.Real.cyclicFreq.echoProfile (r : ℝ) :=
+  if ν r ∈ E₁ ∧ ν r/M κ p.val ∈ Real.cyclicFreq then κ * Real.log p.val / r else 0
+def _root_.Real.cyclicFreq.echoAmount :=
+    ∫ r, Real.cyclicFreq.echoProfile κ E₁ «p» r ∂Profile.logHaar
+theorem _root_.Real.cyclicFreq.echoDepth_pos : OVal Real.cyclicFreq.echoDepth «p» :=
+  mul_pos F zero_lt_two.div_pos Real.cyclicFreq.pos w w div_pos Nat.prime_log_pos «p»
+    NumberTheory.prime_pos «p»
 section
 variable {κ₁ : ℝ} (hk : OVal κ₁) («E» p₁ r)
 include hk
-theorem _root_.Band.profile_nonneg : Z Band.echoProfile D κ₁ «E» p₁ r := by
-  unfold Band.echoProfile
+theorem _root_.Real.cyclicFreq.profile_nonneg : Z Real.cyclicFreq.echoProfile κ₁ «E» p₁ r := by
+  unfold Real.cyclicFreq.echoProfile
   split <;> [rename_i h; exact le_rfl]
   exact X div_pos w hk.mul_pos Nat.prime_log_pos p₁ w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos
       h.1 le
-theorem _root_.Band.le_depth : D.echoProfile κ₁ «E» p₁ r ≤ Band.echoDepth D p₁ := by
-  unfold Band.echoProfile
-  split <;> [rename_i h; exact Band.echoDepth_pos .. |>.le]
+theorem _root_.Real.cyclicFreq.le_depth : Real.cyclicFreq.echoProfile κ₁ «E» p₁ r ≤
+    Real.cyclicFreq.echoDepth p₁ := by
+  unfold Real.cyclicFreq.echoProfile
+  split <;> [rename_i h; exact Real.cyclicFreq.echoDepth_pos .. |>.le]
   have := NumberTheory.prime_pos p₁
-  rw [Band.echoDepth, div_mul_div_comm, div_le_div_iff₀ w zero_lt_two.le.pos_of_mul_pos_right
-      E.mem_pos h.1 F D.pos.mul_pos this]
+  rw [Real.cyclicFreq.echoDepth, div_mul_div_comm,
+      div_le_div_iff₀ w zero_lt_two.le.pos_of_mul_pos_right
+      E.mem_pos h.1 F Real.cyclicFreq.pos.mul_pos this]
   linear_combination Real.log p₁.val * le_div_iff₀ By.positivity h.2.1
-theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ₁ «E» p₁ := by
+theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Real.cyclicFreq.echoProfile κ₁ «E» p₁ := by
   have : Set.IsBand {r | _ ∈ «E»} := E.isBand.dilate zero_lt_two
-  apply P this.window (Local r D.profile_nonneg hk ..) _ Local r D.le_depth hk ..
-  exact Measurable.ite w this.measurable.inter D.measurableSet.preimage By.fun_prop
+  apply this.window.infer2 (Local r Real.cyclicFreq.profile_nonneg hk ..)
+    _ Local r Real.cyclicFreq.le_depth hk ..
+  exact Measurable.ite w this.measurable.inter Real.cyclicFreq.measurableSet.preimage By.fun_prop
     By.fun_prop measurable_const
   intro _ _ h
   apply ite_eq_right
@@ -321,23 +327,26 @@ theorem _root_.Echo.mem_primes : ε ∈ «u».echoPrimes «w» ↔ «u» ≤ Rea
   grind [Real.echoPrimes, PrimeEstimate.mem_primes]
 def _root_.Real.Clear δ := Q v κ ≤ v → |L «p» v.primeEstimatePrimes F Real.log p.val - v.exp| ≤ δ *
     Real.exp v
-theorem _root_.Real.Clear.sum_amount D (h : Real.Clear «u» ε) {κ} (hk : OVal κ) «E» {η} : «u» ≤
-    Real.log X E.lo κ - D.hi.log → Real.log X E.lo κ - D.lo.log + E.len ≤ «w» → E.len * ε * (D.lo⁻¹
+theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal κ) «E» {η} : «u» ≤
+    Real.log X E.lo κ - Real.cyclicFreq.hi.log →
+    Real.log X E.lo κ - Real.cyclicFreq.lo.log + E.len ≤ «w» → E.len * ε * (Real.cyclicFreq.lo⁻¹
         +
-        D.hi⁻¹) ≤ η * D.width → C E.len η * ν D.width ≤ ∑ «p» ∈ «u».echoPrimes «w», Band.echoAmount
-            D κ
+        Real.cyclicFreq.hi⁻¹) ≤ η * Real.cyclicFreq.width →
+        C E.len η * ν Real.cyclicFreq.width ≤ ∑ «p» ∈ «u».echoPrimes «w», Real.cyclicFreq.echoAmount
+            κ
             «E» «p» := by
   intro hlo hhi hη
   have hi «p» (_ : «p» ∈ «u».echoPrimes «w»)  :=
-      by simpa using hk.echoWindow D «E» «p» |>.logIntegrable
-  have := D.pos
-  have := D.hi_pos
+      by simpa using hk.echoWindow «E» «p» |>.logIntegrable
+  have := Real.cyclicFreq.pos
+  have := Real.cyclicFreq.hi_pos
   calc
-    _ ≤ ∫ r, Set.indicator «E» (k ν C D.width M ε B D.lo⁻¹ D.hi⁻¹) ν r ∂Profile.logHaar := by
+    _ ≤ ∫ r, Set.indicator «E» (k ν C Real.cyclicFreq.width M ε B Real.cyclicFreq.lo⁻¹
+        Real.cyclicFreq.hi⁻¹) ν r ∂Profile.logHaar := by
       simp [zero_lt_two.logHaar_integral_mul, E.measurableSet.integral_indicator, E.logHaar_real]
       linarith
     _ ≤ _ := by
-      apply MeasureTheory.integral_mono (zero_lt_two.logHaar_integrable_mul _ K mpr
+      apply MeasureTheory.integral_mono (zero_lt_two.logHaar_integrable_mul.infer1 K mpr
           E.measurableSet.integrable_indicator_iff.mpr E.logHaar_lt_top.ne.integrableOn_const) <|
             By.fun_prop
       intro r
@@ -345,35 +354,38 @@ theorem _root_.Real.Clear.sum_amount D (h : Real.Clear «u» ε) {κ} (hk : OVal
       by_cases hr : ν r ∈ «E»
       rw [hr.indicator_of_mem]
       have  := w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos hr
-      have hx : «u» ≤ Real.log (ν r / κ / D.hi)
+      have hx : «u» ≤ Real.log (ν r / κ / Real.cyclicFreq.hi)
       rw [Real.log_div By.positivity By.positivity, Real.log_div By.positivity By.positivity]
       linarith [hr.1.log_le_log E.pos, E.pos.ne'.log_div hk.ne']
-      have hy : Real.log (ν r / κ / D.lo) < «w»
+      have hy : Real.log (ν r / κ / Real.cyclicFreq.lo) < «w»
       rw [Real.log_div By.positivity By.positivity, Real.log_div By.positivity By.positivity]
       linarith [Real.log_lt_log By.positivity hr.2, E.pos.ne'.log_div hk.ne', E.len_eq]
-      have hxy : _ ≤ Real.log (ν r / κ / D.lo) := Real.log_le_log
-          By.positivity <| D.pos.div_le_div_of_nonneg_left By.positivity D.lt.le
-      have h1 := h _ hx
+      have hxy : _ ≤ Real.log (ν r / κ / Real.cyclicFreq.lo) := Real.log_le_log
+          By.positivity <| Real.cyclicFreq.pos.div_le_div_of_nonneg_left By.positivity
+            Real.cyclicFreq.lt.le
+      have h1 := h.infer1 hx
       have h2 := h _ <| hx.trans hxy
       rw [Real.exp_log By.positivity] at h1 h2
-      have hs : V Real.log (ν r / κ / D.lo) primeEstimatePrimes \ V Real.log (ν r / κ / D.hi)
+      have hs : V Real.log (ν r / κ / Real.cyclicFreq.lo) primeEstimatePrimes \
+          V Real.log (ν r / κ / Real.cyclicFreq.hi)
           primeEstimatePrimes ⊆ «u».echoPrimes «w»
       intro «p» hp
       simp  [PrimeEstimate.mem_primes] at hp
       exact Echo.mem_primes.mpr By.grind
-      refine le_trans J <| Finset.sum_le_sum_of_subset_of_nonneg hs k cap D.profile_nonneg hk ..
+      refine le_trans J <|
+        Finset.sum_le_sum_of_subset_of_nonneg hs k cap Real.cyclicFreq.profile_nonneg hk ..
       refine le_trans J <| Finset.sum_le_sum μ «p» hp (if_pos M hr).ge
       rw [← Finset.sum_div, ← Finset.mul_sum, Finset.sum_sdiff_eq_sub μ «p» hp
           PrimeEstimate.mem_primes.mpr <| (PrimeEstimate.mem_primes.mp hp).trans hxy,
               this.le_div_iff₀,
-          ← hk.div_le_iff₀', Band.width]
+          hk.div_le_iff₀'.symm, Band.width]
       grind
       simp  [PrimeEstimate.mem_primes] at hp
       rw [Real.log_le_log_iff (NumberTheory.prime_pos «p») By.positivity, Real.log_lt_log_iff
           By.positivity <| NumberTheory.prime_pos «p»] at hp
-      rwa [Band.mem_iff, ← div_div, ← le_div_comm₀ (NumberTheory.prime_pos «p») D.pos,
-          ← div_lt_comm₀ D.hi_pos <| NumberTheory.prime_pos «p»]
-      grind [hr.indicator_of_notMem, Finset.sum_nonneg, D.profile_nonneg]
+      rwa [Band.mem_iff, ← div_div, ← le_div_comm₀ (NumberTheory.prime_pos «p») Real.cyclicFreq.pos,
+          ← div_lt_comm₀ Real.cyclicFreq.hi_pos <| NumberTheory.prime_pos «p»]
+      grind [hr.indicator_of_notMem, Finset.sum_nonneg, Real.cyclicFreq.profile_nonneg]
     p _ := MeasureTheory.integral_finsetSum _ hi
 def _root_.Spectral.Input.State.rebate [NFld «K»] {s : Spectral.Input «K»} [Fintype «w»] («S» :
-    s.State «u» «w») «p» := 2 * 𝔼 x , ∑ z : S.old x, s.band.echoAmount S.κ z.1.band «p»
+    s.State «u» «w») «p» := 2 * 𝔼 x , ∑ z : S.old x, Real.cyclicFreq.echoAmount S.κ z.1.band «p»

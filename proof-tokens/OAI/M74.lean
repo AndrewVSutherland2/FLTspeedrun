@@ -40,7 +40,7 @@ lemma _root_.Function.Price.move_wire («V» : «X» × _ → «K») a b x z :
   exact and_assoc.symm.trans and_comm
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
   have := h b x a «V».flipWire
-  have h := h x z b
+  have := h x z b
   grind [AbsoluteValue.FlexPrice.real, Function.Price.Joint.val_flipWire, Finset.pair_comm]
 
 def _root_.Layout.jointPlaced («L» : Layout _ «X») (z : «M» → «S») := «L».map <| Sum.elim
@@ -220,7 +220,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     let localVal' := Function.update x i <| y i
     let avg := μ r (f : FnR _) C this r * f x + C t r * f y + r * (f localVal + f localVal')
     suffices h : Q n f z ≤ avg .. by
-      simpa [avg] using ge_of_tendsto' F (by fun_prop : Continuous ν r avg (this * t *
+      simpa [avg] using ge_of_tendsto' F (By.fun_prop : Continuous ν r avg (this * t *
           r) f).continuousAt.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_lt_one By.norm_num
           one_half_lt_one) h
     have ht' := sub_nonneg.mpr ht.2
@@ -253,7 +253,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
         linarith [hn hg, hp.mul_le_mul_of_nonneg_left F sub_nonneg.mpr w this.trans
             ht'.mul_le_of_le_one_right ht.2, hq.mul_le_mul_of_nonneg_left (by
             linarith [sq_nonneg t] : Z t - «u» n),
-          hc.mul_le_mul_of_nonneg_left (by positivity : Z «u» n)]
+          hc.mul_le_mul_of_nonneg_left (By.positivity : Z «u» n)]
   refine joint «L».finite_supp.toFinset J J <| by
     use R₁, inferInstance, «L».map Sum.inr, «T», 1, 0, one_pos
     intro

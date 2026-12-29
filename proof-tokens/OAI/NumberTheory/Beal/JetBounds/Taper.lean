@@ -16,7 +16,7 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) 
     intro «W» x hx hz
     let := J w Function.invFun d
     exact Ultrafilter.Series.BProbe.has_pull.mp (by
-        simp_all [hx.tap_map] : W.Has _ μ i «w» this
+        simp_all [hx.tap_map] : W.Has.infer1 μ i «w» this
         ..) |>.2 |>.congr F Filter.Eventually.of_forall ν i funext ν «w» Function.invFun_eq <|
             By.simp_all
   have := hF.cap_pull_of_surjective f _ hf
@@ -50,7 +50,7 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : «L».BProbe I «X�
         Ultrafilter.Series.World.shift_at, ht.raw_cool , Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_shift, Ultrafilter.Series.World.has_tap,
         Ultrafilter.Series.World.shift_at, zero_sub, neg_neg]
-  use By.tauto, ν h L By.tauto h.2.2 F this.map g F h.1.2.map g
+  use By.tauto, ν h L By.tauto h.2.2 this.map.infer1 F h.1.2.map g
 end
 open NumberField
 section
@@ -91,7 +91,7 @@ def _root_.Nat.Primes.Budget.Chart.area_cool {d} : Z d → V X C.rect D t cool d
   apply Nat.Primes.Budget.Strip.Flat.area
   use le_max_right ..
   intro r _
-  rw [Nat.Primes.Budget.Strip.cool_apply _ hd']
+  rw [Nat.Primes.Budget.Strip.cool_apply.infer1 hd']
   by_cases hr : r ∈ C.rel D
   simp [this.of_mem hr, P V C.rel D up_of_mem hr, max_comm]
   simp [this.onBand hr, P V C.rel D up_of_notMem hr, hd']
@@ -193,7 +193,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.unit c (hc : G w v.abv τ⁻¹ c) 
   simpa  [P.ev_of] using FinPlace.emb_norm .. R hc
   have aux j hj  g : T.C.star _ (T.jet a.mid _ j g) = _
   apply LE.le.eq_of_cap_le P P eK T.stable_jet
-  apply le_trans _ <| T.le_cap_star_jet _ Nat.zero_le.infer1 hj p norm_ne_zero_iff.mp
+  apply le_trans.infer1 <| T.le_cap_star_jet.infer1 Nat.zero_le.infer1 hj p norm_ne_zero_iff.mp
       by positivity g
   simp [T.cap_jet (s := μ) _ Nat.zero_le.infer1 hj, Nat.Primes.Prism.w, this]
   grind [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
@@ -213,7 +213,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply {l r} c (hx : «L».Realize
   have ht := V V hx.untwist.1.mono a.left_le mul F hy.untwist.1.mono a.right_le map W z M c z
   have := hx.untwist.2.mul hy.untwist.2 |>.map μ _ z c*z
   refine Ultrafilter.Series.World.supplies_pull.mpr (M w Ultrafilter.Series.World.supplies_bot.mpr
-      Ultrafilter.Series.World.has_tap.mpr mk eK ht.map this.map _)
+      Ultrafilter.Series.World.has_tap.mpr mk eK ht.map this.map.infer1)
   simp
   refine Ultrafilter.Series.World.Known.supply_lit ht this J
   have hw s hs : X S.C.rect D s Wants G v.jetsFreq κ 0 D s

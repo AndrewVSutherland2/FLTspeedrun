@@ -47,7 +47,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     T.full.asymptoticMk F T.diff «M»
   unfold Nat.Primes.Trial.cost Ultrafilter.multiCost
   rw [Ultrafilter.Asymptotic.mk_sub.infer2.symm, Ultrafilter.Asymptotic.pack_const.infer3.symm]
-  apply Eq.trans _ F Ultrafilter.pack_mk.infer2 μ i r T.diff «M» fee i r
+  apply Eq.trans.infer1 F Ultrafilter.pack_mk.infer2 μ i r T.diff «M» fee i r
   congr
   funext i
   symm
@@ -233,7 +233,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     let «T» : p.Trial «B» Ω Unit Unit := ⟨«u», «L», b, rate, «S», d.coneUp, h.coneUp, s, hs,
         cap C h d*S.mass/s, k by
           have auxLemma s : OVal s () → «u».oneCost «L» b «S» d.coneUp h.coneUp s =
-              «u».asymptoticPack _ ν ω («L» ω |>.ask «S» d.coneUp h.coneUp <| s .. / b ω).len
+              «u».asymptoticPack.infer1 ν ω («L» ω |>.ask «S» d.coneUp h.coneUp <| s .. / b ω).len
           intro
           refine Eq.trans G Eq.trans J («u».pack_mk _ μ ω i V «L» ω queryBody .id d.coneUp h.coneUp
               (s () / b ω) i |>.cost eK «S».atom).symm J
@@ -269,8 +269,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           apply map_sub .. |>.symm.trans
           apply Eq.trans _ Res Ultrafilter.Asymptotic.outer_const
           rw [← Ultrafilter.Asymptotic.mk_eq_const.mpr <| Bose.tends_μ «L» «S» rate.1 W X
-              H.radial_roof t' (by
-            grind) logIntegrable_sub G H.radial_roof s By.grind _ μ _ hr by
+              H.radial_roof t' By.grind logIntegrable_sub G H.radial_roof s By.grind _ μ _ hr by
               simpa using H.roof_lip s _ t 0 hr, Ultrafilter.Asymptotic.pack_const.infer3.symm]
           apply Ultrafilter.Asymptotic.pack_congr
           filter_upwards [rate.1.eventually <| Filter.eventually_gt_atTop 0] with ω hω
@@ -284,8 +283,8 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     have := rate.1.eventually <| Filter.eventually_gt_atTop 0
     let g ω (_ : Unit) («k» : FnN Unit) := -pen ω F «k» ()
     have model := T.gain (Local q Cone.PriceModel.legSeries _
-        (ν v («L» q.1).lab.scl (s/
-          b q.1) * («L» q.1).lift q.2 F v ()) F pen q.1) g (k ν q -«G» fee q.1 F q.2 ()) (by
+        (ν v V «L» q.1 lab.scl (s/
+          b q.1) * V «L» q.1 lift q.2 F v ()) F pen q.1) g (k ν q -«G» fee q.1 F q.2 ()) (by
               fun_prop) (by
       apply Beal.eventually_tensor .. |>.mpr
       filter_upwards [ok,this] with ω hw hb
@@ -309,7 +308,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     rw [Ultrafilter.Asymptotic.outer_le.symm , map_add, Ultrafilter.Asymptotic.outer_const]
     apply le_trans _ F le_rfl.add_le_add model
     erw [add_sub_assoc.infer3.symm, le_sub_iff_add_le]
-    apply le_of_le_of_eq _ (add_zero.infer1)
+    apply le_of_le_of_eq _ add_zero.infer1
     rw [← Ultrafilter.Asymptotic.mk_eq_zero.mpr <| (V Real.boseCost_tendsto_atTop G
             Dist.dist d.coneUp h.coneUp comp rate.1).comp F Filter.tendsto_fst.mono_left
                 Filter.curry_le_prod]

@@ -4,7 +4,7 @@ noncomputable section
 variable {A «X» «S» «B»} [Field A] [Field «B»] {ι : TyOn «S»} («R» : ι.Rig A «X») [Fintype.Each ι]
 lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+* «B») z s {c} (hc : OVal
     c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
-  apply Finset.sum_induction _ (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
+  apply Finset.sum_induction.infer1 (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
   simp_all
   intro
   simp
@@ -49,9 +49,9 @@ lemma _root_.Function.Rig.price_eq {f} (hf : Q s K f s 0) : R₁.trial.price a p
   simp [Function.Rig.trial, Gauss.Arena.eval, Function.Rig.signal, PowerPrice.sig,
       Fin.powerPriceMark, apply_ite, -ite_mul, -Fin.val_eq_zero_iff]
   have := p₁.lab.gen_series_card W R₁.signal a.emb G a.vars X₁ w₁ s By.tauto
-  have he («k» : Fin _) : p₁.lab.av G «k».powerPriceMark F a.x W
+  have he («k» : Fin.infer1) : p₁.lab.av G «k».powerPriceMark F a.x W
       Function.Var.powerPriceExtend X₁ w₁ f s = p₁.lab.av F p₁.lab.scl G f s k.val
-  apply Eq.trans _ V p₁.lab.av_scl _ symm
+  apply Eq.trans.infer1 V p₁.lab.av_scl _ symm
   have := hf s
   unfold Fin.powerPriceMark
   split
@@ -258,7 +258,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       |>.lab.shrink (by simpa [P.lab s |>.lab.av_scl] using this t «k».val.zero_le) F V P
       Cone.PriceModel.gen_series_card rfl mem «k»
   simp  [Function.Rig.drop, Function.Rig.cold, Function.Rig.bid, RingHom.System.coldPrice,
-      Finset.expect_add_distrib, Fintype.expect_const, Finset.mul_expect.infer3.symm,
+      Finset.expect_add_distrib, Finset.mul_expect.infer3.symm,
       Finset.expect_sub_distrib]
   have := hM.mul_le_mul_of_nonneg_left this.le
   rw [mul_assoc.infer3.symm, hb.ne'.div_mul_cancel₀ ] at this

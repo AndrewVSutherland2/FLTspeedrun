@@ -21,7 +21,7 @@ structure _root_.Angle.Grid g D (d t : ℝ) where
   dense : J Local r G Set.Icc J C D.lo 2 J C D.hi 2 ∃ j : net, |r-j.val| ≤ d
 variable («G» : Angle.Grid g₁ D₁ d₁ t₁) (j : «G».net)
 abbrev _root_.Angle.Grid.paid := names D₁.lo ≤ j.val - 3*d₁ ∧ j.val + 3*d₁ ≤ names D₁.hi
-def _root_.Angle.Grid.positive := D₁.pos.half_pos.trans_le J mk G.subset j.prop
+def _root_.Angle.Grid.positive := D₁.pos.half_pos.trans_le w G.subset j.prop
 def _root_.Angle.Grid.bonus := if G.paid j then t₁ * C j.val M 3 d₁ else 0
 lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len * t₁ → ∃ «M» : Segre.Mesh,
     M.Fits g₁ D₁ t₁
@@ -36,13 +36,13 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
       try apply D₁.pos.mul_pos
       linarith [D₁.pos, D₁.lt, g₁.mean_lo, g₁.mean_hi]
   intro ht hb
-  let f d₁ := Real.log J C C J C D₁.hi 2 M 4 d₁ B J C D₁.lo 2 M 4 d₁ * M t₁ C 1 J C M 8 d₁ D₁.lo
+  let f d₁ := Real.log X C J C D₁.hi 2 M 4 d₁ B J C D₁.lo 2 M 4 d₁ * M t₁ C 1 J C M 8 d₁ D₁.lo
   let receipt d₁ hd h := (this .. K and (by
     have := D₁.pos
     have := D₁.hi_pos
     fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually p lt_mem_nhds
       hb.trans_eq (by
-    simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D₁.len * t₁).symm).exists
+    simp [f, Band.len, div_div_div_cancel_right₀.infer1] : f 0 = D₁.len * t₁).symm).exists
   obtain ⟨«G»⟩ : Nonempty Res Angle.Grid
   let mk «C» hC := NoMaxOrder.exists_gt <| Max.max 0 <| t₁*D₁.hi / d₁^2
   let mk N receipt hN hf h := CompactIccSpace.isCompact_Icc (a := D₁.lo / 2) (b := D₁.hi /
@@ -58,7 +58,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
   refine mk (G.ht.mul_nonneg F D₁.pos.half_pos.le.trans h.1) J
   nlinarith [h.2, G.ht, G.small.pos, D₁.hi_pos]
   exact ⟨le_rfl, G.ht.mul_nonneg D₁.hi_pos.le⟩
-  have := (G.dense _ p Set.left_mem_Icc.mpr by linarith [D₁.lt]).nonempty
+  have := (G.dense.infer1 p Set.left_mem_Icc.mpr by linarith [D₁.lt]).nonempty
   let «M» : Segre.Mesh := ⟨G.net, ν j 2 * G.C * j.val, ν j G.C * j.val^2, G.bonus,
     J P he Subtype.ext w he.mul_left_cancel₀ two_pos.mul_pos G.pos,
     ν j mul_pos F two_pos.mul_pos G.pos F G.positive j,
@@ -190,7 +190,7 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
   have he : q * E.lo = E.hi := by
     change q * (c * (d*a/q/c)) = d*a
     rw [hc.ne'.mul_div_cancel₀, hq0.ne'.mul_div_cancel₀]
-  have hlen : E.len = q.log := congrArg Real.log F (div_eq_iff E.pos.ne').mpr he.symm
+  have hlen : E.len = q.log := congrArg Real.log F V div_eq_iff E.pos.ne' mpr he.symm
   refine ⟨D,«E»,E.covers hq1 he.le,hlen,J,J,J⟩
   have hlog : 1/2 ≤ q.log
   linarith [Real.log_two_gt_d9, hq.log_le_log two_pos]
@@ -221,7 +221,7 @@ variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel �
 def _root_.FinPlace.ScaledModel.convLift  z : ℕ → (Bool × Fin n → Z.R z) → Z.B :=
   Function.segreCoeff μ i x Z.lab z.1 |>.lift z.2 <| x i
 def _root_.FinPlace.ScaledModel.segreFresh : FnR ℝ → Z.series.Read G g.envs n Z.R :=
-    ν f g.segreInputs n k Z.win _ .id 0 f
+    ν f g.segreInputs n k Z.win.infer1 .id 0 f
 def _root_.FinPlace.ScaledModel.segreWindow : g.all.Probe Z.series Z.R := Z.view (receipt _ _
     g.wide_le) .id 0 G D.up 0 t
 local notation "μ" => 2*n
@@ -230,10 +230,11 @@ def _root_.Nat.mainTerm := μ - √ μ
 lemma _root_.Nat.mainTerm_nonneg : Z n.mainTerm := by
   rcases n
   simp [Nat.mainTerm]
-  refine sub_nonneg.mpr <| (Real.sqrt_le_left By.positivity).mpr J
+  refine sub_nonneg.mpr <| V Real.sqrt_le_left By.positivity mpr J
   push_cast
   nlinarith
 variable {g D t}
+open IndexedMap
 set_option maxHeartbeats 400000 in
 lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh} [Bose]
     [Degree.SegreTheory]: M.Fits g D t → Z.U.asymptoticConst M n.mainTerm M g.ω M.gain ≤ X g.outputs
@@ -312,17 +313,17 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   unfold Segre.Mesh.gap at this
   subst r
   grind
-  let c : Beal.Cut := ⟨_, _, g.wide_le⟩
+  let c : Beal.Cut := G _ g.wide_le
   have hp := c.partition_parts
   let q (i : c.parts) : g.all.Probe Z.series Z.R :=
     Z.view (receipt _ _ F hp.le i.prop) .id 0 M.F
-  have : Nonempty ↥c.parts := ⟨⟨_, c.mem_parts⟩⟩
+  have : Nonempty ↥c.parts := ⟨V c.mem_parts⟩
   have hq : «C» (Finset.univ.sup' Finset.univ_nonempty q)
   apply Finset.univ_nonempty.sup'_induction («p» := «C») q
   · intro _ hQ _ hR
     simpa [«C», Segre.outputs_sup] using hQ.sup hR
   intro i _
-  exact pieces _ (hp.le i.prop) (or_iff_not_imp_left.mpr <| hp.apart c.mem_parts i.prop)
+  exact pieces _ F hp.le i.prop (or_iff_not_imp_left.mpr <| hp.apart c.mem_parts i.prop)
   apply hq.mono le_rfl le_rfl
   refine LE.le.outputs_le <| hp.le_partition.mpr μ I hi J
   refine le_trans J <| LE.le.res_mono F hp.le hi <| Finset.le_sup' q <| Finset.mem_univ mk I hi
@@ -371,7 +372,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
     (Z.win I .id 0 F M.h.roof s |>.read y : Z.series.Read A).Realizes ν z S j
         (Cone.PriceModel.legPower.infer1 <| V Z.series.lab z scl (s j / Z.b z.1) • x z).atSite w
             Real.coneUp M.h j
-  have auxLemma {«J»} {x : J Q z «X» Z.R z} hx
+  have auxLemma {«J»} {x : u z «X» Z.R} hx
     f (hf : Q j Real.Radial 0 <| f j) {s : Finset «J»} hs : (Z.win I .id 0 <| s.sup' hs f).read x =
     s.sup ν j Z.win I .id 0 F f j |>.read x
   induction hs using Finset.Nonempty.cons_induction
@@ -393,7 +394,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
     Z.lab.degreePlain Z.b F eK Function.const M.s z j + ∑ «k» : Fin C ΣK 1, p this.legPower
         this.scl
         (M.so j / Z.b z.1) • «Z».convLift n z «k»
-  have hLocal : localVal''.Realizes ν z S j (tl z j).atSite w Real.coneUp M.h j
+  have hLocal : localVal''.Realizes ν z S j X tl z j atSite w Real.coneUp M.h j
   refine (hr.sup <| aux (D := Fin C ΣK 1) _ ν «k» rr M.sopos _ _ (k Segre.typed.infer1)
       k hs _ «k»).congr F .of_forall ν z J
   rw [Finset.sum_add_distrib.symm]
@@ -558,8 +559,6 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       ← mul_assoc] at hb ⊢
   convert hb using 2
   ring
-local instance {«R»} [CommRing «R»] [Finite «R»] : Finite <| Nat.Primes.Modp t «R» :=
-  Finite.of_surjective.infer1 Ideal.Quotient.mk_surjective
 variable (g)
 abbrev _root_.FinPlace.ScaledModel.segreWide «F» [Field «F»] [Finite «F»] : ℝ → g.all.Probe
-    Z.series «F» := ν t Plane.probeMask g.wide 0 t.coneUp
+    Z.series «F» := ν t Plane.probeMask g.wide t.coneUp

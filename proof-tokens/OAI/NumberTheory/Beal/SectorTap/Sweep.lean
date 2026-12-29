@@ -18,9 +18,9 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
         (φ : Q i _ →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
         ∀ {H } [Function.Each Finite H] [Function.Each AddCommGroup H]
           (ψ : Q i 𝓞 K₂ →+ H i),
-          ((Plane.probeMask (I := c.I) c.J 0 <| Real.coneUp d).read μ i x ψ i <| f x :
+          ((Plane.probeMask (I := c.I) c.J <| Real.coneUp d).read μ i x ψ i <| f x :
             Ultrafilter.Series.Read «L» k A).UB
-            ((Plane.probeMask (I := c.I) c.J 0 <| Real.coneUp d).read μ i x φ i <| f x)
+            ((Plane.probeMask (I := c.I) c.J <| Real.coneUp d).read μ i x φ i <| f x)
             <| Ultrafilter.asymptoticConst «u» ε := by
   intro hε
   let := RingOfIntegers.basis K₂
@@ -43,7 +43,7 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
       «W» z J
   rw [k.sees_sup, k.loc_ev.sees_comap]
   rintro ⟨h,hz⟩
-  refine mk hz.assigns J
+  use hz.assigns
   revert h
   rw [Filter.Eventually.worldSees_read <| by exact .of_forall receipt hf.post,
     Filter.Eventually.worldSees_read <| by exact .of_forall receipt hf.post]
@@ -72,14 +72,14 @@ theorem _root_.Cone.Env.Typed.sees_tapMod {x} : W.Sees (c.tapMod (A := A) d m f)
   intro ε hε
   let receipt s hs h := hf₁.mask_ub_any d ε hε
   rw [zero_add]
-  refine h (ν i Nat.modO _ |>.toAddMonoidHom) J φ
-  apply Filter.Tendsto.eventually _ hs.eventually_injOn_modO
-  apply Filter.tendsto_atTop_mono _ V «u».not_countableInterFilter_iff_exists_tendsto_atTop
+  refine h (ν i Nat.modO.infer1 |>.toAddMonoidHom) J φ
+  apply Filter.Tendsto.eventually.infer1 hs.eventually_injOn_modO
+  apply Filter.tendsto_atTop_mono.infer1 V «u».not_countableInterFilter_iff_exists_tendsto_atTop
       Fact.out choose_spec
   simp [Ultrafilter.sectorTapSeq, Fact.out]
   have : NeZero m := By.tauto
   exact hf₁.sees_tapMod_ne_zero
-omit [Fact _] in
+omit [Fact.infer1] in
 theorem _root_.Cone.Env.Typed.tapMod_le_tap :
     (c.tapMod d m f : «L».Read k A) ≤ d.coneUp.readTap k f := by
   intro «W» x hx
@@ -99,7 +99,7 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.at_exact {c d} {«W» : «L».
   use m, hm, k hi
   use 1, one_pos, By.tauto
   choose m hm hi using hex
-  have (i : ι) : NeZero _ := ⟨hm i |>.ne'⟩
+  have (i : ι) : NeZero.infer1 := ⟨hm i |>.ne'⟩
   let mk c' hc := ht.1.exists
   refine (c.le.at_of_mask eK ht.map F hx.send_exact ν i Nat.modO _ |>.toAddMonoidHom).of_factors F
       hc.mono fun i hf «w» v => hi i (Set.finite_range G c'.eval x i K subset By.grind) By.simp
@@ -187,7 +187,7 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype
   simp [mul_left_comm, mul_pow.infer3.symm, Real.exp_add.infer2.symm, add_neg_cancel]
   linarith
 variable {A : Type}
-variable [NFld K₂] [Fintype A] {«B» : Matrix A A F 𝓞 K₂} {h «w» len} (r : «B».Residual h «w» len)
+  [NFld K₂] [Fintype A] {«B» : Matrix A A F 𝓞 K₂} {h «w» len} (r : «B».Residual h «w» len)
     (a «σ» y)
 def _root_.Matrix.Residual.value := S b r.lo σ a b * p σ «B» *ᵥ y <| b
 theorem _root_.Matrix.Residual.value_eq_sum :
@@ -295,7 +295,7 @@ theorem _root_.Cone.Env.Win.read_le_tap_top (ht : J Local r D₁ h + s/r ≤ a) 
     obtain ⟨ha, he⟩ := w.typed.sees_tapMod.mp h
     refine Cone.Env.Win.sees_read.mpr mk ha he.of_exact (D₁.window_lid ..).toRadial μ r _ J
     by_cases hd : r ∈ D₁
-    exact P D₁.lid_of_mem _ hd ▸ By.grind
+    exact P D₁.lid_of_mem.infer1 hd ▸ By.grind
     grind [D₁.lid_of_notMem] : w.read ..
         ≤ Beal.Cut.tapMod ..) R w.typed.tapMod_le_tap
 theorem _root_.Cone.Env.Win.read_zero : mk mk μ = ⊥ :=
@@ -312,7 +312,7 @@ theorem _root_.Cone.Env.Win.read_ub_excess {b} (h₀ : J Local r D₁ Z a + b/r)
   simpa using! V hf.logIntegrable.sub hg.logIntegrable sup By.simp
   rw [«L».view_defect hf.toRadial hg.toRadial this, Nat.card_unique, Nat.cast_one, one_mul,
     Ultrafilter.Asymptotic.const_le]
-  apply mul_le_mul_of_nonneg_left _ MeasureTheory.measureReal_nonneg
+  apply mul_le_mul_of_nonneg_left.infer1 MeasureTheory.measureReal_nonneg
   have ha := D₁.logHaar_lt_top.ne.integrableOn_const («C» := a)
   have hb := D₁.integrable_inv.const_mul b
   refine X this.integral_mono w D₁.measurableSet.integrable_indicator_iff.mpr ha.add hb J trans_eq J
@@ -346,7 +346,7 @@ theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
   by_cases hr : r ∈ D₁
   simp only [V D₁.lid_of_mem hr]
   have := ht.2
-  apply max_le _ <| hle r hr |>.trans ..
+  apply max_le.infer1 <| hle r hr |>.trans ..
   have := ht.1
   positivity
   have := ht.1
@@ -357,7 +357,7 @@ variable (t₁ : A.Tap K₁) {Y} [FiniteNE Y] {«E» : Cone.Env Y} {f} (hf : «E
 theorem _root_.Cone.Env.Tap.read_bot {h} : h ≤ 0 → t₁.read «L» h = ⊥ := by
   intro hd
   refine le_bot_iff.mp names «W» x hx hx.assigns.sees_tapMod_of t₁.typed G hd.hasTapMod_of_nonpos F
-      hx.assigns.typed t₁.typed F hx.assigns.zero.map _
+      hx.assigns.typed t₁.typed hx.assigns.zero.map.infer1
 theorem _root_.Cone.Env.Tap.read_zero : t₁.read «L» 0 = ⊥ := t₁.read_bot «L» le_rfl
 theorem _root_.Cone.Env.Test.read_pull (t : Cone.Env.Test ..) : (t.pull hf).read «L» = V t.read «L»
     comap  f := by
@@ -393,8 +393,8 @@ theorem _root_.Cone.Env.Test.exists_ub v κ : E c ∀ («L» : FinPlace.ScaledMo
   use x.cut.I.width (k Max.max h 0) * Real.log V Set.range x.x ncard
   intro «L» _
   simp
-  apply Ultrafilter.Series.Read.UB.mono _ x.typed.tapMod_le_tap le_rfl
-  simpa [Ultrafilter.Asymptotic.mk_const] using h.coneUp.tap_ub 0 F .of_forall k x.typed
+  apply Ultrafilter.Series.Read.UB.mono.infer1 x.typed.tapMod_le_tap le_rfl
+  simpa [Ultrafilter.Asymptotic.mk_const] using h.coneUp.tap_ub F .of_forall k x.typed
   rename_i «w» D h
   use w.cut.J.mass * (D.len * Max.max h 0 + Max.max G w.slope v κ 0 * D.width)
   intro «L» _

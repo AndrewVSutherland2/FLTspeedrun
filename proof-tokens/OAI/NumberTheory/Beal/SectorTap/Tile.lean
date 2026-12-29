@@ -117,7 +117,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
       ∀ («W» : L₁.World) z, W.Sees e z → Q j W.HasTapMod c H 0
         μ i «w» f (z i «w»).1 j - (z i «w»).2.val b j := by
   intro houter hle hinner hside hD hH hR hℓ hf hr hub hx
-  let s := Real.exp J C ℓ 2
+  let s := Real.exp X ℓ 2
   have hs : OVal s := Real.exp_pos.infer1
   obtain ⟨a, «Q», hw, hj, hi, hq⟩ : ∃ (a : Plane) («Q» : Cone.Sector), Q.hi - Q.lo = s⁻¹ ∧
       (J Local r «T» Z r.temp a) ∧ (J Local r I r.temp a ≤ D) ∧
@@ -125,8 +125,8 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   have hw := inv_pos.mpr hs
   obtain := Cone.Sector.le_iff.mp hle
   rcases hside
-  case' inl => use !₂[-1, T.hi], receipt T.hi B T.hi s⁻¹ by linarith
-  case' inr => use !₂[1, -T.lo], receipt C T.lo s⁻¹ T.lo by linarith
+  case' inl => use !₂[-1, T.hi], receipt T.hi B T.hi s⁻¹ By.linarith
+  case' inr => use !₂[1, -T.lo], receipt C T.lo s⁻¹ T.lo By.linarith
   all_goals try simp [Cone.Sector.mem_iff,Real.temp] <;> grind
   have := sub_pos.mpr I.lt R hD
   let «p» := H • (Real.coneUp 1 + s • a)
@@ -246,7 +246,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
       nlinarith [Real.add_one_le_exp <| ℓ/4]
   let := p.readTap J k id («L» := L₁) (A := k «T».atom Y)
   have he := by
-    simpa using p.tap_ub («L» := L₁) 0 F .of_forall k hg
+    simpa using p.tap_ub («L» := L₁) F .of_forall k hg
   have hc : «u».asymptoticConst _ - this.cost ≤ «u».asymptoticConst δ
   rw [Ultrafilter.Series.Read.cost_tap_atom]
   exact Ultrafilter.Asymptotic.const_le.mpr hδ
@@ -287,10 +287,10 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
   let mk hl hh := Cone.Sector.le_iff.mp c.le
   have ho : (.«mk» c.J.lo c.I.hi <| c.J.lt.trans_le hh : Cone.Sector) ≤ c.I :=
       Cone.Sector.le_iff.mpr By.tauto
-  let receipt e₁ k₁ s₁ := L₁.exists_one b le_rfl ho (Cone.Sector.le_iff.mpr By.tauto) By.tauto hD hH
+  let receipt e₁ k₁ s₁ := L₁.exists_one b le_rfl ho F Cone.Sector.le_iff.mpr By.tauto By.tauto hD hH
       hR hℓ hf hr By.grind hx
   let receipt e₂ k₂ s₂ := L₁.exists_one
-    b ho (Cone.Sector.le_iff.mpr By.tauto) le_rfl By.tauto (sub_le_sub_left hl _ |>.trans hD) hH hR
+    b ho F Cone.Sector.le_iff.mpr By.tauto le_rfl By.tauto (sub_le_sub_left hl _ |>.trans hD) hH hR
         hℓ (J P h congrArg
       F Function.Box.val b <| h.2 le_rfl : (A.prod <| Cone.Sector.atom ..).Typed ..)
     (ν j add_nonneg F hr j hℓ) ν j by grind
@@ -299,7 +299,7 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
   refine receipt _ inferInstance receipt inferInstance _ receipt _ _ mk (show Function.Extension _
       _
       J _  by
-      refine receipt (k₁.loc.comp k₂.loc) J J
+      refine receipt F k₁.loc.comp k₂.loc J J
       all_goals
         intros
         rw [map_add, add_assoc.infer3.symm]
@@ -347,7 +347,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   intro t t' h
   unfold v
   rw [hz <| k.loc h, h.2 le_rfl]
-  have := d.coneUp.tap_ub («L» := «L») 0 F .of_forall k hv
+  have := d.coneUp.tap_ub («L» := «L») F .of_forall k hv
   simp [hd.max_eq_left] at this
   refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono J By.simp J
   intro «W» t ht

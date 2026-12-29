@@ -2,7 +2,7 @@ import FLT.Terms
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.Mean «X» where
-  toLinearMap : (FnR «X») →ₗ[ℝ] ℝ
+  toLinearMap : F FnR «X» →ₗ[ℝ] ℝ
   const' c : toLinearMap (k c) = c
   nonneg' {f} (h : Q x Z f x) {c} : (Q x f x ≤ c) → Z toLinearMap f
 variable {«X» Y₁ : Type*} {f₂ g₁ : FnR «X»} (m₁ : Mean «X»)
@@ -26,7 +26,7 @@ lemma _root_.Function.Bdd.smul (hf : f₂.Bdd) (c : ℝ) : Function.Bdd <| c •
   use |c| * a
   simp
   bound
-instance : FunLike F Mean «X» (FnR «X») ℝ where
+instance : FunLike F Mean «X» F FnR «X» ℝ where
   coe m := m.toLinearMap
   coe_injective := by
     rintro ⟨⟩
@@ -40,10 +40,14 @@ lemma _root_.Mean.nonneg {f} : f.Bdd → (Q x Z f x) → Z m₁ f :=
 lemma _root_.Mean.mono {f g} : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m₁ f ≤ m₁ g := by
   intro hf hg
   simpa using m₁.nonneg F hg.sub hf
-lemma _root_.Mean.le_const {f c} (hf : Function.Bdd f) (h : Q x f x ≤ c) : m₁ f ≤ c :=
+section
+variable {f c} (hf : Function.Bdd f)
+include hf
+lemma _root_.Mean.le_const (h : Q x f x ≤ c) : m₁ f ≤ c :=
   m₁.mono hf c.bddConst h R m₁.const c
-def _root_.Mean.const_le {f c} (hf : Function.Bdd f) h :=
+def _root_.Mean.const_le h :=
   m₁.const c |>.ge.trans W m₁.mono c.bddConst hf h
+end
 def _root_.Mean.nonempty : Nonempty «X» := by
   by_contra
   exact zero_lt_one.not_ge <| m₁.const_le Real.bddConst.infer1 By.simp_all R m₁.const 0
@@ -61,7 +65,7 @@ lemma _root_.Mean.sum :
   simp [← Finset.sum_fn]
 lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f₁ i) :
     Function.Bdd (L i s G f₁ i ·) :=
-  Finset.sum_fn s f₁ ▸ P Finset.sum_induction (cap .add) F Real.bddConst 0 hf
+  Finset.sum_fn s f₁ ▸ P Finset.sum_induction (cap .add) Real.bddConst.infer1 hf
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Set.meanSolve («S» : Set _) :
     0 ∈ «S» → (J Local f «S» J Local g «S» ∃ h ∈ «S»,Q x h x ≤ f
@@ -76,7 +80,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
       h.smul c
   let «C» : PointedCone ℝ this := {
     carrier := {g | ∃ d : ℝ, ∀ t : ℝ, Z t → ∃ f ∈ «S», Q y f y ≤ t * g.val y + d}
-    zero_mem' := mk 0 k k receipt 0 hz by simp
+    zero_mem' := mk 0 k k receipt 0 hz By.simp
     add_mem' := by
       intro a b J L d hd mk e he
       use B d e
@@ -147,10 +151,10 @@ theorem _root_.Mean.exists_regular :
         · x) w 𝓝 f x) ∧ Q t Z m₁ F g t}
   have single f hf (h : Z m₁ f) : f ∈ this :=
     ⟨Continuous.bdd_of_continuous hf, k f, By.tauto, antitone_const, By.simp, By.tauto⟩
-  let mk n hn := this.meanSolve W single 0 continuous_const (by simp) (by
+  let mk n hn := this.meanSolve W single 0 continuous_const By.simp (by
     intro f ⟨b, g, c, a, l, h⟩ f' receipt b' g' mk c' receipt a' l' h'
     refine (receipt B f f' ⟨b.add b', g + g', names t V c t add c', a.add a',
-        names x V l x add l', J⟩ by simp)
+        names x V l x add l', J⟩ By.simp)
     simp
     grind) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
@@ -174,13 +178,11 @@ theorem _root_.Mean.exists_regular :
   refine tendsto_atTop_isGLB (cap ν h n.mono By.tauto By.tauto By.tauto) ⟨J, J⟩
   · rintro _ ⟨t,rfl⟩
     exact n.mono b By.tauto G a.le_of_tendsto F tendsto_pi_nhds.mpr l t
-  simp [upperBounds, lowerBounds, eq _ (c _)]
+  simp [upperBounds, lowerBounds, eq _ eK c]
   intro r h
   simpa using hn _ ⟨b.sub <| Real.bddConst.infer1, μ t x g t x - r, by fun_prop,
       cap ν le sub_le_sub_right By.tauto _, ν x l x |>.sub_const r,
       by simpa [m₁.sub] using h⟩
-abbrev _root_.Ultrafilter.meanSpace {I : Type} (U : Ultrafilter I) {«X» : TyOn I} («B» : J Q i «X»
-    ℝ) := {x : Q i _ // E c tail i U «B» i F x i ≤ c}
 structure _root_.Filter.Refinement «F» (m : R «p» j Mean _) where
   I : Type
   U : Ultrafilter I
@@ -208,7 +210,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) :
   let «Q» «p» := {f : Q j _ //
     X j Function.Bdd f ∧ (R j y Z f j y) ∧ F₁.Tendsto (names j G m «p» j f) mk 𝓝}
   have qne «p» : Nonempty <| «Q» «p»
-  use 0, ν j Real.bddConst _
+  use 0, ν j Real.bddConst.infer1
   simp
   have qdir «p» : IsDirectedOrder <| «Q» «p»
   constructor
@@ -225,7 +227,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) :
   have hB «p» : Filter.Tendsto (m «p» _ <| «B» «p» ·) U <| 𝓝 0
   exact μ s hs this w Filter.mem_curry_iff.mpr Filter.Eventually.of_forall ν q q «p» |>.property.2.2
       hs
-  let Y₀ «p» := U.meanSpace F «B» «p»
+  let Y₀ «p» := {x : Q i Y «p» i.2 // E c tail i U «B» «p» i F x i ≤ c}
   let R₀ «p» : Set <| Y₀ «p» → ℝ :=
       {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ), X i Function.Bdd f ∧ (R i x Z f i x) ∧ (tail i
           U m «p» i.2 F f i ≤ c) ∧ Q z tail i U c ≤ h z + f i F z.val i}

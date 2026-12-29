@@ -37,13 +37,13 @@ lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Typ
   grind [D.lid_of_notMem]
 lemma _root_.AlgEquiv.of_taps (σ : μ) (hy : X «k» W W.HasTapMod c t 0 y) (h : κ = 0 ∨ Q i F w v.abv
     χ i) : «W».RealizesRow c D t χ <| σ • y := by
-  apply Ultrafilter.Series.World.RealizesRow.of_linearCombination _ χ _ (k D.window_up ..) (ν i
+  apply Ultrafilter.Series.World.RealizesRow.of_linearCombination.infer1 χ _ (k D.window_up ..) (ν i
       FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _) By.simp
   intro i _ r hr
   rw [P D.up_of_mem hr]
   refine add_le_of_nonpos_right J R mul_le_mul_of_nonneg_right le_max_right.infer2 F D.pos.le.trans
       hr.1
-  apply h.elim _ («L».nonneg.mul_nonpos_of_nonneg_of_nonpos <| Real.log_nonpos By.positivity <|
+  apply h.elim.infer1 («L».nonneg.mul_nonpos_of_nonneg_of_nonpos <| Real.log_nonpos By.positivity <|
       · i)
   simp_all
 abbrev _root_.Nat.ModO.neutralSubstitutionPlay {n} : Nat.ModO «K» n → 𝓞 «K» := Module.Basis.modORep
@@ -56,7 +56,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     «K»] (hpnt : PrimeEstimate.Result) «P» (s : Spectral.Input «K») :
         WindowPrice.System.neutralSubstitutionRule «P» s := by
   intro «X» «J» _ _ _ A Y «T» hY hT κ hk δ hδ hs «S» H hS hSH
-  have ht j := V s.band.width_pos.trans_le F hY.1 j le
+  have ht j := V Real.cyclicFreq.width_pos.trans_le F hY.1 j le
   have : Continuous ν d P.C.cost <| «T» + Y.taps d
   suffices h : ConvexOn .. from continuousOn_univ.mp <| h.continuousOn isOpen_univ
   use convex_univ
@@ -67,19 +67,20 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   induction s using Finset.induction_on
   tauto
   rename_i i s hi ih
-  simpa [hi.sum_insert] using (h i By.simp).add <| By.simp_all
+  simpa [hi.sum_insert] using X h i By.simp add <| By.simp_all
   obtain rfl : a = 1-t
   linarith
   simp only [smul_eq_mul]
   exact P.C_transfer.mix By.grind <| Cone.Env.Test.Mix.refl .. K add sum cap sum cap .run <|
       By.grind
   apply ge_of_tendsto <| this.continuousWithinAt (s := Set.Iio
-      s.band.width).tendsto.sub_const _ |>.add_const _
-  let mk c receipt hc «B» hB := hpnt.cooling_plan s.band hδ <| (Place.eventually_iff_fin.mp <|
+      Real.cyclicFreq.width).tendsto.sub_const _ |>.add_const _
+  let mk c receipt hc «B» hB := hpnt.cooling_plan Real.cyclicFreq hδ <|
+      (Place.eventually_iff_fin.mp <|
       Not.eventually_one w Int.cast_ne_zero.mpr discr_ne_zero
       «K»).and hs K and show tail v Filter.cofinite v ∉ H by simp
   filter_upwards [s.neutralSubstitutionAuxiliary FinPlace.bealFrob «S» hpnt (μ v hv of_not_not
-      By.tauto), mem_nhdsWithin_of_mem_nhds s.band.width_pos.lt_mem_nhds] with d h hd'
+      By.tauto), mem_nhdsWithin_of_mem_nhds Real.cyclicFreq.width_pos.lt_mem_nhds] with d h hd'
   let := ν t J OVal ε E «R» Q «p» «R» ≤ Real.log p.val →
       ∀ {m} (a : Spectral.Input.Aux s FinPlace.bealFrob «S» d «p» m) «T»,
       P.C.cost («T» + Y.star a hd'.le hk + t) ≤ P.C.cost («T» + Y.star a hd'.le hk) +
@@ -103,9 +104,9 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   refine P Finset.sum_induction add this Local j P Finset.sum_induction add this J
   intro «k» _ ε hε
   let t := Y.t j
-  let f := (Y.arg j «k»).x
+  let f := X Y.arg j «k» x
   let c := Y.cut
-  have hf : A.Typed c.I f := (Y.arg j «k»).typed
+  have hf : A.Typed c.I f := X Y.arg j «k» typed
   let mk N hN := Filter.eventually_atTop.mp <| V ht j tile_ub F RingOfIntegers.basis «K» hf ε hε
   let mk b hb := ((Filter.eventually_cofinite.mp p Place.eventually_iff_fin.mp
       Not.eventually_one (x := T F discr «K» «K») w Int.cast_ne_zero.mpr discr_ne_zero «K»).image
@@ -146,7 +147,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
         («w» := Cone.Env.Win.marker ..), Band.lid_zero] at hx
     simpa using JetAPI.covers hk hu F ht j this low hx
     suffices P.C.cost B «T» Res Real.testTap + P.C.cost tile
-        ≤ P.C.cost «T» + B «cap» J C ε F Real.log v.resPrime.val by linarith
+        ≤ P.C.cost «T» + B «cap» X ε F Real.log v.resPrime.val by linarith
     apply P.C_transfer.le G .add eK .cost eK .cost <| .add F .cost «T» <| .const _
     intro «L»
     simp only [← Ultrafilter.Asymptotic.const_le («u» := «L».U), map_add, «L».const_testPrice]
@@ -353,7 +354,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   change «W».RealizesRow Y.cut _ _ G a.χ i «k» <| σ • y
   have hy := h₂ j
   have := X a.admits i «k» fin v
-  by_cases hi : v.resPrime ∈ s.band.denominators F a.D i
+  by_cases hi : v.resPrime ∈ Real.cyclicFreq.denominators F a.D i
   let mk (mk haux _) he := r.hits v i hi
   let D := a.D i
   have ha0 := he ▸ hδ.cooling_pos
@@ -393,11 +394,12 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     field_simp at hlow hupp ⊢
     tauto, mul_add]
   gcongr
-  have := s.band.pos
+  have := Real.cyclicFreq.pos
   rw [he, Band.cooling]
   field_simp at hlow ⊢
   gcongr
-  simpa [P P Band.lid_of_notMem h] using ht0.trans <| s.band.scale .. |>.window_up .. |>.le hq
+  simpa [P P Band.lid_of_notMem h] using ht0.trans <|
+      Real.cyclicFreq.scale .. |>.window_up .. |>.le hq
   apply Filter.Eventually.of_forall
   intro j
   ext ω
@@ -457,7 +459,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   apply RingOfIntegers.ext
   change σ z = _
   simp
-  simp [e,Cone.Env.Signals.neutralSubstitutionSignal]
+  simp [e]
   ring!
   intro i hai r hr
   rw [this.scale .. |>.up_of_mem _ _ hr]

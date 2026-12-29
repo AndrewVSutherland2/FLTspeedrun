@@ -17,7 +17,7 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.congr : ΣK f x → (tail j 
     f
     y := μ hx h receipt F hx.typed.congr h F hx.floor.congr h hx.has.congr p h.mono By.grind
 @[simp] theorem _root_.FinPlace.ScaledModel.RealizesProfile.zero : ΣK f 0 := receipt Res
-    W.typed_const Res W.at_const W.has_const _ ν i «L».glob i 0
+    W.typed_const Res W.at_const W.has_const.infer1 ν i «L».glob i 0
 include hx
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.add (hy : ΣK f y) :
     ΣK f B x y :=
@@ -38,7 +38,7 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c y 0 x
       FinPlace.ScaledModel.win_le_tap hf h
   simp
   apply (by
-    grind [LE.le.hasTapMod_of_nonpos hx.typed hx.floor] : W.HasTapMod c _ 0 x).send J V «L».glob
+    grind [LE.le.hasTapMod_of_nonpos hx.typed hx.floor] : W.HasTapMod.infer2 0 x).send J V «L».glob
         toAddMonoidHom
   simp
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMod c y 0 x) (D :
@@ -48,9 +48,9 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMo
   by_cases h : r ∈ D <;> simp [h, Band.up_of_mem, Band.up_of_notMem]
 def _root_.FinPlace.ScaledModel.RealizesProfile.smul (a : 𝓞 «K») : ΣK f <| a • x := by
   use hx.typed.map W z M a z, hx.floor.map μ _ z a*z
-  simp only [Pi.smul_apply, smul_eq_mul, map_mul]
+  simp
   exact Ultrafilter.Series.World.has_pull.mp F hx.has.mono
-      (Cone.Sector.Probe.pull_focus.infer2 _ c.le |>.trans_le <| c.le.focus_mono W
+      (Cone.Sector.Probe.pull_focus.infer2.infer1 c.le |>.trans_le <| c.le.focus_mono W
         FinPlace.ScaledModel.win_pull_bilin_le hf Profile.Shape.mul
           (ν j «L».glob j a)) |>.2
 include hf in
@@ -66,7 +66,7 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a �
   rw [← FinPlace.ScaledModel.view_pull_scale hf <| «L».val_glob ha, Cone.up_zero,
       Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_tap]
   simp at px
-  use mk eK this.map u.map _, px
+  use mk eK this.map u.map.infer1, px
   intro receipt tx fx px
   use tx.map W z M a z, fx.map μ _ z a*z
   simpa using J receipt Ultrafilter.Series.World.has_pull.mp F px.mono X
@@ -83,7 +83,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   choose! n hn using hb'
   change J Local i s n i = b * a i at hn
   let d := κ * -Real.log F v.abv b
-  have : Z d := «L».val_glob hb.ne_zero |>.nonneg
+  have := «L».val_glob hb.ne_zero |>.nonneg
   let f' r := if OVal g r then g r + d / r else 0
   have hf' : Real.Radial 0 f' := by
     constructor
@@ -99,7 +99,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     unfold f'
     split
     next =>
-             apply add_le_add _ <| hl.div_le_div_of_nonneg_left this By.grind
+             apply add_le_add.infer1 <| hl.div_le_div_of_nonneg_left this By.grind
              grind
     apply add_nonneg <| hg.le hr K trans By.simp_all
     positivity
@@ -125,11 +125,11 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   refine X hx i hi mono hh F hf'.tilt this μ r hr max_le F hh.le hr w sub_le_iff_le_add.mpr
   have : a i ≠ 0
   contrapose! hn_ne
-  simpa [hn_ne] using hn _ hi
+  simpa [hn_ne] using hn.infer1 hi
   unfold f'
   split
   next pos =>
-    rw [hn _ hi, map_mul, Real.log_mul By.simp_all By.simp_all]
+    rw [hn.infer1 hi, map_mul, Real.log_mul By.simp_all By.simp_all]
     grind
   exact add_nonneg F hh.le hr By.positivity
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} : (J
@@ -216,11 +216,13 @@ structure _root_.FinPlace.ScaledModel.LeafPack («L» : v.ScaledModel κ) (hk : 
   [ne : NeZero N]
   probe : Cone.Sector.Probe «L».series I k s.Rows → N.ModO «K»
   floor : Plane.probeTap 0 ≤ probe
-  «cap»: probe.cap 0 = «L».U.asymptoticConst M I.mass C M M G Module.finrank ℚ «K» s.band.len t M 2
+  «cap»: probe.cap 0 =
+      «L».U.asymptoticConst M I.mass C M M G Module.finrank ℚ «K» Real.cyclicFreq.len t M 2
       loss
   supply {«W»} (x : s.Rows → W.Val _) (htyped : Q i W.Typed I <| x i) (hfloor : Q i W.At 0 <| x i)
       (hp : W.Has probe names i «w» j N.modO W x j i «w») τ :
-      «L».RealizesProfile «W» I.cutFull G X s.band.scale J C κ 2 By.positivity up 0 t <| τ⁻¹ • x F
+      «L».RealizesProfile «W» I.cutFull G X Real.cyclicFreq.scale J C κ 2 By.positivity up 0 t <|
+          τ⁻¹ • x F
       s.slot τ
 attribute [instance] FinPlace.ScaledModel.LeafPack.ne
 structure _root_.FinPlace.ScaledModel.FlagOverlap («L» : v.ScaledModel κ) hk (s : Spectral.Input
@@ -229,11 +231,14 @@ structure _root_.FinPlace.ScaledModel.FlagOverlap («L» : v.ScaledModel κ) hk 
   probe : c.J.Probe «L».series k s.overlapCoords → N.ModO «K»
   floor : Plane.probeTap F Real.coneUp d ≤ probe
   ceil : probe ≤ Plane.probeTap F Real.coneUp B d U
-  le_cap: «L».U.asymptoticConst M c.J.mass (Module.finrank ℚ «K» * (2 * s.band.len * U₀ + V s.flag v
-      psi s.band + 2 * s.band.width * s.δ v) - 2 * s.band.width * Real.log w v.abv discr «K» - 4 *
+  le_cap: «L».U.asymptoticConst M c.J.mass (Module.finrank ℚ «K» * (2 * Real.cyclicFreq.len * U₀ +
+      V s.flag v
+      psi Real.cyclicFreq + 2 * Real.cyclicFreq.width * s.δ v) - 2 *
+          Real.cyclicFreq.width * Real.log w v.abv discr «K» - 4 *
       loss) ≤ probe.cap d.coneUp
   by_marker {«W»} (x : s.overlapCoords → W.Val _)
-      : (Q i W.HasTapMod c d 0 <| x i) → (Q τ «L».Feeds «W» c ⟨τ, s.band.scale κ hk⟩ B d U F x w
+      : (Q i W.HasTapMod c d 0 <| x i) → (Q τ «L».Feeds «W» c ⟨τ,
+          Real.cyclicFreq.scale κ hk⟩ B d U F x w
           .inl
           s.slot τ) → W.Has G probe.focus c.I 0 names i «w» j N.modO W x j i «w»
   by_taps {«W» : «L».series.World} (x : s.overlapCoords → W.Val _) : (Q i W.HasTapMod c d 0 <| x i)

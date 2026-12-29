@@ -2,8 +2,8 @@
   "submitter": "Manvir Jaswal",
   "models": [
     "Claude Opus 5.5 (Claude Code)",
-    "GPT-6.3 Astra (Codex)",
-    "Claude Fable 5.2 (Claude Code)"
+    "Claude Fable 5.2 (Claude Code)",
+    "GPT-6.3 Astra (Codex)"
   ],
-  "summary": "Eleven cuts: the archimedean size of a tensor becomes a one-norm, so the sign-expansion lemmas go; the prime estimate uses Chebyshev's theta; saturation labels via the residue field; Minkowski's bound in the gauge step; compactness from properness; shorter bridge and product-formula steps."
+  "summary": "Retire the rates tactic (delete its four Rate modules; its 67 uses get direct bounds), fix q = 2 in the spine, use one fixed band, and shorten proofs: drop declarations, steps and simp arguments no proof needs, state lemmas only for cases used, inline one-use definitions, omit inferable arguments."
 }

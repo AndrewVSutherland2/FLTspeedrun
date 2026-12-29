@@ -29,7 +29,7 @@ make_record.py -- write the record file that the site generator reads (site/READ
                   commits of records of the board axioms.
 
 The record has these keys (site/README.md is the authority on the schema):
-  "board"         a board of judge/config.json: "main", "axioms", "tokens" or "cost"
+  "board"         a board of judge/config.json: "main", "axioms", "tokens", "cost" or "lines"
   "record"        N
   "entry"         E (records published before entry numbers existed have none; their entry
                   is derived from the commits, see derive_entries in .github/scripts/fltci.py)
@@ -42,17 +42,19 @@ The record has these keys (site/README.md is the authority on the schema):
                   levelBytes
   "source"        commit, dir (the proof directory at that commit), modules, lines, code_lines,
                   bytes, and tokens (the source tokens of judge/flttokens.py) when the source
-                  statistics have them
+                  statistics have them; on board "lines" the tokens that its counter counted
   "export"        sha256, bytes, zst_bytes, url
   "verification"  build_seconds, kernels: [{name, result: "pass", seconds}]
   "pr"            number or null
   "cost"          only on board "cost": instructions (the number that the judge counted), lean (the
                   version of Lean whose kernel was counted) and counter (the program that counted)
-"score" and "fields" are the main-board numbers on every board.  The number that is
-ranked is "score" on board "main", "total"."score" on board "axioms",
-"source"."tokens" on board "tokens" and "cost"."instructions" on board "cost".  On board
-"tokens" the verdict's score must equal the token count of the source statistics, and on
-board "cost" the count of the verdict.
+  "lines"         only on board "lines": lines (the number of lines that was counted) and counter (the
+                  program that counted)
+"score" and "fields" are the main-board numbers on every board, measured on the base of the board.
+The number that is ranked is "score" on board "main", "total"."score" on board "axioms",
+"source"."tokens" on board "tokens", "cost"."instructions" on board "cost" and "lines"."lines"
+on board "lines".  On board "tokens" the verdict's score must equal the token count of the source
+statistics, and on the boards "cost" and "lines" the count of the verdict.
 
 Refuses to write anything unless the verdict is a record with every kernel passed, and
 unless the result satisfies the constraints of the site's schema.  Standard library only.
@@ -145,8 +147,13 @@ def build(a):
     if ranked == "instructions":
         cost = {"instructions": integer(v.get("instructions"), "the verdict's count of the instructions", 1),
                 "lean": cfg["judging"]["lean_version"], "counter": cfg["judging"]["counter"]}
+    lines = None
+    if ranked == "lines":                         # both numbers are those of the counter of the board
+        lines = {"lines": integer(v.get("lines"), "the verdict's count of the lines", 1),
+                 "counter": boards[a.board]["line_counter"]["name"]}
+        tokens = integer(v.get("tokens"), "the verdict's count of the tokens", 1)
     want = {"result": score, "total": total["score"], "tokens": tokens,
-            "instructions": cost and cost["instructions"]}.get(ranked)
+            "instructions": cost and cost["instructions"], "lines": lines and lines["lines"]}.get(ranked)
     if want is None or v.get("score") != want:
         raise Refuse("the verdict's ranked score does not match its board")
     kernels = []
@@ -208,6 +215,7 @@ def build(a):
         "fields": out_fields,
         "total": total,
         **({"cost": cost} if cost else {}),
+        **({"lines": lines} if lines else {}),
         "source": source,
         "export": {"sha256": e["sha256"], "bytes": integer(e.get("bytes"), "export.bytes", 1),
                    "zst_bytes": integer(zst, "export.zst_bytes", 1), "url": a.export_url},
@@ -243,9 +251,9 @@ def main():
         return 1
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(data)
-    print("make_record: wrote %s (board %s, record %d, score %d, total %d, tokens %s, instructions %s)"
+    print("make_record: wrote %s (board %s, record %d, score %d, total %d, tokens %s, instructions %s, lines %s)"
           % (a.out, record["board"], record["record"], record["score"], record["total"]["score"],
-             record["source"].get("tokens"), record.get("cost", {}).get("instructions")))
+             record["source"].get("tokens"), record.get("cost", {}).get("instructions"), record.get("lines", {}).get("lines")))
     return 0
 
 

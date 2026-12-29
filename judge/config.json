@@ -40,6 +40,31 @@
       "minimum_improvement": {
         "from": "2026-12-01T00:00:00Z"
       }
+    },
+    "lines": {
+      "name": "Lines of code",
+      "proof_dir": "proof-lines",
+      "release_tag_prefix": "lines-",
+      "ranked": "lines",
+      "unit": "lines",
+      "description": "lines of the Lean files of the proof directory after automatic formatting, counted from the source by the counter that judge/lines runs; the export must pass the same checks as on the other boards, on a base of its own",
+      "base": "v4.38.0-rc2",
+      "source_rules": "lines",
+      "line_counter": {
+        "name": "none yet",
+        "command": [
+          "/judge/counter/count",
+          "/work"
+        ],
+        "seconds": 900,
+        "record_seconds": 1200,
+        "memory_mb": 14000,
+        "output_mb": 4
+      },
+      "tokens_must_fall": false,
+      "minimum_improvement": {
+        "from": "2026-12-01T00:00:00Z"
+      }
     }
   },
   "minimum_improvement": {
@@ -262,5 +287,163 @@
     "export": "challenge/challenge.ndjson",
     "sha256": "45f4b34097a6397ce418b852a5ad12a7652be77f068288d1e000420469b066bb",
     "bytes": 1356024
+  },
+  "bases": {
+    "v4.38.0-rc2": {
+      "project_dir": "bases/v4.38.0-rc2/project",
+      "modules": "bases/v4.38.0-rc2/modules.txt",
+      "build": {
+        "toolchain": "leanprover/lean4:v4.38.0-rc2",
+        "lean_version": "4.38.0-rc2",
+        "lean_githash": "f0762daa887268d43a6198ba4c4eed7f8e3ad59b",
+        "command": [
+          "lake",
+          "build",
+          "+FLT"
+        ],
+        "project_files": [
+          "lean-toolchain",
+          "lake-manifest.json",
+          "lakefile.toml"
+        ],
+        "packages": [
+          {
+            "name": "mathlib",
+            "url": "https://github.com/leanprover-community/mathlib4.git",
+            "rev": "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
+          },
+          {
+            "name": "plausible",
+            "url": "https://github.com/leanprover-community/plausible",
+            "rev": "727982a6e4429c9700b7922891dc1cc912858e55"
+          },
+          {
+            "name": "LeanSearchClient",
+            "url": "https://github.com/leanprover-community/LeanSearchClient",
+            "rev": "a80446b3b976e4057d01185d727bfe095cdd2ee5"
+          },
+          {
+            "name": "importGraph",
+            "url": "https://github.com/leanprover-community/import-graph",
+            "rev": "f056aa77bfb9d33973444dc50bde42e58afbdc39"
+          },
+          {
+            "name": "proofwidgets",
+            "url": "https://github.com/leanprover-community/ProofWidgets4",
+            "rev": "1e899575261fdacba2dfae571817964af264aee9"
+          },
+          {
+            "name": "aesop",
+            "url": "https://github.com/leanprover-community/aesop",
+            "rev": "f87ccd51e281863b9c2122609584fed4e6146ead"
+          },
+          {
+            "name": "Qq",
+            "url": "https://github.com/leanprover-community/quote4",
+            "rev": "8fd9207ab2d145907fc9e34d772fe56a188c195f"
+          },
+          {
+            "name": "batteries",
+            "url": "https://github.com/leanprover-community/batteries",
+            "rev": "208461cbfb241b1a1c2bcb0b3f8e5d8f26a0d5a4"
+          },
+          {
+            "name": "Cli",
+            "url": "https://github.com/leanprover/lean4-cli",
+            "rev": "176e4337311004b244d9b1ff6574406153a40960"
+          }
+        ]
+      },
+      "export": {
+        "exporter": "leanexport",
+        "format": "3.2.0",
+        "targets_before": [
+          "Quot",
+          "Quot.mk",
+          "Quot.lift",
+          "Quot.ind"
+        ],
+        "targets_after": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice",
+          "Nat.add",
+          "Nat.sub",
+          "Nat.mul",
+          "Nat.pow",
+          "Nat.gcd",
+          "Nat.div",
+          "Nat.mod",
+          "Nat.beq",
+          "Nat.ble",
+          "Nat.land",
+          "Nat.lor",
+          "Nat.xor",
+          "Nat.shiftLeft",
+          "Nat.shiftRight",
+          "String.ofList",
+          "Char.ofNat",
+          "List",
+          "eagerReduce",
+          "Nat",
+          "String",
+          "String.mk",
+          "Char",
+          "optParam",
+          "autoParam",
+          "semiOutParam",
+          "outParam",
+          "ByteArray",
+          "ByteArray.size",
+          "ByteArray.getAsNat!",
+          "UInt8",
+          "UInt8.ofNat",
+          "Array",
+          "Array.mk"
+        ],
+        "max_bytes": 4294967296
+      },
+      "judging": {
+        "toolchain": "leanprover/lean4:v4.38.0-rc2",
+        "lean_version": "4.38.0-rc2",
+        "lean_githash": "f0762daa887268d43a6198ba4c4eed7f8e3ad59b",
+        "kernels": [
+          {
+            "id": "lean",
+            "name": "Lean kernel",
+            "threads": 1
+          },
+          {
+            "id": "con-ron",
+            "name": "con-ron",
+            "threads": 4
+          },
+          {
+            "id": "con-leche",
+            "name": "con-leche",
+            "threads": 4
+          }
+        ],
+        "optional_kernels": []
+      },
+      "base_table": {
+        "name": "base.table",
+        "url": "https://github.com/AndrewVSutherland2/FLTspeedrun/releases/download/base-v2/base.table.zst",
+        "sha256": "3bc8bda80d15b206eab13575d1c2be39b6ef17c066dbc5deb4f1887ec602df15",
+        "bytes": 101723631,
+        "entries": 872484,
+        "zst_sha256": "7cfe611cfc32d9da7700c6f467dce1568297ce8705e84b901a5e3f0bb2d121a8",
+        "zst_bytes": 35473921,
+        "modules": 12115,
+        "modules_sha256": "4897b2d50f71c8dbeadaed8b0269454be155d0a3fd3b5b1794be4798c5b2e376",
+        "base_export_sha256": "e2590f6267550fd9915c5027e117705eb431979916ffeb83e2ac24148e8d95d3"
+      },
+      "challenge": {
+        "module": "Challenge",
+        "export": "bases/v4.38.0-rc2/challenge.ndjson",
+        "sha256": "b83d5eff42865eaa22ee27ac75d7c754ab1b70e757d58392969c08794c1e3d3c",
+        "bytes": 1395986
+      }
+    }
   }
 }

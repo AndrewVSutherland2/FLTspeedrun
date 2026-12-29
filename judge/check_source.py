@@ -10,7 +10,9 @@ check_source.py -- validates the source of a submission, purely as data (RULES.m
       lines, non-blank lines, code lines, bytes, and the source tokens of
       judge/flttokens.py).  A board whose configuration names "source_rules": "flttokens"
       (the board tokens) also has the rules of flttokens.py check: allowed tactics only, no
-      metaprograms, frozen files, permitted options, restricted words.
+      metaprograms, frozen files, permitted options, restricted words.  With
+      "source_rules": "lines" (the board lines) it has those of lines/source_rules.py: no command that
+      defines syntax, runs code or begins with #.
       The metadata file is DIR/submission.json, which is where --extract writes it.  In a
       working copy, name yours: --metadata submissions/LOGIN.json (or LOGIN.TAG.json, see
       below).  With --metadata none only the proof directory is checked.
@@ -486,12 +488,14 @@ class Checker:
 
     def check_tokens(self, repo, stats):
         """The source tokens of the proof directory (judge/flttokens.py count), as a statistic
-        for every board, and for a board whose configuration says "source_rules": "flttokens"
-        the rules of flttokens.py check, each violation an error.  Returns the summary of the
-        rules, or None if the board has none.  Nothing is counted if the tree was not read
+        for every board, and the rules that its configuration names ("source_rules"): those of
+        flttokens.py check, or those of lines/source_rules.py, each violation an error.  Returns
+        the summary of the rules, or None if the board has none.  Nothing is counted if the tree was not read
         (it exceeded a limit), and the rules then cannot pass."""
         import flttokens as ft
-        has_rules = self.cfg["boards"][self.board].get("source_rules") == "flttokens"
+        from lines import source_rules
+        checks = {None: None, "flttokens": lambda files: ft.cmd_check(files, ft.rules()), "lines": source_rules.check}
+        has_rules = checks[self.cfg["boards"][self.board].get("source_rules")]      # an unknown name is an error
         stats["tokens"] = None
         if not stats["modules"]:
             if has_rules:
@@ -506,7 +510,7 @@ class Checker:
         stats["tokens"] = ft.cmd_count(files, R)["total"]
         if not has_rules:
             return None
-        report = ft.cmd_check(files, R)
+        report = has_rules(files)
         for v in report["violations"]:
             self.error("%s/%s:%d: %s: %s (rule %s of the board)"
                        % (self.dir, show(v["file"]), v["line"], show(v["word"]) if v["word"] else "-",

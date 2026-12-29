@@ -5,7 +5,7 @@ and nothing of the other base.  No Lean needed.
 
   python3 -I judge/tests/test_bases.py
 """
-import copy, json, os, shutil, subprocess, sys, tempfile
+import copy, hashlib, json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUDGE = os.path.dirname(HERE)
@@ -100,8 +100,89 @@ def test_cfg_py():
         check("lib.sh: cfg with %s" % (env or "no board"), rc == 0 and out == want, (rc, out, err))
 
 
+def test_files():
+    """The files of each base are those that config.json names, and they agree with one another."""
+    import tomllib
+    for name, c in [("the base of the season", CFG)] + sorted(CFG.get("bases", {}).items()):
+        path = lambda rel: os.path.join(JUDGE, *rel.split("/"))
+        project = {f: open(os.path.join(path(c["project_dir"]), f), encoding="utf-8").read() for f in c["build"]["project_files"]}
+        check("%s: lean-toolchain is the build toolchain" % name, project["lean-toolchain"].strip() == c["build"]["toolchain"]
+              and c["build"]["toolchain"].endswith(":v" + c["build"]["lean_version"]))
+        manifest = json.loads(project["lake-manifest.json"])
+        check("%s: the packages of the manifest are those of config.json" % name, {p["name"]: p["rev"] for p in manifest["packages"]}
+              == {p["name"]: p["rev"] for p in c["build"]["packages"]})
+        lakefile = tomllib.loads(project["lakefile.toml"])
+        check("%s: the lakefile requires Mathlib at the revision of config.json" % name, [(r["name"], r["rev"]) for r in lakefile["require"]]
+              == [("mathlib", c["build"]["packages"][0]["rev"])])
+        check("%s: the lakefile names the file that it is" % name, "(judge/%s/lakefile.toml)" % c["project_dir"] in project["lakefile.toml"])
+        with open(path(c["modules"]), "rb") as f:
+            raw = f.read()
+        check("%s: the list of the modules" % name, hashlib.sha256(raw).hexdigest() == c["base_table"]["modules_sha256"]
+              and len(raw.split()) == len(set(raw.split())) == c["base_table"]["modules"])
+        with open(path(c["challenge"]["export"]), "rb") as f:
+            raw = f.read()
+        meta = json.loads(raw.split(b"\n", 1)[0])["meta"]
+        check("%s: the challenge export, made by the build toolchain in the format of config.json" % name,
+              hashlib.sha256(raw).hexdigest() == c["challenge"]["sha256"] and len(raw) == c["challenge"]["bytes"]
+              and meta["format"]["version"] == c["export"]["format"] and meta["lean"]["githash"] == c["build"]["lean_githash"], meta)
+        ids = [k["id"] for k in c["judging"]["kernels"]]
+        check("%s: Lean's kernel first, and con-ron" % name, ids[:2] == ["lean", "con-ron"]
+              and not set(ids) & {k["id"] for k in c["judging"]["optional_kernels"]}, ids)
+    options = lambda c: tomllib.load(open(os.path.join(JUDGE, c["project_dir"], "lakefile.toml"), "rb"))["leanOptions"]
+    lines = config.for_board(CFG, "lines")
+    check("the board lines is built with meta.restrict, the other boards as before", options(lines) == {"autoImplicit": False, "meta": {"restrict": True}}
+          and options(CFG) == {"autoImplicit": False}, options(lines))
+    urls = [c["base_table"]["url"] for c in [CFG] + list(CFG["bases"].values())]
+    check("each base has a base table of its own", len(set(urls)) == len(urls))
+
+
+def test_programs():
+    """The programs that are told a board use its base."""
+    lines = config.for_board(CFG, "lines")
+    sys.path.insert(0, JUDGE)
+    import build_export, check_source, fltscore
+    meta = lambda b: fltscore.expected_meta(fltscore.load_config(config.CONFIG, b))
+    check("fltscore: the first line of an export is that of the base of the board", meta("lines")["lean"]["version"] == lines["build"]["lean_version"]
+          and meta("lines")["format"]["version"] == "3.2.0" and meta("main") == meta(None) and meta("main")["format"]["version"] == "3.1.0")
+    proof = os.path.join(TMP, "stage", "proof"); put("stage/proof/FLT.lean", "import Mathlib\n"); put("stage/proof/lakefile.toml", "# of the submission\n")
+    for board in ("main", "lines"):
+        ws = os.path.join(TMP, "stage", board); os.makedirs(ws); c = config.for_board(CFG, board)
+        build_export.stage(proof, ws, c)
+        same = [open(os.path.join(ws, f), "rb").read() == open(os.path.join(JUDGE, c["project_dir"], f), "rb").read() for f in c["build"]["project_files"]]
+        check("build_export: board %s is built with the Lake files of its base, never with those of the submission" % board, all(same) and len(same) == 3)
+    check("check_source: the board follows from the directory", [check_source.Checker(CFG, d).cfg["modules"] for d in ("proof", "proof-lines", "")]
+          == [CFG["modules"], lines["modules"], CFG["modules"]])
+    # Without the toolchain the programs stop, and say which one they want.
+    fake = os.path.dirname(os.path.dirname(put("tc/bin/lean", "#!/bin/sh\necho 'Lean (version 0, commit 0000)'\n"))); os.chmod(os.path.join(fake, "bin", "lean"), 0o755)
+    env = {"FLT_TOOLCHAIN_BUILD": fake, "FLT_TOOLCHAIN_JUDGING": fake}
+    for board, c in (("main", CFG), ("lines", lines)):
+        rc, _, err = run(sys.executable, "-I", os.path.join(JUDGE, "run_kernels.py"), "--board", board, "--export", "x", "--out", os.path.join(TMP, "k" + board), env=env)
+        check("run_kernels: board %s wants the judging toolchain of its base" % board, rc == 2 and c["judging"]["toolchain"] + " was not found" in err, err)
+        rc, _, err = run(sys.executable, "-I", os.path.join(JUDGE, "build_export.py"), "--board", board, "--proof", proof, "--base", "x", "--out", os.path.join(TMP, "b" + board), env=env)
+        check("build_export: board %s wants the build toolchain of its base" % board, rc == 2 and c["build"]["toolchain"] + " was not found" in err, err)
+        rc, _, err = run("sh", os.path.join(JUDGE, "setup_base.sh"), os.path.join(TMP, "base-" + board), env={**env, "FLT_JUDGE_BOARD": board})
+        check("setup_base.sh: board %s wants the build toolchain of its base" % board, rc == 2 and c["build"]["toolchain"] in err, err)
+    rc, _, err = run(sys.executable, "-I", os.path.join(JUDGE, "run_kernels.py"), "--board", "nothing", "--export", "x", "--out", TMP)
+    check("run_kernels: an unknown board is refused", rc == 2 and "--board must be one of" in err, err)
+    rc, _, err = run(sys.executable, "-I", os.path.join(JUDGE, "fltscore.py"), "--board", "nothing", "probe", "x")
+    check("fltscore: an unknown board is refused", rc == 2 and "--board must be one of" in err, err)
+    # The exporter: that of the toolchain for a base that names one.
+    lean = "#!/bin/sh\necho 'Lean (version x, commit %s)'\n" % lines["build"]["lean_githash"]
+    os.chmod(put("tc38/bin/lean", lean), 0o755); env = {"FLT_TOOLCHAIN_BUILD": os.path.join(TMP, "tc38"), "FLT_JUDGE_BOARD": "lines"}
+    script = os.path.join(JUDGE, "build_lean4export.sh")
+    rc, out, err = run("sh", script, env=env)
+    check("build_lean4export.sh: the toolchain of the board lacks its exporter: an error", rc == 2 and "no exporter at" in err, (rc, out, err))
+    os.chmod(put("tc38/bin/leanexport", "#!/bin/sh\n"), 0o755)
+    rc, out, err = run("sh", script, env=env)
+    check("build_lean4export.sh: nothing to build when the toolchain has the exporter", rc == 0 and "tc38/bin/leanexport" in out, (rc, out, err))
+    put("exp/.flt-base-ok", ""); os.makedirs(os.path.join(TMP, "exp/.lake/packages"))
+    rc, out, err = run(sys.executable, "-I", os.path.join(JUDGE, "build_export.py"), "--board", "lines", "--proof", proof, "--base", os.path.join(TMP, "exp"),
+                       "--out", os.path.join(TMP, "exp-out"), "--exporter", "/bin/true", env=env)
+    check("build_export: another exporter than that of the toolchain is refused", rc == 2 and "--exporter is not possible" in err, (rc, out, err))
+
+
 def main():
-    for test in (test_for_board, test_cfg_py):
+    for test in (test_for_board, test_cfg_py, test_files, test_programs):
         test()
     shutil.rmtree(TMP, ignore_errors=True)
     print("%s: %d of %d checks failed: %s" % (os.path.basename(__file__), len(FAILED), COUNT[0], FAILED) if FAILED

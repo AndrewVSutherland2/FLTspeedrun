@@ -4,6 +4,7 @@ judge.py -- the judge: from an export to a verdict.
 
   judge.py verify --board NAME --export FILE --base-table TABLE --current-record N --out DIR
                   [--opened TIME] [--tokens T | --token-report FILE] [--counter TOOLS] [--record]
+                  [--line-report FILE] [--current-tokens T]
                   [--build-json FILE] [--keep-going] [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
 
   --export FILE         the export, as NDJSON or zstd-compressed (name ending in .zst)
@@ -14,9 +15,11 @@ judge.py -- the judge: from an export to a verdict.
                         declaration the theorem depends on; tokens ("tokens"): the source
                         tokens of the proof directory, given by --tokens; cost
                         ("instructions"): the instructions that Lean's kernel executes to
-                        check the export, counted here.  Both numbers of canonical bytes
-                        are always computed and reported, and the checks of the export
-                        are the same on every board.
+                        check the export, counted here; lines ("lines"): the lines of the
+                        proof directory, given by --line-report.  Both numbers of canonical
+                        bytes are always computed and reported, and the checks of the export
+                        are the same on every board.  A board with a base of its own
+                        (judge/cfg.py) is judged with the programs and tables of that base.
   --tokens T            the number of source tokens of the proof (judge/flttokens.py count),
                         computed by the caller from the source, from git objects, never by
                         the build.  Needed on a board ranked by tokens (or --token-report);
@@ -27,6 +30,13 @@ judge.py -- the judge: from an export to a verdict.
                         rules of the board, the verdict is "invalid" at once.
   --counter TOOLS       the instruction counter, a directory made by cost/setup.sh.  Needed on a
                         board ranked by instructions; not used on the others.
+  --line-report FILE    the report of lines/measure.py on the proof directory, made by the caller
+                        from git objects, never by the build.  Needed on a board ranked by lines,
+                        and not possible elsewhere.  If the files could not be counted or break
+                        the rules of the board, the verdict is "invalid" at once.
+  --current-tokens T    the number of tokens of the current record, for a board ranked by lines whose
+                        configuration has "tokens_must_fall": true: there a record must also have
+                        fewer tokens than T.  Needed on such a board unless --current-record is none.
   --record              this is the record run, after the merge: the count of the instructions has
                         the longer time limit judging.record_count_seconds.  Nothing else changes.
   --current-record N    the score to beat on that board, or "none" when there is no record yet
@@ -51,9 +61,10 @@ judge.py -- the judge: from an export to a verdict.
                         reported under "optional_kernels" and never affect the verdict.
 
 Steps, cheapest first; the first that fails ends the run:
-  0. On a board ranked by tokens: if the token report says that the files break the
-     rules of the board, the verdict is "invalid"; if T is not strictly below N, or not by
-     the minimum improvement, it is "not-a-record".  The export is not read in either case.
+  0. On a board ranked by tokens or by lines: if the report says that the files break the
+     rules of the board, the verdict is "invalid"; if the number is not strictly below N, or not by
+     the minimum improvement, it is "not-a-record", and so it is on a board where the tokens must fall
+     too, if they do not.  The export is not read in either case.
   1. fltscore.py: strict parse of the export, statement, base identity, axioms,
      forbidden constants, both scores (RULES.md 4.1 to 4.3 and 5).
   1b. On a board ranked by instructions: Lean's kernel (lake comparator) once under the counter
@@ -174,7 +185,10 @@ def render(v, cfg):
                                                          fmt(abs(d)), fmt_change(d, v["current_record"])))
     elif v["current_record"] is not None:
         out.append("Current record on this board: %s." % fmt(v["current_record"]))
-    if v.get("tokens") is not None and board["ranked"] != "tokens":
+    if v.get("tokens") is not None and board.get("tokens_must_fall") and v.get("current_tokens") is not None:
+        out.append("Source tokens of the proof: %s; the current record has %s, and a new record must have fewer."
+                   % (fmt(v["tokens"]), fmt(v["current_tokens"])))
+    elif v.get("tokens") is not None and board["ranked"] != "tokens":
         out.append("Source tokens of the proof (for information): %s." % fmt(v["tokens"]))
     if v["main"] or v["total"]:
         out += ["", "| Canonical bytes | Score | Declarations | Expression nodes | Universe levels | Declaration bytes | Expression bytes | Level bytes |",
@@ -229,6 +243,38 @@ def run_kernels(a, export, out, *options):
     return subprocess.run(cmd + list(options), stdin=subprocess.DEVNULL).returncode, read_json(report)
 
 
+def positive(text, option):
+    """The value of an option that is a positive integer, as text."""
+    if not text.isascii() or not text.isdigit() or int(text) <= 0 or len(text) > 15:
+        raise JudgeError("%s must be a positive integer" % option)
+    return int(text)
+
+
+def source_report(path, board, option, key, maker):
+    """The report on the source of a board that is ranked by it: key is the name of the number."""
+    report = read_json(path)
+    ok_int = lambda x: isinstance(x, int) and not isinstance(x, bool) and 0 < x < 10 ** 15
+    if not (isinstance(report, dict) and report.get("board") == board and isinstance(report.get("ok"), bool)
+            and (report.get("problem") is None or isinstance(report["problem"], str))
+            and (report.get(key) is None or ok_int(report[key])) and (report.get("tokens") is None or ok_int(report["tokens"]))
+            and isinstance(report.get("violations"), list) and isinstance(report.get("counts"), dict)
+            and (report["problem"] is not None or report[key] is not None or (key != "tokens" and not report["ok"]))):
+        raise JudgeError("%s is not a report of %s for board %s" % (option, maker, board))
+    return report
+
+
+def broken_rules(report, board):
+    """The reasons of the verdict on a source that breaks the rules of its board."""
+    counts = report["counts"]
+    total = sum(n for n in counts.values() if isinstance(n, int))
+    lines = ["the source breaks the rules of board %s (%d violation%s: %s); the export was not checked"
+             % (board, total, "" if total == 1 else "s", ", ".join("%s %s" % (k, counts[k]) for k in sorted(counts)))]
+    for x in report["violations"][:15]:
+        if isinstance(x, dict):
+            lines.append("%s: %s:%s: %s: %s" % (x.get("rule"), x.get("file"), x.get("line"), x.get("word") or "-", x.get("message")))
+    return lines
+
+
 def verify(a):
     with open(a.config, "rb") as f:
         raw = f.read()
@@ -247,13 +293,9 @@ def verify(a):
         largest = (current - 1 if a.opened is None else
                    improvement.largest_record(improvement.rule_for(cfg, a.board), current, a.opened))
     # "result" or "total": the field of the scorer's report that is ranked; "tokens": the number given by --tokens;
-    # "instructions": the number that is counted in step 1b
+    # "lines": the number in the report given by --line-report; "instructions": the number that is counted in step 1b
     ranked = cfg["boards"][a.board]["ranked"]
-    tokens = None
-    if a.tokens is not None:
-        if not a.tokens.isascii() or not a.tokens.isdigit() or int(a.tokens) <= 0 or len(a.tokens) > 15:
-            raise JudgeError("--tokens must be a positive integer")
-        tokens = int(a.tokens)
+    tokens = positive(a.tokens, "--tokens") if a.tokens is not None else None
     t0 = time.time()
     v = {"schema": 2, "board": a.board, "verdict": "error", "valid": False, "record": False, "current_record": current,
          "largest_record": largest, "score": None, "main": None, "total": None, "instructions": None, "reasons": [],
@@ -269,17 +311,27 @@ def verify(a):
     if a.token_report:
         if a.tokens is not None:
             raise JudgeError("give --tokens or --token-report, not both")
-        report = read_json(a.token_report)
-        ok_int = lambda x: isinstance(x, int) and not isinstance(x, bool) and 0 < x < 10 ** 15
-        if not (isinstance(report, dict) and report.get("board") == a.board and isinstance(report.get("ok"), bool)
-                and (report.get("problem") is None or isinstance(report["problem"], str))
-                and (report.get("tokens") is None or ok_int(report["tokens"]))
-                and isinstance(report.get("violations"), list) and isinstance(report.get("counts"), dict)
-                and (report["problem"] is not None or report["tokens"] is not None)):
-            raise JudgeError("--token-report is not a report of fltci.py source-tokens for board %s" % a.board)
+        report = source_report(a.token_report, a.board, "--token-report", "tokens", "fltci.py source-tokens")
         tokens = report.get("tokens")
         if tokens is not None:
             v["tokens"] = tokens
+    tokens_must_fall = ranked == "lines" and cfg["boards"][a.board]["tokens_must_fall"]
+    if ranked == "lines":
+        if a.tokens is not None or a.token_report:
+            raise JudgeError("board %s takes its tokens from --line-report" % a.board)
+        if a.line_report:
+            report = source_report(a.line_report, a.board, "--line-report", "lines", "lines/measure.py")
+            if report["ok"] and (report["problem"] is not None or report.get("tokens") is None):
+                raise JudgeError("--line-report contradicts itself")
+            if report.get("tokens") is not None:
+                v["tokens"] = report["tokens"]
+        v["lines"] = report and report["lines"]
+        if tokens_must_fall and current is not None:
+            if a.current_tokens is None:
+                raise JudgeError("board %s asks for fewer tokens as well: give --current-tokens" % a.board)
+            v["current_tokens"] = positive(a.current_tokens, "--current-tokens")
+    elif a.line_report or a.current_tokens is not None:
+        raise JudgeError("--line-report and --current-tokens are for a board ranked by lines")
 
     def finish(verdict, reasons=()):
         v["verdict"] = verdict
@@ -312,16 +364,7 @@ def verify(a):
             return finish("invalid", ["the files of the proof directory cannot be counted: %s" % report["problem"]])
         if report is not None and not report["ok"]:
             v["score"] = tokens
-            counts = report["counts"]
-            total = sum(n for n in counts.values() if isinstance(n, int))
-            lines = ["the source breaks the rules of board %s (%d violation%s: %s); the export was not checked"
-                     % (a.board, total, "" if total == 1 else "s",
-                        ", ".join("%s %s" % (k, counts[k]) for k in sorted(counts)))]
-            for x in report["violations"][:15]:
-                if isinstance(x, dict):
-                    lines.append("%s: %s:%s: %s: %s" % (x.get("rule"), x.get("file"), x.get("line"), x.get("word") or "-",
-                                                        x.get("message")))
-            return finish("invalid", lines)
+            return finish("invalid", broken_rules(report, a.board))
         if tokens is None:
             return finish("error", ["board %s is ranked by source tokens: give --tokens or --token-report" % a.board])
         v["score"] = tokens
@@ -331,6 +374,25 @@ def verify(a):
         if largest is not None and tokens > largest:
             return finish("not-a-record", ["the source has %d tokens, more than %d, the largest number that would be a "
                                            "record of board %s; the export was not checked" % (tokens, largest, a.board)])
+
+    if ranked == "lines":
+        if report is None:
+            return finish("error", ["board %s is ranked by lines: give --line-report" % a.board])
+        v["score"] = report["lines"]
+        if report["problem"] is not None:
+            return finish("invalid", ["the lines of the proof directory cannot be counted: %s" % report["problem"]])
+        if not report["ok"]:
+            return finish("invalid", broken_rules(report, a.board))
+        if current is not None and v["score"] >= current:
+            return finish("not-a-record", ["the source has %d lines, not strictly fewer than the current record %d of "
+                                           "board %s; the export was not checked" % (v["score"], current, a.board)])
+        if largest is not None and v["score"] > largest:
+            return finish("not-a-record", ["the source has %d lines, more than %d, the largest number that would be a "
+                                           "record of board %s; the export was not checked" % (v["score"], largest, a.board)])
+        if v.get("current_tokens") is not None and v["tokens"] >= v["current_tokens"]:
+            return finish("not-a-record", ["the source has %d tokens, not strictly fewer than the %d of the current record; on "
+                                           "board %s a record must have fewer lines and fewer tokens; the export was not checked"
+                                           % (v["tokens"], v["current_tokens"], a.board)])
 
     if ranked == "instructions":
         v["checks"]["count"] = "not-run"
@@ -421,7 +483,7 @@ def verify(a):
     elif v["score"] is None:
         return finish("error", ["there is no score for board %s" % a.board])
 
-    # ---- 2. is it a record?  (On a board ranked by tokens this was decided in step 0.)
+    # ---- 2. is it a record?  (On a board ranked by the source this was decided in step 0.)
     if current is not None and v["score"] is not None:
         if v["score"] >= current:
             return finish("not-a-record", ["the score %d is not strictly below the current record %d of board %s; the "
@@ -488,6 +550,7 @@ def main(argv=None):
     s.add_argument("--opened", metavar="TIME")
     s.add_argument("--tokens", metavar="T")
     s.add_argument("--token-report", metavar="FILE")
+    s.add_argument("--line-report", metavar="FILE"); s.add_argument("--current-tokens", metavar="T")
     s.add_argument("--counter", metavar="TOOLS"); s.add_argument("--record", action="store_true")
     s.add_argument("--build-json"); s.add_argument("--keep-going", action="store_true")
     s.add_argument("--reuse-kernels", metavar="VERDICT"); s.add_argument("--optional-kernels", metavar="IDS")

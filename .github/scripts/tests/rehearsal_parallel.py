@@ -244,7 +244,8 @@ class Parallel(C.Rehearsal):
             return dict(counted[tree])
 
         F.token_report = once
-        # the store again, with records that the page accepts
+        # the store again, with records that the page accepts.  (The board lines has none here: the page
+        # does not know its number yet.  Add it when site/ has it.)
         self.gh = F.gh = GitHub(self.origin)
         self.score = {"main": 50000000, "axioms": 100000000, "tokens": self.tokens(self.m0), "cost": 1602451006588}
         for board, score in self.score.items():
@@ -320,7 +321,7 @@ class Parallel(C.Rehearsal):
             page = f.read()
         tiles = dict(zip(F.BOARDS, T.texts_in(page, "tile")))
         problems = []
-        for board in F.BOARDS:
+        for board in self.score:
             records = [a for a in self.gh.assets.values() if a["board"] == board]
             now = F.ranked_score(records[-1], board)
             if not tiles[board].split(NAMES[board])[1].lstrip().split("  ")[0] or shown(board, now) not in tiles[board]:
@@ -527,7 +528,7 @@ def main():
 
     print("\n=== The whole store")
     entries = {}
-    for board in F.BOARDS:
+    for board in r.score:
         records = [x for x in r.gh.assets.values() if x["board"] == board]
         scores = [F.ranked_score(x, board) for x in records]
         check("store", "%s: records 0 to %d without gaps, each score below the one before, entries in order"

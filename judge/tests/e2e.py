@@ -7,6 +7,7 @@ End-to-end tests of the judge.  They need Lean and the base (unlike the unit tes
   judge/fetch_base_table.sh TABLE    (once; or regenerate with judge/base/make_base_table.sh)
   python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--only NAME,...]
                                 [--proof DIR --board NAME [--counter TOOLS] [--expect N] [--slow]]
+                                [--skip-part1]
 
 Part 1 (about ten minutes) builds the small trees of judge/tests/trees/ in the sandbox and
 judges them.  Each must be stopped at the stage named below:
@@ -34,7 +35,10 @@ repository; 30 to 60 minutes) runs the whole pipeline on it and expects a valid 
 build has that board's time limit, and the count of the source check is the score given to
 the judge.  A board ranked by instructions needs --counter TOOLS, a directory made by
 judge/cost/setup.sh outside /home, /root, /run, /tmp and /var; two counts of one export are not
-equal, so there N is met by a score that differs from it by at most 0.5%.
+equal, so there N is met by a score that differs from it by at most 0.5%.  A board ranked by lines
+needs --counter DIR as well, a directory made by judge/lines/setup.sh.  If the board has a base of
+its own, BASE and TABLE are those of that base (FLT_JUDGE_BOARD=NAME for the three scripts above),
+--skip-part1 is needed, because the small trees are for the base of the season, and --slow is not possible.
 It then changes the export after the build in two ways (a literal of a base declaration:
 refused by the export checks; one line of the theorem's own proof: refused by the kernels)
 and changes the source in three ways that the source check must refuse (a line of 101
@@ -104,7 +108,8 @@ class Env:
         p = run(cmd)
         return p.returncode, load(os.path.join(out, "build.json")), out
 
-    def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None, counter=None, opened=None):
+    def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None, counter=None, opened=None,
+              line_report=None):
         out = os.path.join(self.work, case, "judge")
         shutil.rmtree(out, ignore_errors=True)
         cmd = [sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", export, "--base-table", self.table,
@@ -113,6 +118,8 @@ class Env:
             cmd += ["--tokens", str(tokens)]
         if counter:
             cmd += ["--counter", counter]
+        if line_report:
+            cmd += ["--line-report", line_report]
         if opened:
             cmd += ["--opened", opened]
         if config:
@@ -121,6 +128,14 @@ class Env:
             cmd.append("--keep-going")
         p = run(cmd)
         return p.returncode, load(os.path.join(out, "verdict.json"))
+
+    def lines(self, case, proof, board, counter):
+        """The report of judge/lines/measure.py on a proof directory, for judge()."""
+        out = os.path.join(self.work, case, "lines.json")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        p = run([sys.executable, "-I", os.path.join(JUDGE, "lines", "measure.py"), "--board", board, "--proof", proof, "--base", self.base,
+                 "--counter", counter, "--out", out])
+        return p.returncode, load(out), out
 
     def source(self, repo, *opts):
         out = os.path.join(repo, "source.json")
@@ -237,6 +252,14 @@ def part2(env, a):
     tokens = (r.get("stats") or {}).get("tokens") if cfg["boards"][a.board]["ranked"] == "tokens" else None
     counted = cfg["boards"][a.board]["ranked"] == "instructions"
     counter = a.counter if counted else None
+    # the export of a board with a base of its own can be judged on that board only
+    own = {"board": a.board} if cfg["boards"][a.board].get("base") else {}
+    line_report = None
+    if cfg["boards"][a.board]["ranked"] == "lines":
+        rc, lr, line_report = env.lines("proof_lines", os.path.join(repo, proof_dir), a.board, a.counter)
+        check("proof: %s lines, %s tokens, and the rules of the board are met" % (lr.get("lines"), lr.get("tokens")),
+              rc == 0 and lr.get("ok"), (rc, lr.get("counts"), lr.get("problem")))
+        own["line_report"] = line_report
     # three changes of the source that the source check must refuse
     for what, change, needle in [
             ("a line of 101 characters", lambda d: open(os.path.join(d, "FLT.lean"), "a").write("-- " + "x" * 98 + "\n"), "line of 101 characters"),
@@ -255,14 +278,14 @@ def part2(env, a):
              (b.get("build", {}).get("limits") or {}).get("seconds")),
           rc == 0 and b.get("ok"), b.get("reason"))
     export = os.path.join(out, "export.ndjson")
-    rc, v = env.judge("proof", export, board=a.board, tokens=tokens, counter=counter)
+    rc, v = env.judge("proof", export, board=a.board, tokens=tokens, counter=counter, line_report=line_report)
     check("proof: valid on board %s with score %s (main %s, total %s)"
           % (a.board, v.get("score"), (v.get("main") or {}).get("score"), (v.get("total") or {}).get("score")),
           rc == 0 and v.get("verdict") == "record" and v.get("valid") and all(k["result"] == "pass" for k in v["kernels"])
           and (a.expect is None or 1000 * abs(v.get("score") - a.expect) <= (5 * a.expect if counted else 0)), (rc, v.get("verdict"), reasons(v)))
     if rc == 0:
         rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]), tokens=tokens, counter=counter,
-                           opened="2027-01-01T00:00:00Z")      # a second count may be smaller, but not by 0.5%
+                           line_report=line_report, opened="2027-01-01T00:00:00Z")      # a second count may be smaller, but not by 0.5%
         check("proof: not a record against its own score; no kernel is run",
               rc == 1 and v2.get("verdict") == "not-a-record" and v2.get("kernels") == [], (rc, v2.get("verdict")))
     # the export changed after the build
@@ -272,7 +295,7 @@ def part2(env, a):
     changed = list(lines); changed[k] = re.sub(rb'"natVal":"(\d+)"', lambda m: b'"natVal":"%d"' % (int(m.group(1)) + 1), lines[k])
     open(t1, "wb").write(b"\n".join(changed))
     os.makedirs(os.path.join(env.work, "tampered_base"), exist_ok=True)
-    rc, v = env.judge("tampered_base", t1)
+    rc, v = env.judge("tampered_base", t1, **own)
     check("export with a literal of a base declaration changed: refused by the export checks",
           rc == 1 and v.get("verdict") == "invalid" and "has the name of a base declaration but differs" in reasons(v), reasons(v))
     os.remove(t1)
@@ -295,7 +318,7 @@ def part2(env, a):
         t2 = os.path.join(env.work, "tampered_proof.ndjson")
         open(t2, "wb").write(b"\n".join(changed))
         os.makedirs(os.path.join(env.work, "tampered_proof"), exist_ok=True)
-        rc, v = env.judge("tampered_proof", t2)
+        rc, v = env.judge("tampered_proof", t2, **own)
         results = {x["id"]: x["result"] for x in v.get("kernels", [])}
         check("export with the theorem's proof term changed: passes the export checks, refused by the kernels %s" % results,
               rc == 1 and v.get("verdict") == "invalid" and v["checks"]["export"] == "pass" and results.get("lean") == "fail", reasons(v))
@@ -337,9 +360,11 @@ def main():
     ap.add_argument("--counter", metavar="TOOLS"); ap.add_argument("--slow", action="store_true"); ap.add_argument("--skip-part1", action="store_true")
     a = ap.parse_args()
     if a.proof and not a.board:
-        ap.error("--proof needs --board (main, axioms, tokens or cost)")
-    if a.board == "cost" and not a.counter:
-        ap.error("--board cost needs --counter")
+        ap.error("--proof needs --board (main, axioms, tokens, cost or lines)")
+    if a.board in ("cost", "lines") and not a.counter:
+        ap.error("--board %s needs --counter" % a.board)
+    if a.board == "lines" and (a.slow or not a.skip_part1):
+        ap.error("--board lines needs --skip-part1 and is not possible with --slow")
     env = Env(a)
     if not a.skip_part1:
         part1(env, set(a.only.split(",")) if a.only else None)

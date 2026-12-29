@@ -764,7 +764,8 @@ python3 -I judge/tests/real_counter.py TOOLS     # the instruction counter that 
 python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --board main --slow]
 ```
 
-(`--board cost` needs `--counter TOOLS` as well.)
+(`--board cost` needs `--counter TOOLS` as well, and `--board lines` the counter of `lines/`, `--skip-part1`
+and the base of that board.)
 
 The unit tests cover the scoring rules on hand-built exports, what the hash covers, about seventy
 malformed or dishonest exports, the input shapes that defeat naive scorers (colliding hashes, deep

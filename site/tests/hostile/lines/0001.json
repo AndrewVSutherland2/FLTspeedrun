@@ -1,0 +1,61 @@
+{
+  "board": "lines",
+  "record": 1,
+  "entry": 6,
+  "label": "<ul class=\"tiles tiles-1\">",
+  "date": "2026-12-18",
+  "submitter": "<ins>5</ins>\u0000\u202e\"L\"",
+  "models": [
+    "</text></svg><svg onload=alert(44)>",
+    "<li onfocus=alert(45) tabindex=0>"
+  ],
+  "summary": "</script><script>alert(46)</script> data-label=\"Lines counted\" {{lines_score}}",
+  "score": 850000,
+  "fields": {
+    "closure": 50,
+    "expressions": 5000,
+    "levels": 3,
+    "declBytes": 1001,
+    "exprBytes": 848989,
+    "levelBytes": 10
+  },
+  "total": {
+    "closure": 900,
+    "expressions": 90000,
+    "levels": 40,
+    "declBytes": 20000,
+    "exprBytes": 2179700,
+    "levelBytes": 300,
+    "score": 2200000
+  },
+  "source": {
+    "commit": "8a4e0f2b3c5d7e9f1a2b4c6d8e0f2a3b5c7d9e1f",
+    "dir": "proof-lines",
+    "modules": 3,
+    "lines": 110,
+    "code_lines": 90,
+    "bytes": 3900,
+    "tokens": 990000
+  },
+  "export": {
+    "sha256": "b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+    "bytes": 90000,
+    "zst_bytes": 9000,
+    "url": "javascript:alert(47)"
+  },
+  "verification": {
+    "build_seconds": 12.5,
+    "kernels": [
+      {
+        "name": "lean4 kernel",
+        "result": "pass",
+        "seconds": 3
+      }
+    ]
+  },
+  "pr": 89,
+  "lines": {
+    "lines": 70000,
+    "counter": "fltlines 1"
+  }
+}

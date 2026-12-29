@@ -183,6 +183,18 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
   .tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tiles-4 .tile-unit { display: block; margin-top: 0.1rem; }
 }
+/* Five boards: one in a row, or two, two and one, or three and two. All tiles have the same width,
+   and a row that is not full is centred. */
+@media (min-width: 40rem) {
+  .tiles-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles-5 .tile { grid-column: span 2; }
+  .tiles-5 .tile:nth-child(5) { grid-column: 2 / span 2; }
+}
+@media (min-width: 60rem) {
+  .tiles-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles-5 .tile:nth-child(4) { grid-column: 2 / span 2; }
+  .tiles-5 .tile:nth-child(5) { grid-column: 4 / span 2; }
+}
 .tile {
   position: relative; display: flex; flex-direction: column; gap: 0.5rem;
   padding: 1.15rem 1.25rem 1.2rem;
@@ -257,6 +269,7 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
   max-width: 46rem; margin: 1.5rem 0 1.75rem; padding: 4px;
   background: var(--plane); border: 1px solid var(--rule); border-radius: 12px;
 }
+.tablist:has(> :nth-child(5)) { max-width: 62rem; }
 .tablist[hidden] { display: none; }
 .tab {
   -webkit-appearance: none; appearance: none; margin: 0; cursor: pointer;

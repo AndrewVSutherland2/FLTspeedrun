@@ -35,9 +35,10 @@ records directory has one subdirectory per leaderboard, named by its id:
     records/axioms/NNNN.json    ranked by canonical bytes from the axioms ("total.score")
     records/tokens/NNNN.json    ranked by tokens of the source ("source.tokens")
     records/cost/NNNN.json      ranked by instructions of the check ("cost.instructions")
+    records/lines/NNNN.json     ranked by lines of code in the judge's layout ("lines.lines")
 
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
-out the others: three boards while `records/cost/` does not exist, four with it. A directory that is
+out the others: four boards while `records/lines/` does not exist, five with it. A directory that is
 not a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
 a `.json` file directly in `records/` other than `pending.json` and `instructions.json`.
 (`page.yml` builds once any board has a record, and
@@ -99,8 +100,14 @@ assumes how many boards there are or what their unit is.
 **The next record.** Each tile gives the largest score that would be a new record
 (`judge/improvement.py`, RULES.md, section 7). The rule holds for pull requests opened from a stated
 time on. The page has no clock, so it shows that time in words, before and after it.
-On a board that has had the rule from its start (`cost`), the page says that it holds for every pull
-request.
+On a board that has had the rule from its start (`cost`, `lines`), the page says that it holds for
+every pull request. On a board where a record may not have more source tokens than the one before it
+(`tokens_must_not_rise` in `judge/config.json`: `lines`), the tile gives the largest number of
+tokens as well.
+
+**Boards with a base of their own.** `[base]` in `content.toml` is the base that the footer names.
+The board `lines` has another one (`bases` in `judge/config.json`), and its `intro` fragment names
+it. Its numbers of canonical bytes are measured on that base, so its table does not show them.
 
 **Numbers in billions.** The scores of `cost` have 12 or 13 digits. The page shows them in billions
 with four digits (297.5 billion and 1,312 billion, or 297.5 bn and 1,312 bn where space is short), so
@@ -127,10 +134,11 @@ record. It is on the page in two ways.
 
 - **It is the score of the board `cost`.** The judge counts it, and it is in the record (`cost`, see
   the schema below).
-- **On every other board it is the column "Checking cost", for information.** The table shows it in
-  billions, with three significant digits below 1,000 billion and to the nearest billion above. The
-  exact number is in the tooltip of the cell, in the tooltip of the board's chart and in
-  `records.json` (`kernel_instructions`, absent if there is no count).
+- **On the boards `main`, `axioms` and `tokens` it is the column "Checking cost", for information.**
+  The table shows it in billions, with three significant digits below 1,000 billion and to the
+  nearest billion above. The exact number is in the tooltip of the cell, in the tooltip of the
+  board's chart and in `records.json` (`kernel_instructions`, absent if there is no count). It is
+  not counted for the board `lines`, whose proofs are checked with another version of Lean.
 
 If an export has a record on `cost`, all records with this export show the count of that record. For
 all other exports the count comes from the file `instructions.json`. All counts on the page have to
@@ -213,10 +221,10 @@ Nothing is sent to GitHub.
 
 From the top: the masthead (the challenge, how to take part, the theorem), one tile per board
 (current record, reduction from the baseline, date, submitter and models, and the largest score that
-would be the next record; one column on a phone, two by two at middle widths, four in a row on a
-wide screen), the overview chart next to the list of recent records, then the
-leaderboards under a toggle, then how the scores work, how to submit, the background and the footer.
-The order of the sections is `page.sections`.
+would be the next record; one column on a phone, two by two at middle widths, on a wide
+screen four in a row, or three and two when there are five), the overview chart next to the list of
+recent records, then the leaderboards under a toggle, then how the scores work, how to submit, the
+background and the footer. The order of the sections is `page.sections`.
 
 **The toggle.** The leaderboards section holds a tab list (`role="tablist"`, one
 `<button role="tab">` per board with `aria-controls` and `aria-selected`) and one panel per
@@ -237,7 +245,8 @@ that board), and the summary.
 
 ## Record schema
 
-Every key is required except `label`, `source.tokens` and `cost`, and no other key is allowed.
+Every key is required except `label`, `source.tokens`, `cost` and `lines`, and no other key is
+allowed.
 
 | Key | Type | Constraints |
 | --- | --- | --- |
@@ -252,16 +261,18 @@ Every key is required except `label`, `source.tokens` and `cost`, and no other k
 | `score` | integer | canonical bytes above the frozen base; at least 1; equal to `declBytes + exprBytes + levelBytes` of `fields` |
 | `fields` | object | the parts of `score`: `closure`, `expressions`, `levels`, `declBytes`, `exprBytes`, `levelBytes` (integers, 0 or more) |
 | `total` | object | the same measurement from the axioms: the six keys of `fields` plus `score`, which equals the sum of its three byte counts and is at least the top-level `score` |
-| `source` | object | `commit` (40 lowercase hex digits), `dir` (an entry of the list `site.proof_dirs` in `content.toml`: `"proof"`, `"proof-axioms"`, `"proof-tokens"` or `"proof-cost"`; records 0 to 7 of the board `tokens` say `"proof"` and records 0 to 12 of the board `cost` say `"proof-axioms"`, because their proofs are there at their tags), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
+| `source` | object | `commit` (40 lowercase hex digits), `dir` (an entry of the list `site.proof_dirs` in `content.toml`: `"proof"`, `"proof-axioms"`, `"proof-tokens"`, `"proof-cost"` or `"proof-lines"`; records 0 to 7 of the board `tokens` say `"proof"` and records 0 to 12 of the board `cost` say `"proof-axioms"`, because their proofs are there at their tags), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
 | `cost` | object | `instructions` (integer, 1 or more), `lean` (the version of Lean whose kernel was counted, `"4.36.0"`) and `counter` (the program that counted, with its version, `"DynamoRIO 11.3.0"`); required on a board ranked by `cost.instructions`, where all records name the same `lean` and `counter`, and not allowed on the others |
+| `lines` | object | `lines` (integer, 1 or more: the lines of code in the judge's layout, not those of the files, which are `source.lines` and `source.code_lines`) and `counter` (the program that counted, with its version, `"fltlines 1"`); required on a board ranked by `lines.lines`, and not allowed on the others. On that board `source.tokens` is the count of the same program |
 | `export` | object | `sha256` (64 lowercase hex digits), `bytes`, `zst_bytes` (integers, 1 or more), `url` (string or `null`) |
 | `verification` | object | `build_seconds` (number, 0 or more) and `kernels`: a list of 1 to 8 objects `{name, result, seconds}` with distinct names of letters, digits, spaces and `. _ + -`, and `result` equal to `"pass"` |
 | `pr` | integer or `null` | pull request number |
 
 The ranked number of a record is the measure named by its board's `ranked` (`score` on
-`main`, `total.score` on `axioms`, `source.tokens` on `tokens`, `cost.instructions` on `cost`); it
-must be strictly smaller than that of the previous record of the same board. All integers are at
-most 2^53 - 1; a record file is at most 64 KiB of UTF-8 JSON without duplicate keys.
+`main`, `total.score` on `axioms`, `source.tokens` on `tokens`, `cost.instructions` on `cost`,
+`lines.lines` on `lines`); it must be strictly smaller than that of the previous record of the same
+board. All integers are at most 2^53 - 1; a record file is at most 64 KiB of UTF-8 JSON without
+duplicate keys.
 
 The page derives everything else: change from the previous record, percent of baseline, and
 the links. The release tag of a record is its board and number, `main-0017` or `tokens-0004`.
@@ -331,7 +342,7 @@ the tiles, the list of recent records and the chart tooltips.
   span of its own (class `w`), which the tables keep on one line; a longer word wraps anywhere.
   A table wider than the window scrolls sideways inside its frame.
 
-`test_build.py` builds from `tests/hostile/` (on all four boards: script and markup injection
+`test_build.py` builds from `tests/hostile/` (on all five boards: script and markup injection
 in every text field, aimed also at the tiles, the tab list and the list of recent records,
 placeholder injection, `javascript:` and `data:` URLs, a look-alike host, a `..` path,
 20,000-character names, fifty models, control characters, stacked combining marks) and checks
@@ -400,12 +411,13 @@ key and lines everywhere; it never depends on which boards are shown. Slots 1 to
 orange, aqua) pass the palette validator's lightness, chroma, colour-vision and normal-vision
 checks on all pairs in both schemes. Slot 4 (yellow) passes them next to slot 3, but not against
 slot 2: orange and yellow are hard to tell apart, above all for readers with a colour-vision
-deficiency. (Slots 5 to 8 are no better: each of them is too close to one of the first three.) So no
-line is identified by its colour alone. In the overview the legend gives the percentage at which
-each line ends, and the label at the end of the line has the same number. In the light scheme
-orange, aqua and yellow are below 3:1 against white, which is why every line carries a direct label
-and every value is in a table. Text never takes a board's colour: identity comes from the short line
-key beside it.
+deficiency. Slots 5 to 8 are no better: each of them is too close to one of the first three. Slot 5
+(pink) is the best of them for readers with normal colour vision, and close to aqua (slot 3) for
+readers with a red-green deficiency. So no line is identified by its colour alone. In the overview
+the legend gives the percentage at which each line ends, and the label at the end of the line has
+the same number. In the light scheme orange, aqua, yellow and pink are below 3:1 against white,
+which is why every line carries a direct label and every value is in a table. Text never takes a
+board's colour: identity comes from the short line key beside it.
 
 ## Known limits
 

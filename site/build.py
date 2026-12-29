@@ -258,7 +258,7 @@ def short(value) -> str:
 
 TOP_KEYS = ("board", "record", "date", "submitter", "models", "summary", "score", "fields",
             "total", "source", "export", "verification", "pr")
-OPTIONAL_TOP_KEYS = ("label", "entry", "cost")
+OPTIONAL_TOP_KEYS = ("label", "entry", "cost", "lines")
 FIELD_KEYS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")
 TOTAL_KEYS = FIELD_KEYS + ("score",)
 SOURCE_KEYS = ("commit", "dir", "modules", "lines", "code_lines", "bytes")
@@ -267,6 +267,7 @@ EXPORT_KEYS = ("sha256", "bytes", "zst_bytes", "url")
 VERIFICATION_KEYS = ("build_seconds", "kernels")
 KERNEL_KEYS = ("name", "result", "seconds")
 COST_KEYS = ("instructions", "lean", "counter")
+LINES_KEYS = ("lines", "counter")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -287,6 +288,7 @@ class Record:
     verification: dict
     pr: int | None
     cost: dict | None = None            # COST_KEYS, only on a board that is ranked by it
+    lines: dict | None = None           # LINES_KEYS, only on a board that is ranked by it
     instructions: int | None = None     # the checking cost: from cost, or see read_instructions
 
     def measure(self, path: str) -> int | None:
@@ -315,6 +317,8 @@ class Record:
             out["label"] = self.label
         if self.cost is not None:
             out["cost"] = dict(self.cost)
+        if self.lines is not None:
+            out["lines"] = dict(self.lines)
         if self.instructions is not None:
             out[CHECKING] = self.instructions
         return out
@@ -326,14 +330,18 @@ class Record:
 # twice. COST is in the record: the judge counted it before publication, and a board
 # can be ranked by it. CHECKING is the count of any record that has one, for
 # information: it is counted after publication, unless the export has a COST.
+# LINES is in the record too: the judge's count of the lines in its own layout, and not
+# source.lines, the number of lines of the files as they were submitted.
 COST = "cost.instructions"
+LINES = "lines.lines"
 CHECKING = "kernel_instructions"
 MEASURES = {
     "score": lambda r: r.score,                      # canonical bytes above the frozen base
     "total.score": lambda r: r.total["score"],       # canonical bytes from the axioms
     "source.tokens": lambda r: r.source.get("tokens"),   # tokens of the source
     COST: lambda r: r.cost and r.cost["instructions"],   # what is executed to check the proof
-    CHECKING: lambda r: r.instructions,              # the same, on the other boards
+    LINES: lambda r: r.lines and r.lines["lines"],       # lines of code in the judge's layout
+    CHECKING: lambda r: r.instructions,              # the checking cost, on the other boards
 }
 
 
@@ -586,6 +594,15 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
                                  "the plain name of a program"),
         }
 
+    lines = None                             # not source.lines, which are those of the files
+    if "lines" in top:
+        lines = c.obj(top["lines"], LINES_KEYS, "lines")
+        lines = {
+            "lines": c.integer(lines["lines"], "lines.lines", 1),
+            "counter": c.pattern(lines["counter"], RE_COUNTER, "lines.counter",
+                                 "the plain name of a program"),
+        }
+
     e = c.obj(top["export"], EXPORT_KEYS, "export")
     export = {
         "sha256": c.pattern(e["sha256"], RE_SHA256, "export.sha256",
@@ -630,7 +647,7 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     return Record(board=board, n=n, entry=entry, label=label, date=date, submitter=submitter,
                   models=tuple(models), summary=summary, score=score, fields=fields,
                   total=total, source=source, export=export, verification=verification, pr=pr,
-                  cost=cost)
+                  cost=cost, lines=lines)
 
 
 def load_board(directory: Path, board: str, ranked: str, site: dict,
@@ -663,9 +680,10 @@ def load_board(directory: Path, board: str, ranked: str, site: dict,
         if r.measure(ranked) is None:
             raise BuildError("%s/%04d.json: %s: missing, and the %s leaderboard is ranked by it"
                              % (board, r.n, ranked, board))
-        if r.cost is not None and ranked != COST:
-            raise BuildError("%s/%04d.json: cost: only for a leaderboard that is ranked by it"
-                             % (board, r.n))
+        for key, value, measure in (("cost", r.cost, COST), ("lines", r.lines, LINES)):
+            if value is not None and ranked != measure:
+                raise BuildError("%s/%04d.json: %s: only for a leaderboard that is ranked by it"
+                                 % (board, r.n, key))
     for prev, cur in zip(records, records[1:]):
         name = "%s/%04d.json" % (board, cur.n)
         for key in ("lean", "counter") if ranked == COST else ():
@@ -1754,10 +1772,11 @@ def render_table(board: Board, content: dict) -> Markup:
                       "aria-labelledby": heading}, table)
 
 
-def render_tiles(boards: list[Board], content: dict, rules: dict) -> Markup:
+def render_tiles(boards: list[Board], content: dict, rules: dict, bounded=()) -> Markup:
     """One tile per leaderboard, all of equal weight: the current record at a glance with the
     largest score that would be the next one, and under it, apart from the record, a merged
-    submission that is not a record yet. rules has the minimum improvement of each board."""
+    submission that is not a record yet. rules has the minimum improvement of each board, and
+    bounded the ids of the boards on which a record may not have more tokens than the last one."""
     L = content["labels"]
     tiles = []
     for b in boards:
@@ -1788,8 +1807,12 @@ def render_tiles(boards: list[Board], content: dict, rules: dict) -> Markup:
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
             (L["fact_by"], untrusted_name(who_text(last, content))),
-            (L["fact_next"], fill(esc(L["tile_next_billions" if b.billions else "tile_next"]),
-                                  to_beat, "labels.tile_next")),
+            (L["fact_next"], cat(
+                fill(esc(L["tile_next_billions" if b.billions else "tile_next"]),
+                     to_beat, "labels.tile_next"),
+                fill(esc(L["tile_next_tokens"]), {"tokens": fmt_int(
+                    last.source["tokens"], C["format"]["group"])}, "labels.tile_next_tokens")
+                if b.id in bounded and "tokens" in last.source else "")),
         ]
         waiting = [el("p", {"class": "tile-pending"},
                       pending_mark(p, content), " ",
@@ -1929,6 +1952,7 @@ CONTENT_SHAPE = {
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
         "fact_next", "tile_reduction", "tile_record", "tile_next", "tile_next_billions",
+        "tile_next_tokens",
         "minimum_from", "minimum_always", "board_directory", "checking_ranks",
         "entry_pending", "pending_verifying", "pending_failed", "pending_merged",
         "pending_verifying_note", "pending_failed_note", "pending_merged_note",
@@ -2257,7 +2281,8 @@ def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str 
     # The board fragments may use every placeholder above; the generated parts follow.
     values["board_methods"] = fragments(boards, "method", values)
     values["board_submits"] = fragments(boards, "submit", values)
-    values["tiles"] = render_tiles(boards, content, rules)
+    values["tiles"] = render_tiles(boards, content, rules, [
+        b.id for b in boards if judge["boards"][b.id].get("tokens_must_not_rise")])
     values["overview"] = render_overview(boards, content)
     values["recent"] = render_recent(boards, content)
     values["boards"] = render_boards(boards, content, chart_mode, dict(values))

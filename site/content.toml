@@ -20,8 +20,9 @@ repo_url = "https://github.com/AndrewVSutherland2/FLTspeedrun"
 default_branch = "main"
 # To show a band at the top of the page, add a line of the form: notice = "Text of the notice."
 # The directories a record's source may be in (source.dir in a record).
-proof_dirs = ["proof", "proof-axioms", "proof-tokens", "proof-cost"]
+proof_dirs = ["proof", "proof-axioms", "proof-tokens", "proof-cost", "proof-lines"]
 
+# The base in the footer. A leaderboard with a base of its own names it in its fragments.
 [base]
 lean_version = "4.34.1"
 lean_url = "https://github.com/leanprover/lean4/releases/tag/v4.34.1"
@@ -66,8 +67,9 @@ recent = 4
 #                       short, as written after a number ("bytes")
 #   ranked              the number the board is ranked by: "score" (canonical
 #                       bytes above the frozen base), "total.score" (canonical
-#                       bytes from the axioms), "source.tokens" (tokens of the source)
-#                       or "cost.instructions" (the checking cost)
+#                       bytes from the axioms), "source.tokens" (tokens of the source),
+#                       "cost.instructions" (the checking cost) or "lines.lines" (lines
+#                       of code in the judge's layout)
 #   slot                the board's colour, slot 1 to 8 of the chart palette in
 #                       style.css. It never changes, whatever boards are shown.
 #   format              group: digit-group separator; percent_places: decimals of
@@ -86,7 +88,7 @@ recent = 4
 #                       its table), method (added to "How the scores work"), submit
 #                       (added to "How to take part")
 [boards]
-order = ["main", "axioms", "tokens", "cost"]
+order = ["main", "axioms", "tokens", "cost", "lines"]
 
 [boards.main]
 name = "Bytes above Mathlib"
@@ -270,6 +272,67 @@ submit = '''
   Linux machine.</p>
 '''
 
+[boards.lines]
+name = "Lines of code"
+description = "Lines of the Lean source after the judge has laid out the files itself. No metaprogramming."
+unit = "lines"
+unit_short = "lines"
+ranked = "lines.lines"
+slot = 5
+format = { group = ",", percent_places = 2 }
+chart_title = "Lines of code: lines in the judge’s layout, for each record"
+chart_y_title = "Lines"
+col_score = "Lines counted"
+also = [
+  { measure = "source.tokens", col = "Tokens", tip = "tokens, as counted on this leaderboard" },
+]
+
+[boards.lines.html]
+intro = '''
+<p class="prose">This leaderboard counts the lines of the Lean source. The judge first lays out every
+  file itself: comments are dropped, every name counts as four letters, each tactic gets a line of its
+  own, and Lean’s formatter breaks the rest at 100&#160;characters. So line breaks and short names in
+  the submitted files gain nothing. A proof may use the tactics and the notation of Lean and Mathlib,
+  but it may not define new ones, and a record may not have more source tokens than the one before
+  it. The current proof is in
+  <a href="{{repo_url}}/blob/main/proof-lines/FLT.lean"><code>proof-lines/</code></a>, and the
+  <a href="{{rules_url}}">rules</a> give the details.</p>
+<p class="prose small">Lines of code has a frozen base of its own:
+  <a href="https://github.com/leanprover/lean4/releases/tag/v4.38.0-rc2">Lean&#160;4.38.0-rc2</a> and
+  <a href="https://github.com/leanprover-community/mathlib4/tree/3b556f815b813d7d43e156c4ffc2c07abb413ce0">Mathlib&#160;v4.38.0-rc2</a>.</p>
+'''
+notes = '''
+<p class="prose small">The first record is the proof of entry&#160;8, record&#160;8 of Source tokens,
+  carried over to the newer versions of Lean and Mathlib. <strong>Tokens</strong> are counted by the
+  same program as the lines, so they are not comparable with the scores on Source tokens.
+  <strong>Lines</strong> and <strong>code lines</strong> count the files as they were submitted, the
+  second without blank lines and comments, for information.</p>
+<p class="prose small">For comparison: OpenAI’s original proof has about 156,400&#160;lines by an earlier
+  version of the counter that refuses nothing. This is a reference number and not a record. That proof
+  defines tactics and notation of its own, which this leaderboard does not allow.</p>
+'''
+method = '''
+<h3>Lines of code</h3>
+<p>Lines of code does not count the submitted lines. Lean’s parser reads each file of
+  <code>proof-lines/</code>, and the judge writes it out again in a fixed layout, only for the count. A
+  line that is still longer than 100&#160;characters counts once for every 100&#160;characters, and a
+  <code>;</code>, a <code>&lt;;&gt;</code> or a second <code>by</code> inside a line counts one line
+  more. Imports, <code>namespace</code>, <code>section</code>, <code>end</code> and <code>open</code>
+  are free.</p>
+<p>For example, <code>theorem foo (a b : ℕ) (h : a = b) (k : a = 3) : b = 3 ∧ a = 3 := by constructor
+  &lt;;&gt; omega</code> counts 3&#160;lines: the statement, the tactics on a second line, and one more
+  for the <code>&lt;;&gt;</code>.</p>
+<p>The count cannot tell a clear style from a dense one: several steps packed into one term take fewer
+  lines than the same steps as tactics. The condition on tokens limits this, but does not exclude it. The
+  proof is built with Lean’s option <code>meta.restrict</code>, which rules out metaprograms. Its build
+  must finish within 30&#160;minutes, and a third kernel, con-leche, has to accept it.</p>
+'''
+submit = '''
+<p>A proof for Lines of code is first checked against the rules of that leaderboard, and its lines and
+  tokens are counted, before anything is built. You can
+  <a href="{{readme_url}}#checking-a-proof-for-lines-of-code">do the same</a> on your own machine.</p>
+'''
+
 [labels]
 skip_link = "Skip to content"
 entry_word = "Entry"
@@ -312,6 +375,8 @@ tile_record = "{{name}}, set on {{date}}"
 # which on that holds: both follow from judge/config.json.
 tile_next = "{{score}} {{unit}} or less"
 tile_next_billions = "{{score}} {{unit}} or less ({{short}})"
+# Added on a leaderboard where a record may not have more source tokens than the one before it.
+tile_next_tokens = ", with at most {{tokens}} tokens"
 minimum_from = "{{date}}, {{time}} UTC"
 # Added for a leaderboard on which the minimum improvement has held from its start.
 minimum_always = "On {{name}} it is the rule for every pull request."
@@ -431,7 +496,7 @@ boards = '''
     <h2 id="boards-h">Leaderboards</h2>
     <p class="prose">Every record of each leaderboard, newest first. Each one is a complete
       proof whose score is strictly smaller than that of the record before it. Rank&#160;1 is
-      the current record, and the last one, entry&#160;0, is the baseline. Every record has an
+      the current record, and the last one in each table is the baseline. Every record has an
       entry number, shared by the records that one submission sets on different
       leaderboards. A submission that has just been merged is listed first, without a rank and
       marked as being verified, until it is published as a record. The records, with their entry
@@ -573,7 +638,7 @@ background = '''
         <a href="https://math.mit.edu/~drew/beal/">925 modules and 176,218 lines</a>, about
         1/77 of the source lines of the first Lean proof. (The two projects use different
         versions of Mathlib.)</p>
-      <p>Entry&#160;0, the first record of every leaderboard here, is that proof: its 925
+      <p>Entry&#160;0, with which this contest began, is that proof: its 925
         files unchanged, plus a three-line
         <a href="{{repo_url}}/blob/main-0000/proof/FLT.lean">entry file</a>. This contest asks
         how much smaller a Lean proof of Fermat’s Last Theorem can be made. A longer account
@@ -586,7 +651,7 @@ background = '''
 footer = '''
 <footer class="footer">
   <div class="wrap">
-    <p>Frozen base: <a href="{{lean_url}}">Lean&#160;{{lean_version}}</a> and
+    <p>Frozen base, unless a leaderboard names its own: <a href="{{lean_url}}">Lean&#160;{{lean_version}}</a> and
       <a href="{{mathlib_url}}">Mathlib&#160;{{mathlib_rev}}</a>.</p>
     <p>Repository: <a href="{{repo_url}}">{{repo_url}}</a>. This page is generated from the
       records in the repository whenever a submission is merged and whenever a record is

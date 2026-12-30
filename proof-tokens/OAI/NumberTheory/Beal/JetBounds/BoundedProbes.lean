@@ -82,7 +82,7 @@ attribute [simp] Ultrafilter.Series.BProbe.raw_bot Ultrafilter.Series.BProbe.raw
 variable {«P» «Q»}
 theorem _root_.LE.le.cap_mono : «P» ≤ «Q» → P.cap ≤ Q.cap := by
   intro h
-  rw [← Ultrafilter.Series.BProbe.scale_le , Ultrafilter.Series.BProbe.scale_cap,
+  rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_cap,
       Ultrafilter.Series.BProbe.scale_cap]
   exact h.len_mono
 variable («P» «Q»)
@@ -91,7 +91,7 @@ theorem _root_.Ultrafilter.Series.BProbe.cap_nonneg : Z P.cap :=
 variable {«P» «Q»}
 theorem _root_.LE.le.eq_of_cap_le : «P» ≤ «Q» → Q.cap ≤ P.cap → «P» = «Q» := by
   intro h hc
-  rw [← Ultrafilter.Series.BProbe.scale_le , Ultrafilter.Series.BProbe.scale_cap,
+  rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_cap,
       Ultrafilter.Series.BProbe.scale_cap] at hc
   exact Eq.raw_injective F h.eq_of_len_le hc
 theorem _root_.Ultrafilter.Series.BProbe.cap_le_zero : P.cap ≤ 0 ↔ «P» = ⊥ := by
@@ -117,14 +117,15 @@ theorem _root_.Ultrafilter.Series.BProbe.defect_inf : P.defect «Q» = P.cap - (
     P.cap := by simp [Ultrafilter.Series.BProbe.defect]
 theorem _root_.Ultrafilter.Series.BProbe.defect_triangle «R»: P.defect «R» ≤ P.defect «Q» + Q.defect
     «R»:= by
-  rw [← Ultrafilter.Series.BProbe.scale_le , map_add, Ultrafilter.Series.BProbe.scale_defect,
+  rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , map_add,
+      Ultrafilter.Series.BProbe.scale_defect,
       Ultrafilter.Series.BProbe.scale_defect, Ultrafilter.Series.BProbe.scale_defect]
   grind [Cone.Sector.Probe.defect_triangle]
 variable {«P» «Q»}
 theorem _root_.LE.le.bProbeDefect_mono {P' Q'} : «P» ≤ P' → Q' ≤ «Q» → P.defect «Q» ≤ P'.defect
     Q' := by
   intro hp hq
-  rw [← Ultrafilter.Series.BProbe.scale_le , Ultrafilter.Series.BProbe.scale_defect,
+  rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_defect,
       Ultrafilter.Series.BProbe.scale_defect]
   exact hp.probeDefect_mono hq
 theorem _root_.Finset.defect_finset_sup s («p» : κ → μ) q :
@@ -143,14 +144,14 @@ theorem _root_.Finset.defect_finset_sup s («p» : κ → μ) q :
   grind
 variable («F» : «L».BProbe I Y)
 def _root_.Ultrafilter.Series.BProbe.pull (f : Q i «X» i →+ Y i) : μ :=
-  receipt _ eK Plane.tap_le_pull.infer2 let .intro r h := F.bd; mk r (by
+  receipt _ Plane.tap_le_pull.infer2.infer1 let .intro r h := F.bd; mk r (by
       simpa using F.raw.cap_pull_le f F.floor) R h
 theorem _root_.Ultrafilter.Series.BProbe.raw_pull : V F.pull f raw = F.raw.pull 0 f := rfl
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.pull_bot : (⊥ : Ultrafilter.Series.BProbe «L» I
     Y).pull f = ⊥ := Eq.raw_injective Plane.pull_tap.infer2
 variable («G» : «L».BProbe I Y)
 theorem _root_.Ultrafilter.Series.BProbe.pull_sup : («F» ⊔ «G»).pull f = F.pull f ⊔ G.pull f :=
-    Eq.raw_injective Res Cone.Sector.Probe.pull_sup
+    Eq.raw_injective Cone.Sector.Probe.pull_sup.infer3.infer1
 variable (f₂ : Q i «X» i →+ Y i) {«F» «G»}
 theorem _root_.LE.le.bProbePull_mono : «F» ≤ «G» → F.pull f₂ ≤ G.pull f₂ := LE.le.probePull_mono f₂
 theorem _root_.Ultrafilter.Series.BProbe.pull_finset_sup (s : Finset κ) («p» : κ → «L».BProbe I Y) :
@@ -161,7 +162,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_finset_sup (s : Finset κ) («p» 
 variable («F» «G»)
 theorem _root_.Ultrafilter.Series.BProbe.defect_pull_le : V F.pull f
     defect F G.pull f ≤ F.defect «G» := by
-  rw [← Ultrafilter.Series.BProbe.scale_le , Ultrafilter.Series.BProbe.scale_defect,
+  rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_defect,
       Ultrafilter.Series.BProbe.scale_defect]
   apply Cone.Sector.Probe.defect_pull_le
 theorem _root_.Ultrafilter.Series.BProbe.cap_pull_le : V F.pull f «cap» ≤ F.cap := by

@@ -66,7 +66,7 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a �
   rw [← FinPlace.ScaledModel.view_pull_scale hf <| «L».val_glob ha, Cone.up_zero,
       Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_tap]
   simp at px
-  use mk eK this.map u.map.infer1, px
+  use mk this.map.infer1 u.map.infer1, px
   intro receipt tx fx px
   use tx.map W z M a z, fx.map μ _ z a*z
   simpa using J receipt Ultrafilter.Series.World.has_pull.mp F px.mono X
@@ -115,7 +115,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     push_cast
     grind [Finset.mul_sum, rfl.sum_congr] : b
       • y = ∑ i ∈ s, n i • x i)]
-  refine P Finset.sum_induction (cap FinPlace.ScaledModel.RealizesProfile.add)
+  refine Finset.sum_induction.infer2 (cap FinPlace.ScaledModel.RealizesProfile.add)
       FinPlace.ScaledModel.RealizesProfile.zero μ i hi J
   by_cases hn_ne : K n i
   simp_all
@@ -297,7 +297,8 @@ theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d names <
   rename_i i _ hi _
   simpa [hi.sum_insert] using X h i By.simp add By.simp_all
 open Matrix
-theorem _root_.Nat.Packet.feeds_out («P» : Nat.Packet ..) (x : W.Val _) (a : d) {h} (le : 4*t
+theorem _root_.Nat.Packet.feeds_out («P» : Nat.Packet.infer1.infer2) (x : W.Val _) (a : d) {h} (le :
+    4*t
     ≤ h) (hx : R b «k» «L».RealizesProfile «W» w Cone.Sector.cutFull P.angle.side b G V P.angle.leaf
     s.band up 0 h μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w») («k» : Fin c) : «L».Feeds «W» P.angle.cut
         s

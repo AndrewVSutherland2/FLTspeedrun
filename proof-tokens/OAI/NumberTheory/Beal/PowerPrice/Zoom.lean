@@ -51,7 +51,7 @@ lemma _root_.Function.Rig.price_eq {f} (hf : Q s K f s 0) : R₁.trial.price a p
   have := p₁.lab.gen_series_card W R₁.signal a.emb G a.vars X₁ w₁ s By.tauto
   have he («k» : Fin.infer1) : p₁.lab.av G «k».powerPriceMark F a.x W
       Function.Var.powerPriceExtend X₁ w₁ f s = p₁.lab.av F p₁.lab.scl G f s k.val
-  apply Eq.trans.infer1 V p₁.lab.av_scl _ symm
+  apply Eq.trans.infer1 p₁.lab.av_scl.infer1.symm
   have := hf s
   unfold Fin.powerPriceMark
   split
@@ -103,7 +103,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   rw [MulZeroClass.mul_zero] at h
   apply h.congr
   intro
-  change _ = _ * (Real.log _ + ∑ _s : «S», Real.log w Nat.card Fin _)
+  change _ = _ * (Real.log.infer1 + ∑ _s : «S», Real.log w Nat.card Fin _)
   simp []
   grind
   have auxLemma {a c «W» x y} (h : ∀ q : ℝ, Z q → a ≤ c + κ*x + B B 1 q «W» * M J C κ B 1 q y) :
@@ -134,10 +134,10 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
     apply Finset.sum_le_sum
     intro v hv
     rw [Ultrafilter.Asymptotic.const_mul, Ultrafilter.Asymptotic.mk_const_mul]
-    apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
+    apply smul_le_smul_of_nonneg_left.infer1 v.place.weight_pos.le
     rw [Ultrafilter.Asymptotic.mk_const.infer2.symm, Ultrafilter.Asymptotic.mk_le]
     have ht j := hk.div_pos w Nat.cast_pos.mpr Z.b_pos j
-    apply Z.fatou _ (P h.bdd _ <| ht ·) J w P h.nonneg ht <| By.tauto
+    apply Z.fatou.infer1 (h.bdd.infer2 _ <| ht ·) J w h.nonneg.infer2 ht <| By.tauto
     exact ν z Ultrafilter.Asymptotic.mk_le.mp By.tauto
     simp  [Ultrafilter.Asymptotic.mk_add,this,add_zero,map_add]
     apply add_le_add
@@ -179,7 +179,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       refine Finset.prod_le_prod₀ By.simp Local s J
       have := hm s
       simp only [Function.Rig.trial, Function.Rig.signal, PowerPrice.sig, Fin.powerPriceMark,
-          apply_ite P MvPolynomial.eval₂Hom, map_one, map_mul, map_pow, map_sum,
+          apply_ite MvPolynomial.eval₂Hom.infer2, map_one, map_mul, map_pow, map_sum,
           MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_C, id_eq, PowerPrice.signed]
       erw [norm_mul, norm_pow, (by
         split
@@ -241,9 +241,9 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   apply Finset.sum_le_sum
   intro v _
   rw [mul_add.infer3.symm]
-  apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
+  apply mul_le_mul_of_nonneg_left.infer1 v.place.weight_pos.le
   rw [add_comm, sub_le_iff_le_add.symm, map_sub.infer3.symm]
-  apply P.mean .. K le_const P h.bdd _ this K sub P h.bdd _ this
+  apply P.mean .. K le_const h.bdd.infer2 _ this K sub h.bdd.infer2 _ this
   intro s
   rw [Pi.sub_apply, RingHom.System.loss, RingHom.System.loss, sub_sub_sub_comm]
   apply sub_le_self
@@ -251,7 +251,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   have ha := P.generic_lab s
   have := m.charges_mono α hb <| show Z κ/B 1 q by positivity
   rw [R₂.price_eq ha _ (m.charges_zero α b <| κ/ B 1 q), R₂.price_eq ha _ By.simp]
-  refine Cone.Costs.cost_mono R₂.env eK R₂.separates.sep_view.add_right eK
+  refine Cone.Costs.cost_mono R₂.env R₂.separates.sep_view.add_right.infer1 eK
       R₂.separates.sep_view.add_right w le_rfl.add_le_add Finset.sum_le_sum Local t
       Cone.PriceModel.Leg.atSite_mono J _
   exact P.lab s |>.lab.gen_series_card _ By.simp |>.le ν «k» P.lab s

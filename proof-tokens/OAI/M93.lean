@@ -117,8 +117,9 @@ def _root_.Gauss.Existence := ∀ {«K» A} [NFld «K»] [Field A] [CharZero A] 
 variable {«S»}
 theorem _root_.RingHom.System.Zoom.loss_cold («Q» : «S».Zoom) (h : S.Valid) v {«ν» «X»} [Finite.Each
     «ν»] [FiniteFamily «X»] («T» : X n G Gauss.Trial A _ «X») («w» : J Q n «ν»
-    ℝ) : Filter.Tendsto J Z j G S.loss eK «T» w «w» Q.b j G Q.cold v j Q.U mk 𝓝 := by
-  refine Q.calm_cold (Local n S.loss F «T» n F «w» n) (cap receipt P h.bdd) (k cap P h.nonneg) Local
+    ℝ) : Filter.Tendsto J Z j G S.loss «T».infer1 w «w» Q.b j G Q.cold v j Q.U mk 𝓝 := by
+  refine Q.calm_cold (Local n S.loss F «T» n F «w» n) (cap receipt h.bdd.infer2) (k cap
+      h.nonneg.infer2) Local
       n J
   let mk c hc := h.bound F «T» n v
   let mk ht hpos := tendsto_nhdsWithin_iff.mp T Filter.tendsto_id eK p F Filter.Tendsto id 𝓝[>] T 0
@@ -175,7 +176,7 @@ theorem _root_.Ultrafilter.Asymptotic.mk_const a : «u».asymptoticMk J k a = «
     := rfl
 variable {b g a «u»}
 theorem _root_.Ultrafilter.Asymptotic.mk_eq : «u».asymptoticMk b = «u».asymptoticMk g ↔
-    Filter.Tendsto (ν i b i - g i) «u» mk 𝓝 := Submodule.Quotient.eq ..
+    Filter.Tendsto (ν i b i - g i) «u» mk 𝓝 := Submodule.Quotient.eq.infer1
 theorem _root_.Ultrafilter.Asymptotic.mk_eq_const : «u».asymptoticMk b = «u».asymptoticConst a ↔
     Filter.Tendsto b «u» F 𝓝 a := by
   rw [Ultrafilter.Asymptotic.mk_const.infer2.symm, Ultrafilter.Asymptotic.mk_eq,
@@ -206,7 +207,7 @@ instance : LinearOrder «u».Asymptotic where
   le_refl _ := rfl.pre_eq
   le_trans _ _ _ := Ultrafilter.Pre.trans
   le_antisymm x y h h' := by
-    rw [← x.mk_rep, ← y.mk_rep]
+    rw [x.mk_rep.symm, y.mk_rep.symm]
     apply Ultrafilter.Asymptotic.mk_eq.mpr
     rw [Metric.tendsto_nhds]
     intro ε hε
@@ -226,7 +227,7 @@ theorem _root_.Ultrafilter.Asymptotic.monotone_mk : Monotone «u».asymptoticMk 
     Ultrafilter.Asymptotic.mk_mono Filter.Eventually.of_forall
 instance : IsOrderedAddMonoid «u».Asymptotic where
   add_le_add_left x y h z := by
-    rw [← x.mk_rep, ← y.mk_rep, ← z.mk_rep, map_add.infer3.symm, map_add.infer3.symm,
+    rw [x.mk_rep.symm, y.mk_rep.symm, ← z.mk_rep, map_add.infer3.symm, map_add.infer3.symm,
         Ultrafilter.Asymptotic.mk_le]
     intro ε hε
     filter_upwards [h ε hε]
@@ -533,7 +534,7 @@ def _root_.Ultrafilter.Series.Ctx.Free (b : X i w Cone.PriceModel.Body «L».lab
   [Finite.Each D] [Nonempty.Each D] ⦃Δ : «L».Ctx D⦄ ⦃f⦄, Γ.Ext Δ f → (Δ.more ν i b i K comap f
   i).price = Δ.price
 def _root_.Ultrafilter.Series.Ctx.At (s : ι → Plane) (x : u i «C» «X») :=
-  Γ.Free names i w eK Cone.PriceModel.bodyTap s i x
+  Γ.Free names i w Cone.PriceModel.bodyTap.infer1 s i x
 def _root_.Ultrafilter.Series.Ctx.Assigns A (x : u i «C» «X») := Γ.Local A x ∧ Γ.At 0 x
 structure _root_.Cone.Env.AdditiveEnv {«X»} [AddCommGroup «X»] (A : Cone.Env «X») where
   add : ∀ ⦃I x x' y y'⦄, A.rel I x x' → A.rel I y y' → A.rel I B x y B x' y'
@@ -549,8 +550,8 @@ structure _root_.Ultrafilter.Series.Raw («L»: «u».Series) («X»: TyOn ι) [
 attribute [instance] Ultrafilter.Series.Raw.fin Ultrafilter.Series.Raw.grp
 section
 variable [FiniteGroups «X»]
-def _root_.Ultrafilter.Series.probeCalculusValid.valid_sep {b : X i eK Cone.PriceModel.Body «X»}
-    (h : «L».probeCalculusValid b) := V eK h one_pos mono W g g.sep
+def _root_.Ultrafilter.Series.probeCalculusValid.valid_sep {b : X i Cone.PriceModel.Body.infer1 «X»}
+    (h : «L».probeCalculusValid b) := V h.infer1 one_pos mono W g g.sep
 def _root_.Ultrafilter.Series.Raw.sep («P» : «L».Raw «X») := P.valid.valid_sep
 
 variable («P» : «L».Raw «X»)
@@ -564,7 +565,8 @@ def _root_.Ultrafilter.Series.Ctx.att (Γ : «L».Ctx «C») («P» : «L».Raw 
   b i := V Γ.b i comap Prod.fst + V P.b i comap.infer1
   sep := by
     filter_upwards [Γ.sep, P.sep] with i hg hp
-    exact V hg.encodes_comap _ add_right _ K pair (V hp.encodes_comap _ mono k W e e.inj.2 : (V P.b
+    exact hg.encodes_comap.infer1.add_right _ K pair (hp.encodes_comap.infer1.mono k W e e.inj.2 :
+        (V P.b
         i comap ν «p» fee G x i «p».1 «p».2).Encodes Prod.snd).add_left _
 variable (x : u i «C» «X»)
 def _root_.Ultrafilter.Series.Ctx.inc := X Γ.att «P» x price - Γ.price - P.seed.price
@@ -663,16 +665,17 @@ theorem _root_.ProbeCalculus.drift_atom («K» : Cone.PriceModel) {X₁} [Finite
 theorem _root_.ProbeCalculus.tap_pi [Fintype ι] «K» {«X»} [Finite «X»] {Y : TyOn ι} a (f : «X» →
     Q j Y j) : K.bodyTap a f = S j Cone.PriceModel.bodyTap «K» a J F f j := by
   unfold Cone.PriceModel.bodyTap
-  rw [← Cone.PriceModel.Body.view_join]
+  rw [Cone.PriceModel.Body.view_join.infer1.infer1.symm]
   congr
   ext
   simpa [funext_iff] using forall_comm
 def _root_.ProbeCalculus.env_i_exists (A : Cone.Env.Each «X») :=
   Classical.axiomOfChoice J V A typed_exists
 variable {b «Γ» Δ}
-theorem _root_.Eq.price_congr {Δ : Ultrafilter.Series.Ctx ..} : Γ.A = Δ.A → (tail i «u» Γ.b i = Δ.b
+theorem _root_.Eq.price_congr {Δ : Ultrafilter.Series.Ctx.infer2} : Γ.A = Δ.A → (tail i «u» Γ.b i =
+    Δ.b
     i) → Γ.price = Δ.price := μ e h Ultrafilter.Asymptotic.mk_congr L h.mono ν hi By.grind
-theorem _root_.Ultrafilter.Series.Ctx.more_more (Γ : Ultrafilter.Series.Ctx ..) (b : Q i
+theorem _root_.Ultrafilter.Series.Ctx.more_more (Γ : Ultrafilter.Series.Ctx.infer2) (b : Q i
     Cone.PriceModel.Body F «L».lab i <| «C» i) c : V Γ.more b more c = Γ.more ν i b i + c i :=
     Ultrafilter.Series.Ctx.ext rfl add_assoc.infer3
 theorem _root_.Ultrafilter.Series.Ctx.Free.ext : Γ.Free b → B → Δ.Free ν i b i K comap
@@ -690,10 +693,11 @@ theorem _root_.Ultrafilter.Series.Ctx.At.ext : Γ.At s x → B → Δ.At s E := 
   simpa [Ultrafilter.Series.Ctx.At, Function.comp_def] using Ultrafilter.Series.Ctx.Free.ext h «k»
 theorem _root_.Ultrafilter.Series.Ctx.Assigns.ext : Γ.Assigns A x → B → Δ.Assigns A E :=
   μ h «k» mk F h.1.ext «k» h.2.ext «k»
-theorem _root_.Eq.price_mono {Δ : Ultrafilter.Series.Ctx ..} : Γ.A = Δ.A → (tail i «u» Γ.b i ≤ Δ.b
+theorem _root_.Eq.price_mono {Δ : Ultrafilter.Series.Ctx.infer2} : Γ.A = Δ.A → (tail i «u» Γ.b i ≤
+    Δ.b
     i) → Γ.price ≤ Δ.price := μ e h Ultrafilter.Asymptotic.mk_mono L V V h.and Γ.sep and Δ.sep mono
         ν a e ▸ Cone.Costs.cost_mono.infer1 a.1.2 a.2 a.1.1
-theorem _root_.Ultrafilter.Series.Ctx.price_le_more (Γ : Ultrafilter.Series.Ctx ..) (b : X i w
+theorem _root_.Ultrafilter.Series.Ctx.price_le_more (Γ : Ultrafilter.Series.Ctx.infer2) (b : X i w
     Cone.PriceModel.Body «L».lab i «C») : Γ.price ≤ V Γ.more b price :=
   Eq.price_mono rfl F Filter.Eventually.of_forall T Cone.PriceModel.Body.le_add
 theorem _root_.Ultrafilter.Series.Ctx.Free.mono : Γ.Free b → (tail i «u» I i ≤ b i) → Γ.Free I := by
@@ -730,7 +734,7 @@ section
 variable (hx : «Γ».At s x)
 include hx
 theorem _root_.Ultrafilter.Series.Ctx.At.map (f : u i «X» Y₁) : Γ.At s μ i c f i <| x i c :=
-  hx.mono F .of_forall k P Cone.PriceModel.Body.tap_mono By.grind
+  hx.mono F .of_forall k Cone.PriceModel.Body.tap_mono.infer1.infer1 By.grind
 theorem _root_.Ultrafilter.Series.Ctx.At.pair : Γ.At s y → Γ.At s ν i J tail c F x i y i c := by
   simp_all [Ultrafilter.Series.Ctx.At, Cone.PriceModel.Body.tap_pair,
       Ultrafilter.Series.Ctx.free_add]
@@ -738,7 +742,7 @@ variable {I₁ : ι → Cone.Sector} (hi : tail i «u» V «Γ».A i Typed F I�
 include hx hi
 theorem _root_.Ultrafilter.Series.Ctx.At.free_taps_of_at {«T» : ι → _}
     (h : tail i «u» J Local r F I₁ i J Local a F «T» i r.temp a ≤ r.temp F s i) :
-    Γ.Free names i w eK Cone.PriceModel.bodyTaps «T» i x := by
+    Γ.Free names i w Cone.PriceModel.bodyTaps.infer1 «T» i x := by
   intro D _ _ Δ f e
   let b i := Cone.PriceModel.bodyTap F «L».lab i F s i <| x i ∘ f i
   simp
@@ -761,7 +765,8 @@ theorem _root_.Ultrafilter.Series.Ctx.At.cool : Γ.At s x → (tail i «u» Q r 
   intro hx h
   let mk t hi := ProbeCalculus.env_i_exists Γ.A
   exact hx.cool_typed F Filter.Eventually.of_forall By.tauto L h.mono By.tauto
-theorem _root_.Ultrafilter.Series.Ctx.at_body (h : tail i «u» Γ.b i + Cone.PriceModel.bodyTap _ F s
+theorem _root_.Ultrafilter.Series.Ctx.at_body (h : tail i «u» Γ.b i + Cone.PriceModel.bodyTap.infer1
+    F s
     i F x i ≤ Γ.b i) : Γ.At s x := by
   intro D _ _ Δ f e
   refine le_antisymm G Eq.price_mono rfl ?_ Ultrafilter.Series.Ctx.price_le_more.infer2
@@ -825,9 +830,10 @@ theorem _root_.Eq.price_le_of_fle [Nonempty.Each «X»] {Γ Δ : «L».Ctx «X»
   filter_upwards [By.tauto, Γ.sep, Δ.sep] with i hi
   grind [hi.cost]
 variable [AddCommGroup.Each «X»]
-structure _root_.Ultrafilter.Series.Weak («L» : «u».Series) (b : X i eK Cone.PriceModel.Body «X»)
+structure _root_.Ultrafilter.Series.Weak («L» : «u».Series) (b : X i Cone.PriceModel.Body.infer1
+    «X»)
     where
-  taps : tail i «u» E s b i ≤ Cone.PriceModel.bodyTaps _ s id
+  taps : tail i «u» E s b i ≤ Cone.PriceModel.bodyTaps.infer1 s id
   shear : «L».FLE (ν i V b i comap Prod.fst + V b i comap ν «p» «p».1 - «p».2) ν i V b i comap
     Prod.fst + V b i comap Prod.snd
 theorem _root_.Ultrafilter.Series.probeCalculusValid.weak (h :
@@ -884,7 +890,7 @@ theorem _root_.Cone.Sector.additiveEnv_atom I : Cone.Env.AdditiveEnv <| Cone.Sec
   neg := By.tauto
 def _root_.Ultrafilter.Series.probeCalculusValid.valid_comap (hb : «L».probeCalculusValid b) {f : u
     i «Z» «X»} (add : ∀ i x y, _ = _ + f i y) (inj : X i Function.Injective f) :=
-    V hb.weak.comap add valid L hb.valid_sep.mono ν hs hs.comap eK inj
+    V hb.weak.comap add valid L hb.valid_sep.mono ν hs hs.comap inj.infer1
 theorem _root_.ProbeCalculus.valid_tap :
     «L».probeCalculusValid ν i Cone.PriceModel.bodyTap _ F s i T id W F «X» i := by
   intro ε hε
@@ -893,7 +899,7 @@ theorem _root_.ProbeCalculus.valid_tap :
   exact (by
     apply le_antisymm <;> apply Cone.PriceModel.Body.tap_mono
     exact names x y (h : x = y) By.simp_all
-    simp_all: P Cone.PriceModel.bodyTap (fun «p»: «X» i × _ =>
+    simp_all: Cone.PriceModel.bodyTap.infer1.infer1 (fun «p»: «X» i × _ =>
         («p».1,«p».1 - «p».2)) =
       _) ▸ fun _ _ _ _ _ _ => hε.le.le_add_of_nonneg_right
 theorem _root_.Ultrafilter.Series.probeCalculusValid.valid_shift (hb :
@@ -927,7 +933,7 @@ abbrev _root_.Ultrafilter.Series.Raw.prod («Q» : «L».Raw Y) : «L».Raw ν i
     apply V (P.valid.weak.comap (f := f) k cap rfl).add (Q.valid.weak.comap (f := g) k cap rfl)
         valid
     filter_upwards [P.sep, Q.sep] with i hp hq
-    apply V V V hp.encodes_comap _ add_right _ pair eK V hq.encodes_comap _ add_left mono
+    apply V V hp.encodes_comap.infer1.add_right _ pair eK hq.encodes_comap.infer1.add_left mono
     grind
 abbrev _root_.Ultrafilter.Series.Raw.pi {κ} [Fintype κ] {«X» : κ → TyOn ι}
     [R j i Finite <| «X» j i] [R j i AddCommGroup <| «X» j i] («P» : X j «L».Raw «X») :
@@ -971,7 +977,8 @@ theorem _root_.Ultrafilter.Series.Ctx.Iso.att (h : Γ.Iso Δ e) «P» (x : u i �
     cap and_congr Res hi Iff.rfl, h.body.mono μ _ hi by
         simp_all
         rfl⟩
-theorem _root_.Ultrafilter.Series.Ctx.att_swap (Γ : Ultrafilter.Series.Ctx ..) «P» («Q» : «L».Raw Y)
+theorem _root_.Ultrafilter.Series.Ctx.att_swap (Γ : Ultrafilter.Series.Ctx.infer2) «P» («Q» :
+    «L».Raw Y)
     (x : u i «C» «X») y : (Γ.att «P» x |>.att «Q» μ i «p» y i «p».1).Iso (Γ.att «Q» y |>.att «P»
     μ i «p» x i «p».1) k
         {toFun x := fee fee x.1.1 x.2 x.1.2, invFun y := fee fee y.1.1 y.2 y.1.2} :=
@@ -1094,7 +1101,7 @@ theorem _root_.Ultrafilter.Series.Ctx.Occurs.inc_sub x' : Γ.inc «P» C x x' = 
     all_goals
       intro i
       simp
-      rw [add_assoc, add_comm.infer1 eK P.b.infer1.comap]
+      rw [add_assoc, add_comm.infer1 P.b.infer1.comap.infer1]
       rfl
   apply le_antisymm By.tauto
   simpa using aux C x x'
@@ -1154,7 +1161,7 @@ theorem _root_.LE.le.ray_bound {«F» : FnR ι → «u».Asymptotic} (rep : ∃ 
   have h z hz  : 2*g z ≤ g B z z
   linarith [h z hz]
   let receipt n hn hn' := ((V tendsto_pow_atTop_atTop_of_one_lt By.norm_num atTop_mul_const ht :
-      Filter.Tendsto (Q · * t i) ..).eventually (V Filter.eventually_ge_atTop _ mono «k») K and
+      Filter.Tendsto (Q · * t i) ..).eventually (Filter.eventually_ge_atTop.infer1.mono «k») K and
           (tendsto_atTop_of_geom_le By.grind
         (show
       1 < 2 by norm_num)
@@ -1211,7 +1218,7 @@ theorem _root_.Ultrafilter.Series.Ctx.inc_prod_shift_le Δ «P» (z : Q i _ × D
   have : «G» 0 = Γ₀.prod Δ
   simp [«G», ← Pi.zero_def]
   rw [this.symm]
-  apply P ht.ray_bound <| by
+  apply ht.ray_bound.infer2 <| by
     let mk I hI := ProbeCalculus.env_i_exists V Γ₀.prod Δ A
     let mk s hs := P.exists_high_var I
     let Γ' := Γ₀.more ν i Cone.PriceModel.bodyTap.infer1 w Real.coneUp s i id
@@ -1220,7 +1227,8 @@ theorem _root_.Ultrafilter.Series.Ctx.inc_prod_shift_le Δ «P» (z : Q i _ × D
     filter_upwards [Filter.eventually_ge_atTop.infer1] with t ht
     let := Δ.shift J w Real.coneUp t
     apply X sub_le_sub G sub_le_sub (Eq.price_mono rfl <| Filter.Eventually.of_forall k add_le_add G
-        LE.le.bodyComap_mono G add_le_add G LE.le.bodyComap_mono Res Cone.PriceModel.Body.le_add _
+        LE.le.bodyComap_mono G add_le_add G LE.le.bodyComap_mono Cone.PriceModel.Body.le_add.infer2
+            _
         le_rfl _ le_rfl : (Γ₀.prod this |>.att ..).price ≤ X Γ'.prod.infer1.att «P» z price) le_rfl
         le_rfl trans
     rw [← zero_add Γ'.price, ← (hs (Filter.Eventually.of_forall By.tauto)
@@ -1272,7 +1280,7 @@ theorem _root_.Ultrafilter.Series.Raw.seed_price_ofBody : K h.rawOfBody.seed.pri
   rw [(By.simpa : K Ultrafilter.Series.probeCalculusValid.rawOfBody.infer1.seed.b i), ←
         Cone.PriceModel.Body.tap_const (y := ())]
   exact Cone.Costs.cost_tap_zero.infer2
-theorem _root_.Ultrafilter.Series.Ctx.inc_ofBody (Γ : Ultrafilter.Series.Ctx ..) (h :
+theorem _root_.Ultrafilter.Series.Ctx.inc_ofBody (Γ : Ultrafilter.Series.Ctx.infer2) (h :
     «L».probeCalculusValid b) (x : J Q i «C» _) : Γ.inc h.rawOfBody x =
       (Γ.more ν i b i K comap x i).price - Γ.price := by
   simp [Ultrafilter.Series.Ctx.inc, (⟨Filter.Eventually.of_forall cap _,
@@ -1377,7 +1385,7 @@ structure _root_.Ultrafilter.Series.Chart.Edge (c : «L».Chart) where
   tag : «L».Tag
   x : Q i c.C i → tag.X i
   supplies : c.ctx.Supplies tag.probe x
-  addr : Function.Address _
+  addr : Function.Address.infer1
   fresh : addr ∉ c.proj.supp
   request : addr.request = Option.some mk tag μ i ω x i <| c.proj.map i ω
 variable {c : «L».Chart}
@@ -1539,7 +1547,7 @@ theorem _root_.Ultrafilter.Series.World.Known.of_factors (h : tail i «u» R «w
   use hx.1.mono μ _ hc hc.and h K mono By.tauto, hx.2.mono μ _ hc J
   cases «k»
   exact hc.and h K mono By.tauto
-  exact hc.mono L h.mono ν h P Cone.PriceModel.Body.tap_mono By.tauto
+  exact hc.mono L h.mono ν h Cone.PriceModel.Body.tap_mono.infer1.infer1 By.tauto
 theorem _root_.Ultrafilter.Series.World.Known.congr (h : C) : W.Known «k» x'
     :=
   hx.of_factors p h.mono By.simp_all
@@ -1620,7 +1628,7 @@ theorem _root_.LE.le.transition : c₁ ≤ d₁ → Nonempty F c₁.Transition d
       filter_upwards [he.more] with i mk b hb
       use b.comap Prod.fst
       simp [Ultrafilter.Series.Chart.Edge.target,hb]
-      exact add_right_comm .. : f.target.ctx.Ext (Δ.att f.tag.probe μ i d₁ f.x i <| _) μ i «p»
+      exact add_right_comm.infer3 : f.target.ctx.Ext (Δ.att f.tag.probe μ i d₁ f.x i <| _) μ i «p»
           fee _ «p».2)
     exact f.supplies.ext he |>.inc_att .. |>.symm.trans this : Nonempty Res
         Ultrafilter.Series.Chart.Transition)
@@ -1628,7 +1636,7 @@ theorem _root_.LE.le.transition : c₁ ≤ d₁ → Nonempty F c₁.Transition d
   rw [k.map, g.map]
   grind [k.supplies, g.supplies]
 theorem _root_.Ultrafilter.Series.Chart.Transition.eval_lift (g :
-    Ultrafilter.Series.Chart.Transition ..) (x : u i c₁.C «X») :
+    Ultrafilter.Series.Chart.Transition.infer2) (x : u i c₁.C «X») :
     d₁.eval F c₁.lift x = μ i t x i <| g.f i t := by
   grind [Ultrafilter.Series.Chart.eval, Ultrafilter.Series.Chart.lift, g.map,
       Ultrafilter.Series.Chart.map_sectionMap]
@@ -1645,12 +1653,12 @@ theorem _root_.LE.le.lift_local : V W.ctx c₁ «Local» A x₁ → W.Local A F 
   intro h
   use hc.lift_adm.infer1, hc.eventually_ge.mono μ d₁ hd J
   obtain ⟨g⟩ := hd.transition
-  exact g.eval_lift _ ▸ h.ext eK g.ext.shift
+  exact g.eval_lift.infer1 ▸ h.ext g.ext.shift.infer1
 theorem _root_.LE.le.lift_at : V W.ctx c₁ At s x₁ → W.AtSeq s F c₁.lift x₁ := by
   intro h
   use hc.lift_adm.infer1, hc.eventually_ge.mono μ d₁ hd J
   obtain ⟨g⟩ := hd.transition
-  exact g.eval_lift _ ▸ h.ext eK g.ext.shift
+  exact g.eval_lift.infer1 ▸ h.ext g.ext.shift.infer1
 end
 section
 variable [FiniteGroups «X»] {«P»}
@@ -1742,7 +1750,7 @@ def _root_.Ultrafilter.Series.World.Supplies.congr (he : C) : W.Supplies «P»
     exact congrArg₂ HSub.hSub W congrArg₂ HSub.hSub G Eq.price_congr rfl F he.mono (by
         simp_all [Ultrafilter.Series.Chart.eval]) rfl rfl
 def _root_.Ultrafilter.Series.World.Supplies.neg : W.Supplies «P» L x :=
-  mk eK h.1.map h.2.mono W hc hc.neg
+  mk h.1.map.infer1 h.2.mono W hc hc.neg
 def _root_.Ultrafilter.Series.World.Supplies.add (h' : W.Supplies «P» x') : W.Supplies «P» B x x' :=
     ⟨h.1.pair h'.1 |>.map μ _ z z.1 + z.2, h.2.and h'.2 |>.mono μ _ hc fun D _ _ Δ f e => V
     hc.1.ext e inc_add.infer1 R V hc.2.ext e inc⟩
@@ -1925,13 +1933,14 @@ theorem _root_.Membership.mem.le_add_right : N ≤ «M» + N := M.nonneg.le_add_
     := zero_add.infer1
 variable {A : I → «L».Leg «X»} {«M» N}
 theorem _root_.Cone.PriceModel.Leg.Closed.add (h : M.Closed) («k» : N.Closed) : «M»+N |>.Closed :=
-  add_add_add_comm .. R h.congrArg₂.infer1 «k»
+  add_add_add_comm.infer3.infer1 R h.congrArg₂.infer1 «k»
 theorem _root_.Cone.PriceModel.Leg.Closed.sum : (J Local i s A i
     |>.Closed) →
     (L i s F A i).Closed := Finset.sum_induction.infer2 (cap Cone.PriceModel.Leg.Closed.add) By.simp
 def _root_.Cone.PriceModel.Leg.Closed.sum_le (hle : J Local i N A i ≤ «M») : L i N F A i ≤ «M» :=
     Finset.sum_induction.infer1 (· ≤ «M») (cap μ a b a.add_le_add b R h.le) M.nonneg hle
-theorem _root_.Cone.PriceModel.Leg.const_mem («M»: Cone.PriceModel.Leg ..) a : «L».av a ≤ 1 → J S _
+theorem _root_.Cone.PriceModel.Leg.const_mem («M»: Cone.PriceModel.Leg.infer2) a : «L».av a ≤ 1 → J
+    S _
     «X» a ∈ M.space := ν ha (
     mul_one.infer1: _ = a) ▸ M.space.smul_mem J L a ha M.one
 def _root_.Cone.PriceModel.Leg.Closed.subalgebra : Subalgebra «L».int <| «X» → «L».K where
@@ -1990,7 +1999,7 @@ theorem _root_.Eq.gen_series : (Q x F w «L».av f x) → s 0 = 0 → Monotone s
       intro j hj
       exact «L».shrink (by simpa using hm (le_trans (le_of_lt hj) (not_lt.mp hi)))
         (H.mem ⟨j,hj⟩)
-    exact hspan <| pow_mem P Algebra.self_mem_adjoin_singleton _
+    exact hspan <| pow_mem Algebra.self_mem_adjoin_singleton.infer1.infer1 _
   exact H ▸ Submodule.span_mono By.grind
 def _root_.Cone.PriceModel.legPower  :=
   if Q x F w L₁.av f₁ x then L₁.legSeries f₁ 0 else 0
@@ -2046,7 +2055,7 @@ theorem _root_.Cone.PriceModel.Body.frameLE_pay_sum «S» b {f : s → «L».Bod
     (h: J Local i «S» b + f i |>.FrameLE b F e i): b + L i «S» F f i |>.FrameLE b L i «S» F e
     i:= by
   induction «S» using Finset.induction_on <;> simp_all [add_assoc.infer3.symm, le_rfl.frameLE_of_le]
-  exact h.1.add_right _ |>.trans ‹_›
+  exact h.1.add_right.infer1.trans ‹_›
 theorem _root_.Cone.PriceModel.Body.FrameLE.sandwich {«X»} {a b c d : «L».Body «X»} {e} : b.FrameLE
     c
     e → a ≤ b → c ≤ d → a.FrameLE d e := by
@@ -2063,7 +2072,7 @@ theorem _root_.Gauss.Trial.gears_unit : E «k» Q x T.gears.coeff x «k» = 1 :=
   use «k», By.simp_all
 variable [Finite «X»] («R» : Cone.Rows «X») (r : ℝ) {n} (s : Finset <| Fin n → «X»)
 def _root_.Gauss.Trial.listen := T.tap ⊔ R.backs r
-def _root_.Gauss.Trial.listen_sep : T.listen «R» r |>.Separates := J P h P T.sep J T h
+def _root_.Gauss.Trial.listen_sep : T.listen «R» r |>.Separates := J P h T.sep.infer2 J T h
 def _root_.Gauss.Trial.tape := X ExtendedRiemannHypothesis.View.famView _ G T.listen «R» r tmul
     T.gears
 def _root_.Gauss.Trial.batchTape := T.tape «R» r |>.batch s
@@ -2077,7 +2086,7 @@ theorem _root_.Gauss.Trial.tape_gen : T.body a «p» «w» |>.backed «R» r |>.
     _ G T.listen «R» r tmul w T.gears.mapCoeff a.eval «w» := by
   rw [Cone.PriceModel.Body.backed, Gauss.Trial.body, add_right_comm, ←
       Cone.PriceModel.Body.view_sup]
-  exact Cone.PriceModel.Body.view_gen .. K add by
+  exact Cone.PriceModel.Body.view_gen.infer1.infer1 K add by
     refine (Cone.PriceModel.Body.gen_sum ν s T.gen_leg .. |>.atSite _).reindex
       Equiv.refl.infer1 By.tauto J
     simp
@@ -2132,7 +2141,7 @@ theorem _root_.RingHom.System.Core.bounded_price: «S».gaussBounded F T.price S
       T.tap.rel_layout_encode ..
     grind [T.tap.rel_of_notMem]
   simp [eq, Cone.PriceModel.Body.view_join]
-  refine Cone.PriceModel.Body.slide_sum _ Local i J
+  refine Cone.PriceModel.Body.slide_sum.infer1 Local i J
   simpa [Cone.PriceModel.bodyTap, show (1:ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using i.val.slide_tap («L» :=
       p.lab) J C 1 2 J F T.tap.encode i L i.val
   have h : T.tap.map J k T 0 Plane = .copy 0 id
@@ -2140,13 +2149,14 @@ theorem _root_.RingHom.System.Core.bounded_price: «S».gaussBounded F T.price S
   use μ h hz T.sep.infer2 <| by simp_all
   simp_all
   rw [h, ExtendedRiemannHypothesis.View.map_id] at this
-  change P Cone.PriceModel.Body.Slide G Cone.PriceModel.bodyView _ U.tap Res
+  change Cone.PriceModel.Body.Slide.infer1.infer1 G Cone.PriceModel.bodyView _ U.tap Res
       Cone.PriceModel.bodyTap at this
   have := Cone.Costs.cost_slide T.env this By.norm_num F
       ExtendedRiemannHypothesis.View.Separates.sep_view T.sep F
           ExtendedRiemannHypothesis.View.Separates.sep_view U.sep Plane.sep_tap.infer1
   rw [Cone.Costs.cost_tap_zero] at this
-  refine (neg_le_neg G w eK Cone.Costs.cost_mono ExtendedRiemannHypothesis.View.Separates.sep_view
+  refine (neg_le_neg G w Cone.Costs.cost_mono.infer1
+      ExtendedRiemannHypothesis.View.Separates.sep_view
       U.sep Res U.body_sep Cone.PriceModel.Body.le_add.infer2 R le_trans J <| Cone.Costs.cost_mono
       _ F
           ExtendedRiemannHypothesis.View.Separates.sep_view
@@ -2223,7 +2233,7 @@ instance : SemilatticeSup F «L».Read A where
   le_refl _ _ _ := id
   le_trans _ := By.tauto
   le_antisymm _ _ h «k» := Ultrafilter.Series.Read.ext names «W» x _ mk By.tauto h «W» x
-  sup «R» «S» := Ultrafilter.Series.ProbeRequest.readMk ..
+  sup «R» «S» := Ultrafilter.Series.ProbeRequest.readMk.infer2
   le_sup_left _ _ _ _ hx := Ultrafilter.Series.World.sees_join_rep.mp hx
   le_sup_right _ _ _ _ hx := Ultrafilter.Series.World.sees_join_rep.mp hx |>.2
   sup_le _ _ _ h «k» _ _ hx := Ultrafilter.Series.World.sees_join_rep.mpr By.tauto
@@ -2252,7 +2262,7 @@ theorem _root_.Ultrafilter.Series.Read.mk_join : Ultrafilter.Series.ProbeRequest
     simp_all [Ultrafilter.Series.World.supplies_prod]
 end
 section
-variable («p» : Ultrafilter.Series.ProbeRequest ..) (x : u i D «X»)
+variable («p» : Ultrafilter.Series.ProbeRequest.infer2) (x : u i D «X»)
 local notation "F" => μ i z p.f i <| x i z
 abbrev _root_.Ultrafilter.Series.Ctx.request := Γ.att p.P F
 abbrev _root_.Ultrafilter.Series.Ctx.charge := Γ.inc p.P F
@@ -2282,7 +2292,8 @@ def _root_.Ultrafilter.Series.Ctx.Assigns.charge_le_add : Γ.Assigns A x → (�
         Γ.charge
     «p» x ≤ Γ.charge q x + d := by
   intro hx h
-  apply le_trans _ w le_rfl.add_le_add w P eK h hx.ext Res Γ.request_ext (Γ.occurs_att ..).supplies
+  apply le_trans.infer1 w le_rfl.add_le_add w h.infer1.infer2 hx.ext Res Γ.request_ext (Γ.occurs_att
+      ..).supplies
   rw [P P Ultrafilter.Series.Ctx.inc_swap μ i z p.f ..]
   exact le_add_of_nonneg_right eK P Ultrafilter.Series.Ctx.inc_nonneg
 def _root_.Ultrafilter.Series.Ctx.Assigns.charge_mono (h : p.readMk A ≤ q.readMk A) : Γ.charge «p» x
@@ -2291,7 +2302,7 @@ def _root_.Ultrafilter.Series.Ctx.Assigns.charge_mono (h : p.readMk A ≤ q.read
   exact Ultrafilter.Series.Ctx.Assigns.charge_le_add hx fun _ _ _ _ _ hy «k» =>
     Ultrafilter.Series.Read.mk_le_iff.mp h _ _ _ hy «k» |>.inc.le
 def _root_.Ultrafilter.Series.Ctx.Assigns.eval_mk «p» : Γ.eval F p.readMk A x = Γ.charge «p» x :=
-    le_antisymm F hx.charge_mono V Ultrafilter.Series.Read.mk_rep _ le F hx.charge_mono V
+    le_antisymm F hx.charge_mono Ultrafilter.Series.Read.mk_rep.infer1.le F hx.charge_mono V
     Ultrafilter.Series.Read.mk_rep _ ge
 def _root_.LE.le.eval_mono (h : «R» ≤ «S») : Γ.eval «R» x ≤ Γ.eval «S» x := by
   apply hx.charge_mono
@@ -2407,7 +2418,7 @@ theorem _root_.Ultrafilter.Series.Read.bound_finset_sup {d : Finset «p»} {«R�
   induction d using Finset.induction
   exact V Ultrafilter.Series.Read.le_iff_ub_zero.mp le_rfl bound
   rename_i j _ hj ih
-  grind [V h.infer2.sup_right _ trans ih.infer1.sup_left.infer1]
+  grind [h.infer2.sup_right.infer1.trans ih.infer1.sup_left.infer1]
 abbrev _root_.Ultrafilter.Series.ProbeRequest.comap : «L».ProbeRequest «X» → (u i Y «X») →
     «L».ProbeRequest Y := μ «p» f .«mk» _ p.P μ i y p.f i <| f i y
 variable [FiniteFamily Y]
@@ -2430,11 +2441,11 @@ include hf
 theorem _root_.Filter.Eventually.comap_mk «p» : (Ultrafilter.Series.ProbeRequest.readMk A «p»
     |>.comap f : «L».Read «B») = Ultrafilter.Series.ProbeRequest.readMk «B» F p.comap f := by
   apply Ultrafilter.Series.Read.ext
-  simp_all [hf.sees_comap, Ultrafilter.Series.World.Assigns.map _ hf]
+  simp_all [hf.sees_comap, Ultrafilter.Series.World.Assigns.map.infer1 hf]
 theorem _root_.Filter.Eventually.comap_bot : ((⊥ : Ultrafilter.Series.Read «L» A).comap f : «L».Read
     «B») = ⊥ := by
   apply Ultrafilter.Series.Read.ext
-  simp_all [hf.sees_comap, Ultrafilter.Series.World.Assigns.map _ hf]
+  simp_all [hf.sees_comap, Ultrafilter.Series.World.Assigns.map.infer1 hf]
 theorem _root_.Filter.Eventually.comap_sup («R» : G) «S» : («R» ⊔ «S» |>.comap f: «L».Read «B»)
     = R.comap f ⊔ S.comap f:= by
   apply Ultrafilter.Series.Read.ext
@@ -2460,7 +2471,7 @@ theorem _root_.Filter.Eventually.cost_comap {f: Q i _} (hf: tail i «u» V «B»
     simp
     apply le_antisymm <;> apply Cone.PriceModel.Body.tap_mono
     simp
-    tauto : Ultrafilter.Series.ctxBase .. |>.Iso ..).inc R.rep.P R.rep.f
+    tauto : Ultrafilter.Series.ctxBase.infer2.Iso ..).inc R.rep.P R.rep.f
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«X» Y : TyOn ι} {A : Cone.Env.Each «X»} {«B» :
@@ -2561,7 +2572,8 @@ theorem _root_.Ultrafilter.Series.Read.cost_pi : (Finset.univ.sup ν j R₁ j |>
 section
 variable {«R» «T» S₁} (hx : «Γ».Assigns A x) (hy : Δ.Assigns «B» y)
 include hx hy
-theorem _root_.Ultrafilter.Series.Ctx.Assigns.eval_unlock (U: Ultrafilter.Series.Read ..): S₁.left
+theorem _root_.Ultrafilter.Series.Ctx.Assigns.eval_unlock (U:
+    Ultrafilter.Series.Read.infer1.infer1): S₁.left
     «B» ≤ «R» ⊔ U.right A → Γ.eval S₁ x ≤ V Γ.prod Δ eval «R» W := by
   intro hs
   obtain ⟨t,ht,h⟩ :=
@@ -2577,16 +2589,18 @@ theorem _root_.Ultrafilter.Series.Ctx.Assigns.eval_unlock (U: Ultrafilter.Series
   exact add_eq_left.mpr V V h.ext Γ.prod_ext_right.infer1 ext this inc R P P
       Ultrafilter.Series.Ctx.inc_prod_shift_le ht
 theorem _root_.Ultrafilter.Series.Ctx.Assigns.eval_decouple (ht: T.right A ≤ «R») (U:
-    Ultrafilter.Series.Read ..): S₁.left «B» ≤ «R» ⊔ U.right A → Γ.eval S₁ x + Δ.eval «T» y ≤ V
+    Ultrafilter.Series.Read.infer1.infer1): S₁.left «B» ≤ «R» ⊔ U.right A → Γ.eval S₁ x + Δ.eval «T»
+        y ≤ V
     Γ.prod Δ eval «R» W := by
   intro hs
   rw [← sup_eq_right.mpr ht, hx.eval_sup_right hy, add_comm]
   exact le_rfl.add_le_add W hx.eval_unlock F hy.ext Res Δ.request_ext U hs
-theorem _root_.LE.le.eval_decouple' (hs: S₁.left «B» ≤ «R») (U: Ultrafilter.Series.Read ..): T.right
+theorem _root_.LE.le.eval_decouple' (hs: S₁.left «B» ≤ «R») (U:
+    Ultrafilter.Series.Read.infer1.infer1): T.right
     A ≤ «R» ⊔ U.left «B» → Γ.eval S₁ x + Δ.eval «T» y ≤ V Γ.prod Δ eval «R» W := by
   intro ht
   let f i := Prod.swap (α := Y i) (β := «X» i)
-  have hf : tail i «u» V «B».infer1.prod _ «Local» eK A.infer1.prod F f i :=
+  have hf : tail i «u» V «B».infer1.prod _ «Local» A.infer1.prod.infer1 F f i :=
     Filter.Eventually.of_forall cap cap ν h mk h.2 h.1
   rw [add_comm]
   refine (by
@@ -2601,18 +2615,20 @@ theorem _root_.LE.le.eval_decouple' (hs: S₁.left «B» ≤ «R») (U: Ultrafil
 end
 
 variable {«R»}
-theorem _root_.LE.le.cost_decouple {«S» «T» : Ultrafilter.Series.Read ..} (ht: T.right A ≤
+theorem _root_.LE.le.cost_decouple {«S» «T» : Ultrafilter.Series.Read.infer1.infer1} (ht: T.right A
+    ≤
     «R») (D: «L».Read «B»): S.left «B» ≤ «R» ⊔ D.right A → S.cost + T.cost ≤ R.cost:= by
   exact «R».cost_on_prod ▸ Ultrafilter.Series.Ctx.Assigns.eval_decouple
       Ultrafilter.Series.assigns_base.infer2 Res
  Ultrafilter.Series.assigns_base ht D
 variable {S₁}
-theorem _root_.LE.le.cost_decouple' {«T» : Ultrafilter.Series.Read ..} (hs: S₁.left «B» ≤
+theorem _root_.LE.le.cost_decouple' {«T» : Ultrafilter.Series.Read.infer1.infer1} (hs: S₁.left «B» ≤
     «R») (D: «L».Read A): T.right A ≤ «R» ⊔ D.left «B» → S₁.cost + T.cost ≤ R.cost:= by
-  exact «R».cost_on_prod ▸ hs.eval_decouple' Res Ultrafilter.Series.assigns_base Res
+  exact «R».cost_on_prod ▸ hs.eval_decouple' Ultrafilter.Series.assigns_base.infer2 Res
       Ultrafilter.Series.assigns_base D
 
-theorem _root_.Ultrafilter.Series.Read.UB.ub_fresh {D «T»: Ultrafilter.Series.Read ..} {«E»} : E.UB
+theorem _root_.Ultrafilter.Series.Read.UB.ub_fresh {D «T»: Ultrafilter.Series.Read.infer1.infer1}
+    {«E»} : E.UB
     ⊥ e → T.right A ≤ «E» ⊔ D.left «B» → V S₁.left «B» UB (S.left «B» ⊔ «E») d → S₁.UB «S» B d C e
     T.cost := by
   intro he ht h «X» _ _ Γ x hx
@@ -2621,8 +2637,9 @@ theorem _root_.Ultrafilter.Series.Read.UB.ub_fresh {D «T»: Ultrafilter.Series.
   have «k» := h.sup_right «E»
   simp at «k»
   exact le_sup_left.eval_decouple' hx hy D w ht.trans le_sup_right.sup_le_sup le_rfl R
-    (by simpa [hx.eval_left hy] using k.trans eK he.sup_left <| hx.prod hy)
-theorem _root_.Ultrafilter.Series.Read.Bound.bound_fresh {D «T» : Ultrafilter.Series.Read ..} {«E»}
+    (by simpa [hx.eval_left hy] using k.trans he.sup_left.infer1 <| hx.prod hy)
+theorem _root_.Ultrafilter.Series.Read.Bound.bound_fresh {D «T» :
+    Ultrafilter.Series.Read.infer1.infer1} {«E»}
     : E.Bound ⊥ e → T.right A ≤ «E» ⊔ D.left «B» → V S₁.left «B» Bound (S.left «B» ⊔ «E») d →
         S₁.Bound
     «S» B d C e T.cost := by
@@ -2658,10 +2675,10 @@ def _root_.Function.Tracks (f : ℝ → «u».Asymptotic) r := J OVal ε tail t 
 variable {f g : ℝ → «u».Asymptotic} (h : f.Tracks r) (h' : g.Tracks s)
 lemma _root_.Function.Tracks.smul : f.Tracks r → OVal y → Function.Tracks (y • f ·) M y r := by
   intro h ha ε hε
-  filter_upwards [h _ F hε.div_pos ha] with i hi
-  rw [Ultrafilter.Asymptotic.Near, Ultrafilter.Asymptotic.const_mul, ← smul_sub, abs_smul,
+  filter_upwards [h.infer1 F hε.div_pos ha] with i hi
+  rw [Ultrafilter.Asymptotic.Near, Ultrafilter.Asymptotic.const_mul, smul_sub.infer3.symm, abs_smul,
       abs_of_pos ha]
-  simpa [← Ultrafilter.Asymptotic.const_mul, mul_div_cancel₀ _ ha.ne'] using
+  simpa [← Ultrafilter.Asymptotic.const_mul, mul_div_cancel₀.infer1 ha.ne'] using
     smul_le_smul_of_nonneg_left hi ha.le
 include h h'
 lemma _root_.Function.Tracks.le (hle : Q t f t ≤ g t) : r ≤ s := by

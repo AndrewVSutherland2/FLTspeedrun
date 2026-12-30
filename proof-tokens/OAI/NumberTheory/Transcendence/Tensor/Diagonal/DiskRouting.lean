@@ -25,14 +25,14 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   induction l
   rfl
   rename_i a _ ih
-  by_cases h : «p» a <;> simp [h,Map.area_cons,ih,sums]
+  by_cases h : «p» a <;> simp [h,List.mapArea.eq_2,ih,sums]
   let := Fintype.ofFinite I
   rcases isEmpty_or_nonempty I
   exact ⟨[], By.simp, isEmptyElim, 0, By.simp, cap mk isEmptyElim isEmptyElim,
     by simp [Map.totalArea_eq]⟩
   let a : Dart I := (Classical.arbitrary I,0)
-  let  (σ : Equiv.Perm _) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
-  let orbit (σ : Equiv.Perm _) := Finset.univ.filter <| σ.SameCycle a
+  let  (σ : Equiv.Perm.infer1) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
+  let orbit (σ : Equiv.Perm.infer1) := Finset.univ.filter <| σ.SameCycle a
   let receipt σ hσ hmax := Finset.univ.filter this |>.exists_max_image
     J V orbit card mk Map.Euler.rot By.grind
   replace hσ := Finset.mem_filter.mp hσ |>.2
@@ -145,7 +145,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
         d
       y)), List.map_ofFn, List.map_ofFn,
       List.sum_ofFn]
-  apply Eq.trans _ (Map.Euler.area_formula.infer2 (ν i c _ x) By.tauto <| By.tauto).symm
+  apply Eq.trans.infer1 (Map.Euler.area_formula.infer2 (ν i c _ x) By.tauto <| By.tauto).symm
   congr with i
   by_cases h : «p» F e i <;> simp [g,z,h,agree ]
 theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
@@ -165,7 +165,7 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
     have := congrArg Res AddMonoidHom.snd hb
     simp [map_list_sum] at hx this
     exact ⟨_, r.flow.infer1 hx K pair r.flow _ this, List.map_congr_left μ d hd names Prod.ext G eK
-        r.agree d hd, P r.area_eq hx this⟩
+        r.agree d hd, r.area_eq.infer2 hx this⟩
 def _root_.Function.Skew (x : I → I → ℚ) := R i j x j i = -x i j
 def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i K V l i map F x i |>.sum
 def _root_.Function.LowRank [Fintype I] l «k» := ∃ r : (I → _) →ₗ[ℚ] Fin «k» → ℚ, R x y
@@ -203,15 +203,15 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       let := Fintype.equivFin I
       choose f src tgt using names i j h Map.mem_arcs .. |>.mp h |>.2.2.2
       have rev i j (h : fee i j ∈ G.arcs «p» s) : fee j i ∈ G.arcs «p» s
-      obtain ⟨hi,hj,ne,_⟩ := Res Map.mem_arcs h
+      obtain ⟨hi,hj,ne,_⟩ := Map.mem_arcs.infer3.infer1 h
       exact Map.mem_arcs .. |>.mpr receipt hj hi receipt ne.symm _ mk (P tgt h) by simp [src]
       refine ⟨ν d ∃ i j h, this i < this j ∧ (d = f i j h ∨ d = G.flip W f i j h), J, J, J⟩
       grind
       grind
       intro i j hij
-      rcases lt_or_gt_of_ne <| this.injective.ne (Map.mem_arcs .. |>.mp hij).2.2.1 with h|h
+      rcases lt_or_gt_of_ne <| this.injective.ne (Map.mem_arcs.infer3.infer1.mp hij).2.2.1 with h|h
       refine .intro W f i j hij J J <;> grind
-      refine .intro F G.flip W f j i F P rev hij J J <;> grind
+      refine .intro F G.flip W f j i F rev.infer2 hij J J <;> grind
       let «W» i := {v // «p» v = i}
       let H i := G.induce («p» · = i)
       let emb i : Dart F «W» i → Dart «V» := Subtype.val.onDart
@@ -219,9 +219,9 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       have src i d : «p» (emb i d).1 = i := d.1.property
       have arc i d (hd : use <| emb i d) : fee i G tgt i d ∈ G.arcs «p» s
       grind
-      have fixed i d nd : V H i flip d = d := P G.induce_flip_of_neg nd
+      have fixed i d nd : V H i flip d = d := G.induce_flip_of_neg.infer2 nd
       choose b nod mem routing using ν i Map.Preconn.exists_routing F hp i _ μ d hd fixed i d <|
-          (Map.mem_arcs .. |>.mp <| P arc hd).2.2.1.symm
+          (Map.mem_arcs.infer3.infer1.mp <| arc.infer2 hd).2.2.1.symm
       let l i := b i |>.map <| tgt i
       use l
       refine receipt J J J
@@ -229,7 +229,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       apply nod i |>.map_on
       intro d hd this he' eq
       have := Res mem hd
-      have := V P he By.tauto unique By.tauto receipt F Res mem he' Res src eq.symm
+      have := V he.infer2 By.tauto unique By.tauto receipt F Res mem he' Res src eq.symm
       exact Prod.ext F Subtype.ext G congrArg Prod.fst this <| congrArg (·.2) this
       intro i j
       constructor
@@ -241,7 +241,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       let inpt i (x : I → I → ℚ) d := x i <| tgt i d
       let piece i := r i |>.route.comp (⟨mk F inpt i cap rfl, cap rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
       let «mk» (d : Dart «V») : Dart w «W» «p» d.1 := fee G .«mk» _ rfl d.2
-      let := LinearMap.pi ν d V LinearMap.proj F «mk» d comp <| piece _
+      let := LinearMap.pi ν d V LinearMap.proj F «mk» d comp <| piece.infer1
       have restrict x i d : this x G emb i d = piece i x d
       obtain ⟨⟨⟩,q⟩ := d
       subst i
@@ -249,26 +249,26 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       have bal x (hx : l.minorBalanced x) i := by
         simpa [l] using hx i
       have flow x (sk : x.Skew) (hx : l.minorBalanced x) : G.Flow [] <| this x
-      have localFlow i := r i |>.flow _ <| bal _ hx _
+      have localFlow i := r i |>.flow _ <| bal.infer1 hx _
       have value d hd : this x d = x _ F «p» w G.flip d := P V r _ agree <| mem .. |>.mpr hd
       have zer d hd (cut : «p» J mk G.flip d ≠ «p» d.1) : this x d = 0 :=
-        V localFlow _ zero _ G mt Res mem hd F P fixed cut
+        localFlow.infer1.zero _ G mt Res mem hd F fixed.infer2 cut
       constructor
       exact ν v localFlow _ |>.sum _
       intro d _
       by_cases hd : use d
-      simpa [value _ <| hflip d hd, value d hd] using sk ..
+      simpa [value.infer1 <| hflip d hd, value d hd] using sk ..
       by_cases cut : «p» J mk G.flip d ≠ «p» d.1
       grind
       rw [← (by
         rw [P G.induce_flip_of_pos <| Classical.not_not.mp cut] : emb _ w V H _ flip «mk» d =
             G.flip d),
           restrict]
-      exact V localFlow _ neg _ F hd.mt Res mem
+      exact localFlow.infer1.neg _ F hd.mt Res mem
       let mk test htest := hg
       use test.comp this
       intro x y sx sy hx hy ker
-      rw [← htest _ (flow x sx hx |>.pair <| flow y sy hy) ker, Map.totalArea_eq, ←
+      rw [← htest.infer1 (flow x sx hx |>.pair <| flow y sy hy) ker, Map.totalArea_eq, ←
           Fintype.sum_fiberwise «p»]
       congr with i
       calc
@@ -295,7 +295,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
             simp_all,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]
     rw [← s.subset_univ.sum_subset By.simp_all]
-    apply Nat.le_of_mul_le_mul_left _ <| Fintype.card_pos (α := I → B)
+    apply Nat.le_of_mul_le_mul_left.infer1 <| Fintype.card_pos (α := I → B)
     have many i l : l.Nodup → i ∉ l → Fintype.card (I → B) * l.length ≤
       54 * ∑ c : I → B, c.minorSlots i l + Fintype.card (I → B)
     induction l using List.twoStepInduction
@@ -320,14 +320,15 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
     unfold success at this
     linarith
     have := sum_le_sum (s := s) Local i many i _ F nod i <| By.simp_all
-    rw [← mul_sum, sum_add_distrib, ← mul_sum, sum_comm, sum_const] at this
+    rw [Finset.mul_sum.infer3.symm, sum_add_distrib, Finset.mul_sum.infer3.symm, sum_comm,
+        sum_const] at this
     have := sum_le_sum (s := univ) Local c sum_le_sum_of_subset s.subset_univ R (by
         have auxLemma {x y} (l : List I) (h : x = 0 ∨ y = 0) :
           List.mapArea F l.map G Function.mapPair x y = 0
         induction l
         rfl
         rename_i a t ih
-        rw [List.map_cons, Map.area_cons, ih]
+        rw [List.map_cons, List.mapArea.eq_2, ih]
         clear ih
         rcases h with rfl|rfl <;> simp [Map.Plane.wedge,Pi.zero_def] <;> induction t <;> simp_all
         let mk test htest := low
@@ -360,7 +361,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           grind [h.outside]
           simp [map_eq, h.diagonal]
           intro t
-          rw [map_eq, Map.area_cons, Map.area_cons, h.area_sq, Fin.sum_univ_succ]
+          rw [map_eq, List.mapArea.eq_2, List.mapArea.eq_2, h.area_sq, Fin.sum_univ_succ]
           have : Q j t _ = «tail» t j := k rfl
           simp [this, Map.Plane.wedge, h.diagonal]
           ring
@@ -387,7 +388,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         rw [off i hi]
         rfl
         simp at ht
-        have := P htest μ i j by simp [«X»,«w»] μ i j by simp [Y,«w»]
+        have := htest.infer2 μ i j by simp [«X»,«w»] μ i j by simp [Y,«w»]
           G bal _ ht.1.1 G bal _ ht.1.2 ht.2
         have ar i : List.mapArea F V l i map G Function.mapPair G «X» t i G Y t i = S j t i j ^ 2
         by_cases hi : c i = 0

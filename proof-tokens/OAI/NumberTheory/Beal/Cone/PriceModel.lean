@@ -18,7 +18,7 @@ def _root_.Cone.PriceAt.ultra := p.price.ultra
 def _root_.Cone.PriceAt.int : Subring K₁ where
   carrier := {a | p.av a ≤ 1}
   one_mem' := map_one p.av |>.le
-  mul_mem' ha hb := map_mul.infer3 K le.trans mul_le_of_le_one_left eK p.av.nonneg ha R hb
+  mul_mem' ha hb := map_mul.infer3 K le.trans mul_le_of_le_one_left p.av.nonneg.infer1 ha R hb
   zero_mem' := By.simp
   add_mem' ha hb := p.ultra .. |>.trans F ha.max_le hb
   neg_mem' := By.simp_all
@@ -167,7 +167,8 @@ noncomputable def _root_.ExtendedRiemannHypothesis.expIso : WithBot ℝ ≃o NNR
 @[fun_prop] lemma _root_.ExtendedRiemannHypothesis.continuous_expBot : Continuous WithBot.expBot :=
   NNReal.continuous_coe.comp ExtendedRiemannHypothesis.expIso.continuous
 @[fun_prop] lemma _root_.ExtendedRiemannHypothesis.continuous_logBot : Continuous Real.logBot := by
-  apply (ExtendedRiemannHypothesis.expIso.symm.continuous.comp T eK continuous_id.abs.subtype_mk F
+  apply (ExtendedRiemannHypothesis.expIso.symm.continuous.comp T continuous_id.abs.subtype_mk.infer1
+      F
       Continuous ν x mk |x| abs_nonneg.infer1).congr
   intro x
   change Real.logBot |x| = x.logBot
@@ -206,13 +207,14 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K» : Type} [Field «K»] (v : AbsoluteValue «K» ℝ) (hv : IsNonarchimedean v) {a : ℝ} (ha :
     OVal a)
-def _root_.AbsoluteValue.ultraPow : IsNonarchimedean (v · ^ a) := μ x y Real.rpow_max eK v.nonneg
-  eK v.nonneg ha.le ▸ Real.rpow_le_rpow eK v.nonneg Res hv ha.le
+def _root_.AbsoluteValue.ultraPow : IsNonarchimedean (v · ^ a) := μ x y Real.rpow_max
+    v.nonneg.infer1
+  v.nonneg.infer1 ha.le ▸ Real.rpow_le_rpow v.nonneg.infer1 Res hv ha.le
 def _root_.IsNonarchimedean.powAbs : AbsoluteValue «K» ℝ where
   toFun x := _
   map_mul' x y := by simp [Real.mul_rpow]
   nonneg' x := By.positivity
-  eq_zero' x := Real.rpow_eq_zero eK v.nonneg ha.ne' R v.eq_zero
+  eq_zero' x := Real.rpow_eq_zero v.nonneg.infer1 ha.ne' R v.eq_zero
   add_le' x y := v.ultraPow hv ha .. R by apply max_le <;> simp <;> positivity
 theorem _root_.Beal.powAbs_ultra : IsNonarchimedean G hv.powAbs v ha := v.ultraPow hv ha
 theorem _root_.LE.le.bealWidth_scale [DecidableEq Plane] s {g} (hg : Z g) :
@@ -234,23 +236,24 @@ def _root_.AbsoluteValue.PlanePrice.priceScale («P» : v.PlanePrice) {g : ℝ} 
     simp  [P.val_smul, IsNonarchimedean.powAbs, ExtendedRiemannHypothesis.scaleBot_add]
     rcases v.nonneg c |>.eq_or_lt with hx | hx
     simp [hx.symm,  V inv_pos.mpr hg ne']
-    simp [Real.logBot, hx.ne'.ite_eq_right,  V hx.rpow_pos_of_pos _ ne',
+    simp [Real.logBot, hx.ne'.ite_eq_right,  hx.rpow_pos_of_pos.infer1.ne',
       Real.log_rpow hx, Real.scaleBot_coe]
   mono_kernel hf hi h := by
     apply LE.le.scaleBot_mono <| inv_nonneg.mpr hg.le
-    apply P P.mono_kernel h
+    apply P.mono_kernel.infer2 h
     simpa using hf.map.infer1
     intro i
-    apply Real.rpow_le_rpow_iff eK v.nonneg zero_le_one F inv_pos.mpr hg |>.mp
+    apply Real.rpow_le_rpow_iff v.nonneg.infer1 zero_le_one F inv_pos.mpr hg |>.mp
     simpa [IsNonarchimedean.powAbs] using hi i
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
   direct {«X» I} _ _ {s «L» «T»} hs hL hT := by
-    rw [P.direct eK hs.image _, hg.le.bealWidth_scale]
+    rw [P.direct hs.image.infer1 _, hg.le.bealWidth_scale]
     by_cases hw : s.flatWidth = 0
     rw [hw, MulZeroClass.mul_zero, ExtendedRiemannHypothesis.soft_zero,
         ExtendedRiemannHypothesis.soft_zero]
-    exact Finset.apply_sup_eq_sup_comp_of_linearOrder _ V inv_nonneg.mpr hg.le scaleBot_mono rfl
+    exact Finset.apply_sup_eq_sup_comp_of_linearOrder.infer1 V inv_nonneg.mpr hg.le scaleBot_mono
+        rfl
     simp [Real.soft, hw, hg.ne', ExtendedRiemannHypothesis.scaleBot_scaleBot]
     intro a ha i j x y hr
     obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
@@ -494,7 +497,8 @@ theorem _root_.Nat.Primes.LocalModel.lift_av x : F p «L».av «L».lift i x := 
 @[simp] theorem _root_.Nat.Primes.LocalModel.red_lift x : «L».red i G «L».lift i x = x :=
     «L».lift_aux
     ..|>.choose_spec.2.1
-def _root_.Nat.Primes.LocalModel.lift_red_sub := «L».red_eq_iff eK «L».lift_mem hx eK «L».red_lift
+def _root_.Nat.Primes.LocalModel.lift_red_sub := «L».red_eq_iff «L».lift_mem.infer1 hx
+    «L».red_lift.infer1
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 abbrev _root_.Nat.Primes.Modp («p» : Nat.Primes) «R» [CommRing «R»] := «R» ⧸ Ideal.span {T
@@ -533,16 +537,16 @@ lemma _root_.Segre.labels {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.
   let alg := X ZMod.castHom w ringChar.dvd map_natCast.infer2.symm.trans F (P
       Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl F p.Modp «R» toAlgebra
   have h : Polynomial.aeval F «G» this G minpoly localVal pb.gen = 0
-  erw [← hg, Polynomial.aeval_map_algebraMap, ← eval, (Subtype.ext <| eval A.subtype .. R hx : K
+  erw [hg.symm, Polynomial.aeval_map_algebraMap, ← eval, (Subtype.ext <| eval A.subtype .. R hx : K
       Polynomial.aeval this g), map_zero]
   use (Polynomial.aeval this <| s ·), X pb.lift _ h toRingHom, ν y eval A.subtype this _ |>.symm
   intro y
-  have := pb.lift_aeval _ h F V s y map Res Algebra.algebraMap
+  have := pb.lift_aeval.infer1 h F V s y map Algebra.algebraMap.infer2
   rw [hs, Polynomial.aeval_map_algebraMap] at this
   exact eval «G» .. R this.symm
   use l
   filter_upwards [«L».eventually_mem_S this] with i hi
-  let L r φ hr hφ := special _ hi F «L».π i
+  let L r φ hr hφ := special.infer1 hi F «L».π i
   exact mk φ By.simp_all
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
@@ -668,11 +672,11 @@ def _root_.AbsoluteValue.Tracks l (φ : Q i A → _) («w» : Q i AbsoluteValue 
 variable {v : AbsoluteValue A ℝ} {«w» : Q i AbsoluteValue F «F» i ℝ}
 lemma _root_.Filter.Model.av_of_tendsto [l.NeBot] (m : l.Model «φ») {f : FnR A} (hf : Q x l.Tendsto
     (ν i «w» i <| φ i x) w 𝓝 f
-    x) : ∃ v : AbsoluteValue .., Q x v x = f x := by
+    x) : ∃ v : AbsoluteValue.infer2, Q x v x = f x := by
   have fm x y : f M x y = _ :=
-    tendsto_nhds_unique_of_eventuallyEq eK hf w V hf x mul hf y <| m.mul x y K mono By.grind
+    tendsto_nhds_unique_of_eventuallyEq hf.infer1 w V hf x mul hf y <| m.mul x y K mono By.grind
   have : f 1 = 1 :=
-    tendsto_nhds_unique_of_eventuallyEq eK hf tendsto_const_nhds p m.one.mono By.simp_all
+    tendsto_nhds_unique_of_eventuallyEq hf.infer1 tendsto_const_nhds p m.one.mono By.simp_all
   use L G .«mk» f fm J Z x w ge_of_tendsto' hf x By.simp ?_ J, k rfl
   intro x
   constructor
@@ -681,9 +685,9 @@ lemma _root_.Filter.Model.av_of_tendsto [l.NeBot] (m : l.Model «φ») {f : FnR 
   by_contra h
   simp [← h.mul_inv_cancel₀, fm, hz] at this
   rintro rfl
-  exact tendsto_nhds_unique_of_eventuallyEq eK hf tendsto_const_nhds p m.zero.mono By.simp
+  exact tendsto_nhds_unique_of_eventuallyEq hf.infer1 tendsto_const_nhds p m.zero.mono By.simp
   intro x y
-  refine le_of_tendsto_of_tendsto eK hf w hf.infer1.add hf y <| m.add x y |>.mono μ i hi J
+  refine le_of_tendsto_of_tendsto hf.infer1 w hf.infer1.add hf y <| m.add x y |>.mono μ i hi J
   simpa [hi] using «w» i |>.add_le ..
 def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr : Q x l.Tendsto (ν i
     «w» i <| φ i x) w 𝓝 v x) («P» : Q i AbsoluteValue.FlexPrice «S» <| «w» i) («p» : ∀ {«X»} [Finite
@@ -692,7 +696,7 @@ def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr
     v where
   val := «p»
   ultra x y := by
-    apply le_of_tendsto_of_tendsto eK tr w V tr x max tr y
+    apply le_of_tendsto_of_tendsto tr.infer1 w V tr x max tr y
     apply m.add x y |>.mono
     intro i hi
     simpa [hi] using «P» i |>.ultra ..
@@ -724,9 +728,9 @@ def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr
   mono_kernel := by
     intro «X» Y _ _ «L» «M» «T» U f hf hv h
     let := Fintype.ofFinite Y
-    apply le_trans _ F add_le_of_nonpos_right (by
+    apply le_trans.infer1 F add_le_of_nonpos_right (by
       rw [ExtendedRiemannHypothesis.soft_zero]
-      exact Finset.sup_le Local z LE.le.logBot_mono eK v.nonneg F hv z R
+      exact Finset.sup_le Local z LE.le.logBot_mono v.nonneg.infer1 F hv z R
           ExtendedRiemannHypothesis.logBot_one.le : Real.soft 0 (Real.logBot p v f ·) ≤ 0)
     apply le_of_tendsto_of_tendsto Res hp <| hp .. |>.add w V le_rfl.continuous_soft.tendsto _ comp
         tendsto_pi_nhds.mpr ν z ExtendedRiemannHypothesis.continuous_logBot.tendsto _ K comp tr _
@@ -743,14 +747,14 @@ def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr
     filter_upwards [Filter.eventually_all.mpr eqn, Filter.eventually_all.mpr H] with i hi H
     let q := «P» i
     let := φ i ∘ f
-    apply le_trans _ F le_rfl.add_le_add (by
+    apply le_trans.infer1 F le_rfl.add_le_add (by
       cases isEmpty_or_nonempty <| «X» × Y
       simpa [q.val_eq_bot.mpr Subsingleton.elim.infer2]
       let mk z hz := Finite.exists_max («w» i <| this ·)
       exact q.val_pure (by use s, φ i c, μ a x φ i <| g a x, By.tauto; simp [this, he, hi]) z hz
           ▸ le_rfl.le_soft J Z z Real.logBot G «w» i F this z z : q.val F «L».prod
             «M»
-          this ≤ Real.soft ..)
+          this ≤ Real.soft.infer2)
     rw [← q.val_tmul]
     refine Eq.trans_le J <| q.val_contract_le «M» «L» _ R
         q.val_le_of_pull F V M.local_snd «L» prod w V M.local_snd «L» prod M.local_fst «L» k rfl
@@ -825,18 +829,20 @@ lemma _root_.AbsoluteValue.FlexPrice.isEmbedding_pointwise : Topology.IsEmbeddin
   rintro ⟨f⟩ ⟨g⟩ h
   suffices @f = @g by simp_all
   funext
-  exact h.congrFun Res Layout.rawOf
+  exact h.congrFun Layout.rawOf.infer2
 @[fun_prop]
 lemma _root_.AbsoluteValue.FlexPrice.continuous_val :
     Continuous fun «P» : AbsoluteValue.FlexPrice «S» v => P.val «L» «T» :=
-  V continuous_apply Res Layout.rawOf comp AbsoluteValue.FlexPrice.isEmbedding_pointwise.continuous
+  V continuous_apply Layout.rawOf.infer2 comp
+      AbsoluteValue.FlexPrice.isEmbedding_pointwise.continuous
 @[fun_prop]
 lemma _root_.AbsoluteValue.FlexPrice.continuous_real :
     Continuous fun «P» : AbsoluteValue.FlexPrice «S» v => P.real «L» «T» := by
   rcases eq_or_ne «T» 0 with rfl | h
   simp
   fun_prop
-  exact V WithBot.continuousOn_unbotD 0 comp_continuous Res AbsoluteValue.FlexPrice.continuous_val
+  exact V WithBot.continuousOn_unbotD 0 comp_continuous
+      AbsoluteValue.FlexPrice.continuous_val.infer2
       ν «P» h.mt P.val_eq_bot.1
 -- Revised for ShortFLT9, adapted from OpenAI.
 lemma _root_.Layout.exists_split {«S» «X»} [FiniteNE «X»] «L» i : ∃ (A Y : Type) (_ :
@@ -862,7 +868,7 @@ lemma _root_.Function.Price.move_leg_left «L» («T» : «X» × Y → «K») a
       «W» {a,b} * Real.log F Nat.card «X» := by
   by_cases hT : K «T»
   simp  [hT,abs_zero]
-  exact mul_nonneg F eK p.width_nonneg By.simp Real.log_natCast_nonneg.infer1
+  exact mul_nonneg F p.width_nonneg.infer1 By.simp Real.log_natCast_nonneg.infer1
   have : Nonempty «X» := ⟨Function.ne_iff.mp hT |>.choose.1⟩
   have h c d : p.real F X Layout.atom d «X» prod «L» «T» - p.real F X Layout.atom c «X» prod «L» «T»
       ≤
@@ -871,7 +877,7 @@ lemma _root_.Function.Price.move_leg_left «L» («T» : «X» × Y → «K») a
     ← p.val_eq_real.infer1 hT, ← p.val_wire]
   classical
   cases nonempty_fintype «X»
-  rw [← p.val_tmul]
+  rw [p.val_tmul.infer3.infer1.symm]
   exact p.val_le_of_pull_contract.infer1 (ν q fee fee q.2 q.1.2 fee q.2 q.1.1) 1 (k cap ν h receipt
       ⟨h.2, h.1.2⟩ h.2 h.1.1) Layout.pure_const.infer2 By.simp k by simp [wire]
   exact abs_sub_le_iff.mpr ⟨by
@@ -898,5 +904,5 @@ lemma _root_.Function.Price.move_on («L» : Layout ..) («T» : «X» → «K»
       rw [hA, hL]
       simp [p.real_on_comap, R.map_congr μ j hj this j F hj.ne_of_mem_of_not_mem hR]
       exact p.move_leg_left .. : |p.real .. - p.real ..| ≤
-      «W» {f i,«k» i} * Real.log ..)
+      «W» {f i,«k» i} * Real.log.infer1)
   exact ih «k» By.grind R rfl.sum_congr μ j hj By.grind

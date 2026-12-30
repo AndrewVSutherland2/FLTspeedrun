@@ -304,7 +304,8 @@ theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → 
     P.W v
     κ cost x + P.C.cost y := by
   intro h
-  obtain ⟨m, hm⟩ : ∃ m : Cone.Env.Test .., J Local t G Set.Ioc 0 1 ∃ r : Cone.Env.Test .., r.Pure ∧
+  obtain ⟨m, hm⟩ : ∃ m : Cone.Env.Test.infer1.infer1,
+      J Local t G Set.Ioc 0 1 ∃ r : Cone.Env.Test.infer1.infer1, r.Pure ∧
     (∀ «L» : v.ScaledModel κ, Ultrafilter.Series.Read.Interp t F x.read «L» F r.read «L» <| z.read
         «L») ∧ ∀ «L» : P.v₀.ScaledModel 0,
       Ultrafilter.Series.Read.Interp J C 1 2 F m.read «L» F (y.scale <| 2 * t⁻¹).read «L» <| r.read
@@ -519,7 +520,8 @@ def _root_.Nat.WindowProtocol.gridOffset := u (u n :) + S i C T (u n :) ℝ F s 
 def _root_.Nat.WindowProtocol.lt_gridOffset : (u n :) < s.gridOffset := lt_add_of_lt_of_nonneg eK
   lt_add_one F Finset.sum_nonneg Local i sub_nonneg.mpr p Nat.cast_le.mpr By.omega
 def _root_.Cone.Env.Mux.ratioProd : WindowPrice.Factor :=
-  ⟨∏ i, Band.ratio F P.base i ^ V s₁ i val, Finset.prod_pos cap pow_pos eK Band.sensorRatio_pos _⟩
+  ⟨∏ i, Band.ratio F P.base i ^ V s₁ i val,
+      Finset.prod_pos cap pow_pos Band.sensorRatio_pos.infer1 _⟩
 def _root_.Cone.Env.Mux.factor := g * P.ratioProd s₁
 def _root_.Cone.Env.Mux.stretch := P.scale g.val g.val⁻¹ <| inv_pos.mpr g.property
 def _root_.Cone.Env.Mux.grid n : A.Mux «K» F n.WindowProtocol D (Σ i : D, n.muxFiber i) u n where
@@ -554,7 +556,7 @@ def _root_.Cone.Env.Mux.limit_gridFee [Nonempty «X»] {t} (hm : P.Match t) : Fi
       div_right_comm , localVal.pos.ne'.div_self] : localVal.width = this / localVal.lo),
         Cone.Env.Mux.weight, q, Band.ratio]; ring ▸ tendsto_const_nhds.div (by
     simp [Fin.sum_univ_eq_sum_range.infer1]
-    exact hasSum_geometric_of_lt_one V Band.sensorRatio_pos _ le Band.ratio_lt.infer1
+    exact hasSum_geometric_of_lt_one Band.sensorRatio_pos.infer1.le Band.ratio_lt.infer1
         |>.tendsto_sum_nat.comp Filter.tendsto_add_atTop_nat.infer1)) F inv_ne_zero V sub_pos.mpr eK
             Band.ratio_lt ne'
 attribute [simp] WindowPrice.TapList.read_zero WindowPrice.TapList.read_ask

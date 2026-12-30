@@ -224,7 +224,7 @@ def _root_.Spectral.Input.State.X i := S.primed j x <| .inl i
 def _root_.Spectral.Input.State.Z i := S.primed j x <| .inr i
 def _root_.Spectral.Input.State.resp (a : s.m.Act «K») j x := a.mat *ᵥ S.primed j x
 def _root_.Spectral.Input.State.ask (f : S.P.Assign → 𝓞 «K») h (m := 0) :=
-  Real.testTap L S.P.angle.cut f eK S.P.typed m h
+  Real.testTap L S.P.angle.cut f S.P.typed.infer1 m h
 @[simp] theorem _root_.Spectral.Input.State.scale_ask   b :
     (S.ask x h m).scale b = S.ask x M b h m := rfl
 theorem _root_.Spectral.Input.State.packet_taps_eq : S.P.taps (S.B ⊗ₖ a.mat) h m = S j S i S.ask
@@ -364,7 +364,7 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
           By.positivity <| Real.cyclicFreq.pos.div_le_div_of_nonneg_left By.positivity
             Real.cyclicFreq.lt.le
       have h1 := h.infer1 hx
-      have h2 := h _ <| hx.trans hxy
+      have h2 := h.infer1 <| hx.trans hxy
       rw [Real.exp_log By.positivity] at h1 h2
       have hs : V Real.log (ν r / κ / Real.cyclicFreq.lo) primeEstimatePrimes \
           V Real.log (ν r / κ / Real.cyclicFreq.hi)
@@ -375,7 +375,7 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
       refine le_trans J <|
         Finset.sum_le_sum_of_subset_of_nonneg hs k cap Real.cyclicFreq.profile_nonneg hk ..
       refine le_trans J <| Finset.sum_le_sum μ «p» hp (if_pos M hr).ge
-      rw [← Finset.sum_div, ← Finset.mul_sum, Finset.sum_sdiff_eq_sub μ «p» hp
+      rw [Finset.sum_div.infer3.symm, Finset.mul_sum.infer3.symm, Finset.sum_sdiff_eq_sub μ «p» hp
           PrimeEstimate.mem_primes.mpr <| (PrimeEstimate.mem_primes.mp hp).trans hxy,
               this.le_div_iff₀,
           hk.div_le_iff₀'.symm, Band.width]
@@ -383,9 +383,10 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
       simp  [PrimeEstimate.mem_primes] at hp
       rw [Real.log_le_log_iff (NumberTheory.prime_pos «p») By.positivity, Real.log_lt_log_iff
           By.positivity <| NumberTheory.prime_pos «p»] at hp
-      rwa [Band.mem_iff, ← div_div, ← le_div_comm₀ (NumberTheory.prime_pos «p») Real.cyclicFreq.pos,
+      rwa [Band.mem_iff, div_div.infer3.symm,
+          ← le_div_comm₀ (NumberTheory.prime_pos «p») Real.cyclicFreq.pos,
           ← div_lt_comm₀ Real.cyclicFreq.hi_pos <| NumberTheory.prime_pos «p»]
       grind [hr.indicator_of_notMem, Finset.sum_nonneg, Real.cyclicFreq.profile_nonneg]
-    p _ := MeasureTheory.integral_finsetSum _ hi
+    p _ := MeasureTheory.integral_finsetSum.infer1 hi
 def _root_.Spectral.Input.State.rebate [NFld «K»] {s : Spectral.Input «K»} [Fintype «w»] («S» :
     s.State «u» «w») «p» := 2 * 𝔼 x , ∑ z : S.old x, Real.cyclicFreq.echoAmount S.κ z.1.band «p»

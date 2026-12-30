@@ -49,7 +49,7 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
           apply ht.le_of_mul_le_mul_right
           rw [← ht.abs_of_pos, abs_mul.infer2.symm, ht.abs_of_pos,
             (By.grind : _ * this = t * C B x y ν z), abs_mul, hr.abs_of_nonneg, mul_assoc]
-          apply mul_le_mul_of_nonneg_left _ hr
+          apply mul_le_mul_of_nonneg_left.infer1 hr
           have := mul_le_mul_of_nonneg_left (By.grind : η/6 ≤ this) he.le
           grind
           grind, rfl⟩

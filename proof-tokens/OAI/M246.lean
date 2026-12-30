@@ -47,8 +47,9 @@ theorem _root_.RingHom.gaussDown [Finite A₁] i «T» :
   let «E» := IntermediateField.adjoin «K» <| Set.range «T»
   have : FiniteDimensional «K» «E» := IntermediateField.finiteDimensional_adjoin
     Local y Algebra.IsIntegral.isIntegral («R» := ℚ) y |>.tower_top
-  exact ⟨«E», inferInstance, NumberField.of_module_finite «K» _, Algebra.algebraMap ..,
-    E.val.toRingHom, ν x mk _ P IntermediateField.subset_adjoin Set.mem_range_self.infer1, rfl,rfl⟩
+  exact ⟨«E», inferInstance, NumberField.of_module_finite «K» _, Algebra.algebraMap.infer2,
+    E.val.toRingHom,
+        ν x mk _ IntermediateField.subset_adjoin.infer1.infer1 Set.mem_range_self.infer1, rfl,rfl⟩
 def _root_.RingHom.exists_arch (i : «K» →+* A₂) [Fintype A₁] («T» : A₁ → A₂) : E «M» i.gaussArch
     «T» «M» := by
   choose b hb using ν x (by
@@ -60,7 +61,7 @@ def _root_.RingHom.exists_arch (i : «K» →+* A₂) [Fintype A₁] («T» : A�
         <| «T» x).Finite) |>.image (‖·‖) |>.bddAbove
   use k S x b x, ν σ le_trans (Finset.sum_le_sum Local x by
     apply hb
-    simp) F V Real.add_one_le_exp _ trans' zero_le_one.le_add_of_nonneg_right
+    simp) F Real.add_one_le_exp.infer1.trans' zero_le_one.le_add_of_nonneg_right
 variable [Field A₁] {H₁ : ExtendedRiemannHypothesis.ColdPrice A₁}
 section
 variable {«B»} [Field «B»] {a₁ : Gauss.Arena A₁ «B»} [Finite B₁]
@@ -111,8 +112,9 @@ structure _root_.RingHom.Test i where
   arch : RingHom.gaussArch i «T» «M»
 attribute [instance] RingHom.Test.fin
 def _root_.RingHom.unitTest : i₁.Test := by
-  use Unit, Layout.atom 0 _, Function.const _ 1, one_ne_zero, Function.const.infer1 isIntegral_one,
-      Function.const _ 0
+  use Unit, Layout.atom 0 _, Function.const.infer1 1, one_ne_zero,
+      Function.const.infer1 isIntegral_one,
+      Function.const.infer1 0
   intro
   simp
 variable (b : H₁.Box a₁) (r : i₁.Test) {i₁}
@@ -182,7 +184,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
       mul_lt_mul_of_pos_left F X inv_lt_comm₀ this F v.pos hd mpr (by
     grind [map_inv₀]) Real.exp_pos.infer1]
     with i hi
-  change _ < v F P MvPolynomial.eval₂Hom «P»
+  change _ < v F MvPolynomial.eval₂Hom.infer2 «P»
   rwa [LE.le.gaussExpand   k id]
   choose «p» q hq eq using IsFractionRing.div_surjective (μ) («K» := B₁)
   choose c hc0 hc using ν y lower V hq y ne_zero
@@ -207,11 +209,11 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply Filter.comap_neBot_iff.mpr
   intro «p» hp
   obtain ⟨t,ht,hx,hs⟩ := mem_nhdsWithin.mp hp
-  obtain ⟨i,hi⟩ := hf.exists_mem_open F ht.inter s.2.1 <| s.2.2.inter_open_nonempty _ ht mk
+  obtain ⟨i,hi⟩ := hf.exists_mem_open F ht.inter s.2.1 <| s.2.2.inter_open_nonempty.infer1 ht mk
       Gauss.radius hx
   tauto
   have hu s  :=
-    Filter.tendsto_iff_comap.mpr <| Ultrafilter.of_le _ R iInf_le l s
+    Filter.tendsto_iff_comap.mpr <| Ultrafilter.of_le.infer1 R iInf_le l s
   let «u» := Ultrafilter.of <| ⨅ s,l s
   have hgen s ho hd := (hu receipt s ho hd).eventually eventually_mem_nhdsWithin
   have hu := (hu receipt Set.univ isOpen_univ dense_univ).mono_right nhdsWithin_le_nhds
@@ -220,7 +222,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let r (x : FnR Gauss.Vars) := x ∘ e
   have : Continuous r := by fun_prop
   let x i := x i ∘ e
-  have val i j : v Res x = Real.exp G r F f i j := V Real.exp_log F v.pos V i _ ne_zero symm
+  have val i j : v Res x = Real.exp G r F f i j := V Real.exp_log F v.pos i.infer1.ne_zero symm
   have cw (d : «ν» →₀ ℕ) : Continuous d.gaussWt
   change Continuous fun «w» : FnR «ν» => ∑ j ∈ d.support, d j * «w» j
   fun_prop
@@ -232,7 +234,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   intro D a d c hc
   let term i t := t.val.gaussMon F x i * a t
   rcases lt_or_ge c 0 with hneg | hnon
-  exact Filter.Eventually.of_forall k hneg.trans_le eK v.nonneg
+  exact Filter.Eventually.of_forall k hneg.trans_le v.nonneg.infer1
   have dist t s : tail i «u» t ≠ s → OVal v G term i t → v G term i t ≠ v G term i s
   by_cases h : t = s
   simp_all
@@ -260,16 +262,17 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   simp [g,show r (x + b • y) = r x + b • y ∘ e from rfl,hy,add_right_comm]
   simp [hh,h,(show OVal b from hn).ne',hj]
   exact (receipt x hx h)
-  filter_upwards [hgen _ w w isOpen_ne_fun cg t cg s dense] with i hi _ hp eq
+  filter_upwards [hgen.infer1 w w isOpen_ne_fun cg t cg s dense] with i hi _ hp eq
   apply hi
-  rw [← P log hp, eq, P log <| eq ▸ hp]
-  let : Nonempty _ := ⟨d⟩
+  rw [← log.infer2 hp, eq, log.infer2 <| eq ▸ hp]
+  let : Nonempty.infer1 := ⟨d⟩
   filter_upwards [(by
     simpa [term] using V V hlim d.val mul_const _ eventually hc.lt_mem_nhds : tail i «u» c < v
       Res term), Filter.eventually_all.mpr names t Filter.eventually_all.mpr dist]
     with i hi hdist
   let mk t ht := Finite.exists_max ν t v <| term i t
-  exact P.ultra.apply_sum_eq_of_lt _ v.map_neg F Finset.mem_univ t (names s _ h lt_of_le_of_ne F ht
+  exact P.ultra.apply_sum_eq_of_lt.infer1 v.map_neg F Finset.mem_univ t (names s _ h lt_of_le_of_ne
+      F ht
       s <| hdist t s h.symm <| hnon.trans_lt hi R ht d) ▸ hi.trans_le F ht d
   have  := hu id Function.injective_id
   let evl i := MvPolynomial.eval F x i
@@ -286,24 +289,25 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let φ i b := rep b i
   have ev (r : μ) : tail i «u» φ i W Algebra.algebraMap _ B₁ r =
       MvPolynomial.eval F x i r :=
-    Filter.Germ.coe_eq.mp <| inj _ |>.trans IsFractionRing.lift_algebraMap.infer2
+    Filter.Germ.coe_eq.mp <| inj.infer1.trans IsFractionRing.lift_algebraMap.infer2
   have m : Filter.Model «u» φ := by
-    constructor <;> intros <;> refine Filter.Germ.coe_eq.mp w V inj _ trans <;> simp only
+    constructor <;> intros <;> refine Filter.Germ.coe_eq.mp w inj.infer1.trans <;> simp only
         [map_zero, map_one, map_add, map_mul] <;> try simp [← inj]
     all_goals rfl
   have hg y : tail i «u» v G φ i y ≤ g y
   have he (d : «p» y |>.support) := V this.mon_lim d.val eventually w ge_mem_nhds lt_add_one _
   filter_upwards [Filter.eventually_all.mpr he, hc y vf this, m.mul .., ev F «p» y, ev F q
       y] with i hi hj hk hp hq₂
-  rw [← V div_eq_iff F X map_ne_zero_iff _ Res IsFractionRing.injective mpr V hq y ne_zero mp F eq
+  rw [← V div_eq_iff F X map_ne_zero_iff _ IsFractionRing.injective.infer1.infer1 mpr V hq y ne_zero
+      mp F eq
       y,hp,hq₂] at hk
-  refine (hc0 y |>.le_div_iff₀.mpr w V hj.le.mul_le_mul_of_nonneg_left eK v.nonneg trans)
+  refine (hc0 y |>.le_div_iff₀.mpr w V hj.le.mul_le_mul_of_nonneg_left v.nonneg.infer1 trans)
   rw [map_mul.infer3.symm, hk.symm]
-  change v F P MvPolynomial.eval₂Hom _ ≤ _
+  change v F MvPolynomial.eval₂Hom.infer2 _ ≤ _
   rw [LE.le.gaussExpand k id]
   refine v.sum_le .. R Finset.sum_le_sum Local d J
   simp
-  exact mul_le_mul F hi d eK vf eK v.nonneg <| by positivity
+  exact mul_le_mul F hi d vf.infer1 v.nonneg.infer1 <| by positivity
   let L z «Q» hz hQ := m.gaussPrice_limit By.tauto k «P»
   have emb y  :=
     V ev F MvPolynomial.C y mono μ i hi hi.trans MvPolynomial.eval_C.infer1
@@ -313,20 +317,20 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   filter_upwards [Filter.eventually_all.mpr names t emb «T»] with i hi
   rw [show φ i ∘ a.emb ∘ «T» = «T» from _root_.funext hi]
   have gen s n : z G a.var s n = Real.exp J M s
-  apply tendsto_nhds_unique_of_eventuallyEq eK hz F this.variable_lim fee s n
-  filter_upwards [ev _] with i hi
+  apply tendsto_nhds_unique_of_eventuallyEq hz.infer1 F this.variable_lim fee s n
+  filter_upwards [ev.infer1] with i hi
   exact congrArg v F hi.trans MvPolynomial.eval_X.infer1
   have ar {«ν»} [Finite «ν»] («w» : FnR «ν») : a.eval «w» = (Algebra.algebraMap
       ..).comp V MvPolynomial.rename F Function.gaussLabel «w» toRingHom
   ext <;> simp [a,Gauss.arena,Gauss.Arena.x,Function.gaussLabel,Gauss.Arena.eval]
-  use .«mk» z «Q» μ b hb mk F eK a.var 0
+  use .«mk» z «Q» μ b hb mk F a.var.infer1 0
       by rw [gen,neg_neg,hb.exp_log], receipt J gen J, names y w le_of_tendsto hz y hg, ν y
-          tendsto_nhds_unique_of_eventuallyEq F hz _ tendsto_const_nhds
+          tendsto_nhds_unique_of_eventuallyEq hz.infer1 tendsto_const_nhds
       <| emb y |>.mono ν i congrArg v
   intro «ν» _ «w» x y h
   rw [ar] at h
   exact MvPolynomial.rename_injective.infer1 (cap names h V Gauss.Arena.num «ν» injective F congrArg
-      Prod.snd) G eK IsFractionRing.injective B₁ h
+      Prod.snd) G IsFractionRing.injective.infer1 B₁ h
   intro «ν» «X» _ _ «w» «L» s hs hL «T» D hD d hd
   have h := hu «w».gaussLabel J P h V Gauss.Arena.num «ν» injective <| congrArg Prod.snd h
   rw [eq]
@@ -351,7 +355,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   intro ε hε
   let «S» := row '' {i | (Q «k» v G row i «k» ≤ u «C») ∧ P.real «L» F arb i ≤ b + names ε}
   have hsrow : tail i «u» row i ∈ «S»
-  apply Filter.Eventually.mono _ J Z i Set.mem_image_of_mem row
+  apply Filter.Eventually.mono.infer1 J Z i Set.mem_image_of_mem row
   refine Filter.Eventually.and (Filter.eventually_all.mpr E «k») F hb.eventually w ge_mem_nhds
       hε.half_pos.lt_add_of_pos_right b
   exact V h.mon_lim k.val eventually p ge_mem_nhds lt_of_le_of_lt By.tauto lt_add_one.infer1
@@ -365,7 +369,8 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
     X M.updateRow d x det = _ * M.det
   let := Matrix.vecMul x «M»⁻¹
   exact X congrArg (M.updateRow d · |>.det) (Eq.trans (funext T Finset.sum_apply) (by simp [this,
-      Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ h] : Matrix.vecMul this «M» = x) : S «k» this
+      Matrix.vecMul_vecMul,
+          Matrix.nonsing_inv_mul.infer1 h] : Matrix.vecMul this «M» = x) : S «k» this
           «k» • «M» «k» = x).symm trans Res M.det_updateRow_sum
   have seed (s : Finset D) : ∃ «M» : Matrix .., IsUnit M.det ∧ J Local j s «M» j ∈ «S»
   induction s using Finset.induction_on
@@ -401,7 +406,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   intro «k»
   by_cases e : «k» = j <;> simp_all
   rw [auxLemma hdet, map_mul] at this
-  exact V ht0.div_lt_iff₀'.mp hm not_ge <| hpos.le.mul_le_mul_of_nonneg_right F v.nonneg _ R this
+  exact V ht0.div_lt_iff₀'.mp hm not_ge <| hpos.le.mul_le_mul_of_nonneg_right v.nonneg.infer1 R this
   choose i hi hr using hM
   have : (P.real «L» .. ≤ names ε - d.gaussWt L «w» + B b names ε + s.flatWidth * Real.log ..)
   rw [WithBot.coe_le_coe.symm, ← P.val_eq_real _ hd, (by
@@ -419,9 +424,9 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply P.val_sum_le hs hL
   intro j
   rw [P.val_smul, WithBot.coe_add]
-  apply add_le_add _ <| P.val_le_real .. R WithBot.coe_le_coe.mpr J receipt hi j
+  apply add_le_add.infer1 <| P.val_le_real .. R WithBot.coe_le_coe.mpr J receipt hi j
   rw [ExtendedRiemannHypothesis.logBot_exp.infer1.symm, Real.exp_sub]
-  exact LE.le.logBot_mono eK v.nonneg w V le_div_iff₀' Real.exp_pos.infer1 mpr hinv j
+  exact LE.le.logBot_mono v.nonneg.infer1 w V le_div_iff₀' Real.exp_pos.infer1 mpr hinv j
   simp [b] at this
   linarith
 end
@@ -446,13 +451,13 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
       f j S.cold d.w - ε by
     have := X ht S.cold d.w sub_const ε
     simp only [RingHom.System.PolynomialFormula, Mean.sub, Mean.const] at he ⊢
-    apply P le_of_tendsto_of_tendsto he
+    apply le_of_tendsto_of_tendsto.infer2 he
     swap
     exact (tendsto_finsetSum _ Local σ V tendsto_const_nhds.add F (P ht).sub this add <| P ht |>.sub
         this |>.const_mul _).const_smul _
     refine tendsto_finsetSum.infer1 Local v V this.sub J const_mul.infer1
     obtain ⟨_,_,hr,this⟩ := hs.regular ..
-    apply P P hr Res hs.bounded_price k ht ..
+    apply hr.infer2.infer2 Res hs.bounded_price k ht ..
     intro
     simp [Gauss.Trial.stage, T.tape_ord]
     exact this .. |>.sub continuous_const
@@ -471,8 +476,8 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
       ..).lay this (by
       intro i₁
       rw [Cone.Fam.total_apply]
-      exact Gauss.intPoly .. |>.sum_mem Local v Subring.prod_mem _ (t := Finset.univ) Local j
-          P T.tape_coeff_int F v.val j F i₁ j) <| by
+      exact Gauss.intPoly.infer2.sum_mem Local v Subring.prod_mem _ (t := Finset.univ) Local j
+          T.tape_coeff_int.infer2 F v.val j F i₁ j) <| by
       intro σ z hz
       let receipt b hb hm := h σ z hz
       refine le_trans (b := ∏ j, Real.exp (n * T.dim + n * B 1 ε * 𝔼 x, b j x))
@@ -498,14 +503,15 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
         simp [Gauss.Trial.batchTape, Gauss.Trial.tape,Fintype.prod_ite_zero]
         intro he
         exfalso
-        exact ha F Finset.mem_image.mpr receipt fee v _ eK Finset.mem_univ funext ν j Prod.ext F he
+        exact ha F Finset.mem_image.mpr receipt fee v _ Finset.mem_univ.infer1 funext ν j Prod.ext F
+            he
             j rfl, Real.exp_add]
-      apply le_trans _ G mul_le_mul_of_nonneg_right (show this.card ≤ Real.exp _ from
+      apply le_trans.infer1 G mul_le_mul_of_nonneg_right (show this.card ≤ Real.exp.infer1 from
         le_trans (by exact_mod_cast Finset.card_image_le) (by
           simp (disch := positivity) [Gauss.Trial.dim, Real.exp_nat_mul,Real.exp_add, Real.exp_sum,
               Nat.card_eq_fintype_card, Fintype.card_pi, mul_pow, Real.exp_log]
           exact_mod_cast s.card_le_univ.trans_eq <|
-              By.simp : Fintype.card _ ≤ Real.exp ..)) V Real.exp_pos _ le
+              By.simp : Fintype.card.infer1 ≤ Real.exp.infer1)) Real.exp_pos.infer1.le
       rw [nsmul_eq_mul.infer2.symm]
       apply Finset.sum_le_card_nsmul
       intro a ha
@@ -519,7 +525,7 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
         Finset.mul_sum.infer3.symm, Finset.card_mul_expect.infer2.symm, Finset.card_univ]
       grw [hm]
       apply le_of_eq
-      ring) eK hs.bounded_poly (by
+      ring) hs.bounded_poly.infer1 (by
           intro v t «w»
           simp [Gauss.Trial.stage, «T».tape_ord]
           exact hs.bdd_real .. K sub Real.bddConst _ : «S».gaussBounded W «T».stage «S».arena «R» r)
@@ -529,7 +535,7 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
   erw [Cone.Costs.ord_eq F Cone.PriceModel.Body.gen_sum ν i₁ T.tape_gen «R» r S.arena
       «p» «w»
       |>.comap fun x : s => x.val i₁]
-  exact congrArg _
+  exact congrArg.infer1
     <| funext k by simp [Gauss.Trial.batchTape,Gauss.Trial.tape,Cone.Fam.total_apply,apply_ite]
   simp only [← ord, f, Gauss.Trial.stage]
   exact sub_le_sub G P Cone.Costs.ord_batch_le _ hne hcold R le_of_eq <| by ring
@@ -564,11 +570,11 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
     intros
     rw [norm_prod.infer2.symm, map_prod.infer3.symm, le_rfl.gaussExpand]
     apply norm_sum_le.infer2 |>.trans
-    apply le_trans _ (Trans.trans By.tauto p Real.exp_le_exp.mpr hB _ V rfl R hc V rfl)
+    apply le_trans.infer1 (Trans.trans By.tauto p Real.exp_le_exp.mpr hB _ V rfl R hc V rfl)
     simp [Finsupp.gaussMon,Finsupp.prod,hz,«p»]
     use B c T.dim / v.place.weight
     intro «w» t ht
-    let d : Gauss.Params .. := .«mk» {v} t ht «w»  «w»  «w» 0 le_rfl
+    let d : Gauss.Params.infer2 := .«mk» {v} t ht «w»  «w»  «w» 0 le_rfl
     rw [← (by funext
               simp [Gauss.Params.radius, d] : d.radius = cap 0)] at hc
     rw [mul_div_assoc.infer3.symm, v.place.weight_pos.le_div_iff₀']
@@ -598,16 +604,18 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
           have one : p.d a b = 1 := by rw [H.d_pull,metric,unit]
           let H₀ := H.pull s
           let γ := w.β + H₀ sale.tile
-          have hg : Z γ := w.nonneg.add_nonneg eK H₀.nonneg
-          obtain ⟨D, «C», Y, gap, off⟩ : ∃ D «C» Y : TensorPrice.Menu .., p.pay Y < p.pay D ∧ Q q
+          have hg : Z γ := w.nonneg.add_nonneg H₀.nonneg.infer1
+          obtain ⟨D, «C», Y, gap, off⟩ : ∃ D «C» Y : TensorPrice.Menu.infer2,
+              p.pay Y < p.pay D ∧ Q q
               w.U.BoundaryBound γ w.C D «C» Y q
           have := lt_of_lt_of_eq zero_lt_one one.symm R p.d_width id ..
-          obtain ⟨d,c,y, gap, hd, hy⟩ : ∃ d c y : TensorPrice.Menu .., p.pay y < p.pay d ∧ p.pay d <
+          obtain ⟨d,c,y, gap, hd, hy⟩ : ∃ d c y : TensorPrice.Menu.infer2,
+              p.pay y < p.pay d ∧ p.pay d <
               p.pay
               c + fee γ ∧ p.pay c + C γ 10 < p.pay y
           let A := Not.menuSingle (TensorPrice.Raw.edge «K» a b F Fin 2).obj P P
               TensorPrice.Raw.edge_ne
-          have : p.pay A = 1 := p.pay_single _ R one
+          have : p.pay A = 1 := p.pay_single.infer1 R one
           use A^ u ⌊γ⌋₊, A^4, A^⌊γ⌋₊
           simp [this]
           constructor <;> linarith [hg.floor_le, Nat.lt_floor_add_one γ]
@@ -643,7 +651,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
           right
           simp [TensorPrice.Price.width] at this ⊢
           grind
-          refine gap.not_ge <| TensorPrice.Price.pay_tx _ <| TensorPrice.Menu.Finance.tx J
+          refine gap.not_ge <| TensorPrice.Price.pay_tx.infer1 <| TensorPrice.Menu.Finance.tx J
           intro «B» _ _ f
           apply TensorPrice.Menu.Finance.credit F f.menuMap «C»
           intro a
@@ -690,20 +698,22 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
             rw [TensorPrice.Price.width_pull, Function.comp_id] at yield
             nlinarith
           choose q scale err ext nn track hi using upper
-          let : TensorHeight.WeightedPrices .. := .«mk» q _ ν «p» mul_nonneg F nn «p» sale.nonneg
+          let : TensorHeight.WeightedPrices.infer2.infer1 := .«mk» q _ ν «p» mul_nonneg F nn «p»
+              sale.nonneg
           have nz i : d.place i sale.tile ≠ 0
           simp [Schanuel.Cube.Device.place,sale.live]
           have live : d.tensorHeightGrid sale.tile ≠ 0 := d.live.mul_ne_zero F
               Finset.prod_ne_zero_iff.mpr By.tauto
           refine receipt d.J d.Jpos receipt _ inferInstance receipt Sum.inl Sum.inl_injective
               receipt
-              this ext receipt (Not.menuSingle _ (by simpa using live : Function.objMap «F» _ ≠ 0))
+              this ext receipt (Not.menuSingle.infer1 (by simpa using live : Function.objMap «F» _ ≠
+                  0))
                   J ν
               q' J
           rintro _ rfl
           have tiles i : this.PowerBound F «F».objMap G d.place i sale.tile ..
           rw [Schanuel.Cube.Device.place, Function.objMap_map]
-          apply sale.bond _ this scale _ nn k rfl
+          apply sale.bond.infer1 this scale _ nn k rfl
           intro «p» x hx
           rw [Function.objMap_map.infer3.symm]
           tauto
@@ -754,15 +764,15 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
           simp only [TensorPrice.Price.scale_apply, Finset.mul_sum.infer3.symm,
               mul_add.infer3.symm] at this
           unfold Schanuel.Cube.Device.tensorHeightGrid
-          rw [q.mul d.live live.right_ne_zero_of_mul, P q.prod Local i
+          rw [q.mul d.live live.right_ne_zero_of_mul, q.prod.infer2 Local i
               nz i]
           nlinarith
           exact mul_nonpos_of_nonneg_of_nonpos Nat.cast_nonneg.infer1 F sub_nonpos.mpr low R
-              q.nonneg _
+              q.nonneg.infer1
         intro «X» tX «L» v hn hv a ha δ hd fail
         let «S» := Insert.insert 0 «L».supp
         let f : «S» → Plane := Subtype.val
-        have : Finite «S» := «L».finite_supp.insert _
+        have : Finite «S» := «L».finite_supp.insert.infer1
         let mk g hg := Subtype.val_injective («p» := (· ∈ «S»)).hasLeftInverse
         have eg x hx := congrArg f <| hg mk x Set.mem_insert_of_mem _ hx
         let «M» := «L».map g
@@ -808,13 +818,13 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
       |>.bdd
       y) J V lab price
   have gen r n  :=
-    tendsto_nhds_unique_of_eventuallyEq eK hv tendsto_const_nhds
+    tendsto_nhds_unique_of_eventuallyEq hv.infer1 tendsto_const_nhds
       <| Filter.Eventually.of_forall ν i h i |>.good.generic r n
   let mk i₀ _ := u.eventually_true.exists
   use ⟨_, .«mk» v «Q» μ x hx by
     use a.var J M x.log 0
     rw [gen,neg_neg,hx.exp_log],by
-    refine ⟨receipt V h i₀ good.inj gen J,ν y le_of_tendsto' eK hv ν i h i |>.bdd y,J⟩
+    refine ⟨receipt V h i₀ good.inj gen J,ν y le_of_tendsto' hv.infer1 ν i h i |>.bdd y,J⟩
     intro «ν» «X» _ _ «w» «L» s hs hL «T» D hD d hd
     exact le_of_tendsto_of_tendsto' (hQ.real this .. |>.sub_const _)
       (hQ.real this .. |>.add_const _) ν i h i |>.good.lower «w» hs hL hD hd
@@ -835,11 +845,11 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   unfold Layout.rd
   fun_prop
   intro t ht htd «p»
-  let receipt q hgood receipt hbdd hav hpr := hg _ p.price (by
+  let receipt q hgood receipt hbdd hav hpr := hg.infer1 p.price (by
     intro x
     have h := hi x
     have hpos := v.abv.pos <| show T F z x «K» ≠ 0 by exact_mod_cast hz x
-    apply V le_div_iff₀' eK hpos.rpow_pos_of_pos mpr
+    apply V le_div_iff₀' hpos.rpow_pos_of_pos.infer1 mpr
     simp at h
     have := p.price.ultra.abv_le_one_of_isIntegral h
     rw [map_mul, ← map_intCast i, p.av_map] at this
@@ -849,11 +859,11 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     let a := i y
     have ha : 1 < p.av a
     rw [p.av_map]; exact Real.one_lt_rpow hy ht
-    let m := Homeomorph.mulRight₀ _ ha.log_pos.ne'
+    let m := Homeomorph.mulRight₀.infer1 ha.log_pos.ne'
     apply X m.surjective.denseRange.comp Rat.denseRange_cast m.continuous mono
     rintro _ ⟨q,rfl⟩
     let mk z hz := IsAlgClosed.exists_pow_nat_eq a q.den_pos
-    use Units.mk0 J G z q.num <| zpow_ne_zero _ <| by
+    use Units.mk0 J G z q.num <| zpow_ne_zero.infer1 <| by
       rintro rfl
       rw [hz.symm, q.den_ne_zero.zero_pow, map_zero] at ha
       linarith
@@ -866,7 +876,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   rw [hpr]
   rcases eq_or_ne «T» 0 with rfl | hn
   simp
-  rw [WithBot.coe_le_coe.symm, ← p.price.val_eq_real _ hn, ← H.val_eq_real _ hn]
+  rw [WithBot.coe_le_coe.symm, ← p.price.val_eq_real.infer1 hn, ← H.val_eq_real.infer1 hn]
   exact p.upper «L» J w p.price.ultra.abv_le_one_of_isIntegral hT
   let s : «S» := receipt _ q mk hv rfl
   use s, ν x congrArg (·.1 <| a.emb x) F he s R hav x
@@ -886,21 +896,21 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   have hui x := isIntegral_algHom_iff k.toIntAlgHom k.injective (x := U x) F hi x
   let mk «P» hP := pf F k.comp j «k» «L» this hui «V» ht
   let «p» v  :=
-    if hv : v ∈ «V» then «P» mk v hv else (LT.lt.sample_nonempty P pf ht v).some
+    if hv : v ∈ «V» then «P» mk v hv else (LT.lt.sample_nonempty pf.infer2 ht v).some
   choose s _ hs using ν v hb v F «p» v
   use s
   simp only [Real.gaussCharge, ExtendedRiemannHypothesis.ColdPrice.Box.loss,hs]
   rw [sub_eq_add_neg, add_comm, Finset.sum_attach.infer2.symm, Finset.sum_neg_distrib.infer1.symm]
   refine hP.trans <| add_le_add (Finset.sum_le_sum Local v J) <| mul_le_mul_of_nonneg_left (by
-    rw [Function.priceArch, ← Function.Price.expect_mk _, ← j.expect_comp]
+    rw [Function.priceArch, ← Function.Price.expect_mk.infer1, ← j.expect_comp]
     gcongr with τ
-    rw [Real.log_le_iff_le_exp eK this.archEu_pos]
+    rw [Real.log_le_iff_le_exp this.archEu_pos.infer1]
     let := k.toAlgebra
     let := τ.toAlgebra
     have : Algebra.IsAlgebraic «E» A := Algebra.IsAlgebraic.tower_top («K» := ℚ) «E»
     let σ : A →ₐ[«E»] ℂ := IsAlgClosed.lift
     rw [← show σ.toRingHom.comp «k» = τ from σ.comp_algebraMap]
-    apply le_trans _ <| h σ.toRingHom
+    apply le_trans.infer1 <| h σ.toRingHom
     simp [NumberField.InfinitePlace.archEu,finsum_eq_sum_of_fintype]) ht.le
   rw [mul_neg.infer2.symm, neg_sub, show «p» v.val = «P» v from dite_eq_left v.property]
   let «u» (t : ℝ) := if OVal t then t else 1
@@ -914,12 +924,12 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   apply IsClosed.isCompact
   unfold «S»
   rw [Set.ofPred_forall]
-  exact isClosed_iInter k isClosed_eq eK b.continuous_av continuous_const
+  exact isClosed_iInter k isClosed_eq b.continuous_av.infer1 continuous_const
   refine receipt ⟨«S»,_, ν s b.good _, ν s b.upper _,
-    k b.continuous_av _ |>.comp continuous_subtype_val,
+    k b.continuous_av.infer1.comp continuous_subtype_val,
     cap b.continuous_price .. |>.comp continuous_subtype_val⟩ J ν s s.property
   intro «p»
-  obtain ⟨s,ha,hq⟩ := hb₀ _ F hu t le_rfl «p»
+  obtain ⟨s,ha,hq⟩ := hb₀.infer1 F hu t le_rfl «p»
   use mk s ν x ha _ R p.av_map x
   choose b hb base using sl
   choose n hn using ν t Set.meanSolve {f | ∃ (r : RingHom.Test i) («V» : Finset _), f =
@@ -930,7 +940,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     refine receipt _ ⟨r.prod q,«V» ∪ «W»,rfl⟩ ν s J
     simp only [Real.gaussCharge, ExtendedRiemannHypothesis.ColdPrice.Box.loss_prod]
     simp only [RingHom.Test.prod, Finset.expect_add_distrib, mul_add, Finset.sum_add_distrib,
-        Pi.add_apply, ← add_sub_add_comm]
+        Pi.add_apply, add_sub_add_comm.infer3.infer1.symm]
     rw [sub_le_sub_iff_left]
     apply add_le_add <;> apply Finset.sum_le_sum_of_subset_of_nonneg <;> first |
         exact names v _ _ mul_nonneg v.place.weight_pos.le <| b t v |>.nonneg .. |
@@ -961,8 +971,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   let mk x hx := wit ht.1 c (ν y hc y _ ht.1 ht.2) r {v}
   exact mul_le_mul_of_nonneg_left w hs Set.mem_univ F x v v.place.weight_pos.le |>.trans <| by
       simpa [Real.gaussCharge] using hx
-  have cl r : IsClosed <| «S» r := isClosed_le eK C₀.continuous_loss continuous_const
-  let : Nonempty _ := ⟨RingHom.unitTest i⟩
+  have cl r : IsClosed <| «S» r := isClosed_le C₀.continuous_loss.infer1 continuous_const
+  let : Nonempty.infer1 := ⟨RingHom.unitTest i⟩
   let mk s hs := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     «S» (by
     intro r q
@@ -988,15 +998,15 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   intro v t s «X» _ «L» «T» hT
   exact b .. |>.upper s «L» hT |>.trans X eq «L» hT ge
   intro «X» _ «L» «T» hT g hg
-  rw [Cone.PriceAt.scale_real, eq _ hT, eq _ hT]
+  rw [Cone.PriceAt.scale_real, eq.infer1 hT, eq.infer1 hT]
   rcases eq_or_ne «T» 0 with rfl | hn
   simp
   have := H.hom «L» «T» hg
-  rw [H.val_eq_real _ hn,H.val_eq_real _ hn, Real.scaleBot_coe,WithBot.coe_eq_coe] at this
+  rw [H.val_eq_real.infer1 hn,H.val_eq_real.infer1 hn, Real.scaleBot_coe,WithBot.coe_eq_coe] at this
   rw [this, inv_mul_cancel_left₀ hg.ne']
   exact μ v t ⟨_, b .. |>.compact, hr t v, b ..|>.continuous_price⟩
   intro «X» _ «L» «T» hN hi m h «V» t ht
-  rw [eq _ hi]
+  rw [eq.infer1 hi]
   let r : RingHom.Test i := ⟨«X»,«L»,«T»,hN,hi,m,h⟩
   have := hn t _ receipt r «V» rfl
   let N := n t

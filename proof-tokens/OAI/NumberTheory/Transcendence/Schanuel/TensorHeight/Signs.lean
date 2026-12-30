@@ -169,7 +169,8 @@ variable {«S» «X» Y : Type} [Fintype «X»] [Fintype Y] {«L» : Layout «S�
 theorem _root_.Layout.Pure.mask_pow [Field a] [Fintype «S»] (hm : «L».Pure b) n : ∃ («B»
     :
     Type) (_ : Fintype «B»), Fintype.card «B» ≤ u n ^ Fintype.card «X» ∧ ∃ c : «B» → a, ∃ mask :
-    «B» → FnZ _, (Q z n.tpow b z = S i c i * mask i z) ∧ (Q i «L».pow n K Pure mask i) ∧ R i z mask
+    «B» → FnZ.infer1,
+        (Q z n.tpow b z = S i c i * mask i z) ∧ (Q i «L».pow n K Pure mask i) ∧ R i z mask
     i z = 0 ∨ mask i z = 1 := by
 
   let L r f hf h := hm.factor Finset.univ By.simp
@@ -237,11 +238,13 @@ theorem _root_.TensorHeight.exit_zero x  : IsIntegral ℤ x → Function.tensorH
     rw [Place.finsum_split hg, add_comm] at this
     rw [this.symm, Fintype.sum_sum_type]
     apply add_le_add_left
-    erw [Finset.sum_attach p.selected ν v g v.place, ← finsum_mem_coe_finset, finsum_mem_def]
+    erw [Finset.sum_attach p.selected ν v g v.place, finsum_mem_coe_finset.infer2.symm,
+        finsum_mem_def]
     exact finsum_le_finsum F hg.fun_comp_of_injective Place.fin_injective
       F p.selected.finite_toSet.subset Set.support_indicator_subset <|
       Set.le_indicator (cap le_rfl) Local v
-        mul_nonpos_of_nonneg_of_nonpos V Place.weight_pos _ le G Real.log_nonpos eK v.abv.nonneg F
+        mul_nonpos_of_nonneg_of_nonpos Place.weight_pos.infer1.le G Real.log_nonpos
+            v.abv.nonneg.infer1 F
             v.abv_le_one mk x hi : Z S t g F TensorHeight.LocalIndex.tensorHeightPlace t).trans <|
         Finset.sum_le_sum Local t J
   have := Real.log_le_log F t.tensorHeightPlace.abv.pos hx F h t
@@ -286,7 +289,8 @@ theorem _root_.TensorHeight.LocalIndex.LocalBound.sum {«u» : Y → k} (h : Q y
   cases t
   intro
   rw [Finset.sum_apply]
-  exact FinPlace.finite_sum _ ν y h .. R LE.le.two_mono w le_add_of_nonneg_right Tensor.bits_nonneg
+  exact FinPlace.finite_sum.infer1 ν y h .. R LE.le.two_mono w le_add_of_nonneg_right
+      Tensor.bits_nonneg
       _
   rename_i v
   refine le_trans J <| (Finset.sum_le_sum (s:=Finset.univ) Local y h y).trans J
@@ -363,7 +367,8 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.prod : Q → W'.LocalExpan
     r j s i, «W» r j → W' s i → tail M r s → W'' M r s B j i) → W''.LocalExpansion F «L».prod A F
         v.tensorTmul z B a a' B b b' := by
   rintro ⟨hv, «u», hu, h⟩ ⟨hz, u', hu', h'⟩ hw
-  refine ⟨k hv.infer1 K mul hz _, _, TensorHeight.tax_add .. |>.le.trans F hu.add_le_add hu', ν t J⟩
+  refine ⟨k hv.infer1 K mul hz _, _, TensorHeight.tax_add.infer2.le.trans F hu.add_le_add hu',
+      ν t J⟩
   let receipt I tI receipt hi «w» receipt i e g := h t
   let receipt «J» tJ receipt hj w' receipt j e' g' := h' t
   refine ⟨I × «J», inferInstance, J, ν «p» Function.tensorTmul F «w» «p».1 F w' «p».2, ν «p» i «p».1
@@ -380,12 +385,12 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.prod : Q → W'.LocalExpan
   intro
   simp
   rw [TensorHeight.two_add]
-  apply mul_le_mul eK h eK h' By.simp By.positivity
+  apply mul_le_mul h.infer1 h'.infer1 By.simp By.positivity
   rw [TensorHeight.LocalIndex.LocalBound, Function.Price.archEu_tmul, TensorHeight.two_add]
   apply h.mul_le_mul h' Function.Price.archEu_nonneg.infer2 By.positivity
   intro hn
-  change tail M (Layout.rawOf ..).obj (Layout.rawOf ..).obj at hn
-  exact P P hw F hW hn.left_ne_zero_of_mul F hW' hn.right_ne_zero_of_mul hn
+  change tail M Layout.rawOf.infer2.obj Layout.rawOf.infer2.obj at hn
+  exact hw.infer2.infer2 F hW hn.left_ne_zero_of_mul F hW' hn.right_ne_zero_of_mul hn
 theorem _root_.TensorHeight.WeightTest.LocalExpansion.comap (h : Q) (e : Y ≃ «X») : A.Local «L» e →
     «W».LocalExpansion A J W v e a b := by
   intro he
@@ -434,10 +439,10 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit : Q → Z b → Z a' 
   refine le_trans (b := S i T V «R» i card ℝ) J <| (Finset.sum_le_sum Local t le_trans J <| hi
       t).trans J
   exact_mod_cast Finset.card_biUnion_le
-  exact_mod_cast Finset.card_image_le.trans <| Finset.card_le_univ _
+  exact_mod_cast Finset.card_image_le.trans <| Finset.card_le_univ.infer1
   rw [Finset.sum_const,nsmul_eq_mul]
   gcongr
-  exact Tensor.card_le_rpow_bits _
+  exact Tensor.card_le_rpow_bits.infer1
   grind
   intro f hf hz
   have := (hf · inferInstance |>.1)
@@ -449,7 +454,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit : Q → Z b → Z a' 
   by_cases hne : V «L».rawOf G «w» t i obj = 0
   simp [show K «w» t i from TensorPrice.Raw.obj_zero.mp hne]
   apply hz; grind
-  apply TensorHeight.exit_zero («u» · + B b a') _ <| IsIntegral.sum _ Local x this x
+  apply TensorHeight.exit_zero («u» · + B b a') _ <| IsIntegral.sum.infer1 Local x this x
       K mul hv x
   rw [TensorHeight.tax_add, Real.tax_const]
   linarith
@@ -464,7 +469,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit : Q → Z b → Z a' 
   | inl w' =>
     refine w'.val.finite_sum (ν x J) R LE.le.two_mono p le_add_of_nonneg_right By.positivity
     simp
-    exact mul_le_of_le_one_left eK w'.val.abv.nonneg F w'.val.abv_le_one V F this x R h x
+    exact mul_le_of_le_one_left w'.val.abv.nonneg.infer1 F w'.val.abv_le_one V F this x R h x
   | inr σ =>
     change σ _ ≤ _
     rw [← σ.norm_embedding_eq, map_sum, TensorHeight.two_add, mul_comm]
@@ -472,7 +477,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit : Q → Z b → Z a' 
         TensorHeight.LocalIndex.LocalBound.arch_iff h) By.positivity)
     simp [Finset.mul_sum, map_mul]
     gcongr
-    exact (hf _ inferInstance).2 σ.embedding
+    exact (hf.infer1 inferInstance).2 σ.embedding
   rw [nsmul_eq_mul, add_left_comm, TensorHeight.two_add b]
   exact mul_le_mul_of_nonneg_right F hi t By.positivity
 end
@@ -536,11 +541,12 @@ lemma _root_.Function.IntegralEntries.of_fits : «σ».IntegralEntries → (Q t
   use «X», inferInstance, «L», «σ», .refl _, 0
   intro n
   simp [Nat.tensorHeightCharge]
-  apply TensorHeight.WeightTest.LocalExpansion.trivial (v := n.tpow «σ») (k IsIntegral.prod _ cap hv
+  apply TensorHeight.WeightTest.LocalExpansion.trivial (v := n.tpow «σ») (k IsIntegral.prod.infer1
+      cap hv
       _) ν t by simpa using TensorHeight.LocalIndex.LocalBound.pi (Y := n.Fin) k g t
   intro i
   simp
-  change P.price i (Layout.rawOf .. |>.power n).obj ≤ _
+  change P.price i (Layout.rawOf.infer2.power n).obj ≤ _
   simp
 lemma _root_.TensorHeight.WeightedPrices.PowerBound.one : «P».PowerBound 1 0 k 0 := by
   apply (Function.IntegralEntries.of_fits F Function.const.infer1 isIntegral_one receipt
@@ -641,7 +647,7 @@ lemma _root_.Cyclic.Shape.Root.conj_ne : conj «w» ≠ «w» := by
   have : μ x = -1
   exact_mod_cast h
   nlinarith
-def _root_.Cyclic.Shape.Root.conj := V h.cases eK h.map resolve_left h.conj_ne
+def _root_.Cyclic.Shape.Root.conj := V h.cases h.map.infer1 resolve_left h.conj_ne
 end
 def _root_.Function.shapeQ (y : S → ℂ) := μ S mk y + μ ‖y 1‖
 lemma _root_.Ne.Q_pos : tail y → OVal Function.shapeQ y := by
@@ -757,7 +763,7 @@ lemma _root_.Weighted.total_log x : Real.Total (Real.log <| ·.abv x) <| -𝔼 �
   have := Place.product_formula x
   erw [Place.finsum_split <| h.mul_right Place.weight] at this
   simpa
-  exact Option.finite_base .. |>.subset μ v hv Classical.byContradiction J w hv ite_eq_right
+  exact Option.finite_base.infer1.infer1.subset μ v hv Classical.byContradiction J w hv ite_eq_right
 theorem _root_.Real.Total.eq_sum (hf : a.Total f) s (hs : ∀ v ∉ s, K f v) : a = L v s M
     v.place.weight F f v := hf.eq ▸ finsum_eq_sum_of_support_subset.infer1 μ v hv by_contra ν h
         By.simp_all
@@ -1118,7 +1124,7 @@ theorem _root_.Function.Light.hasMean : f.gaugeMean.HasMean f := By.tauto
 omit hf
 variable {g : Place «K» → ℝ} {a b} (hf₁ : Real.HasMean f a) (hg : Real.HasMean g b)
 def _root_.Real.HasMean.le (h : Q v f v ≤ g v) : a ≤ b := by
-  rw [← hf₁.eq, ← hg.eq]
+  rw [hf₁.eq.symm, hg.eq.symm]
   exact finsum_le_finsum hf₁.light.hasFiniteSupport.mul_right.infer1
     hg.light.hasFiniteSupport.mul_right.infer1
     ν v mul_le_mul_of_nonneg_left h.infer1 v.weight_pos.le
@@ -1132,7 +1138,7 @@ theorem _root_.Real.hasMean_arch : Real.HasMean J S v F Place «K» F v.gaugeArc
 def _root_.Real.HasMean.add : Real.HasMean (ν v f v + g v) B a b := by
   use hf₁.light.hasFiniteSupport.add hg.light.hasFiniteSupport
   simp [← hf₁.eq, ← hg.eq, Function.gaugeMean, mul_add]
-  exact finsum_add_distrib eK hf₁.light.hasFiniteSupport.mul_right eK
+  exact finsum_add_distrib hf₁.light.hasFiniteSupport.mul_right.infer1 eK
       hg.light.hasFiniteSupport.mul_right
 theorem _root_.Real.HasMean.const_mul c (hf : a.HasMean f) : Real.HasMean (c * f ·) <| c * a := by
   use hf.light.hasFiniteSupport.mul_right.infer1

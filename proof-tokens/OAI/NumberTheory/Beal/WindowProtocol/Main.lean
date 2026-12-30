@@ -79,7 +79,7 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   have : OVal ‖σ V P.win i d‖
   simp [P.win.infer1.ne]
   rw [Cone.Env.Mux.rad, mul_sub, mul_sub, mul_div_cancel₀.infer1 By.norm_num,
-    Real.exp_sub, Real.exp_sub, Real.exp_log Sensor.prob_pos.infer2, two_mul eK Real.log,
+    Real.exp_sub, Real.exp_sub, Real.exp_log Sensor.prob_pos.infer2, two_mul Real.log.infer1,
     Real.exp_add, sq, this.exp_log, div_mul_cancel₀.infer1 By.positivity]
   have auxLemma σ : 𝔼 x : P.Assign b, μ ‖σ <| P.carrier Bool.true i j x.1‖ ≤
     μ ‖σ V P.win i d‖ * RingHom.muxMoment F P.win i σ
@@ -180,12 +180,12 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
       F f n
   refine Eq.trans_le (Ultrafilter.Asymptotic.mk_sub.infer2 R congrArg₂.infer1 L h 0 <| h
       (Function.powerPriceCharges P₁.weight α · ε)) ?_
-  simp_rw [Function.Rig.price_eq (f := 0) _ eK S₁.generic_lab _ k rfl,
-      Function.Rig.price_eq.infer1 eK S₁.generic_lab _ T Function.charges_zero]
+  simp_rw [Function.Rig.price_eq (f := 0) _ S₁.generic_lab.infer1 _ k rfl,
+      Function.Rig.price_eq.infer1 S₁.generic_lab.infer1 _ T Function.charges_zero]
   let : Z.I → v.resPrime.LocalModel S₁.B := Z.coldLab v |>.lab
   let z j := S₁.arena.vars w P₁.Assign Z.b j G Real.powerPriceWt «Q» F Z.b j
   have hz j s i : V this j av W z j s i < Real.exp J M _
-  refine Eq.trans_lt (S₁.generic_lab _ ..) J
+  refine Eq.trans_lt (S₁.generic_lab.infer1 ..) J
   simp [neg_lt_neg_iff]
   exact div_lt_div_of_pos_right By.tauto <| Z.b_pos_real j
   rw [Finset.mul_sum, map_sum]
@@ -204,7 +204,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
         separates |>.add_right _,
        «R» _ |>.signal_typed eK P P P₁.rig_typed ..,
        V «R» F Z.b j av_signal_lt _ S₁.arena.emb _ s Real.exp_pos.infer1 <| By.tauto,
-       By.simp, P Function.charges_mono F Z.b_pos_real j hε.le _, by
+       By.simp, Function.charges_mono.infer2 F Z.b_pos_real j hε.le _, by
          intros
          unfold Function.powerPriceCharges
          rw [Finset.mul_expect.infer3.symm]
@@ -214,7 +214,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
     rw [Real.powerPriceG, Real.lossRate, P₁.weight_pos s K ne'.log_mul By.positivity, Real.log_exp]
     ring : Real.powerPriceG _ fee 0 F P₁.weight s = P₁.weight s *
         α.lossRate)] at this
-  apply Eq.trans_le _ p this.trans_eq _
+  apply Eq.trans_le.infer1 p this.trans_eq _
   all_goals
     congr with j
     unfold Function.Rig.charge Function.Rig.body
@@ -224,11 +224,11 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   dsimp at hg
   erw [ hg j,add_right_comm]
   congr 1
-  erw [add_right_comm, Cone.up_zero,  ← Cone.PriceModel.Body.view_sup,
+  erw [add_right_comm, Cone.up_zero,  Cone.PriceModel.Body.view_sup.infer1.infer2.symm,
       sup_eq_left.mpr]
   congr 1
   grind [Finset.sum_congr]
-  exact (show «R» _ |>.tap.Has .. from cap names h eK congrArg V «R» _ tap_zero).copy_le
+  exact (show «R» _ |>.tap.Has .. from cap names h congrArg.infer1 «R».infer1.tap_zero).copy_le
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
@@ -277,7 +277,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   intro hg
   have aux («P» : A.Mux «K» «J» D N) {h} hh : Function.Tracks (ν «T» P.frozen h 0 0
       Bool.true «Z» «T» - P.frozen h 0 0 Bool.false «Z» «T») _
-  simp  [P P P.frozen_eq _ hs v]
+  simp  [P.frozen_eq.infer2.infer2 _ hs v]
   exact e.zoomNet «P» F Z.coldLab v S₁.arena rfl J Z «k» S₁.generic_lab _ _ (receipt 1 one_pos k
       one_mul.infer1 |>.symm) hh 0
   apply aux.infer1 F hg.mul_pos one_pos K eq aux «P» one_pos |>.smul hg
@@ -306,7 +306,8 @@ lemma _root_.RingHom.System.Zoom.ice v δ β : Function.Tracks (ν «T» P.froze
   intro ε hε
   rw [V P.frozen_eq.infer2 hs]
   filter_upwards [P.near_bid e v 0 one_pos δ β hε] with «T» ht
-  exact ht Bool.true Z.coldLab.infer1 _ (receipt 1 one_pos k one_mul _ |>.symm) S₁.arena rfl receipt
+  exact ht Bool.true Z.coldLab.infer1 _ (receipt 1 one_pos k one_mul.infer1.symm) S₁.arena rfl
+      receipt
       «k»
       S₁.generic_lab
 variable [UnivBose]

@@ -89,7 +89,7 @@ def _root_.Nat.Primes.Budget.Chart.area_cool {d} : Z d → V X C.rect D t cool d
   have := C.flat hd ht ht'
   rw [← C.len]
   apply Nat.Primes.Budget.Strip.Flat.area
-  use le_max_right ..
+  use le_max_right.infer2
   intro r _
   rw [Nat.Primes.Budget.Strip.cool_apply.infer1 hd']
   by_cases hr : r ∈ C.rel D
@@ -111,7 +111,7 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu :
   jet i t := Ultrafilter.Series.Frame.sweepProbe .. |>.raw
   floor _ _ _ _ _ := Ultrafilter.Series.BProbe.floor.infer1
   ceil _ _ _ ht _ := (V T.ceil_jet w C.wants ht).pull ht _
-  stable i _ a _ _ _ := P P T.stable_jet |>.pull T.literal _
+  stable i _ a _ _ _ := T.stable_jet.infer2.infer2 |>.pull T.literal _
   supply {«W»} _ {t x} hx _ ht _ := by
     have : W.Typed c.I x ∧ W.At 0 x
     clear * - hx
@@ -137,7 +137,7 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu :
         LE.le.bProbeDefect_of_ge, sc By.linarith
         ht',sc hd By.linarith]
     ring
-    exact LE.le.bProbePull_mono _ <| P T.jet_mono _ <| C.mono le_rfl hd ht
+    exact LE.le.bProbePull_mono.infer1 <| T.jet_mono.infer2 _ <| C.mono le_rfl hd ht
   joint {s} {d} y hy inB apart hd hd' := by
     dsimp
     erw [← map_finset_sup T G .«mk» ⟨J F Ultrafilter.Series.BProbe.read _,
@@ -164,7 +164,8 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu :
                 hj h v.emb_inj eq F C.mem.mp h₁ C.mem.mp: (Jets.Sweep.cooled ..).«cap» = ν M
                   _ C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
     grind
-    exact Finset.sup_le μ i hi P Ultrafilter.Series.BProbe.cool_le R Trans.trans P P T.jet_le_block
+    exact Finset.sup_le μ i hi Ultrafilter.Series.BProbe.cool_le.infer2 R Trans.trans
+        T.jet_le_block.infer2.infer2
         V T.block_mono W C.mono G inB i hi C.height le_rfl
 end
 variable {«L» : v.ScaledModel κ} {«W»} {«P» : v.resPrime.Prism
@@ -182,17 +183,19 @@ local notation "μ" => fee 0 F v.jetsEmb τ
 def _root_.Ultrafilter.Series.Frame.Taper.layer j t := T.jet a.mid (μ) j G S.C.rect D t
 def _root_.Ultrafilter.Series.Frame.Taper.mixed t «u» := S.layer τ 1 t ⊔ S.layer τ 2 «u»
 theorem _root_.Ultrafilter.Series.Frame.Taper.stable t «u» : S.mixed τ t «u» |>.Stable :=
-  ν c Ultrafilter.Series.BProbe.pull_sup .. R sup_le_sup F (P P T.stable_jet) c F (P P T.stable_jet)
+  ν c Ultrafilter.Series.BProbe.pull_sup .. R sup_le_sup F (T.stable_jet.infer2.infer2) c F
+      (T.stable_jet.infer2.infer2)
       c
 theorem _root_.Ultrafilter.Series.Frame.Taper.mixed_le : H.taperFits t «u» → S.mixed τ t «u» ≤
-    S.layer τ 2 H := ν fit sup_le (Trans.trans P eK T.one_le_two V T.jet_mono W S.C.mono le_rfl
+    S.layer τ 2 H := ν fit sup_le (Trans.trans T.one_le_two.infer1.infer2 V T.jet_mono W S.C.mono
+        le_rfl
         By.grind fit.2.2) V T.jet_mono W S.C.mono le_rfl fit.1 By.grind
 theorem _root_.Ultrafilter.Series.Frame.Taper.unit c (hc : G w v.abv τ⁻¹ c) t «u» :
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
   have : ‖P.ev fee 0 _ F P.of c‖ = 1
   simpa  [P.ev_of] using FinPlace.emb_norm .. R hc
   have aux j hj  g : T.C.star _ (T.jet a.mid _ j g) = _
-  apply LE.le.eq_of_cap_le P P eK T.stable_jet
+  apply LE.le.eq_of_cap_le T.stable_jet.infer1.infer2.infer2
   apply le_trans.infer1 <| T.le_cap_star_jet.infer1 Nat.zero_le.infer1 hj p norm_ne_zero_iff.mp
       by positivity g
   simp [T.cap_jet (s := μ) _ Nat.zero_le.infer1 hj, Nat.Primes.Prism.w, this]
@@ -213,7 +216,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply {l r} c (hx : «L».Realize
   have ht := V V hx.untwist.1.mono a.left_le mul F hy.untwist.1.mono a.right_le map W z M c z
   have := hx.untwist.2.mul hy.untwist.2 |>.map μ _ z c*z
   refine Ultrafilter.Series.World.supplies_pull.mpr (M w Ultrafilter.Series.World.supplies_bot.mpr
-      Ultrafilter.Series.World.has_tap.mpr mk eK ht.map this.map.infer1)
+      Ultrafilter.Series.World.has_tap.mpr mk ht.map.infer1 this.map.infer1)
   simp
   refine Ultrafilter.Series.World.Known.supply_lit ht this J
   have hw s hs : X S.C.rect D s Wants G v.jetsFreq κ 0 D s
@@ -223,7 +226,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply {l r} c (hx : «L».Realize
   simp
   have := b.shifts.zero_le
   apply T.gate_one this _ G S.ready.leaf this hx <| S.ready.leaf this hy
-  exact X hw s hs gate ht eK hl.lit_leaf eK hr.lit_leaf
+  exact X hw s hs gate ht hl.lit_leaf.infer1 hr.lit_leaf.infer1
   rcases gate with gate | gate
   apply NumberField.RingOfIntegers.supply_smul (c := a.cut) W S.stable τ t «u»
   exact Ultrafilter.Series.World.supplies_sup.mpr mk W one t By.grind gate.1
@@ -238,7 +241,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply {l r} c (hx : «L».Realize
         exact μ _ hr S.C.rect .. |>.low hr |>.trans S.low]
       apply X T.C.star_anti P F S.stable τ F P.eta_dvd_xi fee 0 _ trans
       rw [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
-  Ultrafilter.Coeff.star_sup, T.kill_one _ Nat.zero_le.infer1, bot_sup_eq]
+  Ultrafilter.Coeff.star_sup, T.kill_one.infer1 Nat.zero_le.infer1, bot_sup_eq]
       exact le_of_eq Res T.cancel
   erw [Ultrafilter.Series.Frame.push_smul]
   exact this.image.congr F V T.compatible c mono μ i hi funext ν «w» congrArg (· * _)
@@ -283,6 +286,7 @@ def _root_.Ultrafilter.Series.Frame.Taper.pack : «L».TaperPack
       exact le_rfl.max_le_max eK w sub_le_sub_right W S.C.mono le_rfl this.1 this.2.1 r
     exact μ τ h Ultrafilter.Series.BProbe.cool_le.infer2 R S.mixed_le τ G fit τ h
     exact cap cap μ h eq False.elim w h v.emb_inj eq
-    exact Finset.sup_le μ τ h P Ultrafilter.Series.BProbe.cool_le R S.mixed_le τ G fit τ h R P P
+    exact Finset.sup_le μ τ h Ultrafilter.Series.BProbe.cool_le.infer2 R S.mixed_le τ G fit τ h R P
+        P
         T.jet_le
     assumption

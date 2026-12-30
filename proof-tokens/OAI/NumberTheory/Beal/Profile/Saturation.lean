@@ -23,7 +23,7 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
     rw [map_sub.infer3.symm, map_mul.infer3.symm, mul_inv_cancel₀ <| By.positivity, map_one,
         sub_self])
   let m z : «L».S i := V F «L».lift_mem z
-  have hπ z : «L».π i (m z) = z := V «L».red_coe _ symm.trans <| «L».red_lift.infer1
+  have hπ z : «L».π i (m z) = z := «L».red_coe.infer1.symm.trans <| «L».red_lift.infer1
   have := V «L».π_eq_zero ((m G (μ) i x - m G (μ) i y) * m ((μ) i (x - y)⁻¹) - (1 + (p.val : «L».S
       i) * m c)) mp
       <| by grind [map_natCast]
@@ -34,9 +34,9 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
   have := «L».ultra.add_eq_right_of_lt «L».av.map_neg <| (this.trans_lt <|
       «L».threshold_lt i).trans_eq h1.symm
   simp [h1] at this
-  exact le_antisymm («L».av_le_one_of_mem G sub_mem By.grind eK «L».lift_mem) <|
+  exact le_antisymm («L».av_le_one_of_mem G sub_mem By.grind «L».lift_mem.infer1) <|
       this.ge.trans
-      <| mul_le_of_le_one_right By.positivity <| «L».lift_av _
+      <| mul_le_of_le_one_right By.positivity <| «L».lift_av.infer1
 
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
 local notation "J" "R" => «L».raster I Profile.Shape.id

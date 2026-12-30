@@ -34,11 +34,11 @@ lemma _root_.Function.Price.move_wire («V» : «X» × _ → «K») a b x z :
   have h x z b «V» :
       p.real F «L».prod W Layout.wire x b R₁ «V» - p.real F «L».prod W Layout.wire x z R₁ «V»
       ≤ _
-  have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod F «L».prod _ comap F
+  have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod «L».prod.infer1 comap F
       Equiv.prodAssoc.infer3.symm.trans Equiv.prodComm.infer2
   ext
   exact and_assoc.symm.trans and_comm
-  simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
+  simpa [hc, p.real_on_comap] using le_abs_self.infer1.trans Res p.move_leg_left
   have := h b x a «V».flipWire
   have := h x z b
   grind [AbsoluteValue.FlexPrice.real, Function.Price.Joint.val_flipWire, Finset.pair_comm]
@@ -85,16 +85,17 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   let «k» := n*«k»
   let r := n*r
   have hf z : p.val F BB z «T» = ↑ B M «k» F f z r
-  rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
-    Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add, mul_assoc]
+  rw [← p.val_comap.infer2 e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
+    Function.comp_id, p.val_tpow, hf, WithBot.coe_nsmul.infer2.symm, nsmul_eq_mul, mul_add,
+        mul_assoc]
   have hs : V BB z₀ supp ⊆ s
   rw [Layout.supp_comap.infer2.symm, ← he]
   intro x hx
-  simp [s, Layout.jointPlaced .. |>.supp_pow n hx]
+  simp [s, Layout.jointPlaced.infer2.supp_pow n hx]
   unfold BB at hf hs
   have hT := ν h WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr h
   have hr z : p.real _ «T» = «k» * f z + r
-  rw [WithBot.coe_eq_coe.symm, ← p.val_eq_real _ hT, hf]
+  rw [WithBot.coe_eq_coe.symm, ← p.val_eq_real.infer1 hT, hf]
   have heq z b : L'.jointPlaced W Function.update z i b = L'.jointPlaced z
   apply L'.map_congr
   rintro (x|j) hj
@@ -144,30 +145,33 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       (he : ↑(«k» * f z₀ + r + «W» {a,b} * Real.log F Nat.card «R») ≤
         p.val F V BB z₀ prod W Layout.wire a b «R» F U f₁ + ↑(«W» s * Real.log 2)) :
       Slopes a b c := by
-    have hU := ν h V WithBot.bot_lt_coe _ not_ge <| he.trans_eq <|
+    have hU := ν h WithBot.bot_lt_coe.infer1.not_ge <| he.trans_eq <|
       WithBot.add_eq_bot.mpr <| .inl <| p.val_eq_bot.mpr h
     cases isEmpty_or_nonempty «B»
     cases hU <| by simp [funext_iff, U]
     let := r + «W» {a,b} * Real.log F Nat.card «R»
     let g z := C G p.real F V BB z prod W Layout.wire a b «R» F U f₁ this / «k»
-    have hg z : p.real .. = «k» * g z + this := sub_eq_iff_eq_add.mp V hk.ne'.mul_div_cancel₀ _ symm
+    have hg z : p.real .. = «k» * g z + this := sub_eq_iff_eq_add.mp
+        hk.ne'.mul_div_cancel₀.infer1.symm
     refine receipt g (J) mk J J
     refine receipt _ inferInstance receipt (Layout.atom F .inr i A |>.prod L' |>.prod <|
         Layout.wire F .inl a F .inl b «R») F U f₁ receipt «k» this mk hk ν z J
     simp only [Layout.jointPlaced, Layout.map_prod, Layout.map_atom]
-    exact p.val_eq_real _ hU ▸ congrArg _ F hg z
-    simp only [p.val_eq_real _ hU, WithBot.coe_add.infer2.symm, WithBot.coe_le_coe] at he
+    exact p.val_eq_real.infer1 hU ▸ congrArg _ F hg z
+    simp only [p.val_eq_real.infer1 hU, WithBot.coe_add.infer2.symm, WithBot.coe_le_coe] at he
     apply hk.mul_le_mul_iff_right₀.mp
     linarith [hg z₀]
     intro z t ht hbt
 
-    have key y : p.real F V (Layout.atom ..).prod F L'.jointPlaced z prod Res Layout.wire F U f₁ ≤
-        p.real (Layout.atom .. |>.prod F L'.jointPlaced z) «T» + «W» .. * Real.log F Nat.card «B»
-        + («W» {a,z i} + «W» {y,b}) * Real.log ..
+    have key y : p.real F V Layout.atom.infer2.prod F L'.jointPlaced z prod Layout.wire.infer3 F U
+        f₁ ≤
+        p.real (Layout.atom.infer2.prod F L'.jointPlaced z) «T» + «W» .. * Real.log F Nat.card «B»
+        + («W» {a,z i} + «W» {y,b}) * Real.log.infer1
     refine Function.Price.move_wire .. R add_le_add J le_rfl
-    rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real _ hU, ← p.val_eq_real _ hT, ←
-      p.val_wire, ← p.val_tmul]
-    refine p.val_le_of_pull_contract F (Layout.atom ..).prod _ (ν q fee fee q.2.1 q.1.1.2 q.2.2)
+    rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real.infer1 hU,
+        ← p.val_eq_real.infer1 hT, ←
+      p.val_wire, p.val_tmul.infer3.infer1.symm]
+    refine p.val_le_of_pull_contract F Layout.atom.infer2.prod _ (ν q fee fee q.2.1 q.1.1.2 q.2.2)
         (ν q f₁ q.1.1.1 q.1.2.1 q.2.2.1 * f₁ q.2.1 q.1.2.2 q.2.2.2) (k cap ν h ⟨mk h.2.1 h.1.1.2,
         h.2.2⟩) G Layout.Pure.mul (Layout.At.pure (s := z i) J) (Layout.At.pure (s := y) J) J J
     intro q q' e
@@ -177,7 +181,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     dsimp
     rw [e.2.1 rfl, e.1.2.2 rfl, e.2.2.2 rfl]
     intro
-    simpa using X mul_le_of_le_one_left eK v.nonneg Res hf₁ trans Res hf₁
+    simpa using X mul_le_of_le_one_left v.nonneg.infer1 Res hf₁ trans Res hf₁
     simp [U, Fintype.sum_prod_type, wire, Finset.mul_sum]
 
     have h := key F z i
@@ -218,7 +222,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     let «u» := (this * t * J C 1 2 ^ ·)
     let localVal := Function.update y i <| x i
     let localVal' := Function.update x i <| y i
-    let avg := μ r (f : FnR _) C this r * f x + C t r * f y + r * (f localVal + f localVal')
+    let avg := μ r (f : FnR.infer1) C this r * f x + C t r * f y + r * (f localVal + f localVal')
     suffices h : Q n f z ≤ avg .. by
       simpa [avg] using ge_of_tendsto' F (By.fun_prop : Continuous ν r avg (this * t *
           r) f).continuousAt.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_lt_one By.norm_num
@@ -229,14 +233,14 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     induction n generalizing f <;> apply le_of_forall_pos_le_add <;> intro ε hε
     · have rest a : f W Function.update z i a ≤ this * f W Function.update x i a + t * f W
           Function.update y i a
-      apply P ih hf <;> grind [p.width_singleton]
+      apply ih.infer2 hf <;> grind [p.width_singleton]
       have := add_le_add F V rest F x i mul_le_mul_of_nonneg_left ht'
         F V rest F y i mul_le_mul_of_nonneg_left ht₀
       simp at this
       obtain ⟨g, _, h, hp⟩ | ⟨g, _, h, hp⟩ := splits hf i F x i F y i z
         (f W Function.update z i F x i - f W Function.update z i F y i) hε
       grind
-      linarith [hp z _ F ht.1.sub_le_self _ <| by
+      linarith [hp z _ ht.1.sub_le_self.infer1 <| by
         simp_all [Finset.pair_comm]]
     · rename_i n hn
       have : «u» n ≤ this * t := mul_le_of_le_one_right By.positivity <| pow_le_one₀
@@ -257,6 +261,6 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   refine joint «L».finite_supp.toFinset J J <| by
     use R₁, inferInstance, «L».map Sum.inr, «T», 1, 0, one_pos
     intro
-    simpa [Layout.jointPlaced, ← Layout.map_comp] using p.val_eq_real _ hT
+    simpa [Layout.jointPlaced, ← Layout.map_comp] using p.val_eq_real.infer1 hT
   grind [Set.piecewise,Finset.pair_eq_singleton,p.width_singleton]
   simp +contextual [modify]

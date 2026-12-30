@@ -124,7 +124,8 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   let := p.scalars «P»
   let s (i : Nat.Primes.LocalModel.ι «B») := (T base F Set «B» ∪ (fun f : ℕ → «B» => f i.prec) ''
       i.2) ∩ this
-  have hs i : s i |>.Finite := V base.finite_toSet.union eK i.2.finite_toSet.image inter_of_left _
+  have hs i : s i |>.Finite := V base.finite_toSet.union i.2.finite_toSet.image.infer1 inter_of_left
+      _
   let «S» i := Subring.closure <| s i
   have hO i : «S» i ≤ this := Subring.closure_le.mpr By.grind
   have hS i := hO i R Nat.Primes.LocalModel.Construction.scalars_le_int.infer2
@@ -136,7 +137,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   let receipt y hy he := hO i x.property
   let receipt f hf hy := hy
   have := Res az hy
-  use f ^ n, hf.pow _, az .. |>.mpr J
+  use f ^ n, hf.pow.infer1, az .. |>.mpr J
   simp_all [pow_le_pow_left₀]
   have := Algebra.finite_iff_isIntegral_and_finiteType.mpr mk
       ⟨Ideal.Quotient.mk_surjective.forall.mpr auxLemma⟩ Algebra.FiniteType.of_surjective
@@ -160,7 +161,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   let := X ZMod.castHom F ringChar.dvd (by simpa using p.cast_pow «P» le_rfl 1) W p.RingAt «P»
       le_rfl 1 toAlgebra
   exact isIntegral_trans.infer1 (by
-    refine receipt eK f.primPart.map J by
+    refine receipt f.primPart.map.infer1 J by
       rw [aeval_map_algebraMap]
       simp [*]
     intro h
@@ -189,7 +190,7 @@ def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.Pri
             κ) (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : FinPlace.ScaledModel v κ := by
   have hp z : V «P» z av v.resPrime.val < 1
   rw [← map_natCast emb, av_emb]
-  exact Real.rpow_lt_one eK v.abv.nonneg v.abv_resPrime_lt_one <| t_pos z
+  exact Real.rpow_lt_one v.abv.nonneg.infer1 v.abv_resPrime_lt_one <| t_pos z
   exact {
     «B», emb, I, «u»
     lab i := (P Nat.Primes.exists_of_price F hp i hq _).choose.withPrice («P» i) By.grind

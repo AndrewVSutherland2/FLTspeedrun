@@ -237,10 +237,9 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal r) (hL : OVal x) (hf : Differe
   have := hf.deriv Metric.isOpen_ball |>.div hf hn
   let receipt g hc0 hg := this.isExactOn_ball.with_val_at s 0
   have hgd : DifferentiableOn .. := μ «w» hw hg «w» hw |>.differentiableAt.differentiableWithinAt
-  let receipt a ha he := logDeriv_eqOn_iff hf hgd.cexp Metric.isOpen_ball (convex_ball
-      ..).isPreconnected By.simp hn <| by
+  let receipt a ha he := logDeriv_eqOn_iff hf hgd.cexp Metric.isOpen_ball
+    Metric.isPreconnected_ball By.simp hn <| by
     intro «w» hw
-    symm
     simp [logDeriv_apply, hg «w» hw |>.cexp.deriv]
   have hre «w» hw := by
     have := hb «w» hw
@@ -263,12 +262,14 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal r) (hL : OVal x) (hf : Differe
     have := Complex.borelCaratheodory_zero hL By.fun_prop (μ «u» hu hre.infer1 <| this hu) hR
       F mem_ball_zero_iff.mpr By.linarith By.simpa
     simp at this
-    exact this.trans <| V div_le_iff₀ By.linarith mpr
-      <| mul_le_mul_of_nonneg_left By.linarith By.positivity
+    apply this.trans
+    rw [div_le_iff₀ By.linarith]
+    gcongr
+    linarith
   apply X hg z F hsub this deriv ▸ show 16 * x / r = 4 * x / J C r 4
       by ring ▸ Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ By.positivity
   intro «w» hw
-  rw [Metric.mem_closedBall, dist_eq_norm_sub]
+  simp [dist_eq_norm_sub]
   linarith [hnorm z this, hnorm «w» hw, norm_sub_le F g «w» <| g z]
 structure _root_.Real.Large («L» : ℝ) where
   one : 1 ≤ «L»
@@ -314,8 +315,7 @@ lemma _root_.Real.Large.primeEstimateRatio_bound : 1 + r.primeEstimateWidth ≤ 
     PrimeEstimate.growth_A.lseries_lap _ G Function.const _ zero_le_one (by
       simp [Real.primeEstimateA]) hs
   intro
-  norm_cast
-  exact ArithmeticFunction.abs_moebius_le_one
+  exact_mod_cast ArithmeticFunction.abs_moebius_le_one
   rw [mul_div_assoc.infer3.symm, le_div_iff₀ (sub_pos.mpr hs)] at hL
   let localVal := r.exp * ‖s.primeEstimateF‖
   have : 140 ≤ localVal
@@ -323,7 +323,7 @@ lemma _root_.Real.Large.primeEstimateRatio_bound : 1 + r.primeEstimateWidth ≤ 
     rw [div_le_iff₀ By.norm_num]
     apply (h.width_pos.le.pow_le_pow_left₀
       (show r.primeEstimateWidth ≤ C s.re 1 by linarith) 2).trans
-    simpa [sq] using hL : r.primeEstimateWidth^2 / 2 ≤ ‖s.primeEstimateF‖)
+    linarith : r.primeEstimateWidth^2 / 2 ≤ ‖s.primeEstimateF‖)
     By.positivity By.positivity
   have := h.pos
   unfold Real.primeEstimateWidth
@@ -366,8 +366,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   let c : ℂ := mk B 1 r.primeEstimateWidth z.im
   have : Dist.dist z c ≤ 2 * r.primeEstimateWidth
   rw [Complex.dist_eq]
-  apply Complex.norm_le_abs_re_add_abs_im.infer1 |>.trans
-  grind [Complex.sub_re, Complex.sub_im]
+  grind [Complex.norm_le_abs_re_add_abs_im, Complex.sub_re, Complex.sub_im]
   have hn «w» (hw : «w» ∈ Metric.ball c M 8 r.primeEstimateWidth) : «w».primeEstimateF ≠ 0
   have := hw.disk_re
   have : |«w».im| ≤ 2 * r.primeEstimateHeight
@@ -454,7 +453,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
           he le_of_not_gt ν hg LT.lt.F_ne F hc'.trans hg he) W
           h.primeEstimateRatio_bound By.grind By.grind hi
       have := Complex.re_le_norm <| 1/C c 1
-      rw [norm_div, NormOneClass.norm_one, one_div] at this
+      rw [norm_div, NormOneClass.norm_one] at this
       rw [hc'.W_eq,Complex.sub_re]
       grind [Metric.mem_ball]
     have h₂ := (strip t By.grind).2 «w»
@@ -571,7 +570,6 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   simp [f, Complex.norm_exp]
   apply (mul_le_mul F V Real.exp_le_exp.mpr hr trans Real.exp_one_lt_three.le F hk
       v norm_nonneg.infer1 <| By.norm_num).trans
-  simp [b]
   grind
   have : (Real.exp J M x * x.smooth :) = |(2*π)⁻¹| • ∫ v , f mk b v
   have auxLemma t : 𝓕 conv t = Complex.primeEstimateKernel mk b 2*π*t
@@ -580,7 +578,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   congr
   funext x
   simp [weight,smul_eq_mul,Set.indicator]
-  split_ifs <;> try simp_all
+  split_ifs <;> simp_all
   rw [mul_left_comm,Complex.exp_add.infer2.symm,Complex.mk_eq_add_mul_I]
   push_cast
   ring
@@ -608,10 +606,10 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
     push_cast
     ring_nf: (Real.exp _ * Real.smooth x :) = Complex.exp M C b 1 x * conv x),←
         hU.fourierInv_fourier_eq (by
-    simpa [funext auxLemma] using hK.comp_mul_left' <| by positivity) w
+    simpa [funext auxLemma] using hK.comp_mul_left' <| By.positivity) w
         (Complex.continuous_ofReal.comp G intervalIntegral.continuous_primitive (μ a b
-            Chebyshev.psi_mono.comp Real.exp_monotone K intervalIntegrable.sub by simp) 0
-                K continuousAt.mul by fun_prop).congr this.eventually_ge_nhds.mp F
+            Chebyshev.psi_mono.comp Real.exp_monotone K intervalIntegrable.sub By.simp) 0
+                K continuousAt.mul By.fun_prop).congr this.eventually_ge_nhds.mp F
                 Filter.Eventually.of_forall μ _ h V hu h
         symm, Real.fourierInv_eq',
     MeasureTheory.integral_const_mul.infer2.symm,
@@ -620,7 +618,6 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   funext
   unfold f
   rw [auxLemma,smul_eq_mul,mul_assoc.infer3.symm,Complex.exp_add.infer2.symm]
-  congr
   rw [Real.inner_apply,Complex.mk_eq_add_mul_I]
   push_cast
   ring
@@ -733,7 +730,7 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
   filter_upwards [Filter.eventually_ge_atTop 0, tendsto_sqrt_atTop.const_mul_atTop this
       |>.eventually («p» := Real.Large) <| by
     filter_upwards [Filter.eventually_ge_atTop 1,
-      Real.tendsto_exp_div_pow_atTop 2 K eventually Filter.eventually_ge_atTop _] with «L» hL hh
+      Real.tendsto_exp_div_pow_atTop 2 K eventually_ge_atTop _] with «L» hL hh
     use hL, le_div_iff₀ By.positivity hh] with x hx' h
   generalize he : 1/10^6 * √x = «L» at h ⊢
   have hx : x = 10^12 * «L»^2 := By.grind
@@ -745,9 +742,7 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
     ring_nf : √this = exp X x 2),log_exp,mul_right_comm] at hz
   let localVal := x-2*«L»
   have : |Chebyshev.psi this - Chebyshev.theta this| ≤ localVal.exp
-  apply V hz.trans G mul_le_mul_of_nonneg_right (show 2*x ≤ «L».exp
-      by nlinarith [h.big]) By.positivity trans
-  rw [exp_add.infer2.symm, exp_le_exp]
+  grw [hz, show 2*x ≤ «L».exp by nlinarith [h.big], exp_add.infer2.symm, exp_le_exp]
   nlinarith
   calc
     _ ≤ |Chebyshev.theta _ -  _| + |x.primeEstimateError| := abs_sub_le.infer3
@@ -784,12 +779,10 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
         constructor <;> apply hd.le_of_mul_le_mul_left
         have := (By.linarith : x - d ≤ x).integral_mono_on Res hi intervalIntegrable_const
           μ t ht aux ht.2 this By.grind
-        clear aux
         simp [e] at this
         grind
         have := this.integral_mono_on intervalIntegrable_const Res hi
           μ t ht sub_le_iff_le_add.mpr <| aux ht.1 ht.2 By.grind
-        clear aux
         simp [e] at this
         grind
     _ ≤ «L».exp * localVal.exp := by nlinarith [h.exp, localVal.exp_pos]

@@ -222,14 +222,12 @@ def _root_.Nat.system («Q» : ℕ) : Q₁.System 4 Q₁.roundHeader Separator.R
     exact show 4 = ∑ _t : Port, 1 by
         simp ▸ sum_le_sum Local t by split <;> omega, Separator.Round.Check «Q»⟩
 variable {«V»} [Fintype «V»] («G») («p» : «V» → M₁.Fin) («Q» h)
-abbrev _root_.Map.roundTotal := Map.tot F M₁.system «Q» «G» «p» <| h ∘ «p»
 abbrev _root_.Nat.roundSums «M» := Nat.sumScheme «M» 4
 abbrev _root_.Nat.roundLabel := Nat.SumScheme.Label «G».roundSums F Nat.roundHeader «G»
     Separator.Round.Stat
 def _root_.Separator.Round.merge (r : M₁.roundLabel) := r.1.1
 def _root_.Separator.Round.Test : Env (M₁.Fin × M₁.Fin × M₁.roundLabel) → Prop :=
     Nat.SumScheme.blockTest.infer1 F M₁.system «Q»
-def _root_.Separator.Round.expn := 1028 + 30 * 3074
 end
 abbrev _root_.Nat.separatorLabel t := R F Fin u t Q₁.Fin × R t.Fin F Nat.roundLabel Q₁
 variable {t «V»} [Fintype «V»] («G» n)
@@ -272,7 +270,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
     (Q i Nat.roundHeader.targetsOf F h i = «G».separatorTargets «p» i) ∧
     Map.Rule «G» «p» «Q» (h · |>.1)
   have auxLemma i s :
-    «G».roundTotal «p» «Q» h i F Option.some s =
+    Map.tot F M₁.system «Q» «G» «p» (h ∘ «p») i F Option.some s =
       S j if Fin.counts «Q» i F h i j F h j s then Map.separatorWt «G» «p» i j else 0
   rw [Map.hist.infer3.infer1]
   refine rfl.sum_congr Local v J
@@ -355,7 +353,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
       (hw ·)
   simpa [vc] using small «p» i
   choose b hb uniq using each
-  let a v := b _ mk v rfl
+  let a v := b.infer1 mk v rfl
   simp_rw [Separator.Block.checks_iff]
   refine receipt a (ν i J) μ a' h funext (uniq.infer2 h.infer1 ⟨·, rfl⟩)
   have : (a ·.val) = b i
@@ -380,7 +378,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
       «p»).exists
   have step «p»  := (sol .. |>.mp <| valid «p»).2.2.2.step
   have base : Map.Led «G» n n
-  refine ⟨names i x y J, by tauto⟩
+  refine ⟨names i x y J, By.tauto⟩
   have  := Subtype.ext w hn x.property.trans y.property.symm
   simp_all
   have led {«p» f} (h : Map.Step «G» «p» «Q» f) (hp : Map.Led «G» n «p») : Map.Led «G» n (f <|
@@ -436,7 +434,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   exact congrArg Separator.Round.merge W rd i ih v
   funext v
   exact Prod.ext (funext ν i all i v) (funext ν i rd i all.infer1 v)
-  use .intro s (ν v mk rfl by tauto) only
+  use .intro s (ν v mk rfl By.tauto) only
   intro «w» hw
   rw [only «w» hw]
   let z := this
@@ -453,8 +451,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   induction i
   simp
   rename_i i _
-  have := hy B j i <| by omega
-  have := Nat.mul_le_mul_left i <| by omega
+  have := hy B j i <| By.omega
+  have := Nat.mul_le_mul_left i <| By.omega
   grind
   suffices ∀ b' ≤ b, J B b' * this _ ≤ x 0 from this b le_rfl
   intro b' hb'
@@ -462,8 +460,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   simp [this]
   rename_i b' ih
   rw [pow_succ, mul_assoc, Nat.mul_succ]
-  refine le_trans G Nat.mul_le_mul_left _ J <| ih <| by omega
-  have := iter M 4096 b' 4096 <| by omega
+  refine le_trans G Nat.mul_le_mul_left _ J <| ih <| By.omega
+  have := iter M 4096 b' 4096 <| By.omega
   omega
   have dc («p» : U) (f : M₁.Fin → M₁.Fin) i :
     «G».separatorDegree (f <| «p» ·) i =
@@ -481,7 +479,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n)
   have : Separator.vol n i ≤ 1
   simp  [Separator.vol,   card_le_one_iff]
   grind
-  exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| dl .. |>.trans <| by omega) this
+  exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| dl .. |>.trans <| By.omega) this
   rename_i t ih
   have hf := step F z t
   let f := (h F z t · |>.1)
@@ -618,13 +616,13 @@ def _root_.LE.le.separatorScheme M₁ «Q» b {a «K»}: ν a ≤ «Q» → 4 * 
         exact «G».certificate n hn «Q» b ha hb hK |>.2
 theorem _root_.HasSeparator.assemblyStep : HasSeparator where
   scheme a := by
-    have auxLemma «M» t : Nat.card F «M».separatorLabel t ≤ B «M» 2^ B u t M Separator.Round.expn t
+    have auxLemma «M» t : Nat.card F «M».separatorLabel t ≤ B «M» 2^ B u t M (1028 + 30 * 3074) t
     rw [Nat.card_prod, Nat.card_fun, Nat.card_fun,
       Nat.card_fin, Nat.card_fin, Nat.card_fin, pow_add B «M» 2, pow_mul]
     gcongr
     omega
-    rw [Nat.card_prod, Nat.card_fun, (By.norm_num : Nat.card Separator.Round.Stat = 3074),
-        Separator.Round.expn, pow_add, pow_mul]
+    rw [Nat.card_prod, Nat.card_fun, (By.norm_num : Nat.card Separator.Round.Stat = 3074), pow_add,
+        pow_mul]
     apply Nat.mul_le_mul
     simp
     rw [show 1028 = 1 + B 1 B 2 1024 from rfl, pow_add, pow_add, pow_add, pow_one]

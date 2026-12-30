@@ -56,7 +56,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     T(t).UB J μ F J eK M J p G Max.max 0 t := by
   intro hl hq hs hA h
   rcases le_or_gt t 0 with ht | ht
-  simp [max_eq_left ht, ← Ultrafilter.Series.Read.le_iff_ub_zero]
+  simp [max_eq_left ht, Ultrafilter.Series.Read.le_iff_ub_zero.symm]
   exact names «W» x hx Ultrafilter.Series.World.sees_tap.mpr mk hx.assigns hx.assigns.zero.cool <|
       By.simpa
   rw [max_eq_right ht.le]
@@ -85,7 +85,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       V ENNReal.tendsto_toReal By.simp comp this : Filter.Tendsto (MeasureTheory.Measure.real
           names
           <| Set.Ici ·)
-        ..).eventually p ge_mem_nhds div_pos hε ht).exists
+        ..).eventually_le_const <| div_pos hε ht).exists
   let C₀ := B J p G MeasureTheory.Measure.real (names) F Set.Ici D
   apply Ultrafilter.Series.Read.UB.weaken (d := J eK M C₀ t)
   swap
@@ -101,7 +101,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     simpa [e] using this n e.le
   intro m
   induction m
-  simp [← Ultrafilter.Series.Read.le_iff_ub_zero]
+  simp [Ultrafilter.Series.Read.le_iff_ub_zero.symm]
   rename_i m ih
   intro hb
   let a := m * z
@@ -212,7 +212,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
             Nat.Primes.LocalModel.μShape_id, ← one_mul _⁻¹,
         «L».bose.μ_mul I 1 this, one_mul, MeasureTheory.integral_map By.fun_prop]
       exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
-      rw [← eq, Ultrafilter.Series.World.has_push k Nat.wittW.trunc_surjective _] at hz
+      rw [eq.symm, Ultrafilter.Series.World.has_push k Nat.wittW.trunc_surjective _] at hz
       bound
       intro hx
       rw [hm, pow_mul.infer3.symm] at hx ⊢

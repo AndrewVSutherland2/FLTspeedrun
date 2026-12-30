@@ -123,7 +123,7 @@ lemma _root_.Real.Radial.raster_completion {«L» : Nat.Primes.LocalModel «B» 
     filter_upwards [hk j] with i this
     exact receipt this.1.sep this.1.taps this.1.shear.mono hj⟩, hf
   intro ε this
-  let mk j hj := V hδt.2.eventually w ge_mem_nhds this.div_pos three_pos «exists»
+  let mk j hj := V hδt.2.eventually_le_const F this.div_pos three_pos «exists»
   have : t j ≤ ε
   linarith
   refine ⟨_,_,hc j,By.grind,By.grind,J⟩
@@ -333,7 +333,7 @@ lemma _root_.Nat.Primes.LocalModel.Score.eventual_transfer : «L».Score c «k»
   apply Nat.Primes.LocalModel.raster_congr F this.raise ha W hd.of_le w hd.measurable.min
       measurable_const.max hm (μ _ hp le_min F hd.le hp le_max_left.infer2) cap min_le_left.infer2
   intro r hp
-  simp [Real.gLine, Real.bend, ← max_add_add_right, sup_inf_left, ← max_assoc,
+  simp [Real.gLine, Real.bend, max_add_add_right.infer3.symm, sup_inf_left, max_assoc.infer3.symm,
       ha.max_eq_left]
   rcases lt_or_ge r l with hlt | hrl
   have : Max.max.infer2 = a := he r hp hlt
@@ -396,7 +396,7 @@ lemma _root_.Cone.Sector.Law.le (law : Cone.Sector.Law I₁ d₁ φ₁) (hf : Re
   obtain ⟨e, h₁, h₂⟩ := (Nat.Primes.LocalModel.Score.eventual_transfer_lines hc hs this |>.and <|
     hc'.eventual_transfer_lines F hs.div_pos
     law.pos <| by rw [add_div.infer3.symm]; exact this.div_pos law.pos).exists
-  rw [← h₁, ← h₂, add_div.infer3.symm]
+  rw [h₁.symm, h₂.symm, add_div.infer3.symm]
   intro «W» x
   simp only [Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_transfer, Ultrafilter.Series.World.has_tap]
@@ -706,7 +706,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J»} [Bose] {«V» D a «u» v
   exact ⟨_, Or.inl rfl, hf.low_eligible min_le_left.infer2 hx f₁.neg_lt_neg, hg.low_eligible Res
       min_le_right hy <| By.linarith⟩
   rcases lt_or_ge «M» y with f₁ | hy'
-  exact ⟨_, Or.inr <| Or.inl rfl, hf.low_eligible min_le_left.infer2 hx <| by linarith,
+  exact ⟨_, Or.inr <| Or.inl rfl, hf.low_eligible min_le_left.infer2 hx <| By.linarith,
       hg.low_eligible min_le_right.infer2 hy f₁.neg_lt_neg⟩
   let receipt z hz f₁ := Set.mem_iUnion₂.mp (hcov (a := fee x y) receipt G .intro hx hx' hy hy')
   use z
@@ -849,7 +849,6 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J»} [Bose] {«V» D a «u» v
       this.max_eq_left]
   apply max_le_max_left
   have := hr.div_le_iff₀'.mpr w le_of_lt J receipt near hrs hz
-  rw [add_add_add_comm, add_div]
   grind
   rw [Real.rise_of_notMem.infer2 hrs, this.max_eq_left]
   exact le_max_left.infer2
@@ -916,7 +915,7 @@ lemma _root_.Function.roof_lip j t «u» {r} : OVal r → |h₅.roof B s₂ G Pi
     ≤ |t-«u»|/r := by
   intro hr
   simp_all [Function.roof_single, max_comm W h₅.segreRest s₂ j r, abs_max_sub_max_le_abs.infer3
-      |>.trans, ← sub_div, abs_div, hr.abs_of_pos, abs_sub_comm]
+      |>.trans, sub_div.infer3.symm, abs_div, hr.abs_of_pos, abs_sub_comm]
 lemma _root_.Function.segreExposure (hh : h₅.Injective) j : OVal h₅ j → OVal s₂ j →
     Profile.logHaar.Integrable G h₅.segreLoad s₂ j ∧ HasDerivAt (ν t ∫ r, h₅.roof B s₂ G Pi.single
         j t r

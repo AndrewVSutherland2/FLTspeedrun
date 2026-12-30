@@ -156,7 +156,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
     intro x hx
     let receipt z hz he := hφ.teich hx
     rw [RingHom.comp_apply, hz, Filter.GermRing.map_mk, Jets.Build.evalHom_def, (by
-      rw [pow_add, pow_mul, ← he _]
+      rw [pow_add, pow_mul, ← he.infer1]
       simpa using P.teich_consistent hx 0 s F v.jetsEmb τ _ : P.ev _ x =
           z ^ v.resPrime.val ^ B M 2 b.n s),
         Filter.GermRing.eq]
@@ -328,7 +328,7 @@ lemma _root_.FinPlace.ScaledModel.buildHigh : s ≤ b.shifts → «Z».Project b
       J
   intro r hr
   apply le_trans
-  simpa [← mul_assoc, this.ne'.mul_div_cancel₀ ] using mul_le_mul_of_nonneg_left w g.low
+  simpa [mul_assoc.infer3.symm, this.ne'.mul_div_cancel₀ ] using mul_le_mul_of_nonneg_left w g.low
       hr.div_pos this this.le
   rw [mul_assoc, mul_left_comm.infer1 κ]
   exact mul_le_mul_of_nonneg_left F b.buildEnough hs hκ.le
@@ -339,9 +339,9 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
   intro
   have : OVal κ / E := by
     simp_all [NumberTheory.prime_pos v.resPrime]
-  use this, k Nat.wittW.map_surj.infer1 eK Nat.redSurj, mk Res Nat.wittW.mul_op By.simp
+  use this, k Nat.wittW.map_surj.infer1 Nat.redSurj.infer1, mk Res Nat.wittW.mul_op By.simp
   intro I g Ω x hx hz
-  rw [← Z.view_full]
+  rw [Z.view_full.symm]
   rw [Cone.up_zero.symm] at hx
   obtain ⟨r,hv,hd⟩ : E y Z.Val y M κ (Real.log v.resPrime.val / v.resPrime.val^s) ∧
     tail j Z.U y j ^ v.resPrime.val ^ s ∣ v.resPrime.val
@@ -434,7 +434,7 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   let := «Z».buildHigh hκ b hs
   refine V Ultrafilter.Series.World.has_push this.surj mpr receipt _ J funext k funext k
       LE.le.late_trunc .. |>.symm
-  rw [← Z.view_full]
+  rw [Z.view_full.symm]
   have := Z.view_pull_unary_le (c :=
       I.cutFull) F this.pos.radial_strip g G Nat.ghost_op v.resPrime.val B M 2 b.n s one_pos <| by
       have := v.resPrime.prop.pos
@@ -451,7 +451,7 @@ lemma _root_.FinPlace.ScaledModel.digit (hD : v.resPrime.Period y) {g : b.Strip}
     {a} (ha : OVal a) (x : Ω.Val k ZMod v.resPrime.val) (hx : Ω.Has (Z.win I .id 0 (g <| ·/a)) μ j ω
     x j ω |>.val) : Ω.At t.coneUp x := by
   have := y.isBand.dilate <| inv_pos.mpr ha
-  refine Z.at_of_win this ⟨1, one_pos, pow_one.infer1⟩ μ r hr  y.covers eK Nat.prime_one_lt
+  refine Z.at_of_win this ⟨1, one_pos, pow_one.infer1⟩ μ r hr  y.covers Nat.prime_one_lt.infer1
       hD.ge _ F V inv_pos.mpr ha mul_pos hr K imp by grind (μ _ c c.val)
       (.of_forall ν i ⟨ By.simp, .of_forall ν j ⟨ZMod.castHom w ringChar.dvd
           map_natCast.infer2.symm.trans F (Ideal.Quotient.eq_zero_iff_dvd.infer2).mpr dvd_rfl _,

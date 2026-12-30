@@ -75,8 +75,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       have hc := SpectralBooks.Fermion.countCoefficient_pos
       have hQ : Filter.Tendsto (ν n Real.logb 2 ((H n + 1 :) ^ 3) / n) ..
       have «u» := V V ((by
-        convert this.add <| tendsto_const_nhds.div_atTop (a := 1) F V Filter.tendsto_pow_atTop (by
-            norm_num : tail 2) comp tendsto_natCast_atTop_atTop using 1
+        convert this.add <| Filter.Tendsto.const_div_atTop F V Filter.tendsto_pow_atTop (by
+            norm_num : tail 2) comp tendsto_natCast_atTop_atTop 1 using 1
         grind
         simp : Filter.Tendsto (ν n X u F H n μ T n ℝ) Filter.atTop <| 𝓝 (t^2 /
             SpectralBooks.Fermion.countCoefficient^2)).logb (b:=2) <| by
@@ -228,8 +228,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                             N.contractionPolynomial fee Bool.false i fee Bool.true j
                   have auxLemma' i j : (-j.kernelNumerator i = ν ^ u B i j * i.kernelNumerator j)
                   unfold Nat.kernelNumerator
-                  rw [add_comm.infer2, ← Nat.choose_symm_add ..]
-                  rw [pow_succ,pow_add]
+                  rw [add_comm.infer2, ← Nat.choose_symm_add .., pow_succ,pow_add]
                   grind [show ((ν : ℤ) ^ i * ν ^ i = 1) by
                     simp [mul_pow.infer3.symm]]
                   have auxLemma r i j : Nat.negativeChoose r i * r.choose j =
@@ -249,7 +248,6 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   have hu r (h : r < this) : K «u» r
                   simp [«u», (by omega : T r ℤ - this = .negSucc fee C this r), Int.forwardKernel]
                   refine ⟨(∑ r ∈ Finset.range ·, Polynomial.monomial C r this F «u» r), E N, E n⟩
-                  dsimp
                   · cases rev <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;>
                       rw [Nat.contractionPolynomial, Fin.sum_univ_eq_sum_range ν r
                           r.annihilationCoeff _ *
@@ -359,7 +357,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   rw [show «k» = 1+«L» by omega] at hf this
                   filter_upwards [auxLemma W clear 1 «L» hf s, auxLemma W clear 1 «L» this
                       s] with N h₁ h₂
-                  split_ifs <;> simp_all [Finset.mixedNormal, ← mul_sub]
+                  split_ifs <;> simp_all [Finset.mixedNormal, mul_sub.infer3.symm]
                   have : OVal p.residual.wordWeight
                   cases he : p.residual
                   tauto
@@ -420,7 +418,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                 Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
                 Nat.fermionLabel.fermionTag]
             by_cases he : i.val.card = j.val.card
-            rw [hh _ _ _ i j he .., Finset.sum_add_distrib.symm]
+            rw [hh.infer1 _ _ i j he .., Finset.sum_add_distrib.symm]
             congr with a
             simp only [mul_sub, Finset.mul_sum]
             congr
@@ -455,7 +453,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     rw [← add_zero Res Max.max]
     apply le_of_tendsto_of_tendsto w ht'.mul_const.infer1.add hu'.mul_const _
       <| (cp z «w» «p» p' hr' |>.max By.tauto).add
-        <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
+        <| tendsto_natCast_atTop_atTop.const_div_atTop (Ω {x,y,z,«w»})
     filter_upwards [Filter.eventually_gt_atTop 0, ht'.eventually_const_lt ht,
         hu'.eventually_const_lt hu, hr'.eventually_const_lt <| Real.sqrt_pos.mpr By.linarith ,
       hs.eventually_const_lt By.positivity, this]

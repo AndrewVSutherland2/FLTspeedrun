@@ -139,7 +139,7 @@ variable (hw : Z a)
 include hw
 lemma _root_.LE.le.soft_mono {c d : μ} (h : Q i c i ≤ d i) : a.soft c ≤ a.soft d := by
   rcases hw.eq_or_lt with hz | hp
-  rw [hz.symm, ExtendedRiemannHypothesis.soft_zero, ExtendedRiemannHypothesis.soft_zero]
+  simp only [hz.symm, ExtendedRiemannHypothesis.soft_zero]
   grind
   rw [← inv_pos.mpr hp |>.scaleBot_strictMono.le_iff_le, ←
       ExtendedRiemannHypothesis.expBot_le_expBot, hp.ne'.expBot_soft, hp.ne'.expBot_soft]
@@ -220,7 +220,7 @@ theorem _root_.Beal.powAbs_ultra : IsNonarchimedean G hv.powAbs v ha := v.ultraP
 theorem _root_.LE.le.bealWidth_scale [DecidableEq Plane] s {g} (hg : Z g) :
     Finset.flatWidth F s.image (g • ·) = g * Finset.flatWidth s := by
   by_cases  s.Nonempty
-  simp [Finset.flatWidth, mul_left_comm g, ← MeasureTheory.integral_const_mul,
+  simp [Finset.flatWidth, mul_left_comm g, MeasureTheory.integral_const_mul.infer2.symm,
       real_inner_smul_right, hg.mul₀_sup']
   grind [Finset.flatWidth]
 variable («p» : Cone.PriceAt «K») {g : ℝ} (hg : OVal g) {v}
@@ -791,7 +791,7 @@ theorem _root_.Filter.Model.price_limit_of_tendsto (tr : Q x Filter.Tendsto (ν 
   let mk b hb := (Set.finite_range ν x Real.logBot u w v «T» x).bddAbove
   let g i := «P».infer1.val «L» <| φ i ∘ «T»
   have : tail i «u» g i ∈ Set.Icc ⊥ (b + M F «W» s w Real.log Fintype.card «X»)
-  filter_upwards [Filter.eventually_all.mpr ν x V tr F «T» x eventually w ge_mem_nhds lt_add_one
+  filter_upwards [Filter.eventually_all.mpr ν x V tr F «T» x eventually_le_const F lt_add_one
       _] with
       i hi
   refine M bot_le
@@ -875,7 +875,6 @@ lemma _root_.Function.Price.move_leg_left «L» («T» : «X» × Y → «K») a
       _ * Real.log F Nat.card «X»
   rw [sub_le_iff_le_add', WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real.infer1 hT,
     ← p.val_eq_real.infer1 hT, ← p.val_wire]
-  classical
   cases nonempty_fintype «X»
   rw [p.val_tmul.infer3.infer1.symm]
   exact p.val_le_of_pull_contract.infer1 (ν q fee fee q.2 q.1.2 fee q.2 q.1.1) 1 (k cap ν h receipt

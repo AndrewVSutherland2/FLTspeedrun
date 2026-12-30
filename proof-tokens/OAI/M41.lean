@@ -140,9 +140,7 @@ theorem _root_.Patch.Network.Joint.eval_graft [Finite «W»] {I} [Fintype I]
   simp only [hi, (by
     simp only [Patch.Network.legal, J.matches_iff.infer1 Prod.swap_swap]
     simp [Patch.Network.Joint.legs]
-    rw [List.append_eq_append_iff_of_size_eq_left By.grind,
-      List.append_eq_append_iff_of_size_eq_left By.grind,
-      List.append_eq_append_iff_of_size_eq_left By.grind]
+    iterate 3 rw [List.append_eq_append_iff_of_size_eq_left By.grind]
     simp
     tauto : J.graft.Legal J.legs s (x ++ y ++ z) ↔ A.Legal (C) this.1 (x ++ X B.msg this.2
       q swap :: z) ∧ B.Legal (q::t) this.2 (B.msg
@@ -256,14 +254,14 @@ theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x
   use x
   simpa
   rename_i ih
-  let receipt g hg eq := ih J C x 2 <| by grind [abs_le]
+  let receipt g hg eq := ih J C x 2 <| By.grind
   use Fin.cons (x % 2) g
   constructor
   simp [Fin.forall_fin_succ, hg]
   rw [abs_le]
   omega
   rw [Fin.sum_univ_succ]
-  simp [pow_succ', ← Finset.mul_sum]
+  simp [pow_succ', Finset.mul_sum.infer3.symm]
   omega
   choose g hg eg using ν i dig w τ a i hb.infer1
   have fin («k» : Fin u n) : ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» μ ∧
@@ -380,7 +378,7 @@ theorem _root_.LT.lt.thin_noncrossing {τ : Nat.Bdy N₁ w₁ → ℤ} {N} : cho
   refine ⟨_, inferInstance, this.graft, Dart.left w Dart.left Port.nodePort 0, t.map Dart.right ++
       r'.map Dart.left, by exact this.good, Sum.rec G Sum.rec (by
     apply Patch.Node.small.infer2.infer2 k hg ..
-    simp [← pow_add]
+    simp [pow_add.infer3.symm]
     apply Nat.pow_le_pow_right
     decide
     omega
@@ -485,7 +483,7 @@ theorem _root_.LT.lt.thin_noncrossing {τ : Nat.Bdy N₁ w₁ → ℤ} {N} : cho
     (J) k hg .., ν a by
     use a () |>.2
     rfl, J, rfl, By.simp, μ x i J⟩
-  simp [← pow_add]
+  simp [pow_add.infer3.symm]
   apply Nat.pow_le_pow_right
   decide
   omega
@@ -632,8 +630,7 @@ theorem _root_.Nat.Polygon.Small.sum_bound q x :
   split
   exact h.weight.infer1
   tauto
-  rw [Finset.sum_const, two_mul, add_mul, pow_add]
-  apply mul_le_mul_of_nonneg_right.infer1 By.tauto
+  simp [two_mul, add_mul, pow_add]
   exact_mod_cast h.card
 end
 structure _root_.Nat.Quad N where
@@ -679,9 +676,7 @@ abbrev _root_.Nat.Term.spotLinked (r : t.Tuple) := r.1.1 = r.2.1.1 ∧ r.2.2.1.1
     = r.2.2.1.2 ∧ r.1.2 = r.2.2.2.2
 def _root_.Nat.Polygon.Spot.weight z (r : t.Tuple) := t.t₁ F spt.a z r.1.1 r.1.2 * t.t₂ F spt.b z
   r.2.1.1 r.2.1.2 * t.t₃ F spt.c z r.2.2.1.1 r.2.2.1.2 * t.t₄ F spt.d z r.2.2.2.1 r.2.2.2.2
-abbrev _root_.Nat.Polygon.Spot.AuxΩ := P.Ω.prod <| spt.aux t
-abbrev _root_.Nat.Polygon.Spot.New := w₁.patchJoint s F spt.AuxΩ t
-variable (z₁ : V spt.New t el)
+variable (z₁ : (w₁.patchJoint s <| P.Ω.prod <| spt.aux t).el)
 def _root_.Nat.Polygon.Spot.fst : P.All.el := fee z₁.1 z₁.2.1
 def _root_.Nat.Polygon.Spot.snd : t.Tuple := z₁.2.2
 
@@ -727,7 +722,7 @@ theorem _root_.Nat.Polygon.Spot.child {«C»} : k₁ ≤ w₁ → P.Small «C» 
   change Fintype.card (P.Ω.el × t.Tuple) ≤ _
   rw [Fintype.card_prod]
   grw [hP.card]
-  simp [Nat.Term.Tuple, Nat.Term.spotColor, Nat.crossingLabel, ← pow_add]
+  simp [Nat.Term.Tuple, Nat.Term.spotColor, Nat.crossingLabel, pow_add.infer3.symm]
   gcongr
   linarith [t.width]
   intro z
@@ -912,7 +907,7 @@ theorem _root_.CrossingRule.straighten N «C» : E «B» Q A tail «w» Filter.a
         omega
         suffices Q e _ ≤ P.web.d e * Nat.Edge.inc .. + P.web.d e * Nat.Edge.inc .. + «k» by
           apply (Finset.sum_le_sum Local e this e).trans
-          rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const]
+          simp only [Finset.sum_add_distrib, Finset.sum_const]
           exact Nat.add_le_add_left Patch.card_edge.mul_le_mul_right.infer1 _
         intro e
         split
@@ -948,7 +943,6 @@ theorem _root_.CrossingRule.straighten N «C» : E «B» Q A tail «w» Filter.a
       _ _ (Q b') Local i J) trans_lt J
   simpa using X mul_le_of_le_one_right abs_nonneg.infer1 F hsign' i trans Res hb
   simp [m]
-  norm_cast
   simp only [pow_add]
   nlinarith [show OVal J B b' by positivity, show OVal J B d by positivity]
   intro z
@@ -982,7 +976,7 @@ theorem _root_.CrossingRule.straighten N «C» : E «B» Q A tail «w» Filter.a
   change «k» ≤ s.d at hk
   let : Nat.crossingLabel s.d ≃ Nat.crossingLabel C s.d «k» × Nat.crossingLabel «k»
   apply Fintype.equivOfCardEq
-  simp [← pow_add, hk]
+  simp [pow_add.infer3.symm, hk]
   let receipt «V» he rest := W.change_strand (e := e) <| .«mk» _ _ _ (s.la.post J T this) <|
       s.lb.post J T this
   refine ⟨_, _, «V», s.la.post J X this, s.lb.post J X this, μ «p» hp congrArg Patch.Space.Strand.d
@@ -1041,7 +1035,7 @@ theorem _root_.CrossingRule.straighten N «C» : E «B» Q A tail «w» Filter.a
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_prod,Patch.card_bdy,nsmul_eq_mul]
   norm_cast
   apply le_trans (Nat.mul_le_mul_right.infer1 (Nat.mul_le_mul_left.infer1 hP.card))
-  simp [← pow_add,this]
+  simp [pow_add.infer3.symm,this]
   apply Nat.pow_le_pow_right By.decide
   have := Nat.mul_le_mul_left localVal G lo _ ge
   dsimp [«R»,localVal] at *
@@ -1050,7 +1044,7 @@ theorem _root_.CrossingRule.straighten N «C» : E «B» Q A tail «w» Filter.a
   use 2*B «C» M 4 u M «cap» M 2 «J»
   intro A
   filter_upwards [dep.infer1 «C» A 2 By.decide, Filter.eventually_ge_atTop «J»] with «w» h hw
-  intro s hs hsN «P» hP
+      s hs hsN «P» hP
   apply h s hs hsN «P» hP
   have := Nat.mul_le_mul_left «cap» G lo _ hw
   have : P.web.cost Nat.Edge.potential ≤ N*N*M (32*«w») M N N
@@ -1341,8 +1335,7 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     have h c : «p» univ c ≤ 4 * «Q»^2 * S x «p» F univ.erase x c
     let mk x hx := bad c
     have pw x : Z «p» F univ.erase x c := prod_nonneg cap sq_nonneg.infer1
-    apply le_trans _ <| mul_le_mul_of_nonneg_left
-      G single_le_sum By.tauto F mem_univ x <| By.positivity
+    grw [← single_le_sum By.tauto F mem_univ x]
     exact P mul_prod_erase eK mem_univ |>.symm.trans_le G mul_le_mul_of_nonneg_right (by
       have := mul_le_mul_of_nonneg_left W pow_le_pow_left₀ By.positivity hx.le 2 (show Z
           «T».patchKer _ from sq_nonneg.infer1) R auxLemma' ..
@@ -1350,10 +1343,10 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     have := mul_le_mul_of_nonneg_left (sum_le_sum (s:=univ) Local c h c) this.le
     rw [← mul_sum, sum_comm .., mul_left_comm, mul_sum (s := T univ F Finset «X»)] at this
     refine not_le.mpr G mul_lt_mul_of_pos_right weight F pos univ <| this.trans J
-    apply (mul_le_mul_of_nonneg_left (sum_le_sum Local x by
-      simpa using growth _ x By.simp) <| By.positivity).trans_eq
+    grw [sum_le_sum Local x growth (univ.erase x) x By.simp]
     simp [«X»]
-    ring
+    ring_nf
+    rfl
   have hQ : OVal T «Q» ℝ
   positivity
   let d i := T F c i ℝ / N
@@ -1380,7 +1373,7 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   have := abs_sub_round G «L» c x
   grind
   have hy x : |T r ℝ * P.eval x - S i T F b i ℝ * t i x - «Q» * z x| ≤ 4*J B m
-  have h := mul_le_mul_of_nonneg_left w V near _ trans hclose x hQ.le
+  have h := mul_le_mul_of_nonneg_left w near.infer1.trans hclose x hQ.le
   have := hQ.ne'
   rw [this.mul_inv_cancel₀] at h
   refine le_trans J <| h.add_le_add (sm x (ν i Int.fract M «Q» F d i) By.simp k V
@@ -1389,13 +1382,12 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   refine le_trans F le_of_eq J Res abs_add_le
   congr 1
   simp only [«L»,Int.fract,sub_mul,sum_sub_distrib,mul_assoc,← mul_sum,mul_sub,
-    this.mul_div_cancel₀ _, hQ.abs_of_pos]
+    this.mul_div_cancel₀.infer1, hQ.abs_of_pos]
   ring
   let y x := r * P.eval x - S i b i * t i x - J B q * z x
   have : 4 * T 2 ℝ ^m ≤ J B M «M» «w»
   rw [four,pow_add.infer3.symm]
-  apply pow_le_pow_right₀ By.norm_num
-  omega
+  gcongr <;> grind
   refine ⟨I, inferInstance, μ i x b i * t i x, y, z, hc, J, J, ν x by exact_mod_cast hy x R this,
     ν x by exact_mod_cast hz x R this, J⟩
   intro i
@@ -1436,7 +1428,7 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   let σ := Fintype.equivFin «J» |>.symm
   refine ⟨_, ν i «u» <| σ i, J, ν i hu _ |>.1, ν x J⟩
   simp [«J»]
-  rw [Nat.div_one, mul_assoc] at grow
+  simp [mul_assoc] at grow
   have := Nat.mul_le_mul hc hsize
   rw [pow_add.infer3.symm] at this
   calc
@@ -1448,16 +1440,15 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   let : Nat.Bdy .. := ν i (mk _ hx i |>.1, mk _ hx i |>.2)
   change T W G.partition r leg this.patchEncode ℝ = _
   rw [← pe]
-  apply Eq.trans _ (σ.sum_comp ν i «u» i |>.term this).symm
+  apply Eq.trans.infer1 (σ.sum_comp ν i «u» i |>.term this).symm
   simp only [«J»,«u»,Fintype.sum_sum_type,Fintype.sum_prod_type,Sum.elim_inl,Sum.elim_inr,
     ← et,← ey,← ez,Finset.mul_sum.infer3.symm, zpow_neg,zpow_natCast]
   have := congrArg (Int.cast : FnR ℤ) <| dec this
-  rw [add_mul «L»,pow_add] at this
-  push_cast at this
+  simp [add_mul «L»,pow_add] at this
   field_simp
   linarith
   have : G.partition r leg x = 0
   refine finsum_eq_zero_of_forall_eq_zero ν a ite_eq_right ν this hx ν i J
   rw [← this.leg]
-  use hr _ |>.fst .., hr _ |>.snd ..
+  use hr _ |>.fst .., hr.infer1 |>.snd ..
   simp [this, ν i hu i |>.2 x hx]

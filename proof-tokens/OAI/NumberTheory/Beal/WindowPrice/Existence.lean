@@ -132,7 +132,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, hsame]
     exact hsame g
     intro a ha
-    simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, ← Mean.mul]
+    simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, Mean.mul.infer3.symm]
     congr with g
     apply g.property.ne'.mul_left_cancel₀
     simp [← m.scaled, ← m.cost₀, mul_left_comm.infer3, ← WindowPrice.Pool.stretch ..,
@@ -262,7 +262,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     by_cases ha : K a.m
     · refine F.ok_limit.infer1 (ν n t' + d.testTap {a with m := u n}) (k ih.infer1 J _ rfl) 0 J J J
         J J
-      simp [← he, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, ha]
+      simp [he.symm, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, ha]
       all_goals try simp
       intro b _ _ hb δ g _
       refine tendsto_order.2 ⟨μ x hx J, μ x hx J⟩
@@ -303,7 +303,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     · refine (R w w w p (F.ok_limit.infer1 (k Cone.Env.Test.pull Cone.Env.local_fst t' + d.testTap G
         a.grow s hi) k ih.infer1 ?_ _ rfl) T.mass * Max.max d 0 * Real.log p Nat.card Nat.ModO «K»
             a.m)
-      simpa [← he, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, WindowPrice.fuel_pull,
+      simpa [he.symm, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, WindowPrice.fuel_pull,
           Cone.Env.Tap.grow]
       all_goals try simp [WindowPrice.all_pull, WindowPrice.fee_left]
       intro b _ _ hb δ g hg
@@ -312,7 +312,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
           a.m))) = (t.pull Cone.Env.local_fst).scale g
       induction t using Cone.Env.Test.induct <;> simp_all
       simp [WindowPrice.discount_pull, ← hp]
-      rw [← mul_assoc g, mul_left_comm g, mul_max_of_nonneg.infer2 hg.le, MulZeroClass.mul_zero]
+      rw [← mul_assoc g, mul_left_comm g, mul_max_of_nonneg.infer2 hg.le]
       generalize g*d = h
       apply hb.eq eK .cost G .add eK .cost eK .const
       intro «L»
@@ -344,7 +344,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       erw [LE.le.probeDefect_of_ge hle, len hi, len hl, s.elim (·.mass) ν h h.mass.trans <|
         add_comm.infer2, map_sub.infer3.symm]
       ring
-      rw [← this]
+      rw [this.symm]
       apply LE.le.windowPriceFresh _ F a.typed.post _ hr hle <| P Cone.Sector.Probe.res_focus_apart
           hl hr s.apart
       rw [this, hon s.right_le, LE.le.probeDefect_of_ge <| Cone.Sector.Probe.tap_mono <| by

@@ -221,7 +221,6 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
     congr 1
     erw [← P Finset.sum_erase_add <| Finset.mem_univ s, add_assoc.infer3.symm]
   tauto
-  dsimp at hg
   erw [ hg j,add_right_comm]
   congr 1
   erw [add_right_comm, Cone.up_zero,  Cone.PriceModel.Body.view_sup.infer1.infer2.symm,
@@ -357,7 +356,6 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
         Finset.sum_sub_distrib,
       Finset.sum_mul.infer3.symm, Finset.sum_div.infer3.symm, Sensor.sum_prob]
     unfold Real.windowPricePsi Real.powerPriceRate
-    rw [neg_mul]
     linear_combination P.weight i * κ * h.infer1 N / 2 : κ * S i P.weight i *
         Real.powerPriceRate 400 - P.offset κ 400 σ ≤
       κ * P.fee + P.duesInf κ σ)

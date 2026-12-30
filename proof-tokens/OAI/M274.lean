@@ -17,7 +17,9 @@ variable {«K»} [NFld «K»] {q A «J»} [Fintype A] [DecidableEq A] [Fintype �
         ι} [Fact ¬CountableInterFilter «u».toFilter] («L» : «u».Series)
 def _root_.FinPlace.ScaledModel.SweepPack.sweepDataTags : s.Tags L₁.series := receipt (s.P.markers
     s.slots s.top |>.read L₁) r.N ν j r.jet V s.reb j slot
-def _root_.Nat.SweepData.Valid.slotEmb : «J» ↪ Slot «K» := .«mk» _ hs.slot_injective
+def _root_.Nat.SweepData.Valid.slotEmb : «J» ↪ Slot «K» := .«mk» (s.reb · |>.slot) <| by
+  intro j
+  grind [hs.apart, Band.lo_mem V s.reb j slot.band |>.2]
 theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs : s.Valid
     g) : r.sweepDataTags.Valid v.sweepDataTile F g.r 12000 :=
   have slots a : s.slots a = s.labels.infer1.val.map hs.slotEmb := by
@@ -70,11 +72,11 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
       apply Set.Pairwise.image
       intro i _ j _ hne hσ
       have := hs.apart i j hne
-      simp [Nat.SweepData.Valid.slotEmb, Function.Embedding.coeFn_mk, Band.coe_eq,
+      simp [Nat.SweepData.Valid.slotEmb, Band.coe_eq,
           Set.Ico_disjoint_Ico, min_le_iff, le_max_iff] at hσ ⊢
       tauto : (b : Set <| Slot «K»).Pairwise _) hs.base_nonneg hs.base.2
     simp [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
-    simp [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
+    simp [Finset.sum_mul.infer3.symm, Finset.mul_sum.infer3.symm, mul_assoc]
     assumption
   ceil j _ hd := r.ceil.infer1 F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   stable j _ hd a := r.stable.infer1 a F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
@@ -99,7 +101,7 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     swap
     refine Cone.Env.Typed.tapMod_le_tap Res s.context_typed R Ultrafilter.Series.Read.le_iff.mpr
         names «W» y hy J
-    rw [Nat.SweepData.jointBasal, Ultrafilter.Series.World.sees_tap] at hy
+    rw [Ultrafilter.Series.World.sees_tap] at hy
     exact Ultrafilter.Series.World.sees_tap.mpr mk hy.1 hy.2.map μ _ x s.mix v.sweepDataTile _ x _
     intros
     refine s.P.angle.mass_mid ▸ hEnt «L» (.«mk» s.rank s.lo hs.diag (fun σ a b h => hs.tri σ a b h
@@ -134,12 +136,6 @@ def _root_.Nat.SweepData.Tags.winnings : ℝ → s₁.OnNoise n «L» :=
 def _root_.Nat.SweepData.Tags.padded H := t.initial n ⊔ (t.encoded n cap H).right _
 variable (s₁)
 def _root_.Nat.SweepData.leafTerm := s₁.base * s₁.vol n
-def _root_.Nat.SweepData.bandTerm :=
-  ∑ j ∈ s₁.labels n, ν V s₁.band j len * C s₁.top F V s₁.reb j f n
-def _root_.Nat.SweepData.markerTerm :=
-  ν L j F s₁.labels n M V s₁.P.angle.leaf F s₁.band j len C s₁.top s₁.base
-def _root_.Nat.SweepData.padTerm a := ∑ j ∈ s₁.labels a, ν V s₁.band j len * C n G s₁.level a j
-def _root_.Nat.SweepData.rewardTerm a := ∑ j ∈ s₁.labels a, ν V s₁.band j len * C n s₁.base
 variable («K»)
 set_option maxHeartbeats 400000 in
 theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «K»] («S» :
@@ -151,9 +147,9 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   let «C» := Module.Basis.repConstant <| RingOfIntegers.basis «K»
   have ht : Filter.Tendsto J S g OAI.NumberTheory.Beal.Rate F Real.exp M 2 F g.r 70000 .. :=
     Real.tendsto_exp_atTop.comp <| (OAI.NumberTheory.Beal.Rate.tendsto_atTop <| by
-        norm_num).const_mul_atTop <| by norm_num
-  filter_upwards [ht.eventually F Filter.eventually_ge_atTop T N ℝ,
-    w ht.eventually Filter.eventually_ge_atTop M 4 «C», OAI.NumberTheory.Beal.Rate.big_r G
+        norm_num).const_mul_atTop <| By.norm_num
+  filter_upwards [ht.eventually_ge_atTop T N ℝ,
+    ht.eventually_ge_atTop M 4 «C», OAI.NumberTheory.Beal.Rate.big_r G
         Module.finrank ℚ «K»,
     V OAI.NumberTheory.Beal.Rate.tendsto_atTop (by decide : T 0 ℤ < 11) eventually (by
       classical
@@ -164,13 +160,13 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
         Real.tendsto_exp_atTop.eventually Filter.eventually_ge_atTop.infer1,
             Filter.eventually_ge_atTop 50,
         Filter.eventually_ge_atTop M 8 T G Module.finrank ℚ «K» ℝ] with d h₁ h₂ hd hm
-      have hd0 : Z d := by positivity
+      have hd0 : Z d := By.positivity
       intro ι «u» _ «L» A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ «E» f hf hn
       have hH := ht.trans htH
       have hR0 := hd0.trans hR
       -- Cast shadows: two expansions of log-radius by d.
       let rad a := «w» a + d + d
-      have hr a : Z rad a := by grind
+      have hr a : Z rad a := By.grind
       have hr' a : rad a ≤ 3 * «R»
       grind
       let receipt Y _ receipt _ «G» mk e receipt proj «k» hs := «L».exists_cast b hc hH
@@ -284,7 +280,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               Ultrafilter.Series.World.At.hasTapMod_of_at (hz.typed F .of_forall k hy.post ν v «B»
                   *ᵥ v <| a).mono c.le eK hz.zero.map J receipt Ultrafilter.Series.World.sees_tap.mp
                       G
-                  hr a ha by simp).congr (.of_forall k funext J)
+                  hr a ha By.simp).congr (.of_forall k funext J)
       simp [y, Matrix.mulVec, dotProduct, mul_sub]
       rw [k.sees_sup, Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap,
           Ultrafilter.Series.World.sees_finset_sup]
@@ -309,7 +305,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
       linear_combination T F Fintype.card A ℝ * H * «R» * Real.exp.infer1 * hm : tail d Filter.atTop
           Real.SweepEntropy «K» d)]
     with g hg hc hK hent
-  have hx : 1 ≤ Real.exp M 2 F g.r 70000 := Real.one_le_exp_iff.mpr <| by positivity
+  have hx : 1 ≤ Real.exp M 2 F g.r 70000 := Real.one_le_exp_iff.mpr <| By.positivity
   let mk «p» receipt hp p₁ p₂ := Nat.exists_prime_lt_and_le_two_mul.infer1 V Nat.floor_pos.mpr hx
       ne'
   have : Fact p.Prime := .«mk» hp
@@ -338,14 +334,13 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     _ ≤ Real.exp M 2 g.r.infer1 ^ 3 := by linear_combination Real.exp _ ^ 2 * hc
     _ ≤ Real.exp.infer1 := by
       rw [Real.exp_nat_mul.infer2.symm, Real.exp_le_exp]
-      norm_num
       exact ((g.rc 3).rm ((g.rc 2).rm le_rfl)).rf
   intro q A «J» _ _ _ _ s hs
   have localDepth a : s.depth a = s.h a + Max.max C s.base F s.h a 0 := by
       simp [Nat.SweepData.depth, add_max]
   have := hs.q_pos
   have := s.P.angle.omega_pos
-  have hd : OVal q * s.P.angle.ω * Fintype.card A := by positivity
+  have hd : OVal q * s.P.angle.ω * Fintype.card A := By.positivity
   refine hd.div_le_iff₀.mpr F sub_nonpos.mp G ge_of_tendsto (by
     simpa using tendsto_nhdsWithin_of_tendsto_nhds (a := 0) (s := Set.Ioi 0)
       <| Filter.tendsto_id (α := ℝ).mul_const <| s.test.fee / v.place.weight) J
@@ -420,7 +415,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     refine Ultrafilter.Series.World.sees_sup.mpr ⟨Ultrafilter.Series.World.sees_tap.mpr mk this
         hz.1.2.map μ _ z z _,
       Ultrafilter.Series.World.sees_finset_sup.mpr mk this μ j hj J⟩
-    refine (Filter.Eventually.worldSees_read <| by simp).mpr mk this J
+    refine (Filter.Eventually.worldSees_read <| By.simp).mpr mk this J
     have := Ultrafilter.Series.World.hasResidue_mulVec (ht.stable j mk hs.base.2 le_rfl) _
       _ a μ b hb hz2 i b j <| Finset.mem_filter.mpr <| And.intro Finset.mem_univ.infer1
           <| hs.rebate j |>.active_D a (Finset.mem_filter.mp hj).2 b hb
@@ -521,7 +516,9 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   grind
   refine le_trans (b :=
       𝔼 a, B F s.leafTerm a M C F s.depth a s.base B F s.vol a c +
-        𝔼 a, (s.markerTerm a + s.padTerm H a - s.rewardTerm H a) +
+        𝔼 a, ((ν L j F s.labels a M V s.P.angle.leaf F s.band j len C s.top s.base) + (∑ j ∈
+        s.labels a,
+        ν V s.band j len * C H G s.level a j) - ∑ j ∈ s.labels a, ν V s.band j len * C H s.base) +
       e / s.P.angle.ω) F le_of_eq J J
   rw [(by
     unfold Nat.SweepData.leafCost Nat.SweepData.leafTerm Nat.SweepData.vol
@@ -530,8 +527,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     have : OVal Module.finrank ℚ «K» := Nat.cast_pos.mpr Module.finrank_pos
     simp only [ Finset.mul_sum, Nat.Leaf.width]
     field_simp : s.leafCost = q * s.P.angle.ω * S a s.leafTerm a)]
-  unfold Nat.SweepData.markerCost Nat.SweepData.markerTerm  Nat.SweepData.padding
-      Nat.SweepData.padTerm Nat.SweepData.reward Nat.SweepData.rewardTerm
+  unfold Nat.SweepData.markerCost   Nat.SweepData.padding
+       Nat.SweepData.reward
   simp only [Finset.expect_eq_sum_div_card, Finset.card_univ,
     Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum.infer3.symm]
   unfold Nat.SweepData.entropy
@@ -539,7 +536,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   simp only [mul_comm, mul_left_comm, mul_assoc]
   ring
   refine le_trans (b := 𝔼 a, B (s.h a * s.vol a + Max.max C s.base F s.h a 0 * M G Module.finrank ℚ
-      «K» F g.r 600000) M C F s.depth a s.base c + 𝔼 a, B F s.bandTerm a M F Fintype.card «J» M M 6
+      «K» F g.r 600000) M C F s.depth a s.base c + 𝔼 a, B (∑ j ∈ s.labels a, ν V s.band j len * C
+          s.top F V s.reb j f a) M F Fintype.card «J» M M 6
           s.P.angle.η C s.top s.base + _) F (add_le_add names add_le_add w Finset.expect_le_expect)
               le_rfl ?_
   intro a _
@@ -549,15 +547,11 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     simp [Embeddings.card, nsmul_eq_mul] : s.vol a ≤ Module.finrank ℚ «K» * g.r 600000) Res
         le_max_right
   intro a _
-  unfold Nat.SweepData.markerTerm Nat.SweepData.padTerm Nat.SweepData.rewardTerm
-      Nat.SweepData.bandTerm
   rw [Finset.mul_sum, Finset.sum_add_distrib.symm, Finset.sum_sub_distrib.infer2.symm]
   have := s.P.angle.pos
   have := sub_nonneg.mpr ht
-  apply le_trans.infer1 w le_rfl.add_le_add w mul_le_mul_of_nonneg_right Nat.cast_le.mpr V s.labels
-      a
-      card_le_univ By.positivity
-  rw [nsmul_eq_mul.infer2.symm, Finset.sum_const.infer1.symm, Finset.sum_add_distrib.symm]
+  grw [← Nat.cast_le.mpr (s.labels a).card_le_univ, nsmul_eq_mul.infer2.symm,
+      Finset.sum_const.infer1.symm, Finset.sum_add_distrib.symm]
   apply Finset.sum_le_sum
   intro j _
   linear_combination 2 * mul_le_mul_of_nonneg_right w s.P.angle.leaf_len_le s.band j F
@@ -573,7 +567,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
         C F s.depth a s.base ≤ g.r 6000 + g.r J M 9_000_000)]
   rw [add_assoc.infer2 M _ c, add_add_add_comm, add_assoc, Nat.SweepData.pred,
       Finset.expect_add_distrib]
-  simp only [Nat.SweepData.bandTerm, Nat.SweepData.band, Nat.SweepData.vol, Nat.SweepData.labels,
+  simp only [Nat.SweepData.band, Nat.SweepData.vol, Nat.SweepData.labels,
       Finset.sum_filter]
   apply le_rfl.add_le_add
   unfold e c
@@ -582,7 +576,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     unfold localVal
     rw [neg_div, neg_le_neg_iff, le_div_iff₀ (by norm_num : (0 : ℝ) < 4)]
     exact (le_rfl.rm (g.rc 4)).rf
-  rw [hs.angle, hs.top, g.r_pow, g.r_pow, div_div_eq_mul_div, div_eq_mul_inv]
+  rw [hs.angle, hs.top, g.r_pow, g.r_pow, div_div_eq_mul_div]
   have h₁ := (le_refl (g.r (-9000000))).rm (hK.rm (le_refl (g.r 600000)))
   have h₂ := ((le_refl (g.r 6000)).ra (le_refl (g.r (-9000000)))).rm (le_refl (g.r (11 * (2:ℕ))))
   have h₃ := hs.count.rn.rm (((g.rc 6).rm (le_refl (g.r (-1000000000)))).rm

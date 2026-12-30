@@ -21,7 +21,7 @@ lemma _root_.Fin.expect_step («F» «G» : FnR ℕ) (h : Q «k» u «k» * («F
     + (𝔼 «k» : n.WeakComposition d, «G» F k.val i) / B d n := by
   have := i.neZero
   have v («k» : n.WeakComposition d) : S j u T F k.val j ℝ = d+n
-  simp [Finset.sum_add_distrib, ← Nat.cast_sum, k.property]
+  simp [Finset.sum_add_distrib, Nat.cast_sum.infer2.symm, k.property]
   have m («F» : Nat.WeakComposition.infer2 → ℝ) :
       ∑ «k» : n.WeakComposition d, S j u F k.val j * «F» F j.weakCompositionMore «k»
       = u d * S «k» «F» «k» := by
@@ -296,7 +296,7 @@ lemma _root_.PowerPrice.pen_zero r b : K Real.pen r b 0 := by simp [Real.pen]
 lemma _root_.LE.le.tangent {x y} : Z x → OVal y → x * u C y.log F Real.log x ≤ y := by
   intro hx hy
   rcases hx.eq_or_lt with h | h
-  simpa [h.symm] using hy.le
+  bound
   rw [← hy.ne'.log_div h.ne', mul_comm, h.le_div_iff₀.symm, le_sub_iff_add_le.symm]
   apply Real.log_le_sub_one_of_pos
   positivity
@@ -330,8 +330,7 @@ lemma _root_.PowerPrice.expect_pen_le (hr : OVal r) (hb : OVal b) {n} d i :
             Real.eulerMascheroniSeq']
       _ ≤ _ := by
         rw [Finset.expect_sub_distrib, Finset.expect_mul.infer3.symm,
-            Nat.WeakComposition.expect_val, mul_sub]
-        gcongr
+            Nat.WeakComposition.expect_val]
         have hn : T 0 ℝ < n := Nat.cast_pos.mpr i.pos
         have auxLemma d : 𝔼 «k» : n.WeakComposition d, Nat.weakCompositionFee F k.val i =
           u J C d n * (harmonic B d n - n.harmonic)
@@ -617,8 +616,8 @@ theorem _root_.LE.le.antitone_of_convex_bdd {f : FnR ℝ} : Set.univ.ConvexOn �
   rcases hxy.eq_or_lt with rfl | h
   rfl
   have := by
-    apply ge_of_tendsto <| tendsto_const_nhds (x := «M» - _).div_atTop <|
-      Filter.tendsto_atTop_add_const_right.infer1.infer1 Filter.tendsto_id
+    apply ge_of_tendsto <|
+      (P Filter.tendsto_atTop_add_const_right Filter.tendsto_id).const_div_atTop («M» - _)
     filter_upwards [hM, Filter.eventually_gt_atTop y] with z hz hyz
     exact hf.slope_mono_adjacent trivial trivial h hyz R div_le_div_of_nonneg_right eK
         hz.sub_le_sub_right F sub_nonneg.mpr hyz.le
@@ -810,7 +809,7 @@ theorem _root_.Tensor.bits_nonneg : Z bits «X» := by
   simp_all
   apply Real.logb_nonneg
   norm_num
-  exact_mod_cast h
+  bound
 theorem _root_.Equiv.bits_congr {«X» Y} : «X» ≃ Y → bits «X» = bits Y := by
   intro e
   simp_all [bits, Nat.card_congr e]
@@ -861,7 +860,7 @@ theorem _root_.Nat.eventually_poly_le «k» {ε : ℝ} : OVal ε → tail n Filt
   have : 1 < r := Real.one_lt_rpow By.norm_num hε
   have hr0 := zero_lt_one.trans this
   filter_upwards [Filter.tendsto_add_atTop_nat.infer1.eventually
-      (this.tendsto_pow_const_div_const_pow_of_one_lt «k» K eventually ge_mem_nhds <|
+      (this.tendsto_pow_const_div_const_pow_of_one_lt «k» K eventually_le_const
       By.simpa : ∀ᶠ m : ℕ in Filter.atTop, _ ≤ Local r)] with n hn
   have := div_le_iff₀ hr0.pow_pos.infer1 hn
   rwa [pow_succ', mul_assoc.infer3.symm, one_div, hr0.ne'.inv_mul_cancel₀, one_mul,
@@ -911,7 +910,7 @@ def _root_.Cone.PriceAt.diag [Field κ] [Finite S'] («p» : Cone.PriceAt κ) (D
   let s := Insert.insert 0 M.finite_supp.toFinset
   have : s.Nonempty := Finset.insert_nonempty.infer2
   let c := s.flatWidth * Fintype.card D.scoreKeys
-  have lim b := tendsto_const_nhds (x := b).add F X Real.tendsto_log_linear 1 zero_le_one const_mul
+  have lim b := Filter.Tendsto.const_add b F X Real.tendsto_log_linear 1 zero_le_one const_mul
       c
   simp at lim
   apply lim.infer1.ge_of_tendsto
@@ -949,7 +948,7 @@ def _root_.Cone.PriceAt.diag [Field κ] [Finite S'] («p» : Cone.PriceAt κ) (D
     apply p.price.val_le_of_pull_mul Layout.local_id.infer1 <| this.map f
     intro
     unfold Layout.scoreSector.scoreMask
-    split <;> simp
+    bound
     intro x
     simp [Layout.scoreSector.scorePiece,Layout.scoreSector.scoreMask, Finset.prod_mul_distrib]
     split
@@ -957,7 +956,7 @@ def _root_.Cone.PriceAt.diag [Field κ] [Finite S'] («p» : Cone.PriceAt κ) (D
     have : D.sect q.sample = D.sect x := Function.invFun_eq By.tauto R hx.symm
     have : z = n.tpow d x
     let L c f hf e := hd.factor D.finite_supp.toFinset By.simp
-    simp only [z, Tensor.tpi_apply, e, Finset.prod_mul_distrib]
+    simp only [z, tpi, e, Finset.prod_mul_distrib]
     congr 1
     simp_rw [Finset.prod_comm (s := Finset.univ)]
     refine rfl.prod_congr μ a ha J
@@ -1096,7 +1095,7 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] : b₀.Slide r b₁ bm → r ∈
     let  (a : Plane) := fee a a
     refine ⟨_,inferInstance,b.out.lay.map this,b.out.coeff, 1,1,J,J,J, Layout.pure_const
         ..,Layout.pure_const.infer2,By.simp⟩
-    all_goals simpa [← Layout.map_comp, Function.comp_def, this, ← add_smul,show
+    all_goals simpa [Layout.map_comp.infer3.symm, Function.comp_def, this, add_smul.infer3.symm,show
         J S x Plane x = id from rfl] using b.out_gen
   | add _ _ ih₁ ih₂ =>
     let receipt I _ receipt D um receipt d₀ d₁ receipt g₀ g₁ receipt gm h₀ mk h₁ receipt n₀ n₁ h :=
@@ -1119,10 +1118,10 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] : b₀.Slide r b₁ bm → r ∈
     let receipt I _ receipt D um receipt d₀ d₁ receipt g₀ g₁ receipt gm h₀ mk h₁ h := ih
     let  (x : Plane × Plane) := fee B x.1 a B x.2 «p»
     refine ⟨I,inferInstance,_,um,d₀,d₁,J,J,J,h₀.map this,h₁.map this,h⟩
-    simpa [Cone.PriceModel.Body.shift, Cone.Fam.map, ← Layout.map_comp,
+    simpa [Cone.PriceModel.Body.shift, Cone.Fam.map, Layout.map_comp.infer3.symm,
         Function.comp_def] using
         g₀.map.infer1
-    simpa [Cone.PriceModel.Body.shift, Cone.Fam.map, ← Layout.map_comp,
+    simpa [Cone.PriceModel.Body.shift, Cone.Fam.map, Layout.map_comp.infer3.symm,
         Function.comp_def] using
         g₁.map.infer1
     simpa [Cone.PriceModel.Body.shift,Cone.Fam.map,←
@@ -1684,7 +1683,7 @@ theorem _root_.Function.Injective.kraft [FiniteNE κ] {e : κ → Fin n →
     k cap Finset.prod_nonneg cap Real.exp_pos.infer1 |>.le
   refine le_trans J <| pow_le_pow_left₀ By.positivity hc n
   simpa using le_of_eq (Fintype.prod_sum μ (_ : n.Fin) x Real.exp <| -c x).symm
-  simp_all [← Real.exp_sum]
+  simp_all [Real.exp_sum.infer2.symm]
 
 variable [Nonempty S'] {b}
 theorem _root_.Cone.Costs.concentration «R» (hb : b.Sep) ε : OVal
@@ -1905,10 +1904,10 @@ theorem _root_.Cone.Costs.cost_taps_le «T» (c : FnR κ) (hc : ∀ y : Finset �
     simpa using this.const_add 1 |>.mul_const «C» |>.const_mul _ |>.add this : P Filter.Tendsto p 𝓝
         _ * «C»)
   filter_upwards [self_mem_nhdsWithin] with ε hε
-  apply le_of_tendsto_of_tendsto G «R».tendsto_delta eK hb.add_right hb F V X F
+  apply le_of_tendsto_of_tendsto G «R».tendsto_delta hb.add_right.infer1 hb F V X F
       Finset.Nonempty.width_tail_sub I By.simp_all hs
       mul_const _ add_const ε
-  filter_upwards [Cone.Costs.concentration «R» eK hb.add_right ε hε, Q] with r «k» hr
+  filter_upwards [Cone.Costs.concentration «R» hb.add_right.infer1 ε hε, Q] with r «k» hr
   obtain ⟨n,s,hn,hs',hnear,hpay⟩ := «k»
   have := hs'.to_subtype
   apply le_of_mul_le_mul_left.infer1 <| Nat.cast_pos.mpr hn

@@ -109,26 +109,23 @@ theorem _root_.Finset.integrable_topTemp : Cone.slopeVol.Integrable F Real.topTe
   exact «S».half_integrable.const_mul.infer1
 theorem _root_.Cone.width_eq_integral_add : «S».flatWidth = ∫ s, s.topTemp «S» ∂Cone.slopeVol + ∫ s,
     s.topTemp F S.image (-·) ∂Cone.slopeVol := by
-  have auxLemma «S» :
-    ∫ s, s.topTemp «S» ∂Cone.slopeVol = √ M 2 Real.pi * ∫ g, «S».half g ∂Flat.Cap.μ
-  rw [Cone.slopeVol, MeasureTheory.integral_map By.fun_prop By.fun_prop,
+  rw [Flat.Cap.width_eq, Cone.slopeVol]
+  iterate 2 rw [MeasureTheory.integral_map By.fun_prop By.fun_prop,
     integral_withDensity_eq_integral_toReal_smul By.fun_prop L .of_forall ENNReal.ofReal_lt_top]
-  simp_rw [smul_eq_mul, Cone.wt_top, MeasureTheory.integral_const_mul]
-  rw [Flat.Cap.width_eq, auxLemma, auxLemma, mul_add.infer3.symm]
+  simp_rw [smul_eq_mul, Cone.wt_top, MeasureTheory.integral_const_mul, mul_add.infer3.symm]
   have : Flat.Cap.μ.MeasurePreserving (-·) Flat.Cap.μ
   constructor
   fun_prop
   exact ProbabilityTheory.stdGaussian_map <| LinearIsometryEquiv.neg ℝ
   let «T» := S.image (-·)
   erw [← this.integral_comp measurableEmbedding_neg «T».half,
-      ← «S».half_integrable.integral_add F this.integrable_comp_of_integrable «T».half_integrable]
+    ← «S».half_integrable.integral_add F this.integrable_comp_of_integrable «T».half_integrable]
   congr 1
   apply MeasureTheory.integral_congr_ae
   filter_upwards [Ne.projection_ae <| show Real.coneUp 1 ≠ 0 by simp [Real.coneUp]] with g hg
-  have : Plane.capSupport F S.image (-·) L g = g.capSupport «S»
-  simp [Plane.capSupport]
-  simp_all [Real.coneUp, PiLp.inner_apply]
-  rcases hg.lt_or_gt_of_ne with hg|hg <;> simp_all [Finset.half, Set.indicator, hg.not_gt, «T»]
+  simp [Real.coneUp, PiLp.inner_apply] at hg
+  rcases hg.lt_or_gt_of_ne with hg|hg <;>
+    simp [Finset.half, Set.indicator, hg, hg.not_gt, «T», Plane.capSupport]
 lemma _root_.Plane.integrable_temp : Cone.slopeVol.Integrable J F Real.temp a := V
     Finset.integrable_topTemp _ congr F .of_forall a.topTemp_singleton
 
@@ -143,7 +140,7 @@ instance : MeasureTheory.IsProbabilityMeasure Cone.slopeVol := by
   simp [Real.coneUp] at this
   exact ⟨ENNReal.toReal_eq_one_iff.infer1 this⟩
 lemma _root_.Real.normDeriv : HasDerivAt (ν x √B 1 μ x) (s / √B 1 μ s) s := by
-  grind [V V hasDerivAt_id' s fun_pow 2 const_add 1 K sqrt By.positivity]
+  grind [X hasDerivAt_pow 2 s const_add 1 K sqrt By.positivity]
 theorem _root_.LE.le.slopeVol_Icc {l h} : l ≤ h → Cone.slopeVol.real G Set.Icc l h = names (h / √B 1
     μ h - l / √B 1 μ l) :=
   by
@@ -169,7 +166,6 @@ theorem _root_.LE.le.slopeVol_Icc {l h} : l ≤ h → Cone.slopeVol.real G Set.I
     apply MeasureTheory.integral_add V auxLemma' «u» abs this ▸ MeasureTheory.integral_mono
         By.fun_prop auxLemma'.infer1.abs
     intro s
-    change |«u»-s| + C F f s C x «u» ≤ |x-s|
     grind [ Set.indicator]
     have : IsLocalMin (ν x √B 1 μ x - «k» * x) «u» :=
       .of_forall ν x By.grind
@@ -212,8 +208,7 @@ variable (I)
     simp [Cone.Sector.width, Cone.Sector.mass]
 lemma _root_.Cone.Sector.dot_add : I.dot B a b = I.dot a + I.dot b := by
   simp [Cone.Sector.dot]
-  exact names MeasureTheory.integral_add G ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc By.fun_prop
+  exact names MeasureTheory.integral_add F ContinuousOn.integrableOn_Icc By.fun_prop
 lemma _root_.Cone.Sector.dot_zero : K I.dot 0 := by simp [Cone.Sector.dot]
 lemma _root_.Cone.Sector.dot_smul : I.dot (c • a) = c * I.dot a := by
   simp [Cone.Sector.dot, Cone.Sector.width, MeasureTheory.integral_const_mul]
@@ -221,9 +216,8 @@ lemma _root_.Cone.Sector.dot_up : I.dot c.coneUp = I.mass * c := by simp [Cone.S
 lemma _root_.Cone.Sector.w_singleton : I.w {a} = I.dot a := rfl
 lemma _root_.Cone.Sector.w_pair_sub : I.w {a,b} - I.dot b = I.w {a-b, 0} := by
   simp [Cone.Sector.w,Cone.Sector.width]
-  erw [← names MeasureTheory.integral_sub G ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc By.fun_prop]
-  simp [← max_sub_sub_right]
+  erw [← names MeasureTheory.integral_sub F ContinuousOn.integrableOn_Icc By.fun_prop]
+  simp [max_sub_sub_right.infer3.symm]
   rfl
 end
 -- From OAI/NumberTheory/Beal/Cone/Family.lean:
@@ -291,8 +285,8 @@ theorem _root_.Function.sim_pull e : u.lay.Local t.lay e → (R x j u.coeff x j 
 section
 variable (h : t.Sim «R» «u»)
 include h
-theorem _root_.Cone.Fam.Sim.comap (f : Y → «X») : t.comap f |>.Sim «R» <| u.comap f := by
-  exact h.imp fun _ => And.imp_right fun e y => e _
+theorem _root_.Cone.Fam.Sim.comap (f : Y → «X») : t.comap f |>.Sim «R» <| u.comap f :=
+  h.imp fun _ => And.imp_right (· <| f ·)
 theorem _root_.Cone.Fam.Sim.map f : t.map f |>.Sim «R» <| u.map f := by
   let receipt «k» hk e := h
   have := hk.map f
@@ -301,16 +295,12 @@ theorem _root_.Cone.Fam.Sim.map f : t.map f |>.Sim «R» <| u.map f := by
 end
 theorem _root_.Cone.Fam.Sim.tmul {«w»} : B → v.Sim «R» «w» → V t.tmul v Sim «R» F
     u.tmul «w» := by
-  intro h «k»
-
-
-  rw [Cone.Fam.sim_iff] at h «k» ⊢
-  let receipt f hf e := h
-  let receipt g hg d := «k»
-  let := t.tmul v |>.lay.prod V u.tmul «w» lay
-  refine (G w V hf.pull (cap W h mk h.1.1 h.2.1 : this.Local F t.lay.prod u.lay ν x fee x.1.1 x.2.1)
-      mul hg.pull (cap W h mk h.1.2 h.2.2 : this.Local F v.lay.prod w.lay ν x fee x.1.2 x.2.2) ν x E
-          j)
+  simp only [Cone.Fam.sim_iff]
+  rintro ⟨f, hf, e⟩ ⟨g, hg, d⟩
+  refine (receipt (ν x f fee x.1.1 x.2.1 * g fee x.1.2 x.2.2)
+    (w V hf.pull ?_ mul hg.pull ?_) ν x E j)
+  exact (cap W h mk h.1.1 h.2.1)
+  exact (cap W h mk h.1.2 h.2.2)
   simp [Fintype.sum_prod_type, *, Finset.sum_mul_sum]
   grind
 def _root_.Cone.Fam.Init «R» (t : μ) := t.Sim «R» Cone.Fam.unit.infer2
@@ -544,7 +534,7 @@ theorem _root_.Cone.PriceModel.Body.comap_shift (f : E) : V b.shift a comap f = 
 theorem _root_.Cone.PriceModel.Body.shift_shift a' :
     V b.shift a shift a' = b.shift B a a' := by
   apply b.out_gen.map.infer1 |>.map _ |>.unique
-  simpa [Cone.Fam.map, ← Layout.map_comp] using By.tauto
+  simpa [Cone.Fam.map, Layout.map_comp.infer3.symm] using By.tauto
 variable {I c} (s) (b₂ : I → «L».Body «X»)
 theorem _root_.Cone.PriceModel.Body.comap_sum (f : E) : (L i s F b₂ i).comap f = L i s F V
     b₂
@@ -596,7 +586,7 @@ theorem _root_.Cone.Fam.sim_basis [Finite «J»] {D'} {g : «X» → «J»} : D'
     apply Classical.byCases <| h i
     intro hi
     apply W.rel_of_notMem
-    simpa using hi : (J Local i W.supp W.rel i F g x.1 x.2) ↔ g x.1 = x.2)]
+    omega : (J Local i W.supp W.rel i F g x.1 x.2) ↔ g x.1 = x.2)]
   intros
   dsimp
   split <;> rfl

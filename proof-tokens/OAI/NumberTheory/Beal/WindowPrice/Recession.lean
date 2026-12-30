@@ -70,10 +70,9 @@ structure _root_.Cone.Env.Mux.Schedule.OK where
   port i : S.port «T» i |>.Valid
   window lower i j : Function.Window 0 <| S.depth «T» lower i j
   exterior i j {a} : a ≠ P.core i → J OVal r (S.curve «T» i a).cap r ≤ X S.port «T» i line j r
-def _root_.Cone.Env.Mux.Schedule.slotErr lower i j :=
-  V P.win i cut.J.mass * ∫ r, |S.depth «T» lower i j r - S.target i j r| ∂Profile.logHaar
 variable [Fintype D] [Fintype «J»]
-def _root_.Cone.Env.Mux.Schedule.error lower := ∑ _s : «J», S i S j S.slotErr «T» lower i j
+def _root_.Cone.Env.Mux.Schedule.error lower := ∑ _s : «J», S i S j
+    V P.win i cut.J.mass * ∫ r, |S.depth «T» lower i j r - S.target i j r| ∂Profile.logHaar
 structure _root_.Cone.Env.Mux.Schedule.Run («L» : v.ScaledModel κ₁) where
   ok : S.OK «T»
   live : Bool
@@ -94,9 +93,6 @@ def _root_.Cone.Env.Mux.Schedule.Run.raw := «L».u.asymptoticMk ν «k» P.rig 
 def _root_.Cone.Env.Mux.Schedule.Run.protocol := μ R.live G P.cost «L» S.δ
 def _root_.Cone.Env.Mux.Schedule.Run.backing :=
   «L».u.asymptoticMk ν «k» P.baseCost S.h «T» F R.b «k» S.γ ν I «L».lab «k» |>.«μ» I <| «L».b «k»
-def _root_.Cone.Env.Mux.Schedule.Run.Bracket := R.raw - R.backing - «L».u.asymptoticConst R.protocol
-    ∈ Set.Icc J M F «L».u.asymptoticConst G S.error «T» Bool.true p «L».u.asymptoticConst S.error
-        «T» Bool.false
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 abbrev _root_.WindowPrice.Factor := {x : ℝ // OVal x}
@@ -200,13 +196,13 @@ lemma _root_.WindowPrice.Frame.ok_limit (t' : ℕ → Cone.Env.Test «K» «E»)
     simpa [WindowPrice.Frame.discount_zero] using lim hb 0 one_pos
   constructor
   intro i ht
-  simpa using tendsto_nhds_unique_of_eventuallyEq F price V F.lab i testPrice_at F price F.cold <|
-    .of_forall ν n h.infer1.same i <| htaps n ht
+  simpa using tendsto_nhds_unique_of_forall F price V F.lab i testPrice_at F price F.cold <|
+    ν n h.infer1.same i <| htaps n ht
   intro g hg
   have := lim F.cold 0 hg
   simp [WindowPrice.Frame.discount_zero] at this
-  simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq this
-    F V price F.cold const_mul g <| .of_forall ν n h.infer1.hom hg
+  simpa [mul_add] using tendsto_nhds_unique_of_forall this
+    F V price F.cold const_mul g <| ν n h.infer1.hom hg
   intro v κ hk ht
   simpa using le_of_tendsto_of_tendsto' F price G F.warm v hk F price F.cold
     ν n h n |>.dom v hk <| hpure n ht

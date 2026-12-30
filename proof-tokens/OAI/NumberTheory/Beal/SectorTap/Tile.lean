@@ -21,8 +21,7 @@ variable (x : r.Box «S»)
 def _root_.Function.Box.val j := b.equivFun.symm ν i x fee j i
 theorem _root_.Function.Box.val_bound j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ Real.exp F r j := by
-  rw [Function.Box.val, b.equivFun.apply_symm_apply, Int.cast_abs.symm]
-  exact Int.le_floor.mp <| abs_le.mpr x.infer1.property
+  simpa [Function.Box.val, ← Int.cast_abs] using Int.le_floor.mp <| abs_le.mpr x.infer1.property
 theorem _root_.Module.Basis.exists_flip j : ∃ f : Function.Box «S» r ≃ Function.Box «S» r, (Q x V f
     x val b j = -x.val b j) ∧ R x «k» «k» ≠ j → V f x val b «k» = x.val b «k» := by
   classical
@@ -145,7 +144,6 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   refine le_trans (b := T.width φ + Q.mass * H) (J) F le_rfl.add_le_add J
   have : Cone.slopeVol.Integrable k H := MeasureTheory.integrable_const.infer1
   rw [← Q.width_const, sub_le_iff_le_add'.symm]
-  unfold Cone.Sector.width
   refine T.measurableSet.setIntegral_sdiff hφ.integrableOn hle ▸ MeasureTheory.setIntegral_mono_on
       hφ.integrableOn V this.indicator Q.measurableSet
       integrableOn F I.measurableSet.diff T.measurableSet J |>.trans J
@@ -193,7 +191,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   apply Real.log_prod
   intros
   positivity
-  have hw : Z «w» := MeasureTheory.setIntegral_nonneg I.measurableSet <| by grind
+  have hw : Z «w» := MeasureTheory.setIntegral_nonneg I.measurableSet <| By.grind
   have hy : Z y
   positivity
   have nn (a : ℝ) : n*a = ∑ _ : localVal, a := by simp [n]
@@ -233,13 +231,12 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
       exact mul_le_mul By.grind (by nlinarith) hw By.positivity
     _ = H*n * M (4 * B 1 D + B (μ) 2) s⁻¹ := by
       have : s * Real.exp J M ℓ = s⁻¹
-      unfold s
       grind [Real.exp_add.infer2.symm, Real.exp_neg.infer1.symm]
       grind
     _ ≤ δ := by
-      unfold δ Real.sectorTapFee s
+      unfold δ Real.sectorTapFee
       rw [mul_assoc <| H*n]
-      apply mul_le_mul_of_nonneg_left.infer1 By.positivity
+      gcongr 1
       rw [div_eq_mul_inv.infer2.symm, div_le_iff₀ <| Real.exp_pos.infer1, mul_assoc,
           Real.exp_add.infer2.symm, show -ℓ / 4 +
           names ℓ = ℓ / 4
@@ -253,7 +250,6 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   exact Ultrafilter.Asymptotic.const_le.mpr hδ
   have : this.right _ ≤ p.readTap J k g (A := k A.prod <|
       Cone.Sector.atom «T» Y) ⊔ p.readTap J k id (A := _).left _
-  unfold  Ultrafilter.Series.Read.left
   intro «W» z hz
   let mk hg this := Ultrafilter.Series.World.sees_sup.mp hz
   rw [Filter.Eventually.sees_comap By.simp] at this
@@ -361,7 +357,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
         ha.map k.loc J
   refine (hs «W» t he () K add Ultrafilter.Series.World.At.hasTapMod_of_at F ha.typed w .of_forall
       hv.mono c.le ha.zero.map.infer1 hat By.simp).congr F .of_forall k funext J
-  simp [v, z, ← add_assoc]
+  simp [v, z, add_assoc.infer3.symm]
   erw [← map_add «u».asymptoticConst]
   apply Ultrafilter.Asymptotic.const_le.mpr
   have := c.J.mass_pos.le.mul_nonneg hd

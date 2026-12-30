@@ -85,7 +85,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
     tauto, By.simp⟩
   have next_eq i : e u i = σ F e i
   change (σ ^ (u i).val) a = σ F J G σ i.val a
-  simp [← Equiv.Perm.mul_apply, ← pow_succ',
+  simp [← Equiv.Perm.mul_apply, pow_succ'.infer2.symm,
       this.pow_apply_eq_pow_apply By.simp,
       Nat.ModEq,Fin.add_def]
   let l := List.ofFn e |>.filter («p» ·)
@@ -343,7 +343,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           let mk r h := ih hn.2.2
           by_cases success : c i = 0 ∧ c a = 1 ∧ c b = 2
           rw [ite_eq_left success]
-          let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin G c.minorSlots i l → ℚ :=
+          let «tail» : (Fin.infer1 → ℚ) →ₗ[ℚ] Fin G c.minorSlots i l → ℚ :=
             mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
           let := LinearMap.pi ν j if j = a then V LinearMap.proj 0 prod 0 else if j = b then (0 : _
               →ₗ[ℚ] ℚ).prod mk LinearMap.proj else V LinearMap.proj j comp F r.comp «tail»

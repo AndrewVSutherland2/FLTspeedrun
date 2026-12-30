@@ -1,13 +1,12 @@
 {
   "submitter": "Rudy Alvarez",
   "models": [
-    "Claude Haiku 5.5 and Sonnet 5.5",
-    "Codex incl. GPT-6 Luna and GPT-6.2 Sol",
-    "Gemini 4 Neon",
-    "DeepSeek Flash",
-    "Inkling 2 Small",
-    "Qwen 3.8 27B",
-    "GPT-OSS 120B"
+    "OpenAI Codex",
+    "Claude Haiku 5.5",
+    "Claude Sonnet 5.5",
+    "Claude Sonnet 5.6",
+    "Gemini 4 Hydrogen",
+    "Gemini 4 Neon"
   ],
-  "summary": "Built on manvirjaswal's #100. We used LeanBoost and proof search to reuse lemmas and simplify witnesses and rewrites. We also bundled recurring assumptions about finite types and indexed families, preserving separate binders where proofs depend on them."
+  "summary": "Used LeanBoost, proof graphs and algebraic fingerprints to shorten proofs, inline single-use helpers and replace unfolding lemmas with direct simplification."
 }

@@ -20,8 +20,8 @@ def _root_.Function.primeSum (g : FnR Nat.Primes) := ∑ᶠ «p» , g «p» * Re
 def q : ℝ := 2
 theorem hq : 1 < q := one_lt_two
 def _root_.Real.cyclicBudget := 6 * q.log - 4.65
-abbrev _root_.Cyclic.LocalPred := («p» : Nat.Primes) → p.val.PadicAlgCl → FnP ℝ
-def _root_.Function.Global («Local» : Cyclic.LocalPred) := ∀ («X» Y : ℤ) A g, tail Y → «X» ≠ Y →
+def _root_.Function.Global («Local» : («p» : Nat.Primes) → p.val.PadicAlgCl →
+    FnP ℝ) := ∀ («X» Y : ℤ) A g, tail Y → «X» ≠ Y →
     g.HasFiniteSupport → Real.log (√S T «X» ℂ + √S T Y ℂ) ≤ A → (∀ «p» : Nat.Primes,
         Max.max ‖T «X» p.val.PadicAlgCl‖ S T Y p.val.PadicAlgCl = 1 ∧ ∀ r : p.val.PadicAlgCl, μ r =
             «X» / Y → ∃ a b, «Local» «p» r a ∧ «Local» «p» J M r b ∧ 2 * g «p» ≤ a + b) → 9 ≤
@@ -34,7 +34,7 @@ lemma _root_.Nat.hasPrimeSumFactorization (n : ℕ) : Cyclic.HasPrimeSum (n.fact
     Real.log n := by
   constructor
   exact n.factorization.hasFiniteSupport.comp By.simp
-    |>.comp_of_injective (g := J S «p» Nat.Primes p.val) Subtype.val_injective
+    |>.comp_of_injective (g := Subtype.val) Subtype.val_injective
   rw [Real.log_nat_eq_sum_factorization]
   apply finsum_subtype_eq_finsum_cond (f := ν «p» n.factorization «p» * Real.log
       «p») Nat.Prime R finsum_cond_eq_sum_of_cond_iff ..
@@ -119,8 +119,6 @@ def _root_.Place.base := match v₁ with
 def _root_.Place.IsInf := v₁.base = Option.none
 def _root_.Place.weight := v₁.deg / T G Module.finrank ℚ «K» ℝ
 lemma _root_.Place.abv_fin : V Place.fin z abv = z.abv := rfl
-omit [NumberField «K»] in
-@[simp] lemma _root_.Place.deg_fin : V Place.fin z deg = z.deg := rfl
 lemma _root_.Place.base_inf : V Place.inf w₁ base = Option.none := rfl
 lemma _root_.Place.base_fin : V Place.fin z base = z.resPrime := rfl
 lemma _root_.Place.isInf_inf : Place.inf w₁ |>.IsInf := rfl
@@ -795,7 +793,7 @@ theorem _root_.Real.JExact.peel_sq (hx : m.JExact (μ x - μ y) fee m) (hy : Rea
   have := near.coe.mul <| he.der j
   simp at this
   apply V ht.coe.mul X hy.val.add_of_lt near By.positivity coe cancel_left
-  simp [← add_sub_assoc ]
+  simp [add_sub_assoc.infer3.symm ]
   apply h.der_iff By.simp F hx.der j |>.sub this |>.congr
   simp [PadicComplex.coe_eq, map_ofNat]
   ring
@@ -857,8 +855,7 @@ lemma _root_.LT.lt.logHaar_integral_Ioi_inv : ∫ r in Set.Ioi q, r⁻¹ ∂Prof
       grind [ha.log_lt_iff_lt_exp], Real.exp_neg, ha.exp_log] using integral_exp_neg_Ioi q.log
 lemma _root_.LT.lt.logHaar_integrableOn_Ici_inv : Profile.logHaar.IntegrableOn (·⁻¹) F Set.Ici
     q := by
-  rw [MeasureTheory.IntegrableOn, ← MeasureTheory.Measure.restrict_congr_set
-      MeasureTheory.Ioi_ae_eq_Ici]
+  rw [MeasureTheory.IntegrableOn, ← MeasureTheory.restrict_Ioi_eq_restrict_Ici]
   exact ha.logHaar_integrableOn_Ioi_inv
 end
 open Topology ENNReal
@@ -1085,8 +1082,8 @@ lemma _root_.Band.logHaar_real : Profile.logHaar.real I = I.len := by
 lemma _root_.Band.integrable_inv : Profile.logHaar.IntegrableOn (·⁻¹) I :=
   I.pos.logHaar_integrableOn_Ici_inv.mono_set Set.Ico_subset_Ici_self
 lemma _root_.Band.integral_inv : ∫ r in I, r⁻¹ ∂Profile.logHaar = I.width := by
-  rw [Band.coe_eq, MeasureTheory.Measure.restrict_congr_set MeasureTheory.Ico_ae_eq_Icc, ←
-      MeasureTheory.Measure.restrict_congr_set MeasureTheory.Ioc_ae_eq_Icc,
+  rw [Band.coe_eq, MeasureTheory.restrict_Ico_eq_restrict_Icc, ←
+      MeasureTheory.restrict_Ioc_eq_restrict_Icc,
     Set.Ioi_sdiff_Ioi.symm, measurableSet_Ioi.setIntegral_sdiff I.pos.logHaar_integrableOn_Ioi_inv
         I.lt.le.Ioi_subset_Ioi,
     I.pos.logHaar_integral_Ioi_inv, LT.lt.logHaar_integral_Ioi_inv <| I.pos.trans I.lt,
@@ -1202,7 +1199,6 @@ def _root_.Layout.map (f : «S» → Y) : Layout Y «X» where
   glue x g := X L₁.glue x _ imp k Local hy μ s e e ▸ By.tauto
 abbrev _root_.Layout.pow n : Layout «S» <| Fin n → «X» := Layout.pi k L₁
 abbrev _root_.Layout.wire t «X» := Layout.atom s «X» K prod Layout.atom t «X»
-abbrev _root_.Layout.triple t «u» «X» := Layout.atom s «X» K prod Layout.wire t «u» «X»
 abbrev _root_.Function.layoutShared (f : I → «S») «X» := Layout.pi ν i Layout.atom F f i «X»
 variable («L» : Layout «S» «X») («M» : Layout «S» Y)
 def _root_.Layout.supp := {s | ∃ x y, ¬ «L».rel s x y}
@@ -1223,9 +1219,6 @@ def _root_.Function.tensorTmul [Mul «K»] : G → R Y «K» → «X» × Y → 
 variable [Fintype I] {A₁ : TyOn I} [CommMonoid «K»] («T» : J Q i A₁ «K»)
 def _root_.tpi : (Q i A₁ i) → «K» := ν x ∏ i, «T» i F x i
 abbrev _root_.Nat.tpow («T» : G) n : R F Fin n «X» → «K» := tpi «T»
-theorem _root_.Tensor.tmul_apply [Mul «S»] «T» (U : Y → «S») («p» : «X» × Y) :
-    Function.tensorTmul «T» U «p» = «T» «p».1 * U «p».2 := rfl
-theorem _root_.Tensor.tpi_apply x : tpi «T» x = ∏ i, «T» i F x i := rfl
 variable («X» «K»)
 def _root_.wire [Zero «K»] [One «K»] : «X» × «X» → «K» := ν «p» W «p».1 «p».2 1
 def _root_.Function.tensorShared (I «X» «K» : Type) [Zero «K»] [One «K»] : R I «X» → «K» :=
@@ -1370,7 +1363,7 @@ variable {«S» S' «X» X₁} {A : TyOn «X»} («L» : Layout «S» X₁) («M
     «S» S'} (D : X i F Layout «S» A) (f₁ : «S» → S') (s₁ : «S»)
 
 attribute [simp] Band.mul_mem_scale Band.len_scale Band.width_scale Band.scale_one
-    Tensor.tmul_apply Tensor.tpi_apply
+    Function.tensorTmul tpi
 attribute [simps] Layout.atom Layout.prod Layout.pi Layout.comap Layout.map
 theorem _root_.Layout.supp_atom «X» : X Layout.atom s₁ «X» supp ⊆ {s₁} := by
   rintro t ⟨⟩
@@ -1924,8 +1917,6 @@ def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt (i : «K» →+*
 def _root_.ExtendedRiemannHypothesis.ColdPrice.ProductFormula := ∀ {«F» «E»} [NFld «F»] [NFld «E»]
     (i : «F» →+* A)
   («k» : «E» →+* A), ExtendedRiemannHypothesis.ColdPrice.ProductFormulaAt H i «k»
-def _root_.Function.Price.LocalProductFormula := ∀ «F» [NFld «F»], ∃ H :
-  ExtendedRiemannHypothesis.ColdPrice «F», H.ProductFormulaAt eK .id eK .id
 end
 end
 section

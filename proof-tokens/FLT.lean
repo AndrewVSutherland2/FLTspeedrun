@@ -101,7 +101,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     use hn.vExactNatCast
     generalize hm : padicValNat .. = m
     let mk «k» hk := hm ▸ pow_padicValNat_dvd
-    rw [hk, Nat.cast_mul, Nat.cast_pow]
+    rw [hk]
     have : Real.JExact T l.val l.val.PadicAlgCl 1 <| 1-1
     simp
     exact Real.JBound.natCast l.val |>.exact Nat.VExact.self
@@ -179,7 +179,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         have := hx.1.val.add_of_lt hy.1.val.neg.bound (by grind : x < y)
         rw [sub_eq_add_neg.infer2.symm] at this
         grind [ht.val.unique this] : y = 0)] at this
-        grind : Real.JExact (r ^ 2 - 1) t _).peel_sq_one this (by grind [Nat.wild]) (by
+        grind : Real.JExact (r ^ 2 - 1) t _).peel_sq_one this (By.linarith) (by
             grind [Nat.wild]) with this | this
       refine ⟨_, _, good Bool.true r this,
         good Bool.false _ <| by simpa [Bool.ε, sub_eq_add_neg, add_comm] using this.neg, J⟩

@@ -117,7 +117,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   grind
   simp_rw [show α.powerPriceRate = names 1 + α.lossRate
       by unfold Real.powerPriceRate Real.lossRate
-         ring, mul_add, div_eq_mul_one_div.infer2.symm,Finset.sum_add_distrib]
+         ring, mul_add, Finset.sum_add_distrib]
   apply auxLemma
   intro q hq
   apply Ultrafilter.Asymptotic.const_le («u» := Z.U).mp
@@ -197,7 +197,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
         by_cases hk : «k» = 0
         simp_all
         rcases hz.eq_or_lt with h | h
-        simp [← h, hk.zero_pow]
+        simp [h.symm, hk.zero_pow]
         rw [← Real.log_le_iff_le_exp By.positivity, Real.log_mul, Real.log_exp, Real.log_pow]
             <;> try positivity
         have := «k».cast_nonneg.tangent <| show OVal b*r*z^2 by positivity
@@ -245,7 +245,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   rw [add_comm, sub_le_iff_le_add.symm, map_sub.infer3.symm]
   apply P.mean .. K le_const h.bdd.infer2 _ this K sub h.bdd.infer2 _ this
   intro s
-  rw [Pi.sub_apply, RingHom.System.loss, RingHom.System.loss, sub_sub_sub_comm]
+  simp only [Pi.sub_apply, RingHom.System.loss, sub_sub_sub_comm]
   apply sub_le_self
   apply sub_nonneg.mpr
   have ha := P.generic_lab s
@@ -260,6 +260,4 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   simp  [Function.Rig.drop, Function.Rig.cold, Function.Rig.bid, RingHom.System.coldPrice,
       Finset.expect_add_distrib, Finset.mul_expect.infer3.symm,
       Finset.expect_sub_distrib]
-  have := hM.mul_le_mul_of_nonneg_left this.le
-  rw [mul_assoc.infer3.symm, hb.ne'.div_mul_cancel₀ ] at this
-  linarith
+  grind [hM.mul_le_mul_of_nonneg_left this.le, mul_assoc, hb.ne'.div_mul_cancel₀]

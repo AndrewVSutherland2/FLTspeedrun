@@ -68,21 +68,19 @@ theorem _root_.Function.sort_perm : V List.ofFn x.sort Perm F List.ofFn x := by
     let := l.j.xorBit
     have pinv i : this F this i = i := Fin.ext Batcher.partner_partner.infer2
     have flip i : l.minSel F this i = ! l.minSel i
-    simp [this, Nat.Layer.minSel, Fin.xorBit, l.lt.ne]
-    grind
+    grind [Nat.Layer.minSel, Fin.xorBit, l.lt.ne]
     let f i := if x.advance l i = x i then i else this i
     have pair i (hi : x.advance l i ≠ x i) :
         x.advance l i = x F this i ∧ x.advance l F this i ≠ x F this i
     grind [Nat.batcherWires.advance]
     have : f.Involutive
     intro
-    grind [Nat.batcherWires.advance, Nat.Layer.minSel, Fin.xorBit, l.lt.ne,
-      Batcher.partner_partner]
+    grind [Nat.batcherWires.advance, Nat.Layer.minSel, Fin.xorBit]
     exact (by
       funext i
       change _ = x F f i
-      grind [Nat.batcherWires.advance]:
-        Nat.batcherWires.advance x l=_) ▸ this.toPerm.ofFn_comp_perm x
+      grind:
+          Nat.batcherWires.advance x l=_) ▸ this.toPerm.ofFn_comp_perm x
 def _root_.Batcher.pulse shift ones i := Decidable.decide <| B i shift % site < ones
 def _root_.Nat.ordered (up : Bool) «k» i :=
   if up then Decidable.decide <| J B site - «k» ≤ i else i < «k»
@@ -130,17 +128,14 @@ theorem _root_.LE.le.sort_monotone : Monotone x.sort := by
     by_cases h : i < J B «k»
     case' pos =>
      rw [← lb, ih.infer2.infer2 (if up then t-J B «k» else Min.min t J B «k») _
-         (by intro i hi
-             rw [lb]
-             apply hd
-             omega) (by
+         (fun i hi => lb .. ▸ hd i By.omega) (by
         intro i hi
         have : i < J B u «k»
         omega
         rw [Batcher.act, Nat.Layer.minSel, lb, this.partner_local site «k».lt_succ_self, lo hi, hd i
             this, bit i this,
           hi.testBit_lt_two_pow, hx i this, hx.infer1 By.omega]
-        cases up <;> simp [auxLemma ..]) i h]
+        cases up <;> simp [auxLemma]) i h]
     case' neg =>
      rw [right _ h,
         ih.infer2.infer2 (if up then Min.min t J B «k» else t - J B «k») _ (by
@@ -156,12 +151,12 @@ theorem _root_.LE.le.sort_monotone : Monotone x.sort := by
             rw [← lo hi, Batcher.partner_partner] : Nat.partner «k» ..
                 = i), hd.infer1 this, bit.infer1 this, hx.infer1 this,
           hx i By.omega, i.add_comm, Nat.testBit_two_pow_add_eq, hi.testBit_lt_two_pow]
-        cases up <;> simp [min_comm .., max_comm .., Nat.add_comm .., auxLemma ..]) _ <| By.omega]
+        cases up <;> simp [min_comm, max_comm, Nat.add_comm, auxLemma ..]) _ <| By.omega]
     all_goals
      cases up <;> simp [Nat.ordered] <;> omega
   have auxLemma a h site x :
     ∃ «k» ≤ J B a, ∀ i < J B a, (Nat.phases b a h).foldl Batcher.act x B M site J B a i =
-      a.ordered F Decidable.decide (K site % 2) «k» i
+      a.ordered (K site % 2) «k» i
   induction a generalizing site
   use if x site then 1 else 0
   simp [Nat.phases, Nat.ordered]
@@ -175,7 +170,7 @@ theorem _root_.LE.le.sort_monotone : Monotone x.sort := by
   simp [Nat.testBit_eq_decide_div_mod_eq, site.mul_comm, Nat.mul_add_div.infer1, hi.div_eq_of_lt, ←
     decide_not]
   intro i hi
-  conv => rhs; unfold Batcher.pulse; rw [pow_succ', md By.omega]
+  conv => rhs; unfold Batcher.pulse; rw [md By.omega]
   by_cases h : i < J B a
   case' pos => rw [← lb, hL i h]
   case' neg => rw [right _ h, hR.infer1 By.omega]
@@ -442,7 +437,7 @@ def _root_.Nat.Block.running (a : s.cargoB.Block s.Letter) (i : s.cargoB.Pos) : 
   apply Finset.sum_le_sum (g := Q s.hostSpan) _ |>.trans
   simpa [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.accBits, pow_add] using i.isLt
   intro j
-  rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Diagonal.postAt_apply]
+  rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Int.postAt]
   split <;> simp [a j |>.amt.property]
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.sortNet s := Nat.sorter B s.L
     s.ch F OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Letter s
@@ -505,16 +500,15 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
   have sum d : S i d.hostCharge F x.cargoSorted i = S «p» S i
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge G x «p» i d
   apply Eq.trans (b := S i d.hostCharge W s.hostFlatten _ x i)
-  simpa [Function.cargoSorted,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.sorter_output, List.sum_ofFn] using
-      s.hostFlatten _ x |>.sort_perm.map
-      J F OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge d |>.sum_eq
+  simpa [Function.cargoSorted, List.sum_ofFn,
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.sorter_output] using
+      s.hostFlatten _ x |>.sort_perm.map d.hostCharge |>.sum_eq
   simp [← OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostSlot.infer2 |>.sum_comp,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.flatten_slot]
   have msg i : s.hostFlatten _ F x.message z i = (x.cargoSorted i, s.hostFlatten _ z i)
   obtain ⟨⟨⟩, rfl⟩ := OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostSlot ..
       |>.surjective i
-  simp only [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.flatten_slot]
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.flatten_slot]
   rfl
   simp only [Function.hostFits, ← sum, Function.cargoTotals, ←
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostFlatten ..
@@ -546,7 +540,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
     if i.cargoCut F a i F a i.prev then 0 else V a.running i.prev val
   dsimp [Nat.Block.running]
   rw [Finset.Iic_eq_cons_Iio, Finset.sum_cons,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Diagonal.postAt_apply,
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Int.postAt,
       if_pos rfl]
   congr
   split
@@ -554,7 +548,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
   grind [Fin.prev,Nat.Pos.cargoCut]
   next hn =>
     simp [Nat.Pos.cargoCut] at hn
-    rw [hn.2,(by grind [Fin.prev] : Finset.Iio i = Finset.Iic F Fin.prev i)]
+    rw [hn.2,(by grind [Fin.prev] : Finset.Iio i = Finset.Iic i.prev)]
   constructor
   intro h
   have : b = a.running
@@ -566,7 +560,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
   rw [auxLemma]
   split
   rfl
-  rw [ih i.prev <| by grind only [Fin.prev,Nat.Pos.cargoCut]]
+  rw [ih i.prev <| by grind [Fin.prev,Nat.Pos.cargoCut]]
   use this
   subst b
   intro d
@@ -583,10 +577,10 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
   use 0, Or.inl rfl
   rwa [(Fin.ext <| by simp [Fin.prev]; omega : Fin.prev 0 = j)]
   simpa [cut hc] using h i |>.2 hc
-  refine le_trans F le_of_eq (Finset.sum_eq_zero Local j ite_eq_right By.tauto) eK
+  refine le_trans F le_of_eq (Finset.sum_eq_zero cap ite_eq_right By.tauto) eK
       Int.natCast_nonneg
   rintro ⟨rfl, h⟩ i
-  use auxLemma i, ν hc cut hc |>.le.trans eK h
+  use auxLemma i, ν hc cut hc |>.le.trans h.infer1
   constructor
   intro h
   have ht := s.sortNet.check_iff x J T v J T h
@@ -599,7 +593,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.c
   rw [ez] at this
   use funext ν «p» Prod.ext F ht.congrFun «p» G Prod.ext F ez.congrFun «p» F this.congrFun «p»
   rintro ⟨rfl, hf⟩ «p»
-  use s.sortNet.trace_check .., s.shiftNet.trace_check .., V hp _ mpr J L rfl hf «p»
+  use s.sortNet.trace_check .., s.shiftNet.trace_check .., hp.infer1.mpr J L rfl hf «p»
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.fast_word_fin n : V
     Codec.word n.Fin Fast site n := by
   simpa using Codec.fast_word n.Fin
@@ -654,7 +648,7 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.arityGate := 
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostScript :=
     s.testBudget.jointPairsScript s.arityGate
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostScriptCodec : Codec
-    s.hostScript := Nat.jointPairsScriptCodec.infer2
+    s.hostScript := Function.Each.codecPi receipt Codec.word
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Packet := s.Payload × s.hostScript
 variable («u» : s.Packet) {s}
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Packet.body := «u».1
@@ -695,8 +689,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostWidth_le
   change Nat.clog 2 s.hostRequests + _ ≤ _
   diag_bound s [(by
     rw [Nat.clog_le_iff_le_pow By.decide]
-    diag_bound s [s.requests_le] : Nat.clog 2 F
-        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostRequests s ≤ s.B 1)]
+    diag_bound s [s.requests_le] : Nat.clog 2 s.hostRequests ≤ s.B 1)]
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.qh := C
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.peak X
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.gap 10 * s.T
@@ -710,8 +703,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.seat_ca
       simp [ OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pow_qh]
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPlan := s.Seat → s.Packet
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans := s.pid → s.hostPlan
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.planCodec : Codec s.hostPlan :=
-    Function.Each.codecPi s.hostPacketCodec
 variable (v₁ : s.Plans) (x₂ : s.Input) (h : s.Header) (u₁ : s.hostPlan) {s}
 def _root_.Fin.hostRequest : Option s.Header → s.Packet → s.hostRequests.Fin → s.pid :=
   μ h «u» s.hostWidth_le.jointPairsRequest fee h u.body u.script
@@ -751,8 +742,6 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostScore 
 end
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.zeroAmt : s.Amt := mk 0
     Nat.zero_le.infer1
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.oneAmt : s.Amt := .«mk» 1
-    Nat.one_le_two_pow
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.credit : s.Amt := by
   use -(Q s.hostSpan :)
   simp
@@ -762,17 +751,13 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts.hostPo
     s.Header) («u» : s.Packet) : s.hostPosts → s.Letter
   | .inl j => mk F .inl J mk u.body.notes j u.body.notes j |>.2
   | .inr j => mk F .inr G j.hostRequest t «u»
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.oneAmt
+      mk 1 Nat.one_le_two_pow
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.give : s.Header → s.Letter :=
     ν h mk F .inr h.1 if h.2.1 then
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.credit else
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.zeroAmt
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.AllPosts := Option <| s₁.Seat ×
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts s₁
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostRaw : s.AllPosts →
-    s.Letter
-  | Option.none => h.give
-  | Option.some fee a j => j.hostPost F a.hostTag h F u₁ a
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.allot : s₁.AllPosts ↪ Nat.Pos F
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.ch s₁ :=
   Classical.choice p Function.Embedding.nonempty_of_card_le by
@@ -781,7 +766,9 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.allot : s₁.All
     simp
     diag_bound s₁ [s₁.requests_le]
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostLetters : s.Header →
-    s.hostPlan → s.CargoBlock := μ h «u» Function.extend s.allot F h.hostRaw «u» k mk F .inr
+    s.hostPlan → s.CargoBlock := μ h «u» Function.extend s.allot (fun
+  | Option.none => h.give
+  | Option.some fee a j => j.hostPost F a.hostTag h F «u» a) k mk F .inr
         Bool.false OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.zeroAmt
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.cargo x i (v : s.Plans) «p» :=
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostLetters W
@@ -790,9 +777,8 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostBalanc
     «k» OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge (x₂.cargo i
     v «p» «k») d
 variable (x i) (v : s.Plans)
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Reqs := x.pid × x.Seat × Fin F
-    OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostRequests x
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req (r : s.Reqs) :=
+def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req (r : s.pid × s.Seat × Fin
+    F OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostRequests s) :=
     r.2.2.hostRequest F r.2.1.hostTag W
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader x i r.1 G v r.1 r.2.1
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHits q :=
@@ -805,7 +791,8 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.queueNet := N
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState := s.hostPlan ×
     s.queueNet.Trace × s.cargoCert
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.stateCodec : Codec s.hostState :=
-  s.planCodec.prod F V s.queueNet.traceCodec s.hostPacketCodec prod s.certCodec
+  (Function.Each.codecPi s.hostPacketCodec).prod F V s.queueNet.traceCodec s.hostPacketCodec prod
+      s.certCodec
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Star := s.Dir → s.hostState
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Site := s.Header × s.Star
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.siteCodec : Codec s.Site :=
@@ -822,10 +809,6 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.sign (a : s
       a.2 Option.none
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostStates := s₁.pid →
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState s₁
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Passed (z : s.hostStates) :=
-    Q «p» OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostCheck W
-        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader a₁ i₁ «p» F
-            p.hostStar z
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.certify : s.Plans →
     s.hostStates := μ v «p» (v «p», s.queueNet.trace J W
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.ordinary v «p», Function.cargoCert W
@@ -1103,9 +1086,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.verifier_fas
   apply X w Nat.Test.digitsIte h.fst.snd.snd.snd.eq_const Bool.true (Nat.Test.digitsIte F V
       h.fst.snd.snd.fst.eq_const 0 and h.snd.eq_const.infer1 F (X Int.digitsConst) 1 mk X
           Int.digitsConst) he mono
-  simp only [Nat.mul_zero,Codec.len_bool]
   have := a₁.pin_len
-  rw [Codec.len_prod, Codec.len_bool, Nat.succ_le_succ_iff] at this
+  simp [Codec.len_prod, Codec.len_bool, Nat.succ_le_succ_iff] at this ⊢
   diag_bound a₁ [this, a₁.cables_len.le, a₁.fast_invocCodec («w» := 0).len_le]
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.wire : s.hostStates →
     s.Wiring := by
@@ -1141,7 +1123,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.not
   have : S.box.Injective := J P h Eq.patch_injective.infer1 <| congrArg Prod.snd h
   rw [r.apply]
   apply rfl.sum_congr
-  grind [Diagonal.postAt_apply,OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes]
+  grind [Int.postAt,OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes]
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.easy_notes :
     s.notesCodec.Easy s.arityGate D F s.B J G 10 615 F S.notes r := by
   refine Codec.easy_pi_iff.mpr ν j Codec.easy_prod_iff.mpr mk J Codec.easy_signed_iff.mpr J
@@ -1269,8 +1251,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.Ses
     ∏ «p», f F S.exterior G J.input.hostHeader i «p»
   intro h
   simp [Finset.prod_mul_distrib]
-  rw [mul_comm, Recut.prod_contents, ← OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostSlot
-    .. |>.prod_comp _, Fintype.prod_prod_type]
+  rw [mul_comm, Recut.prod_contents, ← s.hostSlot ..
+    |>.prod_comp, Fintype.prod_prod_type]
   apply P congrArg₂ rfl
   congr with «p»
   congr with j
@@ -1313,10 +1295,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.Ses
     apply S.notes_box
     simp [hb, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicSum_eq,
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.box,
-        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicThreshold,
-        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Public.fromHeader,
-        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader, Option.forall,
-            Bool.forall_bool]
+            OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicThreshold,
+            OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Public.fromHeader,
+            OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader, Option.forall]
     simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.once,ite_apply,Int.recutExtra]
     grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.Session.Pinned,
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Valid] : (Q c cost c ≤
@@ -1371,16 +1352,16 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.Ses
     exact hm.size.trans S.small
   subst m
   use receipt a ha mk hm By.simp_all
-theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assemblyStep :
-    Diagonal.HostDiagonal := by
-  intro s
+theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assemblyStep s :
+    ∃ «F» : s.Host, F.Fast ∧ ∀ «S» : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup s,
+      S.SmallB → S.FastB → E x F.val x = 1 + S.val x := by
   use s.verifier, s.verifier_fast
   rintro A h ⟨d⟩
   have hp x : A.val x = ∑ i : Fin u s.D, T 2 ℝ ^ L T i.val ℤ * A.pinCounts x i.val
   let := Fintype.ofFinite <| A.Config x
-  simp only [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.val,
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.val,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.pinCounts,
-      finsum_eq_sum_of_fintype, Int.cast_sum, Finset.mul_sum]
+      finsum_eq_sum_of_fintype, Finset.mul_sum]
   rw [Finset.sum_comm]
   congr with m
   obtain ⟨i,hi⟩ : ∃ i : Fin u s.D, A.exponent m.val = -i.val
@@ -1388,7 +1369,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   have := m.property.lo
   use ⟨- A.exponent m.val |>.toNat, By.omega⟩
   simp_all
-  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.term, hi, Fin.val_inj, mul_ite]
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.term, hi, Fin.val_inj]
   let «S» : A.Sim := .«mk» h d
   have : Max.max 4 s.arityGate ≤ s.arityGate
   diag_bound s
@@ -1404,7 +1385,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   have hE j l : «E» j ∩ «E» l |>.Nonempty
   let mk i hi := Codec.jointPairsPair.infer2 |>.surjective fee j l
   obtain ⟨t, i', ht, he⟩ := of_decide_eq_true <| ha i
-  unfold LE.le.jointPairsRequest at he
   obtain ⟨rfl, he⟩ := V he.patch_injective _ inj
   rw [hi] at he
   use t, mk ht he.inj.1, ht, he.inj.2
@@ -1423,7 +1403,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   have auxLemma i :
     ∑ᶠ c : s.Wiring, ∏ «p», OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.normal
         (x.hostHeader i «p», c.val «p») = x.hostScore i
-  have pass z : x.Passed i z ↔ x.Admissible i J W Prod.fst z ∧ z = x.certify i J W Prod.fst z
+  have pass z : (Q «p» OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostCheck W
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader x i «p» F
+      p.hostStar z) ↔ x.Admissible i J W Prod.fst z ∧ z = x.certify i J W Prod.fst z
   have hs h «u» (d : s.Addr) : S «k» d.hostCharge G h.hostLetters «u» «k» =
     d.hostCharge h.give + S a S j d.hostCharge W
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts.hostPost G
@@ -1440,16 +1422,16 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostLetters,
       s.allot.injective.extend_apply]
   simp
-  rfl
+
   have had v : x.Admissible i v ↔ Monotone v.queue ∧ Function.hostFits G x.cargo i v
   change _ ↔ _ ∧ Q d OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostBalance .. ≤
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostLimit d
   have bb b : x.hostBalance i v F .inl b = S «p» S a b.notesAmt (v «p» a).body.notes
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostBalance,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.cargo, hs, Fintype.sum_sum_type]
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.cargo, hs]
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.give,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts.hostPost,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Diagonal.postAt_apply,
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Int.postAt,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostBox.notesAmt]
   grind
   simp only [Sum.forall, bb]
@@ -1461,30 +1443,28 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   rw [Finset.sum_add_distrib]
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.give,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Diagonal.postAt_apply,
+      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge, Int.postAt,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.credit,
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.zeroAmt, apply_ite]
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHits,
       Finset.card_filter, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts.hostPost,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge,
-      Diagonal.postAt_apply, -Finset.sum_boole]
+      -Finset.sum_boole]
   rfl
   rw [this]
   by_cases hx : x q = Bool.true
   simp [hx]
   norm_cast
   apply OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHits .. |>.card_le_univ.trans
-  simp only [Fintype.card_prod,
-      OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.seat_card, Fintype.card_fin]
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.seat_card]
   diag_bound s [s.requests_le, show Fintype.card s.pid ≤ s.N by
-      simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.pid,
-          OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.N]]
+    simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.pid,
+        OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.N]]
   simp [hx, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHits]
   simp [eq, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Permitted,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostAllowed,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req, forall_comm (α := s.pid)]
   use ν h receipt h.sorted h.box this h.permitted, fun receipt hs hb this => By.tauto
-  simp [had, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Passed,
+  simp [had,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.hostCheck, forall_and]
   have st x : s.queueNet.output x = x ↔ Monotone x
   rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.sorter_output]
@@ -1495,15 +1475,14 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   erw [← st, funext_iff, ← OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostSlot ..
       |>.forall_congr_right,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Cargo.check_iff.infer1 (z · |>.2.2)]
-  unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.pid.CheckSorted
   erw [forall_and, Nat.Net.check_iff.infer2 (z · |>.2.1)]
   unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.certify
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.cargo
-  simp only [Prod.forall, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans.queue,
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans.queue,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.flatten_slot,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.queueNet,
           Nat.Net.last_trace.infer3.infer1.symm,
-      funext_iff (α := s.pid), Prod.ext_iff, Function.comp_def,
+      funext_iff (α := s.pid), Function.comp_def,
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.look_none]
   grind
   have inj := V s.easy_decode 0 injective
@@ -1541,7 +1520,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   apply s.stateCodec.inj
   funext «k»
   have := c.property «p» d «k».hostIndex.rev
-  simpa only [Fin.rev_rev, ← ey, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Star.hostPack,
+  simpa [← ey, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Star.hostPack,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pair_rev_index,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pair_index] using! this.symm
   let mk ha eq := Res pass ν «p» F he «p» ▸ hy «p»
@@ -1557,6 +1536,5 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assembl
   let mk «p» hp := Function.ne_iff.mp F hc.mt Subtype.ext
   apply Finset.prod_eq_zero <| Finset.mem_univ «p»
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.verifier, hp]
-  rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.val, hp]
-  simp [mul_add.infer3.symm, Int.cast_add.infer2.symm,
-      hv, J.score_pinCounts, mul_add, Finset.sum_add_distrib]
+  simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.val, hp, mul_add.infer3.symm,
+      Int.cast_add.infer2.symm, hv, J.score_pinCounts, mul_add, Finset.sum_add_distrib]

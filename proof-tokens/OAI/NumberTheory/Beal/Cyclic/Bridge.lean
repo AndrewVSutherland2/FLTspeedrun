@@ -24,7 +24,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           by filter_upwards [h.finite] with v hv
              exact hv.1)
       rcases le_or_gt F Function.wsum («F» · |>.«w») B M F Real.sqrt q H ν fee q with hW | hW
-      apply le_trans _ <| le_add_of_nonneg_right <| le_max_left.infer2
+      apply le_trans.infer1 <| le_add_of_nonneg_right <| le_max_left.infer2
       refine le_of_mul_le_mul_left (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
         <| J) hq'
       let mk r receipt hr hr' hrq : E r r = q.sqrt ∧ 1 < r ∧ q = r^2 :=
@@ -59,7 +59,8 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
             h.finite |>.subset names v hv hn hv.2.ne' hn.1) <| Classical.not_not.mp hem
           have localVal : («F» «w»).cross y ≠ 0 := h.cross «w» hp
           let A := «F» «w»
-          have hD : Real.Total F A.bridgeDepth y _ := Weighted.total_log.infer1.neg.sub
+          have hD : Real.Total (ν v -Real.log w v.abv A.cross y - y.spectralDelta v) _ :=
+          Weighted.total_log.infer1.neg.sub
               y.finite_delta.total_wsum
           have he σ : Real.log ‖σ <| A.cross y‖ ≤ Real.log G RingHom.bridgeSize σ y / 2 +
               A.shapePenalty
@@ -104,11 +105,11 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
                 _ :
                 v.abv _ ≤ v.abv _) R hf.abv_cross
           rw [Real.log_mul By.positivity F v.abv.pos hf.1, Real.log_exp] at this
-          grind [Spectral.Flag.bridgeDepth, hf.delta_eq]
+          grind [hf.delta_eq]
           apply ho v hv |>.trans
           positivity
           rw [mul_assoc]
-          apply mul_le_mul_of_nonneg_left _ <| Real.sqrt_nonneg.infer1
+          gcongr 1
           let σ := A.shapePenalty
           have := (h.credible «w»).nonneg hp
           refine le_trans (b := Real.exp (-σ/2) * (names H + σ)) J J
@@ -183,8 +184,8 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
               by rw [h]
                  rfl, «F», (hu ▸ ν v by
               simpa [Spectral.Flag.Fits, Spectral.Flag.slope, Spectral.Flag.cross_smul,
-                  Spectral.Flag.pivot, mul_assoc, ← mul_sub, ha,
-                  P mul_div_mul_left By.simpa] using
+                  Spectral.Flag.pivot, mul_assoc, mul_sub.infer3.symm, ha,
+                  mul_div_mul_left.infer2 By.simpa] using
                   h.fits v : Q v V «F» v Fits v w Function.bridgeLift «u» Cyclic.Bridge.base),
                       hstable, Filter.eventually_cofinite.mp h.finite, Fintype.card
                       Cyclic.Bridge.J, «L», ν τ .inl <| this _, μ τ «k» by
@@ -254,9 +255,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
             have : OVal Max.max w v.abv y 0 w v.abv y 1
             let mk i hi := Function.ne_iff.mp this
             fin_cases i <;> simp at hi <;> simp [hi]
-            rw [← P mul_max_of_nonneg <| v.abv.nonneg _, Real.log_mul F v.abv.pos ha this.ne']
+            rw [← P mul_max_of_nonneg <| v.abv.nonneg.infer1, Real.log_mul F v.abv.pos ha this.ne']
             ring).eq]
-        simp [he, Finset.expect_add_distrib, ← Finset.mul_expect]
+        simp [he, Finset.expect_add_distrib, Finset.mul_expect.infer3.symm]
         ring
         unfold y at ht
         simp [Spectral.Input.S, hXi, b,hu,«fee»,ht] at hp
@@ -344,7 +345,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           have hl := congrArg Real.log (by
             have hmono : MonotoneOn (fun x : ℝ ↦ x^4) <| Set.Ici 0 :=
               fun _ hx _ _ h ↦ hx.pow_le_pow_left₀ h _
-            rwa [hmono.map_max By.simp <| v.abv.nonneg _, one_pow, max_comm,
+            rwa [hmono.map_max By.simp <| v.abv.nonneg.infer1, one_pow, max_comm,
               P max_mul_of_nonneg F v.abv.nonneg _, one_mul] : max 1 _^4 * v.abv Y = 1)
           rw [Real.log_mul By.positivity (v.abv.pos By.positivity).ne', Real.log_pow,
             Real.log_one] at hl
@@ -355,7 +356,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         Real.log 2 + A
     have h : ‖ T «X» ℂ‖ = ‖σ z‖^4 * ‖ T Y ℂ‖
     simpa using congrArg (‖σ ·‖) hz.symm
-    apply le_trans _ F le_rfl.add_le_add hA
+    apply le_trans.infer1 F le_rfl.add_le_add hA
     have hp' : OVal ‖ T Y ℂ‖
     simp_all
     simp only [RingHom.bridgeSize, RingHom.map_row]

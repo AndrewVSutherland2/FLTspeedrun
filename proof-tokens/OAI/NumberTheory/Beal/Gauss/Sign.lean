@@ -76,8 +76,8 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
     simp_all
     positivity
     rw [mul_div_assoc.infer3.symm, mul_assoc, div_le_iff₀' By.positivity] at hl
-    apply le_trans _ hl
-    apply mul_le_mul_of_nonneg_left _ <| p.price.width_nonneg _ hs
+    apply le_trans.infer1 hl
+    apply mul_le_mul_of_nonneg_left.infer1 <| p.price.width_nonneg _ hs
     rw [Real.log_pow.infer2.symm]
     apply Real.log_le_log
     positivity
@@ -108,7 +108,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt B₁) e z «w» (hz : Q 
   have  := right_ne_zero_of_smul hne'
   rw [dec.symm, P Gauss.real_tpow hne, P Gauss.real_smul F left_ne_zero_of_smul hne' this,
       Fintype.card_coe,
-    Finsupp.mon_radius («w» := -«w») hz, Real.log_exp, map_neg, sub_eq_neg_add.infer2.symm] at h
+    Finsupp.mon_radius («w» := -«w») hz, Real.log_exp, map_neg] at h
   have : tail eK d.val.gaussCoeff := ν hh by
     apply this
     rw [hh]

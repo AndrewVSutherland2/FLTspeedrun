@@ -62,10 +62,10 @@ lemma _root_.Mean.mul a f : m₁ (a * f ·) = a * m₁ f := map_smul m₁ ..
 variable {I₁} (s) (f₁ : I₁ → FnR «X»)
 lemma _root_.Mean.sum :
     m₁ (L i s G f₁ i ·) = L i s w m₁ f₁ i := by
-  simp [← Finset.sum_fn]
+  simp [Finset.sum_fn.infer2.symm]
 lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f₁ i) :
     Function.Bdd (L i s G f₁ i ·) :=
-  Finset.sum_fn s f₁ ▸ P Finset.sum_induction (cap .add) Real.bddConst.infer1 hf
+  Finset.sum_fn s f₁ ▸ Finset.sum_induction.infer2 (cap .add) Real.bddConst.infer1 hf
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Set.meanSolve («S» : Set _) :
     0 ∈ «S» → (J Local f «S» J Local g «S» ∃ h ∈ «S»,Q x h x ≤ f
@@ -75,7 +75,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
         ∃ m: Mean «X»,J Local f «S» Z m f :=
   by
   intro hz ha hw hb
-  let mk x _ := hw _ hz _ one_pos
+  let mk x _ := hw.infer1 hz _ one_pos
   let : Submodule ℝ μ := mk ⟨mk {f | f.Bdd} Function.Bdd.add, Real.bddConst.infer1⟩ names c _ h
       h.smul c
   let «C» : PointedCone ℝ this := {
@@ -162,14 +162,14 @@ theorem _root_.Mean.exists_regular :
     have cl t : IsClosed <| A t := isClosed_le continuous_const <| By.tauto
     have ne t : A t |>.Nonempty
     by_contra hempty
-    have := m₁.le_const V c t bdd_of_continuous ν x le_of_not_ge <| by tauto
+    have := m₁.le_const V c t bdd_of_continuous ν x le_of_not_ge <| By.tauto
     grind
     let mk x hx := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed A
         (Antitone.directed_ge cap names hst x hx hx.le_trans G a hst x) ne (ν t cl t |>.isCompact)
             cl
     use x, neg_le_iff_add_nonneg.mp w w ge_of_tendsto' l x Set.mem_iInter.mp hx) μ _ h h.1
-  have ge f (c : Continuous f) := hn _ <| single _ (c.sub <| continuous_const (y := m₁ f)) <|
-      by simp
+  have ge f (c : Continuous f) := hn.infer1 <| single _ (c.sub <| continuous_const (y := m₁ f)) <|
+      By.simp
   simp at ge
   have eq f (c) := le_antisymm (by simpa using ge _ c.neg) G ge f c
   refine receipt n J eq
@@ -178,9 +178,9 @@ theorem _root_.Mean.exists_regular :
   refine tendsto_atTop_isGLB (cap ν h n.mono By.tauto By.tauto By.tauto) ⟨J, J⟩
   · rintro _ ⟨t,rfl⟩
     exact n.mono b By.tauto G a.le_of_tendsto F tendsto_pi_nhds.mpr l t
-  simp [upperBounds, lowerBounds, eq _ eK c]
+  simp [upperBounds, lowerBounds, eq.infer1 eK c]
   intro r h
-  simpa using hn _ ⟨b.sub <| Real.bddConst.infer1, μ t x g t x - r, by fun_prop,
+  simpa using hn.infer1 ⟨b.sub <| Real.bddConst.infer1, μ t x g t x - r, By.fun_prop,
       cap ν le sub_le_sub_right By.tauto _, ν x l x |>.sub_const r,
       by simpa [m₁.sub] using h⟩
 structure _root_.Filter.Refinement «F» (m : R «p» j Mean _) where

@@ -99,9 +99,7 @@ def _root_.Nat.Primes.constructionBall : Ideal «S» where
 abbrev _root_.Nat.Primes.RingAt := «S» ⧸ p.constructionBall «P» hS n
 abbrev _root_.Nat.Primes.construction_π : «S» →+* p.RingAt «P» hS n := Ideal.Quotient.mk.infer1
 theorem _root_.Nat.Primes.cast_pow : K T (p.val ^ n : ) W p.RingAt «P» hS n := by
-  apply Ideal.Quotient.eq_zero_iff_mem.mpr
-  change  _ ≤ P.av p.val ^ n
-  simp
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr <| by simp [Nat.Primes.constructionBall]
 def _root_.Nat.Primes.scalars := integralClosure ℤ W p.RingAt «P» le_rfl 1 |>.toSubring.comap W
   p.construction_π «P» le_rfl 1 |>.map P.int.subtype
 theorem _root_.Nat.Primes.LocalModel.Construction.scalars_le_int : p.scalars «P» ≤ P.int := by
@@ -118,8 +116,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
     exact Ideal.Quotient.eq_zero_iff_mem
   have auxLemma {x} hx : x ∈ p.scalars «P»
   obtain ⟨«k», hk⟩ := exists_pow_lt_of_lt_one w P.av.pos Nat.cast_ne_zero.mpr p.property.ne_zero hx
-  let : P.int := .«mk» x hx.le
-  refine ⟨this, receipt _ By.simp az le_rfl 1 this J G «X» «k» |>.mpr J, rfl⟩
+  refine ⟨⟨x, hx.le⟩, receipt _ By.simp az le_rfl 1 _ J G «X» «k» |>.mpr J, rfl⟩
   simpa using hk.le
   let := p.scalars «P»
   let s (i : Nat.Primes.LocalModel.ι «B») := (T base F Set «B» ∪ (fun f : ℕ → «B» => f i.prec) ''
@@ -157,7 +154,6 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   rw [f.eq_C_content_mul_primPart, map_mul, aeval_C] at he
   have := V mul_eq_zero.mp he resolve_left w Int.cast_ne_zero.mpr hn.mt content_eq_zero_iff.mp
   refine receipt (.«mk» x hx) J rfl
-  let := Fact.mk p.property
   let := X ZMod.castHom F ringChar.dvd (by simpa using p.cast_pow «P» le_rfl 1) W p.RingAt «P»
       le_rfl 1 toAlgebra
   exact isIntegral_trans.infer1 (by
@@ -258,7 +254,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   let g' := Algebra.algebraMap A <| UniformSpace.Completion A
   let mk x0 hx0 := w.place.isNontrivial.exists_abv_gt_one
   let : NontriviallyNormedField <| UniformSpace.Completion A := .«mk» mk F e x0 By.simp_all
-  have := RingHom.charZero_iff g'.injective inferInstance
+  have := charZero_of_injective_ringHom g'.injective
   have : IsUltrametricDist <| UniformSpace.Completion A := IsUltrametricDist.of_normedAlgebra A
   have dense : DenseRange g' := UniformSpace.Completion.denseRange_coe
   have := IsAlgClosed.of_denseRange dense
@@ -288,7 +284,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
       uniformContinuous_uniformly_extend hi.isUniformInducing hd hj.uniformContinuous |>.continuous
     refine hd.induction_on x G isClosed_eq this.norm continuous_norm ν a J
     rw [hgi]
-    exact By.tauto R By.tauto R V w.norm_embedding _ symm
+    exact By.tauto R By.tauto R w.norm_embedding.infer1.symm
   let := this.toAlgebra
   have := Module.isTorsionFree_iff_algebraMap_injective.mpr this.algebraMap.injective
   let : v.resPrime.val.PadicAlgCl →ₐ[«E»] UniformSpace.Completion A := IsAlgClosed.lift
@@ -305,7 +301,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
     simp [hr.le, g'.injective.eq_iff]
     let mk y hy := dense.exists_dist_lt x F hr.lt_min (norm_pos_iff.mpr <| by
       bound : OVal S x)
-    simp  [dist_eq_norm, lt_min_iff, sub_eq_add_neg] at hy ⊢
+    simp [dist_eq_norm, sub_eq_add_neg] at hy ⊢
     refine receipt y hy.1.le J
     constructor
     simpa  using V IsUltrametricDist.norm_eq_of_add_norm_lt_max F hy.2.trans_le Res
@@ -328,7 +324,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
         apply err) J
   simp [map_add, dist_eq_norm, add_sub_add_comm]
   exact IsUltrametricDist.norm_add_le_max.infer2 R max_le F err x <| err y
-  simp [map_mul]
+  simp
   apply IsUltrametricDist.dist_triangle_max.infer1 M F g' F f x F ι y _ R max_le ..
   simp [dist_eq_norm, sub_mul.infer3.symm]
   exact mul_le_of_le_one_right norm_nonneg.infer1 By.simp_all R By.tauto
@@ -385,8 +381,6 @@ attribute [simp] FinPlace.ScaledModel.red_emb FinPlace.ScaledModel.av_cp
 lemma _root_.FinPlace.ScaledModel.val_glob {a} : tail a → «L».Val J F «L».glob a (κ * - Real.log F
     v.abv a) := by
   intros
-  have : _
-  simpa
   refine L F «L».emb a (Filter.Eventually.of_forall E i) By.simp J
   let mk «k» _ := Nat.Primes.LocalModel.U «L».B |>.toFilter.nonempty_of_mem Filter.univ_mem
   use V «L».lab i S_le_O «k» Res «L».emb_mem, By.simp_all
@@ -407,7 +401,7 @@ lemma _root_.FinPlace.ScaledModel.Val.mul : «L».Val x d → «L».Val y e → 
   use ν i a i * b i, J, J, J
   filter_upwards [ha, hb] with i ha hb
   use ha.1.mul_mem hb.1, By.grind
-  rw [Beal.eventually_tensor] at hx hy ⊢
+  simp only [Beal.eventually_tensor] at *
   filter_upwards [ha, hb, hx, hy] with i ha hb hx hy
   filter_upwards [hx, hy, «L».lab i |>.eventually_mem_S ha.1, «L».lab i |>.eventually_mem_S hb.1]
     with j hx hy ha hb

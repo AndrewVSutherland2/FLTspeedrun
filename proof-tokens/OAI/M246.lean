@@ -177,7 +177,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   obtain ⟨d,hd⟩ : E d P.coeff d ≠ 0
   by_contra! h
   exact hP p MvPolynomial.ext.infer2 by assumption
-  have : OVal u mk w Max.max f (P.coeff d)⁻¹ := by positivity
+  have : OVal u mk w Max.max f (P.coeff d)⁻¹ := By.positivity
   refine receipt _ G mul_pos w Real.exp_pos d.gaussWt Gauss.radius F inv_pos.mpr this J
   intro v h «u» hx
   filter_upwards [hx.dom P.support (P.coeff ·.val) ⟨d, MvPolynomial.mem_support_iff.mpr hd⟩ _ G
@@ -220,7 +220,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   have hu {«ν»} (e : «ν» → Gauss.Vars) (he : e.Injective) : AbsoluteValue.Orthogonal v «u» (ν i x i
       ∘ e) J W Gauss.radius e
   let r (x : FnR Gauss.Vars) := x ∘ e
-  have : Continuous r := by fun_prop
+  have : Continuous r := By.fun_prop
   let x i := x i ∘ e
   have val i j : v Res x = Real.exp G r F f i j := V Real.exp_log F v.pos i.infer1.ne_zero symm
   have cw (d : «ν» →₀ ℕ) : Continuous d.gaussWt
@@ -239,7 +239,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   by_cases h : t = s
   simp_all
   let g t y := t.val.gaussWt F r y + Real.log w v a t
-  have cg t : Continuous <| g t := by fun_prop
+  have cg t : Continuous <| g t := By.fun_prop
   have log t i (hp : OVal v G term i t) : Real.log F v G term i t = g t F f i
   simp  [term,map_mul, Finsupp.mon_radius <| val i] at hp ⊢
   rw [hp.ne'.left_ne_zero_of_mul.log_mul hp.ne'.right_ne_zero_of_mul, Real.log_exp]
@@ -254,7 +254,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply dense_iff_inter_open.mpr
   rintro _ hs ⟨x,hx⟩
   by_cases h : g t x = g s x
-  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage By.fun_prop).mem_nhds <| by simpa
+  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage By.fun_prop).mem_nhds <| By.simpa
   let receipt b hn hts := (eventually_mem_nhdsWithin (s := Set.Ioi T 0 ℝ).and F
       eventually_nhdsWithin_of_eventually_nhds ht).exists
   use x + b • y, hts
@@ -295,7 +295,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
         [map_zero, map_one, map_add, map_mul] <;> try simp [← inj]
     all_goals rfl
   have hg y : tail i «u» v G φ i y ≤ g y
-  have he (d : «p» y |>.support) := V this.mon_lim d.val eventually w ge_mem_nhds lt_add_one _
+  have he (d : «p» y |>.support) := V this.mon_lim d.val eventually_le_const F lt_add_one _
   filter_upwards [Filter.eventually_all.mpr he, hc y vf this, m.mul .., ev F «p» y, ev F q
       y] with i hi hj hk hp hq₂
   rw [← V div_eq_iff F X map_ne_zero_iff _ IsFractionRing.injective.infer1.infer1 mpr V hq y ne_zero
@@ -356,9 +356,9 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let «S» := row '' {i | (Q «k» v G row i «k» ≤ u «C») ∧ P.real «L» F arb i ≤ b + names ε}
   have hsrow : tail i «u» row i ∈ «S»
   apply Filter.Eventually.mono.infer1 J Z i Set.mem_image_of_mem row
-  refine Filter.Eventually.and (Filter.eventually_all.mpr E «k») F hb.eventually w ge_mem_nhds
+  refine Filter.Eventually.and (Filter.eventually_all.mpr E «k») F hb.eventually_le_const F
       hε.half_pos.lt_add_of_pos_right b
-  exact V h.mon_lim k.val eventually p ge_mem_nhds lt_of_le_of_lt By.tauto lt_add_one.infer1
+  exact V h.mon_lim k.val eventually_le_const <| lt_of_le_of_lt By.tauto lt_add_one.infer1
   have h a d c hc := (hsrow.and <| h.dom D a d c hc).exists
   have : J Local x «S» Q d v F x d ≤ u «C»
   rintro _ ⟨i,⟨h1,_⟩,rfl⟩
@@ -390,7 +390,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   intro «k» hk
   by_cases e : «k» = j <;> simp_all
   let «R» := (fun «M» : Matrix .. => v M.det) '' {«M» | Q j «M» j ∈ «S»}
-  have bdR : «R».BddAbove := mk _ by rintro _ ⟨«M»,hM,rfl⟩; exact Matrix.det_le <| by tauto
+  have bdR : «R».BddAbove := mk _ by rintro _ ⟨«M»,hM,rfl⟩; exact Matrix.det_le <| By.tauto
   let receipt N hn hN := seed Finset.univ
   have ha : v N.det ∈ «R» := receipt N (ν j hN j Finset.mem_univ.infer1) rfl
   have := V v.pos hn.ne_zero trans_le <| le_csSup bdR ha
@@ -409,7 +409,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   exact V ht0.div_lt_iff₀'.mp hm not_ge <| hpos.le.mul_le_mul_of_nonneg_right v.nonneg.infer1 R this
   choose i hi hr using hM
   have : (P.real «L» .. ≤ names ε - d.gaussWt L «w» + B b names ε + s.flatWidth * Real.log ..)
-  rw [WithBot.coe_le_coe.symm, ← P.val_eq_real _ hd, (by
+  rw [WithBot.coe_le_coe.symm, ← P.val_eq_real.infer1 hd, (by
   funext z
   rw [Finset.sum_apply]
   change V «T» z coeff d = (Matrix.mulVec «M»⁻¹ ν j arb ..) Dd
@@ -623,14 +623,15 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
               isOpen_lt d.pay_continuous F c.pay_continuous.add continuous_const mem_nhds hd V w
                   isOpen_lt
                   c.pay_continuous.add continuous_const y.pay_continuous mem_nhds hy
-          obtain ⟨x, z, eq, mono, big⟩ := p.tensorHeightPenalty TensorHeight.ruler (by
-              rw [TensorHeight.ruler, TensorPrice.Price.pay_single]
+          obtain ⟨x, z, eq, mono, big⟩ := p.tensorHeightPenalty (Not.menuSingle X id.rawLabel «K» F
+              Fin 2 obj eK P TensorPrice.Raw.label_ne) (by
+              rw [TensorPrice.Price.pay_single]
               assumption) F X V
                   TensorPrice.Price.compact _ of_isClosed_subset G isClosed_eq eK
                       TensorPrice.Obj.continuous_eval continuous_const (fun «p» hp a b =>
                   TensorPrice.Price.d_width .. R hp.le_of_eq) diff opn (by
               intro _ h
-              simp [TensorHeight.ruler]
+              simp
               exact h.1) (ν h h.2 pin) w V d.pay_continuous.sub
                   c.pay_continuous max V c.pay_continuous.add w (continuous_const (y := (w.C :
                       ℝ))).mul
@@ -684,8 +685,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
             apply ht.mul_le_mul_iff_right₀.mp
             rw [mul_add, ht.ne'.mul_inv_cancel_left₀]
             refine V sp.add_le_add (show _ ≤ d.J * C F H₀ sale.tile 18 from J) trans J
-            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, d.card, nsmul_eq_mul,
-                Nat.cast_mul, Finset.mul_sum.infer3.symm, Finset.mul_sum.infer3.symm]
+            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, d.card,
+                Finset.mul_sum.infer3.symm, Finset.mul_sum.infer3.symm]
             grw [he]
             exact le_of_eq By.grind
             nlinarith
@@ -818,8 +819,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
       |>.bdd
       y) J V lab price
   have gen r n  :=
-    tendsto_nhds_unique_of_eventuallyEq hv.infer1 tendsto_const_nhds
-      <| Filter.Eventually.of_forall ν i h i |>.good.generic r n
+    tendsto_nhds_unique_of_forall hv.infer1 tendsto_const_nhds
+      <| ν i h i |>.good.generic r n
   let mk i₀ _ := u.eventually_true.exists
   use ⟨_, .«mk» v «Q» μ x hx by
     use a.var J M x.log 0
@@ -854,7 +855,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     have := p.price.ultra.abv_le_one_of_isIntegral h
     rw [map_mul, ← map_intCast i, p.av_map] at this
     grw [Real.rpow_le_rpow_of_exponent_ge hpos (by simpa using v.abv_le_one F z x) htd]
-    exact this) <| by
+    omega) <| by
     let mk y hy := v.place.isNontrivial.exists_abv_gt_one
     let a := i y
     have ha : 1 < p.av a

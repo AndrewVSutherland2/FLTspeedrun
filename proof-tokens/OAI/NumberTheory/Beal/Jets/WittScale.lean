@@ -50,7 +50,7 @@ lemma _root_.Nat.Primes.Prism.w_nonneg : Z P.w i x :=
   positivity
 lemma _root_.Nat.Primes.Prism.w_pow (n : ℕ) :
     P.w i J G x n = n * P.w i x := by
-  simp [Nat.Primes.Prism.w,  ← mul_div_assoc]
+  simp [Nat.Primes.Prism.w,  mul_div_assoc.infer3.symm]
 lemma _root_.Nat.Primes.Prism.teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
   let mk s σ := i
   let mk n τ := j
@@ -60,7 +60,7 @@ lemma _root_.Nat.Primes.Prism.teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w
   have := p.prop.pos
   field_simp
 lemma _root_.Nat.Primes.Prism.eta_dvd_xi : P.eta i ∣ P.xi i.1 := by
-  simpa [P.xi_eq_prod] using Finset.dvd_prod_of_mem.infer1 <| By.simp
+  exact P.xi_eq_prod _ ▸ Finset.dvd_prod_of_mem.infer1 <| By.simp
 lemma _root_.Nat.Primes.Prism.ev_eta_self : K P.ev i F P.eta i := P.ker .. |>.mpr dvd_rfl
 lemma _root_.Nat.Primes.Prism.common_teich {ι} s (f : ι → _) (n : ℕ) c (h : J
     Local i s P.ev F f i c ≠ 0) : ∃ z b , P.isTeich z ∧ tail z ∧ (Q j P.w j z = n * L i s F w P.w f
@@ -961,14 +961,14 @@ def _root_.Nat.SweepData.raw : s.OnPacket «L» := Finset.univ.sup ν a Finset.u
     s.P.angle.cut.tapMod F s.h a 0 ν x s.B *ᵥ s.output i x <| a
 def _root_.Nat.SweepData.basal : s.OnPacket «L» := s.base.coneUp.readTap k id
 def _root_.Nat.SweepData.noiseTap : ℝ → s.OnNoise n «L» := ν d d.coneUp.readTap k id
-def _root_.Nat.SweepData.jointBasal : s.OnBoth n «L» := s.base.coneUp.readTap k id
 def _root_.Nat.SweepData.noisy : s.OnBoth n «L» := Finset.univ.sup ν i Finset.univ.sup ν a
     s.P.angle.cut.tapMod F s.depth a 0 ν y s.B *ᵥ s.mix n i y <| a
 structure _root_.Nat.SweepData.NoiseBound c e where
   taps {«W» : «L».World} {y} (h : W.Sees Res s.noisy y) i a : W.HasTapMod s.P.angle.cut F s.depth a
       0
       μ «k» «w» (s.B *ᵥ s.mix n i G y «k» «w») a
-  bound : s.noisy .. |>.Bound G s.jointBasal n «L» p «u».asymptoticConst s.entropy c e
+  bound : s.noisy .. |>.Bound (s.base.coneUp.readTap k id : s.OnBoth n «L») p «u».asymptoticConst
+      s.entropy c e
 structure _root_.Nat.SweepData.Tags where
   markers : s.OnPacket «L»
   N : ℕ
@@ -1039,11 +1039,8 @@ variable {q A «J» g} [Fintype A] [DecidableEq A] [Fintype «J»] {s : Nat.Swee
 include hs
 theorem _root_.Nat.SweepData.Valid.slot_le j : V s.reb j slot.band ≤ g.sweepDataSpan :=
   Band.le_iff.mpr mk hs.freq_lo.infer1 hs.freq_hi.infer1
-theorem _root_.Nat.SweepData.Valid.slot_injective : Function.Injective (s.reb · |>.slot) := by
-  intro j
-  grind [hs.apart, Band.lo_mem V s.reb j slot.band |>.2]
 theorem _root_.Nat.SweepData.Valid.base_le_top : s.base ≤ s.top := by
-  simpa [hs.top] using hs.base.2.trans p g.r_strictMono.monotone By.linarith
+  exact hs.top ▸ hs.base.2.trans (g.r_strictMono.monotone By.linarith)
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -1531,7 +1528,7 @@ lemma _root_.FinPlace.ScaledModel.win_sup : a.Radial g → (G) f ⊔ (G) g = (G)
 lemma _root_.FinPlace.ScaledModel.win_raise : a ≤ b → (G) f ⊔ b.coneUp.probeTap = Z.win I
     «S» b (Max.max b <| f ·) := by
   intro hab
-  simp [← FinPlace.ScaledModel.win_const, FinPlace.ScaledModel.Zooming.win, ←
+  simp [FinPlace.ScaledModel.win_const.symm, FinPlace.ScaledModel.Zooming.win, ←
       Cone.Sector.Probe.pack_sup]
   refine Cone.Sector.Probe.pack_congr <| .of_forall ν i J
   grind [Nat.Primes.LocalModel.raster_const, hab.raster_raise F «Z».zoomingRadial.infer1 i]
@@ -1863,7 +1860,7 @@ theorem _root_.FinPlace.ScaledModel.at_of_win (hl : tail i Z.u Nat.Labels (Z.lab
         Z.red fee i j G l i x) _ L .of_forall L .of_forall Cone.Env.typed_atom, this.symm,
             Ultrafilter.Series.Read.le_iff_ub_zero, ← (by
       rw [Ultrafilter.Asymptotic.pack_const, Ultrafilter.Asymptotic.mk_eq_const.mpr <| by
-      simpa using tendsto_const_nhds.div_atTop Z.tendsto_b (a := A).const_mul _ |>.mul_const _,
+      simpa using Z.tendsto_b.const_div_atTop A |>.const_mul _ |>.mul_const _,
         map_zero,map_zero]: K Z.u.asymptoticPack _ ν i Ultrafilter.asymptoticConst _ <|
             C F Nat.card «F» 1 * _ * max 0 t)]
     apply Ultrafilter.Series.Read.ub_pack
@@ -1871,11 +1868,11 @@ theorem _root_.FinPlace.ScaledModel.at_of_win (hl : tail i Z.u Nat.Labels (Z.lab
     apply Nat.Labels.saturationBound hi By.tauto w hs.dilate Z.b_pos i <| hA.div_pos <| Z.b_pos i
     intro r this
     have := V div_le_iff₀' F Z.b_pos i mp this
-    let mk n hn := hc _ F hA.trans_le this
+    let mk n hn := hc.infer1 F hA.trans_le this
     have : n ≤ 0
     by_contra!
     nlinarith [hd hn |>.2, one_le_zpow₀ hq'.le this.le]
-    obtain ⟨n, rfl⟩ : ∃ j : ℕ, n = -j := mk n.natAbs By.omega
+    obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat this
     simp  at hn
     grind : Plane.readTap .. ≤
       (Z.win I .id 0 <| Real.rise 0 t s).read _)
@@ -1972,7 +1969,7 @@ lemma _root_.FinPlace.ScaledModel.view_pull_scale : Z.Val x d → (Z.view c «S�
   rw [sub_self, sub_sub_sub_cancel_left, sub_div.infer3.symm, div_eq_mul_inv.infer2.symm]
   bound
   simp [h.indicator_of_notMem, hfm r hr <| not_le.mp h,
-    w eK sub_le_self hk.div_nonneg hr.le]
+    w sub_le_self.infer1 hk.div_nonneg hr.le]
   intro hc
   have hd := hc.nonneg
   let mk x receipt hx hc ht := hc
@@ -2137,9 +2134,7 @@ lemma _root_.Dvd.dvd.tapMod_upgrade_probe (hg : A.Typed c.I g) (hab : a ≤ b)
   simp_all
   let f := hk.liftAdd m.modO.toAddMonoidHom
   have hf : Function.Surjective f
-  intro y
-  obtain ⟨x, rfl⟩ := y.modO_surjective
-  use «M».modO x, Nat.ModO.liftAdd_modO ..
+  exact Nat.ModO.modO_surjective.forall.mpr fun x => ⟨_, Nat.ModO.liftAdd_modO ..⟩
   have hg : tail i «u».toFilter A.Typed c.I («M».modO <| g ·) := .of_forall k hg.post «M».modO
   simp  [Beal.Cut.tapMod_ne_zero]
   rw [← c.J.cap_modO ,
@@ -2169,9 +2164,9 @@ lemma _root_.Ne.tapMod_grow : A.Typed c.I g → a ≤ b → tail «M» → (Beal
     M M c.J.mass C b a (Module.finrank ℚ «K» * Real.log «M») := by
   intro hg hab hM
   let := NeZero.mk hM
-  have := dvd_rfl.tapMod_upgrade_probe («L» := «L») hg hab hM le_rfl p Cone.Sector.Probe.tap_mono
+  simpa [Cone.Sector.cap_modO,Plane.probeMask,Beal.Cut.tapMod_ne_zero] using
+    dvd_rfl.tapMod_upgrade_probe («L» := «L») hg hab hM le_rfl p Cone.Sector.Probe.tap_mono
       By.simp_all
-  simpa [Cone.Sector.cap_modO,Plane.probeMask,Beal.Cut.tapMod_ne_zero]
 end
 variable {t}
 theorem _root_.LE.le.interp_read_mask {«X» Y } [FiniteFamily «X»] {A }
@@ -2181,9 +2176,9 @@ theorem _root_.LE.le.interp_read_mask {«X» Y } [FiniteFamily «X»] {A }
     (Plane.probeMask (I := I) «J» b).read f <| Plane.probeMask (I := I) «J» c |>.read f := by
   let «P» : «J».Probe «L» Y := Plane.probeTap 0
   let g r := Max.max F r.temp a G Max.max F r.temp b G Real.temp r c
-  obtain ⟨«M»,hM⟩ := CompactIccSpace.isCompact_Icc.image (By.fun_prop : Continuous g) |>.bddAbove
-  have hm r (hr : r ∈ I) := by
-    simpa [g] using hM <| Set.mem_image_of_mem g hr
+  obtain ⟨«M»,hM⟩ := CompactIccSpace.isCompact_Icc.bddAbove_image
+    (By.fun_prop : Continuous g).continuousOn
+  have hm r (hr : r ∈ I) := by simpa [g] using hM <| Set.mem_image_of_mem g hr
   have := hf.interp_read_shift (P.focus I tail Real.coneUp «M») h
   have aux a b (h : J Local r I r.temp B b a ≤ 0) :
       (P.focus I b |>.shift a |>.read f : «L».Read A) = X V P.shift a focus I 0 read f := by

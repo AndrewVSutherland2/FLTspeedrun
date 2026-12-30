@@ -190,7 +190,6 @@ structure _root_.FinPlace.ScaledModel.TaperPack («L» : v.ScaledModel κ) (a : 
   joint {s} hne (t «u» : Gal(«K»/ℚ) → ℝ) {d} : (J Local τ s Z «u» τ ∧ «u» τ ≤ t τ ∧ t τ ≤ H) → Z d →
       (s.sup' hne ν τ jet τ F t τ <| «u» τ).defect d.coneUp.probeTap = «L».U.asymptoticConst (a.ω *
       D.len * ∑ τ ∈ s, (Max.max C F t τ d 0 + Max.max C F «u» τ d 0))
-abbrev _root_.FinPlace.sweepTile (v : FinPlace «K») := Nat.ModO «K» μ v.resPrime.val
 structure _root_.FinPlace.ScaledModel.SweepPack («L» : v.ScaledModel κ) (c : Beal.Cut) «P» H where
   N : ℕ
   [ne : NeZero N]
@@ -202,7 +201,8 @@ structure _root_.FinPlace.ScaledModel.SweepPack («L» : v.ScaledModel κ) (c : 
     focus c.I 0 μ i «w» N.modO G x i «w»
   defect s {t «u»} : s.band ≤ «P» → Z «u» → «u» ≤ t → t ≤ H →
     X jet s t defect G jet s «u» = «L».U.asymptoticConst M M M c.J.mass 2 s.band.len C t «u»
-  joint {s : Finset _} {h} (y : v.sweepTile → _) (lift : Q x Nat.modO _ F y x = x) :
+  joint {s : Finset _} {h} (y : Nat.ModO «K» μ v.resPrime.val → _) (lift : Q x Nat.modO _ F y x =
+      x) :
     (J Local i s i.band ≤ «P») → (s : Set <| Slot «K»).Pairwise (μ i j i.σ = j.σ →
       Disjoint T i.band F Set ℝ j.band) → Z h → h ≤ H →
     let tap : Ultrafilter.Series.Read «L».series k Cone.Sector.atom c.J _ := h.coneUp.readTap k id

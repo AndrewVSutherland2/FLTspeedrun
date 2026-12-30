@@ -129,7 +129,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
         rw [hx.indicator_of_mem]
         change D₁.lo/2 + 4*d₁ ≤ r ∧ r < D₁.hi/2 - 4*d₁ at hx
         have := G.small.pos
-        let mk «k» hk := G.dense r <| by constructor <;> grind
+        let mk «k» hk := G.dense r <| By.grind
         rcases M.h.roof_choice .. with hz | ⟨j,hj⟩
         have h := le_max_right.infer2 R M.h.hinge_le_roof M.s «k» r
         rw [hz, sub_nonpos, hr.le_div_iff₀] at h
@@ -437,7 +437,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       apply «L».shrink.infer1 G (auxLemma' (fun i : Fin C ΣK 1 => «Z».convLift n z i) μ i x V Z.lab
           z.1
           av_le_one_of_mem (hs ..).1) M.sopos.infer1 j
-      simp [r, «L».av_scl, ← Real.exp_nat_mul, ← Real.exp_add, Segre.Mesh.so,
+      simp [r, «L».av_scl, Real.exp_nat_mul.infer2.symm, Real.exp_add.infer2.symm, Segre.Mesh.so,
           sub_div,
           mul_div_assoc,
           s, e]
@@ -557,10 +557,8 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   simp [I]
   rfl
   have hb := smul_le_smul_of_nonneg_left F hLocal'.trans hu zero_le_two (α := ℝ)
-  norm_num [Nat.mainTerm, smul_smul, ← map_smul, smul_eq_mul,
-      ← mul_assoc] at hb ⊢
+  norm_num [Nat.mainTerm, smul_smul, map_smul.infer3.symm, smul_eq_mul,
+      mul_assoc.infer3.symm] at hb ⊢
   convert hb using 2
   ring
 variable (g)
-abbrev _root_.FinPlace.ScaledModel.segreWide «F» [Field «F»] [Finite «F»] : ℝ → g.all.Probe
-    Z.series «F» := ν t Plane.probeMask g.wide t.coneUp

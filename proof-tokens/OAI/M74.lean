@@ -77,7 +77,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   let receipt A Y receipt _ _ receipt _ L' mk e receipt _ hi hL := «L».pow n K exists_split .inr i
   let BB z := Layout.atom F z i A K prod L'.jointPlaced z
   have he z : V «L».jointPlaced z pow n = V BB z comap e
-  simp [BB, Layout.jointPlaced, ← Layout.map_pi, hL]
+  simp [BB, Layout.jointPlaced, Layout.map_pi.infer2.symm, hL]
   cases nonempty_fintype A
   have hk := mul_pos F hn.lt_of_le_of_lt By.positivity hk
   rw [div_lt_iff₀ By.positivity, mul_assoc.infer3.symm] at hn
@@ -127,7 +127,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
           grind [SpectralBooks.Fermion.creation_apply, Nat.FockState.erase]
         · first | rfl | apply mul_comm
       by_cases he : i = j <;> simp [he, Matrix.one_apply, Subtype.val_inj, eq_comm]
-    simp [Function.flipWire, U, ← Finset.sum_add_distrib, ← mul_add, aux, wire,
+    simp [Function.flipWire, U, Finset.sum_add_distrib.symm, mul_add.infer3.symm, aux, wire,
         ite_and]
   have hv i x (y : «Q».FockState) : v (Fin.creation «K» i x y) ≤ 1
   simp [SpectralBooks.Fermion.creation_apply]
@@ -215,7 +215,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       f z ≤ C 1 t * f x + t * f y := by
     intro hz hstatic hf
     induction s using Finset.induction_on generalizing x y z f
-    simp [← funext_iff,forall_and] at hstatic
+    simp [funext_iff.symm,forall_and] at hstatic
     grind
     rename_i i _ _ ih
     let := B t
@@ -254,13 +254,12 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
           grind [Finset.pair_eq_singleton,p.width_singleton,Function.update_idem,
             Function.update_eq_self]
         simp only [avg,pow_succ]
-        linarith [hn hg, hp.mul_le_mul_of_nonneg_left F sub_nonneg.mpr w this.trans
-            ht'.mul_le_of_le_one_right ht.2, hq.mul_le_mul_of_nonneg_left (by
-            linarith [sq_nonneg t] : Z t - «u» n),
-          hc.mul_le_mul_of_nonneg_left (By.positivity : Z «u» n)]
+        have H := hn hg
+        simp only [avg] at H
+        grw [hp,hq,hc] at H <;> nlinarith [sq_nonneg t]
   refine joint «L».finite_supp.toFinset J J <| by
     use R₁, inferInstance, «L».map Sum.inr, «T», 1, 0, one_pos
     intro
-    simpa [Layout.jointPlaced, ← Layout.map_comp] using p.val_eq_real.infer1 hT
+    simpa [Layout.jointPlaced, Layout.map_comp.infer3.symm] using p.val_eq_real.infer1 hT
   grind [Set.piecewise,Finset.pair_eq_singleton,p.width_singleton]
   simp +contextual [modify]

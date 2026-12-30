@@ -337,7 +337,12 @@ The programs that count are in [`judge/cost/`](judge/cost). You can
 ### Lines of code
 
 The judge reads every file with Lean's parser and writes it out again in a layout of its own, only
-for the count. For example, this theorem counts 3 lines:
+for the count. The lines are broken by Lean's formatter `Lean.Fmt`
+([leanprover/lean4#15218](https://github.com/leanprover/lean4/pull/15218)), in the version of Lean
+v4.38.0-rc2. The judge goes beyond it mainly in three points: it replaces every name by one of 4
+letters, it gives each tactic a line of its own, and it fills lines of 100 characters where the
+formatter has no rule for a piece of syntax. [RULES.md, section 5.6](RULES.md#56-lines-of-code) has
+the exact rules. For example, this theorem counts 3 lines:
 
 ```lean
 theorem foo (a b : ℕ) (h : a = b) (k : a = 3) : b = 3 ∧ a = 3 := by constructor <;> omega
@@ -364,12 +369,22 @@ alone can gain, but they do not exclude it.
 The leaderboard page measures the progress from OpenAI's original proof, as on the other
 leaderboards. This proof defines tactics and notation of its own, so it could not enter Lines of
 code and is not a record there. It was counted for comparison, in the same layout and by the same
-counting rules, and has 156,429 lines. The judge's counter refuses a file that defines syntax, so
-this count was made with a version of the counter that also reads the syntax which a file defines.
-One import was added to one file, `OAI/NumberTheory/Beal/Klein/Definitions.lean`, so that Lean 4.38
-can read it. For record 0 this version gives 81,800 lines, as the judge's counter does. One
+counting rules, and has 156,149 lines and 2,120,182 tokens. The judge's counter refuses a file that
+defines syntax, so this count was made with a version of the counter that also reads the syntax
+which a file defines. One import was added to one file,
+`OAI/NumberTheory/Beal/Klein/Definitions.lean`, so that Lean 4.38 can read it. A string with line
+breaks in it counts one line for every started 100 bytes, and not the lines into which the formatter
+would split it. For record 0 this version gives 81,800 lines, as the judge's counter does. One
 generated file of OpenAI's proof, `Mordell/Certificate.lean`, with 936 very long numbers, makes up
-20,262 of these lines (13%). Record 0 does not have this file.
+20,262 of its lines (13%). Record 0 does not have this file.
+
+The records of the other leaderboards are counted in the same way after they are published, and
+their tables show the result as *formatted lines*. An asterisk there means that the proof defines
+notation, tactics or other metaprograms of its own. Lines of code does not allow them, so the number
+cannot be compared exactly with a score there. For the latest records of Source tokens, their own
+notation accounts for about 1 to 3% of the lines. On Lines of code the page shows entries 1 to 7 as
+well, for comparison and without a rank. Entry 8 is not among them, because record 0 is the same
+proof, carried over to the newer versions of Lean and Mathlib.
 
 The programs that count are in [`judge/lines/`](judge/lines). You can
 [run them yourself](#checking-a-proof-for-lines-of-code). The exact definition is in
@@ -382,9 +397,10 @@ The number of lines in the submitted files rewards layout. Before this contest s
 bytes, one sequence of edits reduced the proof from 89,227 lines to 79,430 while the proof the
 kernel checks grew by 1.2 million bytes. The leaderboards therefore rank by canonical bytes, by
 tokens, by instructions or by lines in the judge's own layout, which the layout of the files does
-not change. They also report the number of lines as submitted, and the number of those that are
-neither blank nor comments, because they say something about how readable a proof is. To keep those
-counts meaningful, no line of a submission may exceed 100 characters.
+not change. The tables of the other leaderboards show the lines in that layout too, for information.
+The number of lines as submitted, with and without blank lines and comments, is not on the page, but
+it is in [`records.json`](https://andrewvsutherland2.github.io/FLTspeedrun/records.json). To keep
+it meaningful, no line of a submission may exceed 100 characters.
 
 None of the scores measures mathematical insight, and a shorter proof is not necessarily a better
 one. Each leaderboard measures one precise thing. Bytes above Mathlib measures how much must be
@@ -494,9 +510,10 @@ the Lean source, as text that is never run.
    carry no export of their own: they point to the export of the record of Bytes above Mathlib
    with the same number.) Every record has an entry number, shared by the records that one
    submission sets on different leaderboards, and the leaderboard page identifies records by it.
-   The page also shows the checking cost of the records of the other leaderboards, except Lines of
-   code, for information. It is counted after they are published. The logs of the workflow runs are
-   kept for a limited time: 14 days for builds and 90 days for verdicts.
+   For information, the page also shows the checking cost of the records of the other leaderboards,
+   except Lines of code, and their [formatted lines](#lines-of-code). Both are counted after the
+   records are published. The logs of the workflow runs are kept for a limited time: 14 days for
+   builds and 90 days for verdicts.
 
 ## Working on the proof
 

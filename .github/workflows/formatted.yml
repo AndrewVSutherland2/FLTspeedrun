@@ -1,0 +1,194 @@
+# Counts the formatted lines of the published records of the boards main, axioms, tokens and cost:
+# the lines of the proof in the layout of the board "Lines of code" (RULES.md, section 5.6).  The
+# page shows them, for information.  The records of the board lines are left out: the judge counted
+# them.  Its counter refuses a proof that defines syntax, and almost all other proofs do.  So this
+# workflow uses the counter in judge/lines/open/.
+#
+# Like cost.yml it runs after every run of "FLTspeedrun record", whatever its outcome, and by hand.
+# It takes nothing from that run: it looks for published records without a count.  So the next run
+# makes up for a count that failed, and nothing here can delay or stop a record.  It is a workflow
+# of its own because a checking cost can take hours, and a run has to end before the next one
+# starts.
+#
+#   plan   lists these records, each with its commit and its proof directory.
+#   count  one job for each record, on a runner of its own.  THE COUNTER RUNS CODE OF THE PROOF,
+#          which a stranger wrote: it has to execute the definitions of syntax.  So it runs in the
+#          sandbox of the judge, without network and with an empty environment, the job has no token
+#          beyond the checkout, and it hands over the tag and two numbers.  Such code can make the
+#          numbers of its own record wrong.  It cannot reach another record.
+#   store  reads these numbers as untrusted data, takes from each job only those for the record that
+#          was planned for it, and adds them to formatted.json on the branch checking-cost.  It
+#          never changes a count that is there.  Without that file nothing is counted (SETUP.md,
+#          section 8.12).
+#   page   builds the page again if a count was added.
+#
+# One run at a time, so that no record is counted twice.  cost.yml can write to the same branch at
+# the same time, to its own file; both try again if the branch has moved.  No workflow pushes to
+# main, and this one runs nothing that comes from the branch checking-cost.
+name: FLTspeedrun formatted lines
+
+on:
+  workflow_run:
+    workflows: [FLTspeedrun record]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Tag of one record to count again, such as tokens-0043 (empty for all without a count)
+        type: string
+        default: ''
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: formatted-lines
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      records: ${{ steps.plan.outputs.records }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the records without a count
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
+        run: python3 -I .github/scripts/fltci.py formatted-plan
+
+  count:
+    name: Count ${{ matrix.tag }}
+    needs: plan
+    if: needs.plan.outputs.records != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90   # more than the limits of its steps, so that the log is shown
+    permissions:
+      contents: read
+    # One record on each runner: code of one proof must not see the count of another.
+    strategy:
+      fail-fast: false     # a proof that cannot be counted does not stop the others
+      max-parallel: 4      # leaves runners for the submissions
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.records) }}
+    steps:
+      - name: Check out the counter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the runner
+        run: |
+          .github/scripts/prepare_host.sh --free-disk 22 --sandbox \
+            --toolchain "$(python3 -I judge/cfg.py --board lines build.toolchain)"
+          python3 -I judge/sandbox.py --self-test
+
+      # Before anything of the record is on the runner.  The base is that of the board lines.
+      - name: Prepare the base and the counter
+        timeout-minutes: 30
+        env:
+          FLT_JUDGE_BOARD: lines
+        run: |
+          .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/base"
+          .github/scripts/retry.sh 3 judge/lines/open/setup.sh "$RUNNER_TEMP/open-counter"
+
+      # From git objects, without a checkout, as for a build (build.yml).  The repository is public,
+      # so this needs no token.
+      - name: Fetch the files of the record (as data)
+        timeout-minutes: 10
+        env:
+          COMMIT: ${{ matrix.commit }}
+          PROOF_DIR: ${{ matrix.dir }}
+        run: |
+          python3 -I .github/scripts/fltci.py commit-objects --sha "$COMMIT" \
+            --git-dir "$RUNNER_TEMP/src.git" --metadata none
+          python3 -I judge/check_source.py --repo "$RUNNER_TEMP/src.git" --proof-dir "$PROOF_DIR" \
+            --extract "$COMMIT" "$RUNNER_TEMP/submission" --metadata none
+
+      # The output goes to a file, because it can repeat what is in the proof.
+      - name: Count the lines
+        timeout-minutes: 40
+        env:
+          TAG: ${{ matrix.tag }}
+          PROOF_DIR: ${{ matrix.dir }}
+        run: |
+          mkdir "$RUNNER_TEMP/lines"
+          python3 -I judge/lines/open/measure.py --tag "$TAG" \
+            --proof "$RUNNER_TEMP/submission/$PROOF_DIR" \
+            --base "$RUNNER_TEMP/base" --counter "$RUNNER_TEMP/open-counter" \
+            --out "$RUNNER_TEMP/lines/result.json" > "$RUNNER_TEMP/lines/count.log" 2>&1
+
+      # Between stop-commands markers, so that nothing in it is read as a workflow command.
+      - name: Show the end of the log
+        if: ${{ !cancelled() }}
+        run: |
+          token=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          echo "::stop-commands::$token"
+          tail -n 100 "$RUNNER_TEMP/lines/count.log" 2> /dev/null || true
+          echo "::$token::"
+
+      - name: Hand over the count
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formatted-${{ matrix.tag }}
+          path: ${{ runner.temp }}/lines/result.json
+          if-no-files-found: error
+          overwrite: true      # that of an earlier attempt of this run
+          retention-days: 14
+
+  # Runs when all the counts have ended, also if some of them failed: the others are stored.
+  store:
+    name: Store the counts
+    needs: [plan, count]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.records != '[]'
+      && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # one file on the branch checking-cost; nothing is pushed to main
+      actions: read     # the artifacts of the jobs that count
+    outputs:
+      stored: ${{ steps.store.outputs.stored }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the counts and add them to the file
+        id: store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECORDS: ${{ needs.plan.outputs.records }}
+        run: python3 -I .github/scripts/fltci.py formatted-store --work "$RUNNER_TEMP/lines"
+
+  page:
+    name: Leaderboard
+    needs: store
+    if: ${{ !cancelled() && needs.store.outputs.stored == 'true' }}
+    # one page at a time, over all workflows (see page.yml)
+    concurrency:
+      group: page
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/page.yml
+    with:
+      key: formatted

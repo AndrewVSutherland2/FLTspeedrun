@@ -269,7 +269,7 @@ pin and limit.
 | `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
 | `tokens/` | the data of those rules: the symbol table and the vocabulary of the base, the words that record 8 uses, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
 | `cost/` | the score of the board `cost`: `setup.sh` installs the instruction counter, `count.py` counts, `icount_client.c` is the part of the counter that was written for this contest |
-| `lines/` | the score of the board `lines`: `setup.sh` builds and installs the counter, `measure.py` runs it in the sandbox and writes the report for `judge.py`, `counter/` is the counter with the rules of the board, `names.py` compares the names of the source with those of the export, `local.py` counts on the machine of a contestant |
+| `lines/` | the score of the board `lines`: `setup.sh` builds and installs the counter, `measure.py` runs it in the sandbox and writes the report for `judge.py`, `counter/` is the counter with the rules of the board, `names.py` compares the names of the source with those of the export, `local.py` counts on the machine of a contestant; `open/` is a changed counter for the proofs of the other boards, for information, which the judge never uses |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
@@ -508,6 +508,71 @@ names that Lean derives from others. The result is information and changes no ve
 attributes such as `to_additive` and `mk_iff` can make names that are nowhere in the source: on record 0
 it does not find 4 of 17,480. A long list means that somebody has to look.
 Nothing here relies on `meta.restrict` alone: the rules of the source refuse such commands themselves.
+
+### `lines/open/`
+
+Counts the lines of the proofs of the other boards in the same layout. The page shows these numbers,
+for information; no verdict and no record depends on them. `.github/workflows/formatted.yml` runs it
+after a record is published (`.github/SETUP.md`, section 8.12).
+
+    judge/lines/open/setup.sh COUNTER
+    judge/lines/open/measure.py --tag TAG --proof DIR --base BASE --counter COUNTER --out RESULT.json
+
+The counter of the judge refuses a proof that defines syntax, and almost all proofs of the other
+boards do. `setup.sh` builds a copy of it with the changes of `open.patch` (about 130 new lines),
+under another name, `fltlines-open 1`. The files of the judge's counter are not changed, and the
+parts that lay a proof out and count its lines are the same code, except for one line. That is why
+it is a patch and not a second program: the patch shows every difference. It must fit exactly, or
+`setup.sh` fails. The differences are:
+
+- **It executes the commands that define syntax,** such as `notation`, `infix`, `macro`, `syntax`
+  and `elab`. Without that the rest of the file could not be read. Declarations and all other
+  commands are still only read.
+- It goes on after what the board `lines` refuses. Only a file that cannot be read or laid out has
+  no count.
+- A string literal that has a line break, or that the formatter would break into lines, is laid out
+  as `""`. It then counts one line for every started 100 bytes that it has in the source, with its
+  quotation marks. In the judge's layout a line of data in a string would count three times, so the
+  board `lines` refuses such a string. Everything else in the command counts as on that board.
+- One line of the score is corrected for tokens such as `,*`, which are needed only to define
+  syntax.
+- It counts the proof's own commands (`own`). See below.
+
+**`own` is the number of commands that define or change syntax or tactics, register code with Lean,
+or run code while the proof is built.** The page shows an asterisk if it is not 0. Such commands
+are:
+
+- `notation`, `infix` and its like, `syntax`, `macro`, `macro_rules`, `elab`, `elab_rules`,
+  `simproc` and others of this kind;
+- `run_cmd`, `#eval`, `initialize`, `register_option` and others, and a declaration with `run_tac`,
+  `by_elab` or `eval%` in it;
+- a declaration or an `attribute` command with an attribute by which Lean runs the code of a
+  definition: `macro`, `tactic`, `term_elab`, `delab`, `app_unexpander`, `simproc`, `norm_num`,
+  `positivity`, `init`, `implemented_by` and others.
+
+The full lists are in `open.patch`. They were chosen from all commands and attributes of the base
+that `counter/rules.txt` does not permit. Left out is what only records a fact about a declaration,
+such as the attributes for sets of `simp` lemmas, what only prints something, and what only uses
+code of the base, such as `compile_inductive%`. A proof can have a command or attribute of its own
+only with one of the commands above. Every command behind `in` and inside `mutual` is looked at, and
+each counts once. Uses of a proof's own syntax do not count.
+
+For a proof that the judge permits the two numbers are those of the judge and 0: 81,800 and 0 for
+record 0 of `lines`.
+
+**Code of the proof runs in this counter.** An `elab` command can contain code that runs while the
+command is executed, with all the rights of the counter. It is in the same sandbox as the judge's
+counter: no network, an empty environment, everything read-only except a new `/tmp`, and limits on
+time, processes, the memory of the processes and the size of a file. These limits do not cover
+everything: the memory of files that exist only in memory (`memfd`) is not counted, and the number
+of files in `/tmp` has no limit. So a proof can use up the memory or the disk of its machine. In the
+workflow each record has a runner of its own, and only the count of this record then fails.
+`measure.py` reads the answer outside the sandbox and accepts two whole numbers in a range. So
+hostile code can give a wrong number for its own proof, or none. Count one proof in one run, on a
+machine that has nothing to hide, and do not take the number for more than it is.
+
+`tests/test_open_lines.py` tests the patch and the programs with stand-ins for the counter.
+`tests/real_open_counter.py` tests the counter with small proofs, some of them hostile.
 
 ### `build_export.sh --proof DIR --base DIR --out DIR [--board NAME]`
 
@@ -847,6 +912,7 @@ recorded in `config.json`. With `FLT_JUDGE_BOARD=lines` they make those of the b
 ```sh
 judge/tests/run_unit_tests.sh                    # no Lean needed, two minutes
 python3 -I judge/tests/real_counter.py TOOLS     # the instruction counter that cost/setup.sh installed
+python3 -I judge/tests/real_open_counter.py JUDGED OPEN   # that of lines/open/; needs Lean
 python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --board main --slow]
 ```
 
@@ -857,7 +923,8 @@ The unit tests cover the scoring rules on hand-built exports, what the hash cove
 malformed or dishonest exports, the input shapes that defeat naive scorers (colliding hashes, deep
 chains, shared terms), the limits, the source rules, the five boards and their bases (`test_bases.py`), the count of the instructions
 and what happens when it fails (`test_count.py`), the count of the lines with stand-ins for the counter
-(`test_lines.py`), the lexer and the rules of the board `tokens`
+(`test_lines.py`, and `test_open_lines.py` for the counter in `lines/open/`), the lexer and the
+rules of the board `tokens`
 (`test_flttokens.py`, with record 8 pinned at 1,046,985 tokens while `proof-tokens/` of the checkout
 is record 8, and the inputs of `tests/reading/` that hid code from the lexer before the rules on
 reading), the Markdown report with hostile strings and the record writer. `real_counter.py` counts

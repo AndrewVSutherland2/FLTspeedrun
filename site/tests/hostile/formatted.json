@@ -1,0 +1,14 @@
+{
+ "lean": "4.38.0-rc2",
+ "counter": "fltlines-open 1",
+ "unit": "lines",
+ "records": {
+  "main-0000": {"lines": 156149, "own": 91},
+  "main-0002": {"lines": 9007199254740991, "own": 9007199254740991},
+  "axioms-0001": {"lines": 1, "own": 0},
+  "tokens-0000": {"lines": 156149, "own": 91},
+  "tokens-0001": {"lines": 121879, "own": 79},
+  "cost-0001": {"lines": 93781, "own": 1},
+  "lines-0001": {"lines": 1, "own": 1}
+ }
+}

@@ -36,7 +36,13 @@ PROOF_DIR = {"main": "proof", "axioms": "proof-axioms", "tokens": "proof", "cost
              "lines": "proof-lines"}
 COUNTED = {"lean": "4.36.0", "counter": "DynamoRIO 11.3.0"}
 LINE_COUNTER = "fltlines 1"
-REFERENCE = build.load_content(CONTENT)["boards"]["lines"]["baseline"]      # OpenAI's original proof, counted
+# entries 0 to 7 as content.toml has them for lines, {release: {"lines": N, "own": K}}, a formatted.json with
+# the same counts, and the lines of the first one, OpenAI's original proof, which is the baseline of lines
+PROOFS = {p["release"]: {"lines": p["lines"], "own": p["own"]}
+          for p in build.load_content(CONTENT)["boards"]["lines"]["baseline"]["proofs"]}
+FORMATTED = {"lean": "4.38.0-rc2", "counter": "fltlines-open 1", "unit": "lines", "records": PROOFS}
+BASELINE = PROOFS["tokens-0000"]["lines"]
+DASH = chr(0x2013)
 
 ALLOWED_TAGS = set("""
     html head meta title link style body script
@@ -388,8 +394,9 @@ class HostileRecords(Case):
         # Links derived from records point into this repository, nowhere else, and are
         # built from the release tag and the proof directory. Main: source x3, diff x2,
         # PR x2; axioms, tokens, cost and lines: source x2, diff x1, PR x1 each, and on
-        # lines the source of the baseline. Every export link was refused.
-        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4 + 4 + 4 + 1)
+        # lines those of the proofs shown for comparison (tokens-0000 and tokens-0001) again.
+        # Every export link was refused.
+        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4 + 4 + 4 + 4)
         for href in self.audit.board_hrefs:
             self.assertTrue(href.startswith(REPO + "/"), href)
         for href in (REPO + "/pull/123", REPO + "/tree/main-0002/proof",
@@ -418,8 +425,8 @@ class HostileRecords(Case):
         charts = json.loads(island)["charts"]
         self.assertEqual(sorted(charts), ["board-axioms", "board-cost", "board-lines", "board-main",
                                           "board-tokens", "overview"])
-        for board in BOARDS:             # the baseline of lines is not one of its records
-            self.assertEqual(len(charts["board-" + board]), len(self.raw_records[board]) + (board == "lines"))
+        for board in BOARDS:             # on lines two records of tokens are shown for comparison
+            self.assertEqual(len(charts["board-" + board]), len(self.raw_records[board]) + 2 * (board == "lines"))
 
         def lines(entry):
             return [row.get("b", "") + row.get("t", "") for row in entry]
@@ -440,17 +447,18 @@ class HostileRecords(Case):
         self.assertIn("</svg><svg onload=alert(24)>", " ".join(lines(tokens[1])))
         self.assertEqual(cost[1][0]["b"], "3,456,789,012,345 instructions")
         self.assertIn("850,000 bytes above Mathlib", lines(cost[1]))
-        self.assertEqual(counted[2][0]["b"], "70,000 lines")
-        self.assertIn("990,000 tokens, as counted on this leaderboard", lines(counted[2]))
-        # the baseline of lines has the hostile text of record 0 of main
-        self.assertEqual(counted[0][0]["b"], "{:,} lines".format(REFERENCE["lines"]))
-        self.assertEqual(counted[0][1], main[0][1])
-        self.assertEqual(counted[0][-1], main[0][-1])
-        self.present("onerror=alert(document.domain)", counted[0][-1]["t"])
-        # the overview: one entry per distinct date position (six here), every board's
+        self.assertEqual(counted[3][0]["b"], "70,000 lines")
+        self.assertIn("990,000 tokens, as counted on this leaderboard", lines(counted[3]))
+        # the two proofs before them have the hostile text of the records of tokens
+        self.assertEqual(counted[0][0]["b"], "{:,} lines".format(BASELINE))
+        for k in (0, 1):
+            self.assertEqual(counted[k][1], tokens[k][1])
+            self.assertEqual(counted[k][-1], tokens[k][-1])
+        self.present("<script>alert(21)</script>", counted[0][-1]["t"])
+        # the overview: one entry per distinct date position (seven here), every board's
         # standing record in it, keyed by the board's colour slot
         overview = charts["overview"]
-        self.assertEqual(len(overview), 6)
+        self.assertEqual(len(overview), 7)
         self.assertEqual([row.get("s") for row in overview[-1][1:]], [1, 2, 3, 4, 5])
         self.assertEqual(overview[-1][3]["b"], "83.33%")       # 1,000 of 1,200 tokens
         for entry in overview:
@@ -527,7 +535,7 @@ class HostileRecords(Case):
     def test_long_and_odd_strings_are_bounded(self):
         for letter in "WXm":
             self.absent(letter * 100, self.page)
-        self.assertLess(len(self.page.encode("utf-8")), 150_000)
+        self.assertLess(len(self.page.encode("utf-8")), 160_000)
         for code in (0x00, 0x07, 0x200B, 0x202E, 0x2028):
             self.absent(chr(code), self.page)
         longest_marks = 0
@@ -554,9 +562,11 @@ class HostileRecords(Case):
         self.assertEqual({b: [r["entry"] for r in data["boards"][b]] for b in BOARDS},
                          {"main": [0, 1, 2], "axioms": [0, 4], "tokens": [0, 3], "cost": [0, 5],
                           "lines": [1, 6]})
-        self.assertEqual(list(data["baselines"]), ["lines"])
-        for key in ("label", "submitter", "models", "summary"):
-            self.assertEqual(data["baselines"]["lines"][key], data["boards"]["main"][0][key])
+        self.assertEqual((list(data["baselines"]), list(data["comparisons"])), (["lines"], ["lines"]))
+        shown = [data["baselines"]["lines"]] + data["comparisons"]["lines"]
+        for r, of_tokens in zip(shown, data["boards"]["tokens"], strict=True):
+            for key in ("entry", "date", "label", "submitter", "models", "summary"):
+                self.assertEqual(r[key], of_tokens[key])
         self.assertNotIn("tokens", data["boards"]["main"][0]["source"])
         self.assertEqual([r["cost"] for r in data["boards"]["cost"]],
                          [r["cost"] for r in self.raw_records["cost"]])
@@ -587,7 +597,7 @@ class Determinism(unittest.TestCase):
                                      for name in ("index.html", "records.json")))
         self.assertEqual(outputs[0], outputs[1])
         self.assertEqual(outputs[0], outputs[2])
-        self.assertEqual(sorted(os.listdir(HOSTILE)), ["axioms", "cost", "lines", "main", "tokens"])
+        self.assertEqual(sorted(os.listdir(HOSTILE)), ["axioms", "cost", "formatted.json", "lines", "main", "tokens"])
 
 
 class SelfContained(Case):
@@ -1073,19 +1083,21 @@ class Boards(Case):
             self.present(word, page)
 
     def test_five_boards(self):
-        """The board lines: the lines that the judge counted, beside those of the files."""
+        """The board lines: the lines that the judge counted."""
         page, data = self.build(*five_boards())
         self.assertEqual(sorted(data["boards"]), sorted(BOARDS))
         self.assertEqual(data["boards"]["lines"][1]["lines"], {"lines": 80000, "counter": LINE_COUNTER})
         self.present('<ul class="tiles tiles-5" role="list">', page)
         tile = " ".join(texts_in(page, "tile")[4].split())
         self.present("80,000 lines", tile)
-        self.present("%s below the baseline of %s lines" % (
-            percent(REFERENCE["lines"] - 80000, REFERENCE["lines"]), "{:,}".format(REFERENCE["lines"])), tile)
+        self.present("%s below the baseline of %s lines" % (percent(BASELINE - 80000, BASELINE), "{:,}".format(BASELINE)), tile)
         table = page[page.index('id="lines"'):]
-        for label, value in (("Lines counted", "<strong>80,000</strong>"), ("Tokens", "1,040,000"),
-                             ("Lines", "50"), ("Code lines", "40")):
+        for label, value in (("Lines counted", "<strong>80,000</strong>"), ("Tokens", "1,040,000"), ("Modules", "2")):
             self.present('data-label="%s" role="cell">%s<' % (label, value), table)
+        # the lines of the files as submitted measure something else, and no board shows them
+        for label in ("Lines", "Code lines", "Formatted lines"):
+            self.absent('data-label="%s"' % label, page)
+        self.assertEqual([data["boards"]["lines"][1]["source"][k] for k in ("lines", "code_lines")], [50, 40])
         # no number of the other leaderboards, whose base is another one
         for label in ("Above Mathlib", "From the axioms", "Checking cost", "Source tokens"):
             self.absent('data-label="%s"' % label, table)
@@ -1197,29 +1209,43 @@ class Boards(Case):
         self.present("<strong>20.00%</strong> below the baseline of 1,000,000 bytes", page)
 
 
-class ReferenceBaseline(Case):
-    """[boards.lines.baseline]: the baseline of lines is OpenAI's proof, which is not a record of it."""
+class Comparisons(Case):
+    """[boards.lines.baseline]: before the records of lines the page shows entries 0 to 7, which are not
+    records of it. Entry 0, OpenAI's proof, is the baseline. Their lines are in that table."""
+
+    DAYS = (14, 17, 17, 17, 17, 17, 18, 18)
 
     def boards(self, *lines) -> dict:
-        """five_boards() with record 0 of main as it was published, and the given records of lines."""
+        """five_boards() with entries 0 to 7 as records of tokens, and the given records of lines."""
         out = dict(zip(BOARDS, five_boards()))
-        out["main"][0].update(label="OpenAI original", submitter="OpenAI", models=["unnamed <b>model</b>"])
-        if lines:
-            out["lines"] = list(lines)
+        out["tokens"] = [tokens_record(n, 2121001 - 100000 * n, "2026-12-%d" % day, entry=n)
+                         for n, day in enumerate(self.DAYS)]
+        out["tokens"][0].update(label="OpenAI original", submitter="OpenAI", models=["unnamed <b>model</b>"])
+        out["lines"] = list(lines) or [lines_record(0, 81800, "2026-12-29", entry=88),
+                                       lines_record(1, 80000, "2026-12-30", entry=91, tokens=1040000)]
         return out
 
-    def build(self, boards: dict, content: Path = CONTENT, pending: list | None = None, **kwargs):
+    @staticmethod
+    def lines_of(n: int) -> int:
+        return PROOFS["tokens-%04d" % n]["lines"]
+
+    def build(self, boards: dict, content: Path = CONTENT, pending: list | None = None,
+              formatted=FORMATTED, warnings: int = 0, **kwargs):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "records"
             for board, records in boards.items():
                 write_board(root, board, records)
             if pending:
                 (root / "pending.json").write_text(json.dumps({"pending": pending}), encoding="utf-8")
+            if formatted is not None:
+                (root / "formatted.json").write_text(json.dumps(formatted), encoding="utf-8")
             page, diag = build_to(root, Path(tmp) / "out", content, strict=True, **kwargs)
             data = json.loads((Path(tmp) / "out" / "records.json").read_text())
-        self.assertEqual(diag.warnings, [])
+        self.assertEqual(len(diag.warnings), warnings, diag.warnings)
+        self.warnings = diag.warnings
         audit = Audit()
         audit.feed(page)
+        self.assertEqual((set(audit.tags) - ALLOWED_TAGS, {n for _, n, _ in audit.attrs} - ALLOWED_ATTRS), (set(), set()))
         return page, data, json.loads(audit.raw["script"][0])["charts"]
 
     def row(self, page: str, row_id: str) -> str:
@@ -1232,77 +1258,107 @@ class ReferenceBaseline(Case):
         return page[start:page.index("</section>", start)]
 
     def test_the_tile_and_the_table(self):
-        n = REFERENCE["lines"]
+        n = BASELINE
         page, _, _ = self.build(self.boards())
         tile = " ".join(texts_in(page, "tile")[4].split())
         self.present("80,000 lines", tile)
         self.present("%s below the baseline of {:,} lines".format(n) % percent(n - 80000, n), tile)
         self.present('<rect class="meter-fill" width="%s"' % percent(n - 80000, n), page)
-        self.present("Entry 7 (sample 1), set on 23 December 2026", tile)      # the record, and what beats it
+        self.present("Entry 91 (sample 1), set on 30 December 2026", tile)     # the record, and what beats it
         self.present("79,600 lines or less, with at most 1,040,000 tokens", tile)
-        # the records keep their ranks; the baseline is the last row and has none
-        self.assertEqual(table_rows(page)["lines"],
-                         [("lines-7", "1", "7"), ("lines-6", "2", "6"), ("lines-0", chr(0x2013), "0")])
-        last, first = self.row(page, "lines-0"), self.row(page, "lines-6")
-        for text in ("<strong>{:,}</strong>".format(n), '<span class="muted">baseline</span>', ">100.00%<",
-                     'data-label="Tokens" role="cell">{:,}<'.format(REFERENCE["tokens"]),
-                     'data-label="Lines" role="cell">50<', "2026-12-14", ">OpenAI</span>",
-                     '<span class="reclabel u">OpenAI original</span>', "&lt;b&gt;model&lt;/b&gt;",
-                     '<span class="checks">%s</span>' % build.esc(REFERENCE["note"])):
+        # the records keep their ranks; the proofs under them have none
+        self.assertEqual(table_rows(page)["lines"], [("lines-91", "1", "91"), ("lines-88", "2", "88")] + [
+            ("lines-%d" % k, DASH, str(k)) for k in range(7, -1, -1)])
+        for k in range(8):
+            row, own = self.row(page, "lines-%d" % k), PROOFS["tokens-%04d" % k]["own"]
+            self.present('data-label="Lines counted" role="cell"><span class="starred" title="Commands that define or change '
+                         'notation or tactics, or run code: %d"><strong>%s</strong><span class="star" '
+                         'aria-hidden="true">*</span><span class="sr"> with metaprograms of its own</span></span></td>'
+                         % (own, "{:,}".format(self.lines_of(k))), row)
+            self.present('data-label="Tokens" role="cell"><span class="muted">%s<' % DASH, row)
+            self.present(">%s<" % percent(self.lines_of(k), n), row)
+            self.present("2026-12-%d" % self.DAYS[k], row)
+            self.absent("Checked by", row)                  # on the base of another board
+            if k:
+                step = self.lines_of(k - 1) - self.lines_of(k)
+                self.present('<span class="d-abs">%s%s</span> <span class="d-rel">%s%s</span>' % (
+                    build.MINUS, "{:,}".format(step), build.MINUS, percent(step, self.lines_of(k - 1))), row)
+        last, first = self.row(page, "lines-0"), self.row(page, "lines-88")
+        for text in ('<span class="muted">baseline</span>', ">100.00%<", ">OpenAI</span>", "&lt;b&gt;model&lt;/b&gt;",
+                     '<span class="reclabel u">OpenAI original</span>', 'data-label="Modules" role="cell">2<'):
             self.present(text, last)
-        self.absent("Checked by", last)
-        self.present("Checked by", first)
-        self.present('<span class="d-abs">%s{:,}</span> <span class="d-rel">%s%s</span>'.format(n - 81800)
-                     % (build.MINUS, build.MINUS, percent(n - 81800, n)), first)
+        # the change of record 0 is that from the row under it
+        step = self.lines_of(7) - 81800
+        self.present('<span class="d-abs">%s%s</span> <span class="d-rel">%s%s</span>' % (
+            build.MINUS, "{:,}".format(step), build.MINUS, percent(step, self.lines_of(7))), first)
         self.present(">%s<" % percent(81800, n), first)
-        self.present('<span class="d-rel">%s2.20%%</span>' % build.MINUS, self.row(page, "lines-7"))
-        self.present("The baseline is OpenAI’s original proof, as on the other leaderboards.", self.panel(page, "lines"))
+        self.present("<strong>81,800</strong></td>", first)
+        self.present("Checked by", first)
+        self.present('<span class="d-rel">%s2.20%%</span>' % build.MINUS, self.row(page, "lines-91"))
+        # one asterisk each, and one note that explains them
+        panel = " ".join(self.panel(page, "lines").split())
+        self.assertEqual(panel.count('class="star"'), 8)
+        for text in ("An asterisk (*) marks a proof that is shown for comparison.", "So entry&#160;8 itself is not listed."):
+            self.assertEqual(panel.count(text), 1)
+        for label in ("Formatted lines", "Lines", "Code lines"):
+            self.absent('data-label="%s"' % label, panel)
 
     def test_the_links(self):
-        """Those of the baseline go to the release of main, and record 0 has no diff."""
+        """Those of a proof shown for comparison go to its own release, and record 0 has no diff."""
         page, _, _ = self.build(self.boards())
-        links = {k: [a["href"] for t, a in attrs_of(self.row(page, "lines-%d" % k)) if t == "a"] for k in (0, 6, 7)}
-        self.assertEqual(links[0], [REPO + "/tree/main-0000/proof",
-                                    REPO + "/releases/download/main-0000/export.ndjson.zst"])
-        self.assertEqual(links[6], [REPO + "/tree/lines-0000/proof-lines",
-                                    REPO + "/releases/download/lines-0000/export.ndjson.zst"])
-        self.assertIn(REPO + "/compare/lines-0000...lines-0001", links[7])
+        links = {k: [a["href"] for t, a in attrs_of(self.row(page, "lines-%d" % k)) if t == "a"] for k in (0, 7, 88, 91)}
+        self.assertEqual(links[0], [REPO + "/tree/tokens-0000/proof",
+                                    REPO + "/releases/download/tokens-0000/export.ndjson.zst"])
+        self.assertEqual(links[7], [REPO + "/tree/tokens-0007/proof", REPO + "/compare/tokens-0006...tokens-0007",
+                                    REPO + "/releases/download/tokens-0007/export.ndjson.zst", REPO + "/pull/7"])
+        self.assertEqual(links[88], [REPO + "/tree/lines-0000/proof-lines",
+                                     REPO + "/releases/download/lines-0000/export.ndjson.zst"])
+        self.assertIn(REPO + "/compare/lines-0000...lines-0001", links[91])
         self.absent("...lines-0000", page)
 
     def test_the_charts_and_the_recent_records(self):
-        n = REFERENCE["lines"]
-        first, now = percent(81800, n), percent(80000, n)
+        n = BASELINE
+        now = percent(80000, n)
+        values = [self.lines_of(k) for k in range(8)] + [81800, 80000]
         page, _, charts = self.build(self.boards())
         text = " ".join(self.panel(page, "lines").split())
         self.assertEqual(text.count(
-            "from {:,} lines at entry 0, the baseline, which is not a record of this leaderboard, down to 80,000 "
-            "lines at entry 7, the current record, a reduction of ".format(n) + percent(n - 80000, n)
-            + ". Number of records: 2."), 2)
-        self.present("the baseline, entry 0, which is not a record of this leaderboard.</figcaption>", text)
+            "from {:,} lines at entry 0, the baseline, down to 80,000 lines at entry 91, the current record, a "
+            "reduction of ".format(n) + percent(n - 80000, n) + ". Number of records: 2. The proofs before the "
+            "first record are shown for comparison and are not records."), 2)
+        self.present("the baseline, entry 0. A hollow point is a proof that is shown for comparison and is not a "
+                     "record.</figcaption>", text)
         self.assertEqual(text.count(">Baseline {:,}</text>".format(n)), 2)
+        self.assertEqual([text.count('class="%s"' % c) for c in ("pt pt-compared", "pt", "pt pt-last")], [16, 2, 2])
         self.present("<title>Entry 0: {:,} lines, 2026-12-14</title>".format(n), text)
-        self.present("the baseline, the first record.</figcaption>", self.panel(page, "main"))
-        self.present("Lines of code at %s of its baseline at entry 7" % now, page)
+        main = self.panel(page, "main")
+        self.present("the baseline, the first record.</figcaption>", main)
+        self.absent("hollow", main)
+        self.assertEqual(page.count("pt pt-compared"), 16)
+        self.present("Lines of code at %s of its baseline at entry 91" % now, page)
         self.present("Lines of code " + now, texts_in(page, "legend")[0])
+        self.absent("Each step down is a new record", " ".join(page.split()))
         # the line of the overview starts with the others, at 100% on 14 December
         for size in (build.OVERVIEW_WIDE, build.OVERVIEW_COMPACT):
             height = size.height - size.bottom - size.top
             ys = overview_points(page)[size.name]["4"]
             self.assertEqual(ys[0], size.top)
-            for y, lines in zip(ys, (n, 81800, 80000), strict=True):
+            for y, lines in zip(ys, values, strict=True):
                 self.assertAlmostEqual(y, size.height - size.bottom - height * lines / n, delta=0.06)
         # the tooltips
         board = charts["board-lines"]
-        self.assertEqual([r[0]["b"] for r in board], ["{:,} lines".format(n), "81,800 lines", "80,000 lines"])
+        self.assertEqual([r[0]["b"] for r in board], ["{:,} lines".format(v) for v in values])
         self.assertEqual(board[0][1]["t"], "Entry 0 %s OpenAI original %s 2026-12-14" % ((build.MIDDOT,) * 2))
-        self.assertEqual(board[0][2]["t"], "Baseline, not a record of this leaderboard")
-        self.assertEqual(board[1][2]["t"], "%s{:,} (%s%s) vs entry 0".format(n - 81800)
-                         % (build.MINUS, build.MINUS, percent(n - 81800, n)))
-        self.assertEqual(board[1][3]["t"], first + " of baseline")
+        self.assertEqual(board[0][2]["t"], "Baseline")
+        self.assertEqual(["For comparison, not a record" in [row.get("t") for row in entry] for entry in board],
+                         [True] * 8 + [False] * 2)
+        self.assertEqual(board[8][2]["t"], "%s{:,} (%s%s) vs entry 7".format(values[7] - 81800)
+                         % (build.MINUS, build.MINUS, percent(values[7] - 81800, values[7])))
+        self.assertEqual(board[8][3]["t"], percent(81800, n) + " of baseline")
         self.assertEqual(charts["board-main"][0][2]["t"], "Baseline")
         self.assertIn({"s": 5, "b": "100.00%", "t": "Lines of code, entry 0"}, charts["overview"][0])
-        self.assertIn({"s": 5, "b": now, "t": "Lines of code, entry 7"}, charts["overview"][-1])
-        # a record with its step, and entry 0 is not listed with this leaderboard
+        self.assertIn({"s": 5, "b": now, "t": "Lines of code, entry 91"}, charts["overview"][-1])
+        # a record with its step, the same as in the table; entries 0 to 7 are not listed with this leaderboard
         content = CONTENT.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("style.css", "site.js"):
@@ -1310,84 +1366,143 @@ class ReferenceBaseline(Case):
             path = Path(tmp) / "content.toml"
             path.write_text(content.replace("recent = 4", "recent = 20"), encoding="utf-8")
             events = texts_in(self.build(self.boards(), path)[0], "event")
-        self.assertEqual(len(events), 8)
+        self.assertEqual(len(events), 10)
         self.present("Lines of code %s2.20%%" % build.MINUS, events[0])
-        self.present("Lines of code %s%s" % (build.MINUS, percent(n - 81800, n)), events[1])
-        self.present("Entry 0 (OpenAI original)", events[-1])
+        self.present("Lines of code %s%s" % (build.MINUS, percent(values[7] - 81800, values[7])), events[1])
+        self.present("Entry 0 (", events[-1])
         self.present("Checking cost baseline", events[-1])
-        self.absent("Lines of code", events[-1])
+        for event in events[2:]:
+            self.absent("Lines of code", event)
 
     def test_records_json(self):
-        """The list of records has the records only; the baseline is beside it."""
-        boards = self.boards()
-        _, data, _ = self.build(boards)
-        self.assertEqual([(r["record"], r["entry"]) for r in data["boards"]["lines"]], [(0, 6), (1, 7)])
-        main = data["boards"]["main"][0]
-        self.assertEqual(data["baselines"], {"lines": {
-            "release": "main-0000", "lines": {"lines": REFERENCE["lines"]},
-            "source": {**main["source"], "tokens": REFERENCE["tokens"]},
-            **{k: main[k] for k in ("entry", "label", "date", "submitter", "models", "summary")}}})
-        self.assertNotIn("tokens", main["source"])          # the record of main is as it was
+        """The list of records has the records only; the other proofs are beside it."""
+        _, data, _ = self.build(self.boards())
+        self.assertEqual([(r["record"], r["entry"]) for r in data["boards"]["lines"]], [(0, 88), (1, 91)])
+        shown = []
+        for k, r in enumerate(data["boards"]["tokens"]):
+            keys = [x for x in ("entry", "label", "date", "submitter", "models", "summary") if x in r]
+            shown.append({"release": "tokens-%04d" % k, "lines": PROOFS["tokens-%04d" % k],
+                          "source": {x: v for x, v in r["source"].items() if x != "tokens"}, **{x: r[x] for x in keys}})
+            self.assertIn("tokens", r["source"])            # the record of tokens is as it was
+        self.assertEqual(data["baselines"], {"lines": shown[0]})
+        self.assertEqual(data["comparisons"], {"lines": shown[1:]})
 
     def test_only_record_0(self):
         """As on the day on which the leaderboard opened, in both kinds of chart."""
-        n = REFERENCE["lines"]
+        n, before = BASELINE, self.lines_of(7)
         boards = self.boards(lines_record(0, 81800, "2026-12-29", entry=88))
         for mode in build.CHART_MODES:
             page, data, charts = self.build(boards, chart_mode=mode)
             self.assertEqual(len(data["boards"]["lines"]), 1)
-            self.assertEqual([r[1:] for r in table_rows(page)["lines"]], [("1", "88"), (chr(0x2013), "0")])
+            self.assertEqual([r[1:] for r in table_rows(page)["lines"]][:2], [("1", "88"), (DASH, "7")])
             self.present("%s below the baseline of" % percent(n - 81800, n), texts_in(page, "tile")[4])
             panel = self.panel(page, "lines")
-            self.assertEqual(panel.count('class="pt'), 2 * 2)
+            self.assertEqual(panel.count('class="pt'), 2 * 9)
             self.present("Number of records: 1.", panel)
             self.present('class="end-label"', panel)
-            self.assertEqual(len(charts["board-lines"]), 2)
-            self.present("Lines of code %s%s" % (build.MINUS, percent(n - 81800, n)), texts_in(page, "event")[0])
+            self.assertEqual(len(charts["board-lines"]), 9)
+            self.present("Lines of code %s%s" % (build.MINUS, percent(before - 81800, before)), texts_in(page, "event")[0])
 
-    def test_without_a_reference_record_0_is_the_baseline(self):
-        """No record 0 of main in the store, no main at all, or entry 0 on the board itself."""
-        alone = {"lines": self.boards()["lines"]}
-        own = self.boards(lines_record(0, 81800, "2026-12-22", entry=0), lines_record(1, 80000, "2026-12-23", entry=7))
-        for boards, tile in ((alone, 0), ({**alone, "tokens": self.boards()["tokens"]}, 1), (own, 4)):
+    def test_without_the_first_proof_record_0_is_the_baseline(self):
+        """No record of entry 0 in the store, or entry 0 on the board itself."""
+        some = {k: v for k, v in self.boards().items() if k != "tokens"}
+        own = self.boards(lines_record(0, 81800, "2026-12-22", entry=0), lines_record(1, 80000, "2026-12-23", entry=91))
+        for boards, tile in ((some, 3), ({"lines": some["lines"]}, 0), (own, 4)):
             page, data, charts = self.build(boards)
             self.present("2.20% below the baseline of 81,800 lines", texts_in(page, "tile")[tile])
             self.assertEqual([r[1] for r in table_rows(page)["lines"]], ["1", "2"])
             self.assertEqual(charts["board-lines"][0][2]["t"], "Baseline")
-            self.assertEqual(data["baselines"], {})
+            self.assertEqual((data["baselines"], data["comparisons"]), ({}, {}))
             panel = self.panel(page, "lines")
             self.present("the baseline, the first record.</figcaption>", panel)
-            for text in ("{:,}".format(REFERENCE["lines"]), "ounted for comparison", "not a record", "as on the other"):
+            for text in ("{:,}".format(BASELINE), "for comparison", "not a record", "asterisk", "pt-compared", 'class="star"'):
                 self.absent(text, panel)
-        # the board has no records: it is not there, and neither is its baseline
+        # the board has no records: it is not there, and neither are these proofs
         boards = self.boards()
         del boards["lines"]
         page, data, _ = self.build(boards)
-        self.assertEqual(data["baselines"], {})
-        self.absent("Lines of code", page)
+        self.assertEqual((data["baselines"], data["comparisons"]), ({}, {}))
+        self.absent('id="lines"', page)
 
-    def test_a_reference_that_is_no_baseline_is_refused(self):
-        n = REFERENCE["lines"]
-        for record in (lines_record(0, n, "2026-12-22", entry=6), lines_record(0, n + 1, "2026-12-22", entry=6),
-                       lines_record(0, 81800, "2026-12-13", entry=6)):
+    def test_a_proof_that_is_missing_is_left_out(self):
+        """There is no such release, or a submission of the same entry is being verified."""
+        fewer = self.boards()
+        del fewer["tokens"][6:]
+        waiting = [{**pending("lines", entry=3, score=70000), "dir": "proof-lines"}]
+        for boards, waits, left in ((fewer, None, (5, 4, 3, 2, 1, 0)), (self.boards(), waiting, (7, 6, 5, 4, 2, 1, 0))):
+            page, data, _ = self.build(boards, pending=waits)
+            self.assertEqual([r[0] for r in table_rows(page)["lines"]], ["lines-91", "lines-88"] + ["lines-%d" % k for k in left])
+            self.assertEqual([r["entry"] for r in data["comparisons"]["lines"]], sorted(left)[1:])
+            step = self.lines_of(left[0]) - 81800
+            self.present("%s%s" % (build.MINUS, "{:,}".format(step)), self.row(page, "lines-88"))
+
+    def test_the_file_of_counts_changes_nothing_here(self):
+        """The baseline, the tile, the chart and the table of lines are the same without formatted.json
+        and with any mistake in it. Only the column of the other boards is missing then."""
+        page, data, charts = self.build(self.boards())
+        self.assertEqual(page.count('class="c-formatted num">Formatted lines</th>'), 1)
+        tile = " ".join(texts_in(page, "tile")[4].split())
+        self.present("%s below the baseline of %s lines" % (percent(BASELINE - 80000, BASELINE), "{:,}".format(BASELINE)), tile)
+        one_bad = {**PROOFS, "tokens-0003": {"lines": "5", "own": 1}}
+        for formatted, fragment in (
+                (None, None), ([], "expected an object"), ({**FORMATTED, "records": one_bad}, "records.tokens-0003.lines"),
+                ({**FORMATTED, "counter": "fltlines-open 2"}, "counter: expected one of fltlines-open 1, got 'fltlines-open 2'"),
+                ({**FORMATTED, "lean": "4.39.0"}, "lean: expected one of 4.38.0-rc2, got '4.39.0'")):
+            with self.subTest(fragment=fragment):
+                other, other_data, other_charts = self.build(self.boards(), formatted=formatted, warnings=int(fragment is not None))
+                if fragment:
+                    self.present(fragment, self.warnings[0])
+                    self.present("; the page is built without the lines after formatting", self.warnings[0])
+                self.absent("Formatted lines", other)
+                self.assertEqual(self.panel(other, "lines"), self.panel(page, "lines"))
+                for part in ("tile", "event", "legend", "overview-figure"):
+                    self.assertEqual(texts_in(other, part), texts_in(page, part))
+                self.assertEqual(overview_points(other), overview_points(page))
+                self.assertEqual(other_charts, charts)
+                for key in ("baselines", "comparisons"):
+                    self.assertEqual(other_data[key], data[key])
+
+    def test_another_count_in_the_file(self):
+        """A warning, and one number for one proof on the whole page: that of content.toml."""
+        page, data, _ = self.build(self.boards())
+        for tag, count in (("tokens-0000", {"lines": 81800, "own": 91}), ("tokens-0000", {"lines": 1, "own": 0}),
+                           ("tokens-0003", {**PROOFS["tokens-0003"], "own": 5}), ("tokens-0007", {"lines": 200000, "own": 74})):
+            with self.subTest(tag=tag, count=count):
+                other, other_data, _ = self.build(
+                    self.boards(), formatted={**FORMATTED, "records": {**PROOFS, tag: count}}, warnings=1)
+                self.assertEqual(self.warnings[0], "formatted.json: %s has %d lines and %d own commands, but content.toml says "
+                                 "%d and %d; the page shows the latter" % (tag, *count.values(), *PROOFS[tag].values()))
+                self.assertTrue(other == page, "the page is not the same")
+                self.assertEqual(other_data, data)
+
+    def test_proofs_that_do_not_fit_are_refused(self):
+        """They would lie below record 0, or after it. That is a mistake in content.toml."""
+        for record in (lines_record(0, self.lines_of(7), "2026-12-22", entry=88), lines_record(0, BASELINE, "2026-12-22", entry=88),
+                       lines_record(0, 81800, "2026-12-17", entry=88), lines_record(0, 81800, "2026-12-13", entry=88)):
             with self.assertRaises(build.BuildError) as caught:
                 self.build(self.boards(record))
-            self.assertIn("boards.lines.baseline: ", str(caught.exception))
-        self.build(self.boards(lines_record(0, n - 1, "2026-12-14", entry=6)))
+            self.assertRegex(str(caught.exception), r"^boards.lines.baseline: tokens-000\d \(\d+ lines, 2026-12-1\d\) "
+                                                    r"does not fit before record 0 ")
+        back = self.boards()
+        back["tokens"][1]["date"] = "2026-12-14"
+        for r in back["tokens"][2:]:
+            r["date"] = "2026-12-18"
+        self.build(back)
+        self.build(self.boards(lines_record(0, self.lines_of(7) - 1, "2026-12-18", entry=88)))
 
     def test_a_submission_that_is_being_verified(self):
         """Its change refers to the current record, its percentage to the baseline."""
         page, _, _ = self.build(self.boards(), pending=[
-            {**pending("lines", entry=9, score=70000), "dir": "proof-lines"}])
-        start = page.index('<tbody class="rec pending" id="lines-9"')
+            {**pending("lines", entry=92, score=70000), "dir": "proof-lines"}])
+        start = page.index('<tbody class="rec pending" id="lines-92"')
         row = page[start:page.index("</tbody>", start)]
         self.present('<span class="d-rel">%s%s</span>' % (build.MINUS, percent(10000, 80000)), row)
-        self.present(">%s<" % percent(70000, REFERENCE["lines"]), row)
+        self.present(">%s<" % percent(70000, BASELINE), row)
 
     def test_the_other_leaderboards_do_not_change(self):
         """Without the table in content.toml the rest of the page is the same."""
         text = CONTENT.read_text(encoding="utf-8")
-        start = text.index("[boards.lines.baseline]\nrelease")
+        start = text.index("[boards.lines.baseline]\nproofs")
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("style.css", "site.js"):
                 shutil.copy(SITE / name, Path(tmp) / name)
@@ -1745,18 +1860,36 @@ class ContentFile(unittest.TestCase):
         self.assertRejects("method = ''", "methods = ''", "html")
         self.assertRejects("recent = 4", "recent = 0", "leaderboard.recent")
 
-    def test_a_baseline_that_is_not_a_record(self):
-        for tag in ('"lines-0000"', '"other-0000"', '"main"', '"main-0"', "0"):
-            self.assertRejects('release = "main-0000"', "release = " + tag, "baseline.release must be")
-        for key in ("lines", "tokens"):
-            for value in ("0", "-5", "true", '"156429"', "1.5", str(2 ** 53)):
-                self.assertRejects("\n%s = %d\n" % (key, REFERENCE[key]), "\n%s = %s\n" % (key, value),
-                                   "baseline.%s must be" % key)
-        self.assertRejects('note = "Counted', 'nota = "Counted', "boards.lines.baseline: missing note")
-        self.assertRejects('note = "Counted', 'more = 1\nnote = "Counted', "boards.lines.baseline: unknown key")
-        self.assertRejects('note = "%s"' % REFERENCE["note"], 'note = ""', "baseline.note must be")
-        self.assertRejects("[boards.lines.baseline]\nrelease", "[boards.tokens.baseline]\nrelease",
+    def test_proofs_shown_for_comparison(self):
+        text = CONTENT.read_text(encoding="utf-8")
+        start = text.index("proofs = [\n")
+        listed = text[start:text.index("\n]", start) + 2]
+        row = '{ release = "tokens-0000", lines = 9, own = 1 }'
+        many = ", ".join('{ release = "tokens-%04d", lines = %d, own = 1 }' % (k, 99 - k) for k in range(build.MAX_COMPARED + 1))
+        for value in (row, "[]", "0", '"tokens-0000"', "[%s]" % many):
+            self.assertRejects(listed, "proofs = " + value, "boards.lines.baseline.proofs must list 1 to")
+        for value in ('"tokens-0000"', "0", "[%s]" % row):
+            self.assertRejects(listed, "proofs = [%s]" % value, "boards.lines.baseline.proofs[0] must be a table")
+        for tag in ('"lines-0000"', '"other-0000"', '"tokens"', '"tokens-0"', "0", '["tokens-0000"]'):
+            self.assertRejects(listed, "proofs = [%s]" % row.replace('"tokens-0000"', tag), "proofs[0].release must be the release tag")
+        self.assertRejects(listed, "proofs = [%s, %s]" % (row, row.replace("9", "8")), "proofs[1].release must be the release tag")
+        for key, old in (("lines", "lines = 9"), ("own", "own = 1")):
+            for value in ("0", "-5", "true", '"9"', "1.5", str(2 ** 53)):
+                self.assertRejects(listed, "proofs = [%s]" % row.replace(old, "%s = %s" % (key, value)),
+                                   "proofs[0].%s must be a positive integer" % key)
+            self.assertRejects(listed, "proofs = [%s]" % row.replace(old, "other = 1"), "proofs[0]: missing " + key)
+        self.assertRejects(listed, "proofs = [%s]" % row.replace(" }", ", tokens = 5 }"), "proofs[0]: unknown key")
+        for lines in (9, 10):                                   # each has fewer lines than the one before it
+            self.assertRejects(listed, "proofs = [%s, %s]" % (row, row.replace("0000", "0001").replace("9", str(lines))),
+                               "proofs[1].lines must be smaller")
+        self.assertRejects(listed, 'release = "tokens-0000"', "boards.lines.baseline: missing proofs")
+        self.assertRejects(listed, listed + "\nlines = 5", "boards.lines.baseline: unknown key")
+        about = text[text.index("about = '''"):text.index("[boards.lines.html]")]
+        self.assertRejects(about, 'about = ""\n', "baseline.about must be")
+        self.assertRejects(about, "", "boards.lines.baseline: missing about")
+        self.assertRejects("[boards.lines.baseline]\nproofs", "[boards.tokens.baseline]\nproofs",
                            "boards.tokens.baseline: only for a board that is ranked by lines.lines")
+        self.assertRejects("\nformatted = '''\n", "\nformatted = 5\nother = '''\n", "html.formatted must be a string")
 
 
 class Corrections(Case):
@@ -2456,6 +2589,185 @@ class CheckingCost(Case):
         self.present("by a program (DynamoRIO 11.3.0 with the small client in", " ".join(page.split()))
 
 
+class FormattedLines(Case):
+    """formatted.json: the column "Formatted lines" of the boards that are not ranked by them."""
+
+    COUNTS = {"main-0000": (156149, 91), "main-0002": (84384, 1), "axioms-0000": (156149, 91), "axioms-0001": (60000, 0),
+              "tokens-0001": (121879, 79), "cost-0000": (156149, 91), "cost-0001": (93781, 1)}
+    TITLE = "Commands that define or change notation or tactics, or run code: %d"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        write_records(self.tmp / "records", *five_boards())
+        self.good = {**FORMATTED, "records": {tag: {"lines": n, "own": own} for tag, (n, own) in self.COUNTS.items()}}
+        # the score of a record of lines is the judge's count, and there is no such release of main
+        self.good["records"].update({"lines-0001": {"lines": 123, "own": 4}, "main-0077": {"lines": 456, "own": 4}})
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def build(self, data=None, text=None, **kwargs):
+        """The page with this file next to the records, where fltci.py puts it."""
+        path = self.tmp / "records" / "formatted.json"
+        path.write_text(json.dumps(data) if text is None else text, encoding="utf-8")
+        return build_to(self.tmp / "records", self.tmp / "out", **kwargs)
+
+    def cells(self, page, board):
+        """The column of a board, newest record first: (what one sees, what a screen reader says, title)."""
+        table = page[page.index('aria-labelledby="%s-h"><thead' % board):]
+        table = table[:table.index("</table>")]
+        out = []
+        for part in table.split('data-label="Formatted lines" role="cell">')[1:]:
+            cell = part[:part.index("</td>")]
+            words = "".join(texts_in(cell, "sr"))
+            seen = Audit()
+            seen.feed(cell)
+            text = "".join(seen.text)
+            out.append((text.removesuffix(words), text.replace("*", ""), next((a["title"] for _, a in attrs_of(cell) if "title" in a), None)))
+        return out
+
+    def starred(self, n, own):
+        return "{:,}*".format(n), "{:,} with metaprograms of its own".format(n), self.TITLE % own
+
+    def test_the_column(self):
+        page, diag = self.build(self.good, strict=True)
+        self.assertEqual(diag.warnings, [])
+        waits = ("not yet counted", "not yet counted", None)
+        first = self.starred(156149, 91)
+        self.assertEqual(self.cells(page, "main"), [self.starred(84384, 1), waits, first])
+        self.assertEqual(self.cells(page, "axioms"), [("60,000", "60,000", None), first])      # nothing of its own
+        self.assertEqual(self.cells(page, "tokens"), [self.starred(121879, 79), waits])
+        self.assertEqual(self.cells(page, "cost"), [self.starred(93781, 1), first])
+        self.assertEqual(self.cells(page, "lines"), [])                 # it is the score there
+        for n in ("123", "456"):
+            self.absent(">%s<" % n, page)
+        # it replaces the lines of the files, and the modules stay
+        self.assertEqual(page.count('class="c-formatted num">Formatted lines</th>'), 4)
+        self.assertEqual(page.count('class="c-modules num">Modules</th>'), 5)
+        for text in ('data-label="Lines"', 'data-label="Code lines"', "code lines", "Code lines"):
+            self.absent(text, page)
+        # one note under each table with the column says what the asterisk means
+        text = " ".join(page.split())
+        self.assertEqual(text.count("<strong>Formatted lines</strong> counts the lines"), 4)
+        self.assertEqual(text.count("An asterisk (*) means that the proof defines notation, tactics or other"), 4)
+        self.present('href="%s/blob/main/RULES.md#56-lines-of-code">rules of Lines of code</a>' % REPO, text)
+        audit = Audit()
+        audit.feed(page)
+        self.assertEqual(set(audit.tags) - ALLOWED_TAGS, set())
+        self.assertEqual({name for _, name, _ in audit.attrs} - ALLOWED_ATTRS, set())
+
+    def test_records_json(self):
+        """The new numbers beside those of the files, which stay."""
+        self.build(self.good, strict=True)
+        data = json.loads((self.tmp / "out" / "records.json").read_text())["boards"]
+        shown = {"%s-%04d" % (b, r["record"]): r.get("formatted") for b in BOARDS for r in data[b]}
+        self.assertEqual({tag: tuple(count.values()) for tag, count in shown.items() if count}, self.COUNTS)
+        self.assertEqual(data["main"][0]["formatted"], {"lines": 156149, "own": 91})
+        self.assertNotIn("formatted", data["main"][1])
+        for board in BOARDS:
+            for r in data[board]:
+                self.assertEqual((r["source"]["lines"], r["source"]["code_lines"]), (50, 40))
+
+    def test_nothing_else_changes(self):
+        """Scores, ranks, charts and tiles do not depend on the file."""
+        page, _ = self.build(self.good, strict=True)
+        (self.tmp / "records" / "formatted.json").unlink()
+        without, _ = build_to(self.tmp / "records", self.tmp / "out", strict=True)
+        self.assertNotEqual(page, without)
+        self.assertEqual(table_rows(page), table_rows(without))
+        self.assertEqual(texts_in(page, "tile"), texts_in(without, "tile"))
+        self.assertEqual(texts_in(page, "event"), texts_in(without, "event"))
+        self.assertEqual(texts_in(page, "chart"), texts_in(without, "chart"))
+
+    def test_a_board_without_a_count_has_no_column(self):
+        del self.good["records"]["tokens-0001"]
+        page, _ = self.build(self.good, strict=True)
+        self.assertEqual(self.cells(page, "tokens"), [])
+        self.assertEqual(page.count("<strong>Formatted lines</strong>"), 3)
+        self.good["records"] = {}
+        page, _ = self.build(self.good, strict=True)
+        self.absent("Formatted lines", page)
+
+    def test_a_submission_that_is_being_verified(self):
+        (self.tmp / "records" / "pending.json").write_text(json.dumps({"pending": [pending("main")]}))
+        page, _ = self.build(self.good, strict=True)
+        self.assertEqual([cell[0] for cell in self.cells(page, "main")], [DASH, "84,384*", "not yet counted", "156,149*"])
+
+    def test_a_bad_file_leaves_the_column_out(self):
+        (self.tmp / "records" / "formatted.json").unlink(missing_ok=True)
+        without, _ = build_to(self.tmp / "records", self.tmp / "out", strict=True)
+        records, text = self.good["records"], json.dumps(self.good)
+        evil = "<script>alert(1)</script>"
+        cases = [(dict(self.good, records={**records, "main-0000": {"lines": 5, "own": 5, key: value}}), "records.main-0000.%s" % key)
+                 for key, values in (("lines", (0, -1)), ("own", (-1,)))
+                 for value in values + (2 ** 53, 1.5, 1e12, True, None, "156149", evil, [1], {"lines": 1})]
+        cases += [(dict(self.good, records={**records, "main-0000": value}), "records.main-0000: ")
+                  for value in (5, None, evil, [5, 5], {}, {"lines": 5}, {"own": 5}, {"lines": 5, "own": 5, evil: 1})]
+        cases += [(dict(self.good, records={**records, key: {"lines": 5, "own": 5}}), "a release tag BOARD-NNNN")
+                  for key in (evil, "", "main", "main-0", "main-00000", "Main-0000", "main-0000\n", "../main-0000", "{{boards}}")]
+        cases += [(dict(self.good, **{key: value}), key) for key, value in (
+            ("counter", evil), ("counter", ""), ("counter", "x" * 81), ("counter", 9), ("counter", "fltlines 1"),
+            ("counter", "fltlines-open 2"), ("lean", evil), ("lean", "v4.38.0-rc2"), ("lean", "4.38.0"),
+            ("lean", 4.38), ("unit", "tokens"), ("unit", ["lines"]), ("records", []), ("records", None))]
+        cases += [(dict(self.good, date="2026-12-29"), "unknown key"),
+                  ({k: v for k, v in self.good.items() if k != "lean"}, "missing key"), ([self.good], "expected an object")]
+        cases = [(json.dumps(data), fragment) for data, fragment in cases]
+        cases += [(text[:-1], "not valid JSON"), ("", "not valid JSON"), ("[" * 100000, "not valid JSON"),
+                  (text.replace("84384", "NaN"), "not valid JSON"), (text.replace("84384", "9" * 5000), "not valid JSON"),
+                  (text.replace('"lean"', '"lean": "4.38.0", "lean"'), "duplicate key"),
+                  (text.replace('"main-0002"', '"main-0000"'), "duplicate key"),
+                  (text + " " * build.MAX_FORMATTED_BYTES, "not a regular file of at most")]
+        for bad, fragment in cases:
+            with self.subTest(fragment=fragment, bad=bad[-120:]):
+                # not fatal under --strict, or the file could stop the publication of a record
+                for strict in (False, True):
+                    page, diag = self.build(text=bad, strict=strict)
+                    self.assertEqual(len(diag.warnings), 1)
+                    self.assertTrue(diag.warnings[0].startswith("formatted.json: "))
+                    self.assertTrue(diag.warnings[0].endswith("; the page is built without the lines after formatting"))
+                    self.assertIn(fragment, diag.warnings[0])
+                    self.assertTrue(diag.warnings[0].isascii() and len(diag.warnings[0]) < 400)
+                    self.assertTrue(page == without, "the page is not the one without counts")
+
+    def test_the_two_files_of_counts_do_not_depend_on_each_other(self):
+        costs = {"lean": "4.36.0", "counter": COUNTED["counter"], "unit": "user-space instructions",
+                 "exports": {main_record(0, 1000000, "2026-12-14")["export"]["sha256"]: 1809156712345}}
+        path = self.tmp / "records" / "instructions.json"
+        path.write_text(json.dumps(costs), encoding="utf-8")
+        page, diag = self.build(text="{")
+        self.assertEqual(len(diag.warnings), 1)
+        self.present("1,809 bn", page)
+        self.absent("Formatted lines", page)
+        path.write_text("{", encoding="utf-8")
+        page, diag = self.build(self.good)
+        self.assertEqual(len(diag.warnings), 1)
+        self.absent("1,809 bn", page)
+        self.present("Formatted lines", page)
+
+    def test_command_line(self):
+        def run(*args):
+            return subprocess.run(
+                [sys.executable, "-I", str(SITE / "build.py"), "--records",
+                 str(self.tmp / "records"), "--out", str(self.tmp / "out"), *args],
+                capture_output=True, text=True)
+        page = self.tmp / "out" / "index.html"
+        other = self.tmp / "other.json"
+        other.write_text(json.dumps(self.good), encoding="utf-8")
+        for args, error, column in (
+                ((), "", False), (("--formatted", str(other)), "", True),
+                (("--strict", "--formatted", str(self.tmp / "none.json")),
+                 "warning: none.json: no such file; the page is built without the lines after formatting\n", False)):
+            done = run(*args)
+            self.assertEqual((done.returncode, done.stderr), (0, error))
+            self.assertEqual("Formatted lines" in page.read_text(encoding="utf-8"), column)
+        # page.yml: the file is next to the records, and no option names it
+        self.build(self.good)
+        done = run()
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.present("Formatted lines", page.read_text(encoding="utf-8"))
+
+
 class DocumentTests(unittest.TestCase):
     """What the documents say about the leaderboards is what judge/config.json says."""
 
@@ -2598,13 +2910,29 @@ class DocumentTests(unittest.TestCase):
             self.assertIn("the warning `%s`" % option, readme)
         for path in build.re.findall(r"\]\((judge/lines[A-Za-z0-9_./-]*)\)", self.text["RULES.md"]):
             self.assertTrue((self.ROOT / path).exists(), path)
-        # the lines of its baseline are in content.toml and once more in the README, and nowhere else
-        number = "{:,}".format(REFERENCE["lines"])
-        self.assertIn("in the same layout and by the same counting rules, and has %s lines." % number, readme)
+        # the README has the lines of the baseline once, as content.toml does, and no other document has them
+        number = "{:,}".format(BASELINE)
+        self.assertIn("in the same layout and by the same counting rules, and has %s lines and " % number, readme)
+        self.assertIn("makes up 20,262 of its lines (%d%%)" % round(100 * 20262 / BASELINE), readme)
         self.assertEqual(self.text["README.md"].count(number), 1)
-        for text in [t for d, t in self.text.items() if d != "README.md"] + [
-                CONTENT.read_text(encoding="utf-8").replace("lines = %d" % REFERENCE["lines"], "", 1)]:
-            self.assertNotRegex(text, "%d|%s" % (REFERENCE["lines"], number))
+        for text in [t for d, t in self.text.items() if d != "README.md"]:
+            self.assertNotRegex(text, "%d|%s" % (BASELINE, number))
+        content = CONTENT.read_text(encoding="utf-8")
+        self.assertEqual((content.count(str(BASELINE)), content.count(number)), (1, 0))
+        self.assertEqual([(tag, n["lines"], n["own"]) for tag, n in PROOFS.items()], [
+            ("tokens-%04d" % k, *n) for k, n in enumerate((
+                (156149, 91), (121879, 79), (105064, 77), (101020, 76),
+                (99845, 77), (99258, 77), (92773, 74), (85939, 74)))])
+        # the judge counts the other boards with the program and the Lean that the page expects
+        measure = (JUDGE / "lines" / "open" / "measure.py").read_text(encoding="utf-8")
+        self.assertIn('\nNAME = "%s" ' % build.FORMATTED_COUNTER, measure)
+        self.assertEqual(FORMATTED["counter"], build.FORMATTED_COUNTER)
+        self.assertEqual(FORMATTED["lean"], base["build"]["lean_version"])
+        # the formatter by its name, and what the page and the README say about the notation
+        for text in (readme, rules):
+            self.assertIn("(https://github.com/leanprover/lean4/pull/15218)", text)
+        for text in (readme, " ".join(content.split())):
+            self.assertIn("their own notation accounts for about 1 to 3% of the lines.", text)
         # the minimum holds for every pull request, as its time is before the day on which the board was made
         rule = build.improvement.rule_for(self.CONFIG, "lines")
         self.assertEqual(rule["thousandths"], self.CONFIG["minimum_improvement"]["thousandths"])

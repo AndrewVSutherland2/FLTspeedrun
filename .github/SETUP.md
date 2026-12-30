@@ -132,9 +132,9 @@ into one field, separated by commas, they become a single pattern that matches n
 
 Tags can still be created only by someone with write access or by a workflow job that was
 granted `contents: write`. The only such jobs are the publish jobs of `record-board.yml`, which
-`record.yml` calls once for each leaderboard, and the job of `cost.yml` that stores the checking
-costs of the records of the other boards on the branch `checking-cost` (section 8.10). That job runs
-nothing from a submission.
+`record.yml` calls once for each leaderboard, and two jobs that store counts on the branch
+`checking-cost`: that of `cost.yml` (the checking costs, section 8.10) and that of
+`formatted.yml` (the formatted lines, section 8.12). These two run nothing from a submission.
 
 ## 6. What the required status proves, and what it does not
 
@@ -415,6 +415,7 @@ it.
 | Judge a pull request again after the judge or the workflows have changed | `gh run list -w submission.yml -c HEAD_SHA`, then `gh run rerun RUN_ID` for its newest run (section 8.7, point 5) |
 | Mark the stale pull requests again (after a run of **FLTspeedrun stale** that failed) | `gh workflow run stale.yml` |
 | Count the checking costs that are missing (section 8.10) | `gh workflow run cost.yml` |
+| Count the formatted lines that are missing (section 8.12) | `gh workflow run formatted.yml` |
 
 Never delete a record release. The records of a leaderboard are numbered without gaps and
 the workflows stop if a number is missing; a deleted immutable release also leaves its tag
@@ -721,13 +722,94 @@ readings. The author has to write the full name of the namespace (`judge/README.
 which declarations of the export are not in the source as the counter read it. A few that `to_additive`,
 `mk_iff` or a similar attribute made are normal; others have to be explained (`judge/README.md`).
 
+### 8.12 The formatted lines
+
+On the board `lines` a proof is laid out by the judge before its lines are counted (RULES.md,
+section 5.6). The page shows the same number for the records of the other boards, for information.
+There is nothing to do for a new record: after each run of **FLTspeedrun record**, whatever its
+outcome, **FLTspeedrun formatted lines** (`formatted.yml`) counts every published record of `main`,
+`axioms`, `tokens` and `cost` that has no count, adds the numbers to `formatted.json` and builds the
+page again. If a count fails, the record is not affected. The page says that it is not yet counted,
+and the next run, or `gh workflow run formatted.yml`, tries again. One count takes a few minutes. A
+record that can never be counted is tried again after every run of **FLTspeedrun record**, and the
+run of this workflow fails each time. A count written into the file by hand ends this. The workflow
+is separate from `cost.yml`, so that neither waits for the other.
+
+**The file** is on the branch `checking-cost`, next to `instructions.json`, with one line for each
+record: `"tokens-0043": {"lines": 58750, "own": 411}`. `own` is the number of commands of the proof
+that define or change syntax or tactics, register code with Lean, or run code while the proof is
+built (`judge/README.md`, `lines/open/`). A maintainer adds the file once by hand, with the counts
+made until then. The workflow never creates it. Without it nothing is counted, no run fails, and the
+page is built without the column. Records of the board `lines` are not in it: the judge counts them.
+
+**The first time,** add the file to the branch before the pull request with `formatted.yml` is
+merged. The merge builds the page, and the column is then there from the start. Before the merge the
+file does nothing: the programs on `main` read only `instructions.json` from this branch.
+
+**The number is not checked as a score is.** The counter of the judge refuses a proof that defines
+syntax, and almost all proofs of the other boards do. So `judge/lines/open/` has a changed counter,
+which executes these definitions. **They are code of the submission, and they run in the counter.**
+They run in the sandbox, without network, with an empty environment, and in a job without a token
+beyond the checkout. But a hostile proof can make its own number wrong, or use up the memory or the
+disk of its runner, so that its count fails. It cannot reach the number of another record: each
+record has a job and a runner of its own, and the job that stores the numbers takes from each job
+only the count of the record that was planned for it. The number is for information and never
+decides a record.
+
+**A wrong count.** The workflow never changes a count that is there. To check one, run
+
+    gh workflow run formatted.yml -f only=TAG
+
+The job **Store the counts** logs the stored count and the new one, which must be equal. To replace
+a count, delete its line from the file, on GitHub or in a clone (the last line of the list has no
+comma), commit to the branch `checking-cost`, and run the workflow. If a proof makes its number
+wrong on purpose, write the right one into the file by hand: then it stays.
+
+**Entry 0** (`main-0000`, `axioms-0000`, `tokens-0000` and `cost-0000`, which are the same proof) is
+the one proof that the workflow cannot count. This version of Lean reads one of its files,
+`OAI/NumberTheory/Beal/Klein/Definitions.lean`, only after the line
+`public import Mathlib.Tactic.Coe` is added to it. So its count is made by hand, on Linux with the
+programs that the judge needs (`judge/README.md`), in a clone that has the tags:
+
+    D=$HOME/entry0; mkdir "$D"
+    git archive main-0000 proof | tar -x -C "$D"
+    sed -i '3i public import Mathlib.Tactic.Coe' \
+      "$D/proof/OAI/NumberTheory/Beal/Klein/Definitions.lean"
+    FLT_JUDGE_BOARD=lines judge/setup_base.sh "$D/base"
+    judge/lines/open/setup.sh "$D/counter"
+    judge/lines/open/measure.py --tag main-0000 --proof "$D/proof" --base "$D/base" \
+      --counter "$D/counter" --out "$D/result.json"
+
+The last command prints the two numbers. The file has them for all four records. Do not delete these
+four lines unless you have a new count for them.
+
+**Another way of counting.** All counts must be made in the same way. If the counter or its version
+of Lean changes, change `NAME` in `judge/lines/open/measure.py` and `FORMATTED_COUNTER` in
+`fltci.py` and in `site/build.py` with it. While the file names another `counter` or `lean`, the
+workflow stops and the page has no column. Then:
+
+1. Count entry 0 by hand, as above.
+2. In one commit to the branch `checking-cost`, change `counter` and `lean` in the file, write the
+   new count of entry 0 for its four records, and delete all other records.
+3. Run the workflow until every record has a count (at most 40 in one run).
+4. The board `lines` shows entries 0 to 7 before its records, for comparison. Their counts are in
+   `site/content.toml` and do not come from the file. Copy the new counts of `tokens-0000` to
+   `tokens-0007` there, in a pull request.
+
+Do step 4 also if you replace the count of one of these eight records.
+
+**Two workflows, one branch.** `cost.yml` and `formatted.yml` can write at the same time, each to
+its own file. GitHub refuses the second write if the branch has moved. The job then reads its file
+again and tries again, up to three times. If it still fails, nothing is lost: the next run counts
+these records again.
+
 ## 9. Checks after setup
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
 
-1. Push `main`. *Expected:* the Actions tab lists ten workflows and shows no "invalid
-   workflow file" (in particular `record.yml`, `record-board.yml`, `page.yml`, `pages.yml` and
-   `cost.yml`, which use `queue: max`).
+1. Push `main`. *Expected:* the Actions tab lists eleven workflows and shows no "invalid
+   workflow file" (in particular `record.yml`, `record-board.yml`, `page.yml`, `pages.yml`,
+   `cost.yml` and `formatted.yml`, which use `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
    records (the boards `tokens`, `cost` and `lines` were added later, sections 8.6, 8.9 and 8.11).

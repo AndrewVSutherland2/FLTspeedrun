@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # test_count.py and test_lines.py need bubblewrap, which the runner does not have.
+      # test_count.py, test_lines.py and test_open_lines.py need bubblewrap, which the runner does not have.
       - name: Install bubblewrap
         timeout-minutes: 10
         run: .github/scripts/prepare_host.sh --sandbox
@@ -67,6 +67,21 @@ jobs:
         timeout-minutes: 5
         run: python3 -I judge/tests/real_counter.py "$RUNNER_TEMP/counter"
 
+      # The counter of the formatted lines (judge/lines/open/), compiled as formatted.yml does it, on small
+      # proofs.  They need Lean, but not Mathlib.
+      - name: Install Lean for the counters of the lines
+        timeout-minutes: 10
+        run: .github/scripts/prepare_host.sh --toolchain "$(python3 -I judge/cfg.py --board lines build.toolchain)"
+
+      - name: Tests of the counter of the formatted lines
+        timeout-minutes: 10
+        env:
+          FLT_JUDGE_BOARD: lines
+        run: |
+          judge/lines/setup.sh "$RUNNER_TEMP/line-counter"
+          judge/lines/open/setup.sh "$RUNNER_TEMP/open-counter"
+          python3 -I judge/tests/real_open_counter.py "$RUNNER_TEMP/line-counter" "$RUNNER_TEMP/open-counter"
+
       - name: Site tests
         run: python3 -I site/test_build.py
 
@@ -83,4 +98,4 @@ jobs:
           # actionlint 1.7.12 predates the "queue" key of concurrency (used by the
           # record and page workflows).
           "$RUNNER_TEMP/actionlint" -color -ignore 'unexpected key "queue" for "concurrency" section'
-          shellcheck .github/scripts/*.sh judge/cost/*.sh judge/lines/*.sh
+          shellcheck .github/scripts/*.sh judge/cost/*.sh judge/lines/*.sh judge/lines/open/*.sh

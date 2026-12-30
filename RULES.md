@@ -523,7 +523,8 @@ their names are, and how many comments they have. The submitted files stay as th
 layout is used for the count only.
 
 The count is made by [`FltLines.lean`](judge/lines/counter/FltLines.lean), with the parser and the
-formatter of Lean `v4.38.0-rc2`. It treats every `.lean` file as follows.
+[formatter](https://github.com/leanprover/lean4/pull/15218) of Lean `v4.38.0-rc2`. It treats every
+`.lean` file as follows.
 
 1. **Reading.** Lean's parser reads the file, with the notation of the modules that it imports.
    Comments, doc comments and the layout of the file are dropped, and `lemma` is read as `theorem`.

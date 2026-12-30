@@ -1,0 +1,231 @@
+--- judge/lines/counter/FltLines.lean
++++ judge/lines/open/FltLines.lean
+@@ -21,6 +21,11 @@
+   --text DIR    write the measured text
+   --census      for statistics: go on after a violation, count all kinds of syntax, give no score
+ 
++(open) THIS IS NOT THE JUDGE'S COUNTER, but the counter "fltlines-open 1": open.patch has been applied to
++the file of the judge. It counts proofs that define syntax. It refuses only what it cannot read or lay
++out, and it EXECUTES the commands that define syntax, so code of the proof runs in this process. Of
++what follows, layers 1 and 3 do not hold, and layer 2 holds for all other commands.
++
+ No code of the file is run. Four layers see to that:
+   0. comments and strings are found without Lean's parser, by a scanner that uses no table of tokens;
+      the two must agree, so no notation decides what is a comment;
+@@ -276,7 +281,7 @@
+     -- the formatter may drop or add optional commas and semicolons
+     if v == "," || v == ";" then
+       if String.Pos.Raw.extract r p e != v then continue
+-    else if p.get r == ',' || p.get r == ';' then
++    else if String.Pos.Raw.extract r p e != v && (p.get r == ',' || p.get r == ';') then     -- (open) v can be a token such as ,*
+       p := p.next r
+       while !p.atEnd r && (p.get r).isWhitespace do
+         if p.get r == '\n' then line := line + 1
+@@ -620,6 +625,100 @@
+       if simple then modifyScope fun s => { s with openDecls := .simple n hidden :: s.openDecls }
+       activateScoped n
+ 
++/-! ## (open) Proofs that define syntax
++
++The number of own commands of a proof is the number of its commands that define or change syntax or tactics, register code
++with Lean, or run code while the proof is built. The lists below were chosen from all commands and attributes of the base that the
++judge refuses (rules.txt). Left out is what only records a fact about a declaration, such as the attributes for sets of simp
++lemmas, what only prints something, and what only uses code of the base. A proof that adds such a command or attribute of its
++own needs one of these to do so. Uses of a proof's own syntax do not count. -/
++
++/-- (open) The commands that define syntax: they are executed, so that the rest of the file can be read. -/
++def definingKinds : List Name := [`Lean.Parser.Command.notation, `Lean.Parser.Command.mixfix, `Lean.Parser.Command.syntax,
++  `Lean.Parser.Command.syntaxAbbrev, `Lean.Parser.Command.syntaxCat, `Lean.Parser.Command.macro, `Lean.Parser.Command.elab,
++  `Lean.Parser.Command.binderPredicate, `Lean.Parser.Tactic.declareSimpLikeTactic, `Mathlib.Notation3.notation3]
++
++/-- (open) The other commands of this kind, which are not executed (isOwn has three more families), and the
++terms and tactics that run code in their place. -/
++def codeKinds : List Name := [`Lean.Parser.Command.macro_rules, `Lean.Parser.Command.elab_rules, `Lean.Parser.Command.initialize,
++  `Lean.runCmd, `Lean.runElab, `Lean.runMeta, `Lean.Parser.Command.eval, `Lean.Parser.Command.evalBang, `Lean.Parser.Command.guardCmd,
++  `Batteries.Tactic.DoCommand.doCommand, `Batteries.Tactic.DoCommand.doBangCommand, `Batteries.Tactic.DoCommand.doMetaCommand,
++  `Batteries.Tactic.DoCommand.doMetaBangCommand, `Lean.Elab.Html.htmlCmd, `Lean.Widget.widgetCmd, `Lean.Widget.showPanelWidgetsCmd,
++  `Lean.Option.registerOption, `Lean.Option.registerBuiltinOption, `Lean.Parser.Command.registerSimpAttr, `Lean.Parser.Command.registerLabelAttr,
++  `Lean.Parser.Command.registerGrindAttr, `Lean.Parser.Command.registerSymSimpAttr, `Lean.Parser.Command.registerSymSimp,
++  `Lean.Parser.Command.registerSymDSimp, `Lean.Parser.Command.registerTryTactic, `Mathlib.Tactic.Hint.registerHintStx,
++  `Aesop.Frontend.Parser.declareRuleSets, `Lean.setLibrarySuggestionsCmd, `Lean.Elab.Term.Quotation.commandElab_stx_quot_,
++  `Lean.Elab.Tactic.configElab, `Lean.Elab.Tactic.commandConfigElab, `Lean.Elab.ConfigEval.declareCommandConfig,
++  `Lean.Elab.ConfigEval.declareCoreConfigElab, `Lean.Elab.ConfigEval.declareTacticConfig, `Lean.Elab.ConfigEval.declareTermConfigElab,
++  `Lean.Elab.ConfigEval.defEvalConfigItemCmd]
++def codeInPlace : List Name := [`Lean.byElab, `Lean.Parser.Tactic.runTac, `Mathlib.Meta.eval_expr]
++
++/-- (open) The attributes by which Lean runs the code of a definition: to read and elaborate, in a tactic, to print, in a linter or
++an editor, and when a file is imported or compiled. The families builtin_*, *_parser and *_proc are in hasCode. -/
++def codeAttributes : List String := ["macro", "term_elab", "tactic", "command_elab", "doElem_elab", "doElem_control_info", "inductive_elab",
++  "grind_tactic", "try_tactic", "incremental", "quot_precheck", "run_parser_attribute_hooks",
++  "simproc", "sevalproc", "cbv_simproc", "sym_simproc", "sym_dsimproc", "sym_discharger", "frameproc", "norm_num", "positivity",
++  "gcongr_forward", "polynomial_infer_base", "bareiss_ext", "inclusion_ext", "inclusion_op", "inclusion_param", "hypothesis_ext",
++  "hypothesis_op", "try_suggestion", "library_suggestions", "tacticAnalysis",
++  "app_unexpander", "delab", "app_delab", "formatter", "parenthesizer", "combinator_formatter", "combinator_parenthesizer",
++  "category_parenthesizer", "fmt", "conditional_fmt", "infix_fmt", "quantifier_fmt", "fmt_provider", "fmt_sticky_term", "comment_collector",
++  "expr_presenter", "env_linter", "missing_docs_handler", "unused_variables_ignore_fn", "package_code_quality_check", "deferred_doc_check",
++  "doc_role", "doc_directive", "doc_command", "doc_code_block", "doc_code_block_suggestions", "doc_code_suggestions", "doc_block_md", "doc_inline_md",
++  "code_action_provider", "command_code_action", "tactic_code_action", "hole_code_action", "server_rpc_method", "server_rpc_method_cancellable",
++  "widget_module", "init", "implemented_by", "extern", "csimp", "export", "cpass"]
++
++/-- (open) The commands in a command: C and D for C in D, those of mutual, that of scoped[N], and otherwise the command itself. -/
++partial def commandsIn (isCommand : Name → Bool) (cmd : Syntax) : Array Syntax :=
++  if cmd.isOfKind choiceKind then commandsIn isCommand cmd[0]
++  else
++    let parts := cmd.getArgs.flatMap fun a => if a.isOfKind nullKind then a.getArgs else #[a]
++    let inner := parts.filter fun a => isCommand a.getKind || a.isOfKind choiceKind
++    if inner.isEmpty then #[cmd] else inner.flatMap (commandsIn isCommand)
++
++/-- (open) The kind of a node without what stands before _root_ in the name of its parser. -/
++def plain : Name → Name
++  | .str p s => if s == "_root_" then .anonymous else .str (plain p) s
++  | n => n
++
++/-- (open) Whether a command registers code by an attribute, at any depth, or has code that runs in its place. -/
++partial def hasCode (stx : Syntax) : Bool :=
++  let word := match (if [``Parser.Term.attrInstance, ``Parser.Command.eraseAttr].contains stx.getKind then leaves stx[1] else #[])[0]? with
++    | some t => if t.isIdent then t.getId.toString (escape := false) else (leafText t).trimAscii.toString
++    | none => ""
++  codeAttributes.contains word || word.startsWith "builtin_" || word.endsWith "_parser" || word.endsWith "_proc"
++    || codeInPlace.contains (plain stx.getKind) || (!stx.isQuot && stx.getArgs.any hasCode)
++
++/-- (open) Whether a command is an own command of the proof. -/
++def isOwn (cmd : Syntax) : Bool :=
++  let k := plain cmd.getKind
++  definingKinds.contains k || codeKinds.contains k || hasCode cmd
++    || ["improc", "Grind_propagator", "Register_linter_set"].any fun s => (k.toString.splitOn s).length > 1
++
++/-- (open) The string literals of a command, plain, raw and interpolated ones. What is in the braces belongs to the literal. -/
++partial def literals (stx : Syntax) (acc : Array Syntax := #[]) : Array Syntax :=
++  if stx.isOfKind strLitKind || stx.isOfKind interpolatedStrKind then acc.push stx
++  else if stx.isOfKind choiceKind then literals stx[0] acc
++  else stx.getArgs.foldl (init := acc) fun acc a => literals a acc
++
++/-- (open) The pieces of text of a literal, as they stand in the source: more than one if it is interpolated. -/
++def textOf (literal : Syntax) : Array String :=
++  (if literal.isOfKind strLitKind then #[literal] else literal.getArgs.filter (·.isOfKind interpolatedStrLitKind)).map (leafText ·[0])
++
++/-- (open) Those of the literals that the rendering r does not have as they stand in the source: it breaks them into lines. -/
++def broken (r : String) (ls : Array Syntax) : Array Syntax :=
++  let all := ls.flatMap textOf
++  ls.filter fun l => (textOf l).any fun t => (r.splitOn t).length ≤ (all.filter (· == t)).size
++
++/-- (open) The tree with "" in the place of the literals that begin at these positions. -/
++partial def withoutText (starts : Array Nat) (stx : Syntax) : Syntax :=
++  let empty := Syntax.atom .none "\"\""
++  if stx.isOfKind strLitKind && starts.contains (stx.getPos?.getD 0).byteIdx then .node .none strLitKind #[empty]
++  else if stx.isOfKind interpolatedStrKind && starts.contains (stx.getPos?.getD 0).byteIdx then
++    .node .none interpolatedStrKind #[.node .none interpolatedStrLitKind #[empty]]
++  else match stx with
++    | .node i k args => .node i k (args.map (withoutText starts))
++    | _ => stx
++
+ /-- LAYER 2. The only commands that are executed, each by the function for exactly this command. -/
+ def scopeEffect? (cmd : Syntax) : Option (Command.CommandElabM Unit) :=
+   if cmd.isOfKind ``Parser.Command.namespace then some (Command.elabNamespace cmd)
+@@ -711,13 +810,31 @@
+       | .ok o => return (o.rendering, true)
+       | .error _ => throw "no rendering"
+ 
++/-- (open) A string literal that has a line break, or that the formatter breaks into lines, is laid out as "" and counts one line
++for every started 100 bytes that it has in the source, with its quotation marks. This gives the command without the text of
++these literals, and their lines. Everything else is then counted as for the judge. -/
++def withoutLongStrings (env : Environment) (opts : Options) (cmd : Syntax) : Syntax × Nat := Id.run do
++  let ls := literals (dropDocs cmd)
++  let start (l : Syntax) := (l.getPos?.getD 0).byteIdx
++  let mut long := ls.filter fun l => (textOf l).any (·.contains '\n')
++  for _ in ls do
++    let (stx, src) := canonical (withoutText (long.map start) cmd)
++    let ctx : Fmt.Context := { lineInfos := Fmt.collectSyntaxLineInfos stx, env, opts, text := FileMap.ofString src, resolveChoiceNode := fun _ => none }
++    let .ok (r, _) := renderOnly ctx stx | break
++    if (scoreOf stx r).1.mismatch == 0 then break
++    let more := broken r (ls.filter fun l => !(long.map start).contains (start l))
++    if more.isEmpty then break
++    long := long ++ more
++  let bytes := long.map fun l => (l.getTailPos?.getD 0).byteIdx - start l
++  return (withoutText (long.map start) cmd, (bytes.map fun n => (n + 99) / 100).sum)
++
+ structure Args where
+   result : System.FilePath := ""
+   rules : System.FilePath := ""
+   kinds : System.FilePath := ""
+   olean? : Option System.FilePath := none
+   text? : Option System.FilePath := none
+-  census : Bool := false
++  census : Bool := true      -- (open) always go on after a violation
+ 
+ /-- The result of a file: a score, or violations. -/
+ def countFile (a : Args) (mod : Name) (path : System.FilePath) : IO (Except (Array String) Json × Found) := do
+@@ -739,16 +856,13 @@
+   found := ((inspect rules (fun _ => false) header).run found).2
+   if stop found then return (.error (list found), found)
+   for (x, y, c) in tokenSpans header #[] do
+-    if !agrees spans x y c then throw <| IO.userError s!"scanner and parser disagree at {at' x ""}"
+     if c then seen := seen.insert x.byteIdx
+-  let opts : Options := ({} : Options).setBool `linter.all false
++  let opts : Options := ({} : Options).setBool `linter.all false |>.setBool `quotPrecheck false     -- (open)
+   let (env, msgs) ← processHeader header opts headerMsgs ictx (mainModule := mod)
+   if msgs.hasErrors then
+     let ms ← msgs.toList.mapM (·.toString)
+     return (.error #["1: the imports cannot be loaded: " ++ (String.join ms).take 300], found)
+-  -- LAYER 3: from here on no code can be compiled in this process
+-  restrictMetaIfRequested (meta.restrict.set {} true)
+-  unless ← isMetaRestricted do throw <| IO.userError "meta.restrict is not on"
++  let mut own := 0     -- (open)
+   let mut st := Command.mkState env {} opts
+   let mut ps := headerPS
+   let mut cmds : Array Syntax := #[header]
+@@ -777,7 +891,9 @@
+         else throw <| IO.userError s!"scanner and parser disagree at {at' x ""}"
+       if c then seen := seen.insert x.byteIdx
+     -- LAYER 2: no general elaborator
+-    if let some act := scopeEffect? cmd then
++    let parts := commandsIn (fun k => cat.elim false (·.kinds.contains k)) cmd     -- (open)
++    let defines := parts.back?.any (definingKinds.contains <| plain ·.getKind)     -- (open)
++    if let some act := if defines then some (Command.elabCommandTopLevel cmd) else scopeEffect? cmd then     -- (open)
+       let ctx : Command.Context := { fileName := path.toString, fileMap := ictx.fileMap, snap? := none, cancelTk? := none }
+       match ← (act |>.run ctx |>.run { st with messages := {} }).toBaseIO with
+       | .ok (_, st') =>
+@@ -789,6 +905,7 @@
+     else
+       st := { st with env := registerNames st.env scope.currNamespace cmd }
+       named := named.push (scope.currNamespace, cmd)     -- (judge)
++    own := own + (parts.filter isOwn).size     -- (open)
+     if !cmd.isOfKind ``Parser.Command.moduleDoc then
+       tokens := tokens + tokenCount (dropDocs cmd)
+       cmds := cmds.push cmd
+@@ -798,13 +915,13 @@
+     let f := modToFilePath dir mod ext
+     IO.FS.createDirAll f.parent.get!
+     return f
+-  if let some dir := a.olean? then writeModule st.env (← out dir "olean") (writeIR := false)
++  if let some dir := a.olean? then writeModule st.env (← out dir "olean") (writeIR := true)     -- (open)
+   let mut txt := ""
+   let mut score : Score := {}
+   let mut head := 0
+   if found.bad.any (·.2.startsWith "syntax error") then return (.error (list found), found)   -- only with --census
+   for h : i in [0:cmds.size] do
+-    let cmd := cmds[i]
++    let (cmd, strings) := withoutLongStrings st.env st.scopes[0]!.opts cmds[i]     -- (open)
+     let (stx, src) := canonical cmd
+     if src.isEmpty then continue
+     let ctx : Fmt.Context := {
+@@ -816,6 +933,7 @@
+       txt := txt ++ r ++ "\n\n"
+       let (s, what) := scoreOf stx r
+       if s.mismatch > 0 then found := { found with bad := found.bad.push (fail what) }
++      let s := { s with lines := s.lines + strings }     -- (open)
+       if i == 0 || [``Parser.Command.namespace, ``Parser.Command.section, ``Parser.Command.end, ``Parser.Command.open].contains cmd.getKind then
+         head := head + s.lines
+       else score := score.add s
+@@ -823,9 +941,9 @@
+   if let some dir := a.text? then
+     IO.FS.writeFile (← out dir "lean") (trimLines txt)
+     IO.FS.writeFile (← out dir "names") (namesOf named).compress     -- (judge)
+-  if a.census || !found.bad.isEmpty then return (.error (list found), found)
++  if found.bad.any (·.2.startsWith "cannot be counted") then return (.error (list found), found)     -- (open)
+   let sc := Json.mkObj [("lines", toJson score.lines), ("wide", toJson score.wide), ("separators", toJson score.seps), ("bys", toJson score.bys)]
+-  return (.ok (Json.mkObj [("module", toJson mod.toString), ("score", sc), ("tokens", toJson tokens), ("header", toJson head)]), found)
++  return (.ok (Json.mkObj [("module", toJson mod.toString), ("score", sc), ("tokens", toJson tokens), ("header", toJson head), ("own", toJson own)]), found)
+ 
+ /-- The result goes to a new file; an existing one is an error. -/
+ def writeResult (f : System.FilePath) (j : Json) : IO Unit := do

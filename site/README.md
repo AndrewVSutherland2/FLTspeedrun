@@ -19,12 +19,13 @@ clock, locale, environment or network), so the same input gives byte-identical o
 | `build.py` | validation, charts, tables, page assembly |
 | `content.toml` | every piece of fixed prose, every label, the leaderboards and their wording, the repository URL, the frozen base |
 | `style.css`, `site.js` | inlined into the page; the script adds the leaderboard toggle and the chart tooltips |
-| `test_build.py`, `tests/hostile/` | tests, and the hostile records they build from |
+| `test_build.py`, `tests/` | tests, and the hostile records they build from |
 
 Options: `--chart-x record|date` overrides `chart.x` in `content.toml`; `--notice TEXT` puts a
 plain-text banner at the top of the page (used for sample builds); `--content FILE` selects
 another content file (`style.css` and `site.js` are read from beside it); `--instructions FILE`
-selects another file of checking costs than `instructions.json` in the records directory.
+selects another file of checking costs than `instructions.json` in the records directory, and
+`--formatted FILE` another file of lines after formatting than `formatted.json`.
 
 ## Leaderboards
 
@@ -40,13 +41,14 @@ records directory has one subdirectory per leaderboard, named by its id:
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
 out the others: four boards while `records/lines/` does not exist, five with it. A directory that is
 not a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
-a `.json` file directly in `records/` other than `pending.json` and `instructions.json`.
+a `.json` file directly in `records/` other than `pending.json`, `instructions.json` and
+`formatted.json`.
 (`page.yml` builds once any board has a record, and
 writes no directory for a board that has none.) `records/published.txt`, if present, gives the
 time at which the release of each record was created, one line `BOARD-NNNN TIME` each
 (`fltci.py records` writes it from the release listing); it is used only to number the records
-published without an entry number (below). `records/pending.json` and
-`records/instructions.json` are described below as well. Each board numbers its records from `0000`
+published without an entry number (below). `records/pending.json`, `records/instructions.json` and
+`records/formatted.json` are described below as well. Each board numbers its records from `0000`
 without gaps, and each is checked for strict improvement on its own ranked number. Record 0 is the
 baseline of its board, unless `content.toml` gives the board another one (below). A
 record on one board need not be a record on another, but every record carries every measurement it
@@ -98,26 +100,38 @@ work") and, if the board needs one, `submit` (added to "How to submit"). The id 
 prefix, the directory name and the deep link (`#main`); it is never shown. Nothing in `build.py`
 assumes how many boards there are or what their unit is.
 
-**A baseline that is not a record.** The baseline of every leaderboard is OpenAI's original proof.
-On the first four it is record 0. It cannot be a record of `lines`, because it defines tactics and
-notation of its own, so there the table `[boards.lines.baseline]` in `content.toml` gives it:
+**Proofs that are shown for comparison.** The baseline of every leaderboard is OpenAI's original
+proof. On the first four it is record 0. It cannot be a record of `lines`, because it defines
+tactics and notation of its own, and neither can the entries after it. So there the table
+`[boards.lines.baseline]` in `content.toml` lists the proofs that the page shows before the records:
 
 | Key | Value |
 | --- | --- |
-| `release` | the release of a record of another board that is the same proof, `main-0000`. The page takes from it the entry, the date, the label, the submitter, the models, the summary, the facts about the files and the links |
-| `lines`, `tokens` | the numbers counted for comparison. The main `README.md` says how they were counted and repeats the number of lines, and `test_build.py` compares the two |
-| `note` | plain text, shown in its row of the table instead of the checks (those of `main-0000` were made on another base) |
-| `about` | an HTML fragment, shown under the table |
+| `proofs` | a list of tables, oldest first, now for entries 0 to 7. `release` is the release tag of a record of another board (`tokens-0000` to `tokens-0007`), `lines` its lines and `own` the number of its commands that define or change syntax or tactics, or run code. The first proof is the baseline. The page takes from each release the entry, the date, the label, the submitter, the models, the summary, the facts about the files and the links |
+| `about` | an HTML fragment, shown under the table: what the asterisk means there |
+
+These counts are part of the content, like the texts: they were made once, for proofs that do not
+change, so the baseline and the reductions do not depend on a file that the page gets from
+elsewhere. If `formatted.json` (below) has another count for one of these releases, there is a
+warning, and the whole page shows the count of `content.toml`. The main `README.md` says how the
+proofs were counted and repeats the lines of the baseline, and `test_build.py` compares the two.
+Entry 8 is not in the list, because record 0 is the same proof on the newer base.
 
 Any board that is ranked by `lines.lines` may have such a table, and it is optional. The store is
-read and checked without it. Then the page puts the proof in front of the records, for display only
-(`reference_of` and `Board.rows` in `build.py`): the reduction, the percentages, the charts, the
-tooltips and the change of record 0 refer to it, and it is the last row of the table. What counts
-records or looks for one does not see it: the numbers of the releases, the ranks, the number of
-records, the recent records, the current record and the score to beat. So its row has no rank, and
-record 0 has no diff. In `records.json` it is under `baselines` and not in the list of records. If
-the store has no such release, or if the same entry has a record on the board itself, record 0 is
-the baseline. The build stops if the proof has no more lines than record 0, or is later.
+read and checked without it. Then the page puts the proofs in front of the records, for display only
+(`compared_with` and `Board.rows` in `build.py`). The reduction, the percentages, the charts and the
+tooltips refer to the first of them, and the change of record 0 to the last, the row under it in the
+table. What counts records or looks for one does not see them: the numbers of the releases, the
+ranks, the number of records, the recent records, the current record and the score to beat. In the
+table they have no rank, an asterisk at the number and no line about checks (those were made on
+another base). Their tokens are missing, because those of the other board were counted by another
+program. In the chart of the board they are hollow points. In `records.json` the first is under
+`baselines` and the others under `comparisons`, not in the list of records.
+
+A proof is left out if the store does not have its release, or if the same entry has a record on the
+board itself. Without the first proof none is shown, and record 0 is the baseline. The lines must go
+down from one proof to the next and stay above those of record 0, and the dates must not go back.
+Anything else is a mistake in `content.toml` and stops the build, as elsewhere in that file.
 
 **The next record.** Each tile gives the largest score that would be a new record
 (`judge/improvement.py`, RULES.md, section 7). The rule holds for pull requests opened from a stated
@@ -239,6 +253,34 @@ export of a proof as well. It prints the count and writes it to `DIR/result.json
 does not accept the proof, or if the count is not complete, it says so and there is no such file.
 Nothing is sent to GitHub.
 
+## The lines after formatting
+
+The tables of all boards but `lines` have the column "Formatted lines", for information: the lines
+of the proof in the judge's own layout, counted as on `lines` (`RULES.md`, section 5.6). It stands
+in place of the lines of the files as submitted, which do not measure the same thing. Those are
+still in every record (`source.lines`, `source.code_lines`) and in `records.json`. The table of
+`lines` does not have the column, because the number is the score there.
+
+The counts are in the file `formatted.json` on the branch `checking-cost`, beside
+`instructions.json`, and reach the page in the same way. They are listed by release tag:
+
+    {"lean": "4.38.0-rc2", "counter": "fltlines-open 1", "unit": "lines",
+     "records": {"tokens-0007": {"lines": 85939, "own": 74}, ...}}
+
+No other key is allowed. `lines` is an integer from 1 and `own` an integer from 0, both up to
+2^53 - 1. `own` is the number of commands of the proof that define or change syntax or tactics,
+register code with Lean, or run code while the proof is built (`judge/README.md`).
+`lean` and `counter` say what counted. They must be the version of Lean of the board `lines` in
+`judge/config.json` and `FORMATTED_COUNTER` in `build.py`, which is `NAME` in
+`judge/lines/open/measure.py`. Other counts cannot be compared with the scores there, so the page is
+then built without the column, with a warning. It does not show the two values.
+
+If `own` is not 0, the number has an asterisk. The tooltip of the number gives `own`, and a screen
+reader hears `labels.own_words` in place of the asterisk. `html.formatted` in `content.toml`, shown
+under each table with the column, explains both. A record without a count shows
+`labels.not_counted`, a board without any count has no column, and a count for a release that is not
+there, or for a record of `lines`, is ignored.
+
 ## The page
 
 From the top: the masthead (the challenge, how to take part, the theorem), one tile per board
@@ -262,8 +304,8 @@ select a board and put its id in the address. Printing shows every board.
 **Recent records.** The latest `leaderboard.recent` entries across all boards, newest first
 (by date, then by entry): the records of different boards that have the same entry are one
 item. Each item gives the entry, the date, submitter and models, one line for each board on
-which the entry set a record with its step (percentage change from the previous record of
-that board, or from a baseline that is not a record), and the summary.
+which the entry set a record with its step (percentage change from the row under it in the table of
+that board, which is the previous record or a proof shown for comparison), and the summary.
 
 ## Record schema
 
@@ -307,14 +349,19 @@ used by the page: the records of one submission are grouped by `entry`.
 fragment, `..`, `%` escapes or unusual characters).
 
 `records.json` repeats the validated records (text already sanitized, a rejected
-`export.url` replaced by `null`, `kernel_instructions` added where it has been counted) as
-`{"schema": 2, "repository": ..., "boards": {"main": [...], "axioms": [...], ...},
-"baselines": {...}}`. In `boards` there is one list per board shown, and every record there has
-`entry`, with the fallback applied. In `baselines` there is one object for each board whose baseline
-is not a record (now `lines`). The baseline of the others is record 0. The keys of the object are
-`release`, the release with the same proof, and `entry`, `label` (if it has one), `date`,
-`submitter`, `models`, `summary`, `source` and `lines`, as in a record. So `lines.lines` is its
-number of lines, and `source.tokens` was counted by the same program.
+`export.url` replaced by `null`) as `{"schema": 2, "repository": ..., "boards": {"main": [...],
+"axioms": [...], ...}, "baselines": {...}, "comparisons": {...}}`. In `boards` there is one list per
+board shown, and every record there has `entry`, with the fallback applied. Two keys are added where
+the numbers have been counted: `kernel_instructions`, the checking cost, and `formatted`, an object
+with `lines` and `own` as in `formatted.json`. The numbers of the files as submitted are
+`source.lines` and `source.code_lines`.
+
+In `baselines` there is one object for each board whose baseline is not a record (now `lines`). The
+baseline of the others is record 0. In `comparisons` there is, for the same boards, the list of the
+other proofs shown for comparison, oldest first, as objects of the same form. The keys of such an
+object are `release`, the release with the same proof, and `entry`, `label` (if it has one),
+`date`, `submitter`, `models`, `summary`, `source` and `lines`. Here `lines` has the keys `lines`
+and `own`, and `source` has no `tokens`.
 
 ## What fails and what warns
 
@@ -328,21 +375,24 @@ an oversized file, and a kernel result other than `pass`. A malformed `[boards]`
 `content.toml` (unknown measure, repeated colour slot, a board missing from `order`, an
 unknown key) is fatal too.
 
-Three things are warnings. The first two concern only how contestant text is displayed, and the
-page must stay buildable whatever a contestant typed. The third concerns no record:
+Some things are warnings. The first two concern only how contestant text is displayed, and the
+page must stay buildable whatever a contestant typed. The others concern no record:
 
 * a text field that had to be sanitized or shortened (control and format characters such as
   bidirectional overrides are removed, whitespace is collapsed, long runs of combining marks
   and over-long strings are cut);
 * an `export.url` that is not a link into this repository (the link is left out);
-* an `instructions.json` that is malformed (the page is built without the checking cost, as it is if
-  there is no such file).
+* an `instructions.json` or a `formatted.json` that is malformed (the page is built without these
+  counts, as it is if there is no such file);
+* a count in `formatted.json` that is not the one in `content.toml`, for a proof that is shown for
+  comparison (the page shows the latter).
 
-With `--strict` the first two are fatal as well. The third is not, so that a mistake in
-`instructions.json` cannot stop a new record. `cost.yml` stores nothing that `build.py` would
-refuse. The intended use: the workflow that *writes* a record runs `build.py --check --strict` on
-it (or imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no
-record that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
+With `--strict` the first two are fatal as well. The others are not, so that a mistake in a file of
+counts cannot stop a new record. `cost.yml` stores no checking cost that `build.py` would refuse: it
+checks the file with `read_instructions`, and `read_formatted` does the same for `formatted.json`.
+The intended use: the workflow that *writes* a record runs `build.py --check --strict` on it (or
+imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no record
+that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
 
 ## How untrusted text is handled
 
@@ -381,9 +431,9 @@ hostile strings present as text.
 
 All wording is in `content.toml`. The values under `[html]` are HTML fragments, one per
 section, emitted in the order of `page.sections` (`masthead` first and `footer` last are
-outside `<main>`), and `checking`, which goes under the tables. The `html` table of each board
-holds that board's fragments. Everything else is plain text and is escaped. Fragments may use
-these placeholders, where `BOARD` is the id of a board that is shown (a placeholder of a board
+outside `<main>`), and `checking` and `formatted`, which go under the tables. The `html` table of
+each board holds that board's fragments. Everything else is plain text and is escaped. Fragments may
+use these placeholders, where `BOARD` is the id of a board that is shown (a placeholder of a board
 that has no records stops the build, so the page-wide fragments should not name a board's
 placeholders):
 
@@ -398,7 +448,7 @@ placeholders):
 | `{{BOARD_record_no}}` | its number on the board, as in its release tag (for links to the tag, not for display) |
 | `{{BOARD_submitter}}`, `{{BOARD_models}}`, `{{BOARD_who}}` | who set it; `who` is both on one line |
 | `{{BOARD_date_iso}}`, `{{BOARD_date_long}}` | its date |
-| `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | the baseline of the board: record 0, or the proof of `[boards.BOARD.baseline]` |
+| `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | the baseline of the board: record 0, or the first proof of `[boards.BOARD.baseline]` |
 | `{{BOARD_reduction_pct}}`, `{{BOARD_record_count}}` | percent below the board's baseline; number of records |
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{minimum_pct}}`, `{{minimum_from}}` | the minimum improvement of a record and the time from which on it holds, from `judge/config.json` |
@@ -428,9 +478,9 @@ the record that stood on every board.
 **A board's chart.** `chart.x = "record"` (the default) spaces the records evenly in the order
 they were set, labels them by entry, and shows their dates in a second row underneath, grouped by day, then by month,
 then by year as the history grows. Every record stays visible and reachable however unevenly
-records arrive. `chart.x = "date"` draws a step line against time, which shows how long each
-record stood but compresses any burst of records into a vertical cliff. The vertical axis
-starts at zero in both, so that height is proportional to size.
+records arrive. A proof shown for comparison has a hollow marker. `chart.x = "date"` draws a step
+line against time, which shows how long each record stood but compresses any burst of records into a
+vertical cliff. The vertical axis starts at zero in both, so that height is proportional to size.
 
 **Colour.** Each board has one colour, its `slot` in the categorical palette of `style.css`
 (eight hues in a fixed order, light and dark steps of the same hues), used for its tile, tab,

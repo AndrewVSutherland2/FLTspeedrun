@@ -320,6 +320,8 @@ section.panel { padding: 0; border-top: 0; }
 .chart .line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .leader { fill: none; stroke: var(--series); stroke-width: 1; }
 .chart .pt { fill: var(--series); stroke: var(--surface); }
+/* a proof that is shown for comparison and is not a record */
+.chart .pt-compared { fill: var(--surface); stroke: var(--series); stroke-width: 1.75px; }
 .chart .crosshair { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
 .chart .halo { fill: none; stroke: var(--series); stroke-width: 2; }
 /* the label stays legible where a steep line runs through it */
@@ -345,6 +347,7 @@ section.panel { padding: 0; border-top: 0; }
 @media (forced-colors: active) {
   .chart .line, .chart .halo, .chart .leader { stroke: CanvasText; }
   .chart .pt { fill: CanvasText; stroke: Canvas; }
+  .chart .pt-compared { fill: Canvas; stroke: CanvasText; }
   .chart .area { fill: none; }
   .chart .grid, .chart .axis, .chart .ref, .chart .crosshair { stroke: GrayText; }
   .key, .tile::before { background: CanvasText; }
@@ -379,6 +382,11 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board .entryno { font-weight: 700; font-size: 1rem; }
 .board .reclabel { font-weight: 650; color: var(--text); margin-right: 0.2rem; }
 .board .c-also { color: var(--text-2); }
+/* The asterisk hangs to the right of its number, so that digits stay under digits. */
+.starred { position: relative; white-space: nowrap; }
+.star { display: inline-block; width: 0; }
+/* What a screen reader says in place of a sign. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
 /* a checking cost stays on one line: 13,730 bn */
 .board .c-also [title] { white-space: nowrap; }
 .board .unmeasured { font-size: 0.8125rem; color: var(--text-2); }
@@ -426,7 +434,7 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   /* A name takes the width of its longest word, and the heading of a number that of its longest. */
   .board .w { white-space: nowrap; }
   .board thead th.num { white-space: normal; }
-  /* Fourteen or fifteen columns fit into 1176px, the width of the page, only close together. */
+  /* Fourteen columns fit into 1176px, the width of the page, only close together. */
   .board tr.main > :not(:first-child, :last-child, .c-entry),
   .board thead th:not(:first-child, :last-child, .c-entry) { padding-left: 0.275rem; padding-right: 0.275rem; }
   .board .c-links { min-width: 7rem; }
@@ -457,8 +465,8 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board .c-also { grid-column: span 2; color: inherit; }
   .board .c-who { grid-column: 1 / span 3; }
   .board .c-models { grid-column: span 3; }
-  .board .c-lines { grid-column: 1 / span 2; }
-  .board .c-code, .board .c-modules { grid-column: span 2; }
+  .board .c-formatted { grid-column: 1 / span 3; }
+  .board .c-modules { grid-column: span 3; }
   .board .c-links { grid-column: 1 / span 6; }
   .board tr.note { margin-top: 0.6rem; }
   .board tr.note > td { font-size: 0.875rem; }

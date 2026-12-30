@@ -4,9 +4,10 @@
 Reads the records in records/BOARD/NNNN.json (one directory per leaderboard;
 which leaderboards exist, their order and all their wording are defined in
 site/content.toml) and, if there are such files, records/pending.json with the
-merged submissions that have no record yet and records/instructions.json with
-the checking costs. Validates them, and writes a single self-contained
-index.html (plus records.json) to the output directory.
+merged submissions that have no record yet, records/instructions.json with the
+checking costs and records/formatted.json with the lines after formatting.
+Validates them, and writes a single self-contained index.html (plus
+records.json) to the output directory.
 
     python3 site/build.py                    # records/ -> _site/
     python3 site/build.py --records DIR --out DIR
@@ -290,6 +291,7 @@ class Record:
     cost: dict | None = None            # COST_KEYS, only on a board that is ranked by it
     lines: dict | None = None           # LINES_KEYS, only on a board that is ranked by it
     instructions: int | None = None     # the checking cost: from cost, or see read_instructions
+    formatted: dict | None = None       # FORMATTED_COUNT_KEYS, on the other boards: see read_formatted
 
     def measure(self, path: str) -> int | None:
         """One of the MEASURES of this record, or None if the record lacks it."""
@@ -321,6 +323,8 @@ class Record:
             out["lines"] = dict(self.lines)
         if self.instructions is not None:
             out[CHECKING] = self.instructions
+        if self.formatted is not None:
+            out["formatted"] = dict(self.formatted)
         return out
 
 
@@ -370,7 +374,7 @@ class Board:
     conf: dict
     records: tuple
     pending: tuple = ()
-    reference: Record | None = None     # a baseline that is not a record: see reference_of
+    compared: tuple = ()                # proofs shown before the records, and not records: see compared_with
 
     def value(self, r: Record) -> int:
         return r.measure(self.conf["ranked"])
@@ -378,9 +382,9 @@ class Board:
     @property
     def rows(self) -> tuple:
         """What the charts and the table show, oldest first: the records, and before them the
-        reference if there is one. The first row is the baseline. Whatever counts records or
+        proofs shown for comparison. The first row is the baseline. Whatever counts records or
         looks for the current one takes the records."""
-        return self.records if self.reference is None else (self.reference,) + self.records
+        return self.compared + self.records
 
     @property
     def baseline(self) -> int:
@@ -433,6 +437,11 @@ class Board:
         """The informational measures to show: those that some record of the board has."""
         return [a for a in self.conf["also"]
                 if any(r.measure(a["measure"]) is not None for r in self.records)]
+
+    @property
+    def has_formatted(self) -> bool:
+        """Whether some record of the board has the count of its lines after formatting."""
+        return any(r.formatted is not None for r in self.records)
 
 
 def _no_duplicate_keys(pairs):
@@ -829,22 +838,25 @@ class Instructions:
     exports: dict       # {SHA-256 of an export: number of instructions}
 
 
-def read_instructions(path: Path) -> Instructions:
-    """The checking costs. The file is kept on the branch checking-cost, where cost.yml adds to it.
-    .github/scripts/fltci.py puts a copy next to the records, and uses this function too."""
+def read_counts_json(path: Path, max_bytes: int):
+    """The contents of a file of counts from the branch checking-cost, not yet checked."""
     name = path.name
     if not path.exists():
         raise BuildError("%s: no such file" % name)
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_INSTRUCTIONS_BYTES:
-        raise BuildError("%s: not a regular file of at most %d bytes"
-                         % (name, MAX_INSTRUCTIONS_BYTES))
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > max_bytes:
+        raise BuildError("%s: not a regular file of at most %d bytes" % (name, max_bytes))
     try:
-        data = json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=_no_duplicate_keys,
+        return json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=_no_duplicate_keys,
                           parse_constant=_no_constants)
     except (OSError, UnicodeDecodeError, ValueError, RecursionError) as err:
         raise BuildError("%s: not valid JSON: %s" % (name, err)) from None
-    c = _Checker(name, Diagnostics())
-    top = c.obj(data, INSTRUCTIONS_KEYS, "file")
+
+
+def read_instructions(path: Path) -> Instructions:
+    """The checking costs. The file is kept on the branch checking-cost, where cost.yml adds to it.
+    .github/scripts/fltci.py puts a copy next to the records, and uses this function too."""
+    c = _Checker(path.name, Diagnostics())
+    top = c.obj(read_counts_json(path, MAX_INSTRUCTIONS_BYTES), INSTRUCTIONS_KEYS, "file")
     c.choice(top["unit"], (INSTRUCTIONS_UNIT,), "unit")
     if not isinstance(top["exports"], dict):
         c.fail("exports", "expected an object, got %s" % short(top["exports"]))
@@ -857,14 +869,46 @@ def read_instructions(path: Path) -> Instructions:
                         exports=dict(top["exports"]))
 
 
-def load_instructions(path: Path, diag: Diagnostics) -> Instructions | None:
-    """read_instructions, or None with a warning: the counts are for information, so the page
-    is built without them if the file is missing or malformed. That is not fatal under --strict
-    either: a new record is checked that way before it is published, and must not wait for this."""
+FORMATTED_FILE = "formatted.json"
+FORMATTED_KEYS = ("lean", "counter", "unit", "records")
+FORMATTED_COUNT_KEYS = ("lines", "own")
+FORMATTED_UNIT = "lines"
+FORMATTED_COUNTER = "fltlines-open 1"      # NAME in judge/lines/open/measure.py
+MAX_FORMATTED_BYTES = 128 * MAX_RECORDS
+
+
+def read_formatted(path: Path) -> dict:
+    """The lines of published proofs in the judge's own layout, as on a board ranked by LINES:
+    {release tag: {"lines": number of lines, "own": how many commands of the proof define or change
+    syntax or tactics, or run code}}. The file is kept on the branch checking-cost, beside that of
+    read_instructions, and reaches the page in the same way. Counts of another program, or with
+    another version of Lean than that of the board, measure something else and are refused."""
+    c = _Checker(path.name, Diagnostics())
+    top = c.obj(read_counts_json(path, MAX_FORMATTED_BYTES), FORMATTED_KEYS, "file")
+    judge = load_judge()
+    board = next(b for b in judge["boards"].values() if b["ranked"] == "lines")
+    c.choice(top["lean"], (judge["bases"][board["base"]]["build"]["lean_version"],), "lean")
+    c.choice(top["counter"], (FORMATTED_COUNTER,), "counter")
+    c.choice(top["unit"], (FORMATTED_UNIT,), "unit")
+    if not isinstance(top["records"], dict):
+        c.fail("records", "expected an object, got %s" % short(top["records"]))
+    records = {}
+    for tag, count in top["records"].items():
+        where = "records.%s" % c.pattern(tag, RE_TAG, "records", "a release tag BOARD-NNNN")
+        count = c.obj(count, FORMATTED_COUNT_KEYS, where)
+        records[tag] = {"lines": c.integer(count["lines"], where + ".lines", 1),
+                        "own": c.integer(count["own"], where + ".own")}
+    return records
+
+
+def load_counts(read, path: Path, what: str, diag: Diagnostics):
+    """read(path), or None with a warning: the counts are for information, so the page is built
+    without them if the file is missing or malformed. That is not fatal under --strict either: a
+    new record is checked that way before it is published, and must not wait for this."""
     try:
-        return read_instructions(path)
+        return read(path)
     except BuildError as err:
-        diag.remark("%s; the page is built without the checking cost" % err)
+        diag.remark("%s; the page is built without %s" % (err, what))
         return None
 
 
@@ -895,53 +939,68 @@ def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     return dataclasses.replace(r, submitter=submitter, summary=summary)
 
 
-def reference_of(board: Board, boards: list[Board]) -> Record | None:
-    """The baseline of a board that has [boards.ID.baseline] in content.toml: a proof that was
-    counted for comparison and is not a record of the board. Who made it, when, its entry and its
-    files come from the record of another board with the same proof, and its lines and tokens from
-    content.toml. The result keeps the board and the number of that record, so its links go to that
-    release. None if that record is not there, or if the same entry has a row on this board; then
-    record 0 is the baseline, as it is on a board without this table."""
-    conf = board.conf.get("baseline")
-    if conf is None:
-        return None
-    found = next((r for b in boards for r in b.records if r.tag == conf["release"]), None)
-    if found is None or any(x.entry == found.entry for x in board.records + board.pending):
-        return None
+def compared_with(board: Board, boards: list[Board]) -> tuple:
+    """The proofs that the page shows before the records of a board that has [boards.ID.baseline]
+    in content.toml: they were counted for comparison and are not records of the board. The first
+    one is the baseline. Each is a record of another board, and everything about it comes from
+    there, except the lines, which come from content.toml. The result keeps the board and the
+    number of that record, so its links go to that release.
+
+    A proof is left out if there is no such record, or if the same entry has a row on this board.
+    Without the first proof there is nothing to compare with, and record 0 is the baseline, as on a
+    board without this table. A proof that does not lie between the one before it and record 0 is a
+    mistake in content.toml."""
+    released = {r.tag: r for b in boards for r in b.records}
+    taken = {x.entry for x in board.records + board.pending}
     first = board.records[0]
-    if conf["lines"] <= board.value(first) or found.date > first.date:
-        raise BuildError("boards.%s.baseline: %d lines of %s is no baseline for record 0 (%d lines, %s): "
-                         "it must have more lines and not be later"
-                         % (board.id, conf["lines"], found.date, board.value(first), first.date))
-    return dataclasses.replace(found, lines={"lines": conf["lines"]}, cost=None, instructions=None,
-                               source={**found.source, "tokens": conf["tokens"]})
+    out: list = []
+    for proof in board.conf.get("baseline", {}).get("proofs", ()):
+        r = released.get(proof["release"])
+        if r is None or r.entry in taken:
+            if out:
+                continue
+            break
+        # not the tokens: those of the other board were counted by another program
+        r = dataclasses.replace(r, lines={key: proof[key] for key in FORMATTED_COUNT_KEYS}, formatted=None,
+                                cost=None, instructions=None,
+                                source={k: v for k, v in r.source.items() if k != "tokens"})
+        if board.value(r) <= board.value(first) or not (out or [r])[-1].date <= r.date <= first.date:
+            raise BuildError("boards.%s.baseline: %s (%d lines, %s) does not fit before record 0 (%d lines, %s): it "
+                             "must have more lines and not be later, nor earlier than the proof before it"
+                             % (board.id, r.tag, board.value(r), r.date, board.value(first), first.date))
+        out.append(r)
+        taken.add(r.entry)
+    return tuple(out)
 
 
-def reference_json(r: Record) -> dict:
-    """What records.json says about a reference: not the scores of the record from which it comes,
-    which were measured on the base of another leaderboard."""
+def compared_json(r: Record) -> dict:
+    """What records.json says about a proof shown for comparison: not the scores of the record from
+    which it comes, which were measured on the base of another leaderboard."""
     out = {key: value for key, value in r.as_json().items()
            if key in ("entry", "label", "date", "submitter", "models", "summary", "source", "lines")}
     return {"release": r.tag, **out}
 
 
-def load_records(root: Path, content: dict, diag: Diagnostics,
-                 measured: Instructions | None = None) -> list[Board]:
+def load_records(root: Path, content: dict, diag: Diagnostics, measured: Instructions | None = None,
+                 formatted: dict | None = None) -> list[Board]:
     """The leaderboards that have a directory under root, in the order of boards.order, each
     record with the instruction count of its export if that has been measured. The count in a
-    record of a leaderboard ranked by it is the one that all records with that export show."""
+    record of a leaderboard ranked by it is the one that all records with that export show.
+    Each record of a board that is not ranked by LINES also has its lines after formatting, if
+    they have been counted (formatted: see read_formatted)."""
     order = content["boards"]["order"]
+    counts_files = (INSTRUCTIONS_FILE, FORMATTED_FILE)
     listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
         raise BuildError("%s: no such directory" % root)
     stray = sorted(p.name for p in root.iterdir()
-                   if p.name.endswith(".json") and p.name not in (PENDING_FILE, INSTRUCTIONS_FILE))
+                   if p.name.endswith(".json") and p.name not in (PENDING_FILE,) + counts_files)
     if stray:
         raise BuildError("%s: records belong in the subdirectories of the leaderboards (%s), "
                          "but %s is here" % (root, listed, short(stray[0])))
     unknown = sorted(p.name for p in root.iterdir()
                      if p.name not in order and not p.name.startswith(".")
-                     and p.name not in (PUBLISHED_FILE, PENDING_FILE, INSTRUCTIONS_FILE))
+                     and p.name not in (PUBLISHED_FILE, PENDING_FILE) + counts_files)
     if unknown:
         raise BuildError("%s: %s is not a leaderboard of content.toml (boards.order lists %s)"
                          % (root, short(unknown[0]), listed))
@@ -958,6 +1017,13 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
                     "page is built without its counts" % ((INSTRUCTIONS_FILE,) + counted_with(every, None)))
         counts = {}
     counts.update((r.export["sha256"], r.cost["instructions"]) for r in every if r.cost is not None)
+    formatted = dict(formatted or {})
+    for proof in [p for b in order for p in content["boards"][b].get("baseline", {}).get("proofs", ())]:
+        tag, count = proof["release"], {key: proof[key] for key in FORMATTED_COUNT_KEYS}
+        if formatted.get(tag, count) != count:      # one proof has one number everywhere on the page
+            diag.remark("%s: %s has %d lines and %d own commands, but content.toml says %d and %d; the page "
+                        "shows the latter" % (FORMATTED_FILE, tag, *formatted[tag].values(), *count.values()))
+            formatted[tag] = count
     pending = load_pending(root, content["site"], diag)
     for b in pending:
         if b not in [name for name, _ in loaded]:
@@ -967,8 +1033,9 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
         records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
                    for r in records]
         records = [corrected(r, content) for r in records]
-        records = [dataclasses.replace(r, instructions=counts.get(r.export["sha256"]))
-                   for r in records]
+        lines = formatted if content["boards"][b]["ranked"] != LINES else {}
+        records = [dataclasses.replace(r, instructions=counts.get(r.export["sha256"]),
+                                       formatted=lines.get(r.tag)) for r in records]
         # An entry is one submission, and a submission sets at most one record on a board. The
         # entry also names the record's row on the page (#main-17), so it must be unique there.
         holder: dict = {}
@@ -988,7 +1055,7 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
         if len([p for p in waiting if p.entry is None]) > 1:
             raise BuildError("%s: two submissions to %s without an entry number" % (PENDING_FILE, b))
         boards.append(Board(b, content["boards"][b], tuple(records), tuple(waiting)))
-    return [dataclasses.replace(b, reference=reference_of(b, boards)) for b in boards]
+    return [dataclasses.replace(b, compared=compared_with(b, boards)) for b in boards]
 
 
 # ---------------------------------------------------------------------------
@@ -1308,7 +1375,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     radius, ring = marker_size(spacing)
 
     svg_id = "chart-%s-%s" % (board.id, size.name)
-    desc = "chart_desc" if board.reference is None else "chart_desc_reference"
+    desc = "chart_desc_compared" if board.compared else "chart_desc"
     out = [
         el("title", {"id": svg_id + "-title"}, C["chart_title"]),
         el("desc", {"id": svg_id + "-desc"}, fill(esc(L[desc]), {
@@ -1366,7 +1433,8 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     out.append(el("text", {"class": "ref-label", "x": x1, "y": num(yb - 7), "text-anchor": "end"},
                   "%s %s" % (L["chart_baseline"], board.fmt(baseline))))
 
-    # --- the series: a light wash, a 2px line, one marker per record
+    # --- the series: a light wash, a 2px line, one marker per record, a hollow one per proof that
+    # is shown for comparison
     out.append(el("line", {"class": "crosshair", "x1": 0, "x2": 0, "y1": y0, "y2": y1,
                            "visibility": "hidden"}))
     series = []
@@ -1383,8 +1451,8 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     for i, r in enumerate(recs):
         is_last = i == n - 1
         series.append(el("circle", {
-            "class": "pt pt-last" if is_last else "pt", "data-i": i, "data-s": 0,
-            "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
+            "class": "pt pt-last" if is_last else "pt pt-compared" if i < len(board.compared) else "pt",
+            "data-i": i, "data-s": 0, "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
             "stroke-width": num(ring),
         }, el("title", None, "%s %d: %s %s, %s" % (
             L["entry_word"], r.entry, board.exact(values[i]), C["unit_short"], r.date.isoformat()))))
@@ -1576,6 +1644,23 @@ def who_text(r: Record, content: dict) -> str:
     return (" %s " % MIDDOT).join(parts)
 
 
+def starred(number: Markup, own: int, content: dict) -> Markup:
+    """A number with an asterisk: its proof has metaprograms of its own. The note under the table
+    says what that means. A screen reader hears words instead of the asterisk."""
+    L = content["labels"]
+    return el("span", {"class": "starred", "title": "%s: %s" % (L["own_title"], fmt_int(own))},
+              number, el("span", {"class": "star", "aria-hidden": "true"}, "*"),
+              el("span", {"class": "sr"}, " " + L["own_words"]))
+
+
+def render_formatted(board: Board, r: Record, content: dict) -> Markup:
+    """The lines of a record after formatting, for information."""
+    if r.formatted is None:
+        return el("span", {"class": "unmeasured"}, content["labels"]["not_counted"])
+    number = esc(fmt_int(r.formatted["lines"], board.conf["format"]["group"]))
+    return starred(number, r.formatted["own"], content) if r.formatted["own"] else number
+
+
 def untrusted(text: str) -> Markup:
     """Contestant text, as text content of its own span (it wraps anywhere)."""
     return el("span", {"class": "u"}, text)
@@ -1618,13 +1703,13 @@ def key_mark() -> Markup:
 def render_links(board: Board, r: Record, content: dict) -> Markup:
     """Links of one record. All but the export link are built here, from the
     release tag (main-0017) and the proof directory, never taken from the record. Those of a
-    reference go to the release of another board. It is in another directory, so record 0 has no
-    diff against it."""
+    proof shown for comparison go to its release on another board, and its diff to the release
+    before that one. Record 0 of a board has no diff."""
     L = content["labels"]
     repo = content["site"]["repo_url"]
     links = [(L["link_source"], "%s/tree/%s/%s" % (repo, r.tag, r.source["dir"]))]
-    if r is not board.reference and r.n > 0:
-        links.append((L["link_diff"], "%s/compare/%s...%s" % (repo, board.records[r.n - 1].tag, r.tag)))
+    if r.n > 0:
+        links.append((L["link_diff"], "%s/compare/%s-%04d...%s" % (repo, r.board, r.n - 1, r.tag)))
     if r.export["url"] is not None:
         links.append((L["link_export"], r.export["url"]))
     if r.pr is not None:
@@ -1696,8 +1781,10 @@ def render_table(board: Board, content: dict) -> Markup:
     Each row starts with its rank (1 for the current record) and its entry; then
     the ranked number, then the informational measures of the same proof ("also"
     in content.toml, those that some record has). A merged submission that has no record
-    yet comes before all of them, with a mark instead of a rank. The last row is the baseline. If
-    that is a reference, it has no rank and a note that says why it is not a record."""
+    yet comes before all of them, with a mark instead of a rank. The last row is the baseline.
+    The proofs shown for comparison have no rank, and an asterisk at the ranked number. On a
+    board that is not ranked by LINES the lines after formatting are a column, once some record
+    has them."""
     L = content["labels"]
     C = board.conf
     recs = board.rows
@@ -1710,7 +1797,7 @@ def render_table(board: Board, content: dict) -> Markup:
         ("pct", L["col_pct"], True),
     ] + [("also", a["col"], True) for a in also] + [
         ("who", L["col_submitter"], False), ("models", L["col_models"], False),
-        ("lines", L["col_lines"], True), ("code", L["col_code"], True),
+    ] + [("formatted", L["col_formatted"], True)] * board.has_formatted + [
         ("modules", L["col_modules"], True), ("links", L["col_links"], False),
     ]
 
@@ -1731,7 +1818,7 @@ def render_table(board: Board, content: dict) -> Markup:
     none = el("span", {"class": "muted"}, L["missing"])
     for p in reversed(board.pending):
         iso = p.date.isoformat()
-        content_of = dict.fromkeys(("lines", "code", "modules", "also", "change", "pct", "models"), none)
+        content_of = dict.fromkeys(("formatted", "modules", "also", "change", "pct", "models"), none)
         content_of.update({
             "rank": none,
             "entry": none if p.entry is None else el("span", {"class": "entryno"}, p.entry),
@@ -1762,6 +1849,7 @@ def render_table(board: Board, content: dict) -> Markup:
                   el("div", {"class": "note-inner"}, *note_parts)))))
     for i in range(len(recs) - 1, -1, -1):
         r = recs[i]
+        is_compared = i < len(board.compared)
         iso = r.date.isoformat()
         if i:
             absolute, relative = change_text(board, i)
@@ -1770,16 +1858,16 @@ def render_table(board: Board, content: dict) -> Markup:
         else:
             change = el("span", {"class": "muted"}, L["baseline_word"])
         content_of = {
-            "rank": none if r is board.reference else el("span", {"class": "rankno"}, len(recs) - i),
+            "rank": none if is_compared else el("span", {"class": "rankno"}, len(recs) - i),
             "entry": el("span", {"class": "entryno"}, r.entry),
             "date": el("time", {"datetime": iso}, iso),
-            "score": render_score(board, board.value(r)),
+            "score": starred(render_score(board, board.value(r)), r.lines["own"], content)
+            if is_compared else render_score(board, board.value(r)),
             "change": change,
             "pct": board.pct(board.value(r), baseline) + "%",
             "who": untrusted_name(r.submitter),
             "models": untrusted_name(models_text(r, content)),
-            "lines": fmt_int(r.source["lines"], C["format"]["group"]),
-            "code": fmt_int(r.source["code_lines"], C["format"]["group"]),
+            "formatted": render_formatted(board, r, content),
             "modules": fmt_int(r.source["modules"], C["format"]["group"]),
             "links": render_links(board, r, content),
         }
@@ -1797,9 +1885,8 @@ def render_table(board: Board, content: dict) -> Markup:
         if r.label is not None:
             note_parts += [el("span", {"class": "reclabel u"}, r.label), " "]
         note_parts.append(el("span", {"class": "summary u"}, r.summary))
-        if r is board.reference:         # its checks were made on the base of another board
-            note_parts += [" ", el("span", {"class": "checks"}, C["baseline"]["note"])]
-        elif content["leaderboard"]["show_verification"]:
+        # the checks of a proof shown for comparison were made on the base of another board
+        if content["leaderboard"]["show_verification"] and not is_compared:
             note_parts += [" ", render_checks(r, content)]
         note = el("tr", {"class": "note", "role": "row"},
                   el("td", {"colspan": len(columns), "role": "cell"},
@@ -1888,7 +1975,7 @@ def recent_events(boards: list[Board], count: int) -> list:
     groups: dict = {}
     for b in boards:
         for i, r in enumerate(b.rows):
-            if r is not b.reference:
+            if i >= len(b.compared):
                 groups.setdefault(r.entry, []).append((b, i))
 
     def key(item):
@@ -1936,6 +2023,16 @@ def checking_note(board: Board, content: dict, values: dict) -> Markup:
     return fill(content["html"]["checking"], values, "html.checking")
 
 
+def asterisk_note(board: Board, content: dict, values: dict) -> Markup:
+    """What the asterisks in the table of a board mean, in one paragraph under it: at the lines
+    after formatting, which are for information, or at the proofs shown for comparison."""
+    if board.compared:
+        return fill(board.conf["baseline"]["about"], values, "boards.%s.baseline.about" % board.id)
+    if board.has_formatted:
+        return fill(content["html"]["formatted"], values, "html.formatted")
+    return Markup("")
+
+
 def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict) -> Markup:
     """The toggle and one panel per leaderboard.
 
@@ -1947,9 +2044,11 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
     for b in boards:
         C = b.conf
         key = "chart_caption_date" if chart_mode == "date" else "chart_caption"
-        what = "baseline_first" if b.reference is None else "baseline_reference"
+        what = "baseline_compared" if b.compared else "baseline_first"
         caption = fill(esc(L[key]), {"baseline": fill(
             esc(L[what]), {"entry": b.rows[0].entry}, "labels." + what)}, "labels." + key)
+        if b.compared:
+            caption = cat(caption, " ", L["chart_caption_compared"])
         panels.append(el(
             "section", {"class": "panel " + b.slot, "id": b.id,
                         "aria-labelledby": "%s-h" % b.id},
@@ -1959,8 +2058,7 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
             el("figure", {"class": "figure"}, render_board_chart(b, chart_mode, content),
                el("figcaption", None, caption)),
             render_table(b, content),
-            "" if b.reference is None else
-            fill(C["baseline"]["about"], values, "boards.%s.baseline.about" % b.id),
+            asterisk_note(b, content, values),
             fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id),
             checking_note(b, content, values)))
     if len(boards) < 2:
@@ -1993,11 +2091,11 @@ CONTENT_SHAPE = {
         "skip_link", "entry_word", "baseline_word", "of_baseline", "versus_entry",
         "models_separator", "no_models", "entry_name", "entry_name_labelled", "missing",
         "col_rank", "col_entry", "col_date", "col_submitter", "col_models", "col_change", "col_pct",
-        "col_lines", "col_code", "col_modules", "col_links",
+        "col_formatted", "col_modules", "col_links",
         "link_source", "link_diff", "link_export", "link_pr", "checked_by", "build_time",
-        "baseline_first", "baseline_reference", "baseline_reference_tip",
-        "chart_desc", "chart_desc_reference", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
-        "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
+        "baseline_first", "baseline_compared", "compared_tip",
+        "chart_desc", "chart_desc_compared", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
+        "chart_caption", "chart_caption_date", "chart_caption_compared", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
         "fact_next", "tile_reduction", "tile_record", "tile_next", "tile_next_billions",
@@ -2005,8 +2103,9 @@ CONTENT_SHAPE = {
         "minimum_from", "minimum_always", "board_directory", "checking_ranks",
         "entry_pending", "pending_verifying", "pending_failed", "pending_merged",
         "pending_verifying_note", "pending_failed_note", "pending_merged_note",
-        "pending_no_score", "not_measured", "billion", "months_short", "months_long"),
-    "html": ("checking",),
+        "pending_no_score", "not_measured", "not_counted", "own_title", "own_words", "billion",
+        "months_short", "months_long"),
+    "html": ("checking", "formatted"),
 }
 BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",
                    "chart_y_title", "col_score")
@@ -2015,7 +2114,8 @@ BOARD_FORMAT_KEYS = ("group", "percent_places")
 BILLIONS_KEYS = ("short", "long")       # of format.billions, which a board may leave out
 BOARD_ALSO_KEYS = ("measure", "col", "tip")
 BOARD_HTML_KEYS = ("intro", "notes", "method", "submit")
-BOARD_BASELINE_KEYS = ("release", "lines", "tokens", "note", "about")   # of a board that has a reference
+BOARD_BASELINE_KEYS = ("proofs", "about")       # of a board with a baseline that is not a record
+MAX_COMPARED = 20
 CHART_MODES = ("record", "date")
 MONTH_KEYS = ("months_short", "months_long")
 
@@ -2093,17 +2193,23 @@ def check_boards(boards: dict, name: str) -> None:
             ref = _exact_keys(t["baseline"], BOARD_BASELINE_KEYS, where + ".baseline")
             if t["ranked"] != LINES:
                 raise BuildError("%s.baseline: only for a board that is ranked by %s" % (where, LINES))
-            tag = ref["release"]
-            if (not isinstance(tag, str) or not RE_TAG.fullmatch(tag)
-                    or tag.split("-")[0] not in order or tag.split("-")[0] == b):
-                raise BuildError("%s.baseline.release must be the release tag of a record of another "
-                                 "board" % where)
-            for key in ("lines", "tokens"):
-                if type(ref[key]) is not int or not 1 <= ref[key] <= MAX_INT:
-                    raise BuildError("%s.baseline.%s must be a positive integer" % (where, key))
-            for key in ("note", "about"):
-                if not isinstance(ref[key], str) or not ref[key]:
-                    raise BuildError("%s.baseline.%s must be a non-empty string" % (where, key))
+            proofs = ref["proofs"]
+            if not isinstance(proofs, list) or not 1 <= len(proofs) <= MAX_COMPARED:
+                raise BuildError("%s.baseline.proofs must list 1 to %d proofs" % (where, MAX_COMPARED))
+            for i, p in enumerate(proofs):
+                at = "%s.baseline.proofs[%d]" % (where, i)
+                tag = _exact_keys(p, ("release",) + FORMATTED_COUNT_KEYS, at)["release"]
+                if (not isinstance(tag, str) or not RE_TAG.fullmatch(tag) or tag in [q["release"] for q in proofs[:i]]
+                        or tag.split("-")[0] not in order or tag.split("-")[0] == b):
+                    raise BuildError("%s.release must be the release tag of a record of another board, and not "
+                                     "repeated" % at)
+                for key in FORMATTED_COUNT_KEYS:
+                    if type(p[key]) is not int or not 1 <= p[key] <= MAX_INT:
+                        raise BuildError("%s.%s must be a positive integer" % (at, key))
+                if i and p["lines"] >= proofs[i - 1]["lines"]:
+                    raise BuildError("%s.lines must be smaller than that of the proof before it" % at)
+            if not isinstance(ref["about"], str) or not ref["about"]:
+                raise BuildError("%s.baseline.about must be a non-empty string" % where)
 
 
 def check_corrections(fix, name: str) -> None:
@@ -2170,8 +2276,9 @@ def load_content(path: Path) -> dict:
                 raise BuildError("%s: labels.%s must list twelve names" % (name, key))
         elif not isinstance(value, str) or not value:
             raise BuildError("%s: labels.%s must be a non-empty string" % (name, key))
-    if not isinstance(content["html"]["checking"], str):
-        raise BuildError("%s: html.checking must be a string (an HTML fragment)" % name)
+    for key in CONTENT_SHAPE["html"]:
+        if not isinstance(content["html"][key], str):
+            raise BuildError("%s: html.%s must be a string (an HTML fragment)" % (name, key))
     sections = content["page"]["sections"]
     if not isinstance(sections, list) or not sections:
         raise BuildError("%s: page.sections must be a non-empty list" % name)
@@ -2208,8 +2315,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
                 change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"], b.rows[i - 1].entry)
                 share = "%s%% %s" % (b.pct(b.value(r), b.baseline), L["of_baseline"])
             else:
-                change = L["baseline_word"] if b.reference is None else L["baseline_reference_tip"]
-                change = change[:1].upper() + change[1:]
+                change = L["baseline_word"][:1].upper() + L["baseline_word"][1:]
                 share = ""
             title = ["%s %d" % (L["entry_word"], r.entry)]
             if r.label is not None:
@@ -2219,6 +2325,8 @@ def chart_data(boards: list[Board], content: dict) -> dict:
                      {"t": sep.join(title)}, {"t": change}]
             if share:
                 entry.append({"t": share})
+            if i < len(b.compared):
+                entry.append({"t": L["compared_tip"]})
             for a in b.also():
                 v = r.measure(a["measure"])
                 if v is not None:
@@ -2464,15 +2572,19 @@ def check_page(page: str) -> None:
 
 def build(records_dir: Path, out_dir: Path | None, content_path: Path,
           chart_mode: str | None = None, notice: str | None = None,
-          strict: bool = False, instructions: Path | None = None) -> Diagnostics:
+          strict: bool = False, instructions: Path | None = None,
+          formatted: Path | None = None) -> Diagnostics:
     """Validate the records and render the site; write it unless out_dir is None."""
     diag = Diagnostics(strict)
     content = load_content(content_path)
-    beside = records_dir / INSTRUCTIONS_FILE          # not there if the counts could not be read
-    if instructions is None and beside.exists():
-        instructions = beside
-    measured = load_instructions(instructions, diag) if instructions else None
-    boards = load_records(records_dir, content, diag, measured)
+    # the two files of counts are not there if they could not be read
+    if instructions is None and (records_dir / INSTRUCTIONS_FILE).exists():
+        instructions = records_dir / INSTRUCTIONS_FILE
+    if formatted is None and (records_dir / FORMATTED_FILE).exists():
+        formatted = records_dir / FORMATTED_FILE
+    measured = load_counts(read_instructions, instructions, "the checking cost", diag) if instructions else None
+    lines = load_counts(read_formatted, formatted, "the lines after formatting", diag) if formatted else None
+    boards = load_records(records_dir, content, diag, measured, lines)
     try:
         css = (content_path.parent / "style.css").read_text(encoding="utf-8")
         js = (content_path.parent / "site.js").read_text(encoding="utf-8")
@@ -2485,7 +2597,8 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
                       measured)
     payload = {"schema": SCHEMA_VERSION, "repository": content["site"]["repo_url"],
                "boards": {b.id: [r.as_json() for r in b.records] for b in boards},
-               "baselines": {b.id: reference_json(b.reference) for b in boards if b.reference is not None}}
+               "baselines": {b.id: compared_json(b.compared[0]) for b in boards if b.compared},
+               "comparisons": {b.id: [compared_json(r) for r in b.compared[1:]] for b in boards if b.compared}}
     records_json = json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=1) + "\n"
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -2505,6 +2618,8 @@ def main(argv=None) -> int:
                         help="content file; style.css and site.js are read from beside it")
     parser.add_argument("--instructions", type=Path, default=None,
                         help="the checking costs (default: instructions.json beside the records)")
+    parser.add_argument("--formatted", type=Path, default=None,
+                        help="the lines after formatting (default: formatted.json beside the records)")
     parser.add_argument("--chart-x", choices=CHART_MODES, default=None,
                         help="override chart.x from the content file")
     parser.add_argument("--notice", default=None,
@@ -2516,7 +2631,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         diag = build(args.records, None if args.check else args.out, args.content,
-                     args.chart_x, args.notice, args.strict, args.instructions)
+                     args.chart_x, args.notice, args.strict, args.instructions, args.formatted)
     except BuildError as err:
         print("error: %s" % err, file=sys.stderr)
         return 1

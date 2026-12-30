@@ -87,8 +87,13 @@ recent = 4
 #   html                fragments: intro (above the board's chart), notes (below
 #                       its table), method (added to "How the scores work"), submit
 #                       (added to "How to take part")
-#   baseline            (optional) a baseline that is not a record of the board; see
+#   baseline            (optional) proofs that are not records of the board and are shown
+#                       before them, with their lines, the first as the baseline; see
 #                       [boards.lines.baseline]. Without it, record 0 is the baseline.
+#
+# The table also shows the lines of each proof after formatting, once some record of the
+# board has been counted (formatted.json, README.md). html.formatted explains them. The board
+# that is ranked by them has no such column.
 [boards]
 order = ["main", "axioms", "tokens", "cost", "lines"]
 
@@ -117,10 +122,8 @@ intro = '''
 '''
 notes = '''
 <p class="prose small">The two columns after the percentage of the baseline measure the same proof
-  in the other ways, for information. <strong>Lines</strong> counts every line of the Lean files
-  that make up the proof, <strong>code lines</strong> leaves out blank lines and lines that
-  contain only comments, and <strong>modules</strong> is the number of those files. The ranking
-  is by canonical bytes above Mathlib alone.</p>
+  in the other ways, and <strong>modules</strong> is the number of its Lean files. All of them are
+  shown for information: the ranking is by canonical bytes above Mathlib alone.</p>
 '''
 method = ""
 submit = ""
@@ -152,7 +155,7 @@ intro = '''
 '''
 notes = '''
 <p class="prose small">The two columns after the percentage of the baseline measure the same proof
-  in the other ways, and lines, code lines and modules count its Lean files. All of them are
+  in the other ways, and <strong>modules</strong> is the number of its Lean files. All of them are
   shown for information: the ranking is by canonical bytes from the axioms alone.</p>
 '''
 method = ""
@@ -189,7 +192,7 @@ intro = '''
 notes = '''
 <p class="prose small">Entries 0 to 8 are the first nine records of Bytes above Mathlib, set
   before this leaderboard existed. The two columns after the percentage of the baseline give the
-  size of the same proof in canonical bytes, and lines, code lines and modules count its Lean
+  size of the same proof in canonical bytes, and <strong>modules</strong> is the number of its Lean
   files. All of them are shown for information: the ranking is by source tokens alone.</p>
 '''
 method = '''
@@ -248,8 +251,8 @@ intro = '''
 notes = '''
 <p class="prose small">Entries up to 26 were set before this leaderboard existed, as records of Bytes
   from the axioms, and were counted afterwards. The three columns after the percentage of the
-  baseline measure the same proof in the other ways, and lines, code lines and modules count its
-  Lean files. All of them are shown for information: the ranking is by instructions alone.</p>
+  baseline measure the same proof in the other ways, and <strong>modules</strong> is the number of
+  its Lean files. All of them are shown for information: the ranking is by instructions alone.</p>
 '''
 method = '''
 <h3>Checking cost</h3>
@@ -282,7 +285,7 @@ unit_short = "lines"
 ranked = "lines.lines"
 slot = 5
 format = { group = ",", percent_places = 2 }
-chart_title = "Lines of code: lines in the judge’s layout, for each record"
+chart_title = "Lines of code: lines in the judge’s layout, for each entry"
 chart_y_title = "Lines"
 col_score = "Lines counted"
 also = [
@@ -290,23 +293,31 @@ also = [
 ]
 
 # The baseline of this leaderboard is OpenAI's original proof, as on the others, but that proof is
-# not a record here. The page shows it in front of the records: 100% in the charts, the last row of
-# the table. The entry, the date, the submitter, the models and the facts about the files come from
-# the record "release" of another leaderboard, which is the same proof. README.md says how the lines
-# and the tokens were counted. If the number of lines changes, change it here and there
-# (test_build.py compares the two).
-#   note    plain text, in the row of the baseline in the table
-#   about   HTML fragment, under the table
+# not a record here. The page shows it and the next seven entries before the records. Each comes from
+# the record of another leaderboard, which is the same proof. The first is the baseline. Entry 8 is
+# not in the list, because record 0 is its port. The numbers were counted once, in the way that
+# README.md describes, and do not change, so they are here and the page takes them from nowhere else.
+# README.md repeats the lines of the baseline (test_build.py compares the two).
+#   proofs    oldest first: the release tag of that record, the lines, and own, the number of commands
+#             of the proof that define or change syntax or tactics, or run code
+#   about     HTML fragment, under the table: what the asterisk at these proofs means
 [boards.lines.baseline]
-release = "main-0000"
-lines = 156429
-tokens = 2120182
-note = "Counted for comparison. It is not a record of this leaderboard, because it defines tactics and notation of its own."
+proofs = [
+  { release = "tokens-0000", lines = 156149, own = 91 },
+  { release = "tokens-0001", lines = 121879, own = 79 },
+  { release = "tokens-0002", lines = 105064, own = 77 },
+  { release = "tokens-0003", lines = 101020, own = 76 },
+  { release = "tokens-0004", lines = 99845, own = 77 },
+  { release = "tokens-0005", lines = 99258, own = 77 },
+  { release = "tokens-0006", lines = 92773, own = 74 },
+  { release = "tokens-0007", lines = 85939, own = 74 },
+]
 about = '''
-<p class="prose small">The baseline is OpenAI’s original proof, as on the other leaderboards. It is not
-  a record here, because it defines tactics and notation of its own, which this leaderboard does not
-  allow. It was laid out and counted in the same way as the records, only for comparison. The
-  <a href="{{readme_url}}#lines-of-code">README</a> says how.</p>
+<p class="prose small">An asterisk (*) marks a proof that is shown for comparison. It is not a record
+  here, because it defines notation and tactics of its own, which this leaderboard does not allow.
+  These proofs were laid out and counted in the same way as the records. The first of them,
+  OpenAI’s original proof, is the baseline, as on the other leaderboards. The
+  <a href="{{readme_url}}#lines-of-code">README</a> says more about the count.</p>
 '''
 
 [boards.lines.html]
@@ -324,11 +335,10 @@ intro = '''
   <a href="https://github.com/leanprover-community/mathlib4/tree/3b556f815b813d7d43e156c4ffc2c07abb413ce0">Mathlib&#160;v4.38.0-rc2</a>.</p>
 '''
 notes = '''
-<p class="prose small">The first record is the proof of entry&#160;8, record&#160;8 of Source tokens,
-  carried over to the newer versions of Lean and Mathlib. <strong>Tokens</strong> are counted by the
-  same program as the lines, so they are not comparable with the scores on Source tokens.
-  <strong>Lines</strong> and <strong>code lines</strong> count the files as they were submitted, the
-  second without blank lines and comments, for information.</p>
+<p class="prose small">Entry&#160;88, the first record, is the proof of entry&#160;8, carried over to the
+  newer versions of Lean and Mathlib. So entry&#160;8 itself is not listed. <strong>Tokens</strong> are
+  counted for the records only, by the same program as the lines, so they are not comparable with
+  the scores on Source tokens. <strong>Modules</strong> is the number of Lean files.</p>
 '''
 method = '''
 <h3>Lines of code</h3>
@@ -371,8 +381,7 @@ col_submitter = "Submitter"
 col_models = "AI model(s)"
 col_change = "Change"
 col_pct = "% of baseline"
-col_lines = "Lines"
-col_code = "Code lines"
+col_formatted = "Formatted lines"
 col_modules = "Modules"
 col_links = "Links"
 
@@ -419,30 +428,39 @@ billion = "bn"
 not_measured = "not yet measured"
 checking_ranks = "The leaderboard {{name}} ranks by it."
 
+# The lines after formatting: what stands there until a new record has been counted. A number with an
+# asterisk belongs to a proof with metaprograms of its own. own_title is its tooltip, followed by the
+# number of them, and own_words is what a screen reader says for the asterisk.
+not_counted = "not yet counted"
+own_title = "Commands that define or change notation or tactics, or run code"
+own_words = "with metaprograms of its own"
+
 # A line of the list of directories in "How to take part", for each leaderboard shown.
 board_directory = "{{dir}} for {{name}}"
 
 chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
-# On a leaderboard whose baseline is not a record.
-chart_desc_reference = "Chart of {{unit}} for this leaderboard, from {{baseline}} at entry {{first}}, the baseline, which is not a record of this leaderboard, down to {{current}} at entry {{last}}, the current record, a reduction of {{reduction}}%. Number of records: {{count}}. Every value is listed in the table that follows."
-chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
+# On a leaderboard that shows proofs for comparison before its records.
+chart_desc_compared = "Chart of {{unit}} for this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, the current record, a reduction of {{reduction}}%. Number of records: {{count}}. The proofs before the first record are shown for comparison and are not records. Every value is listed in the table that follows."
+chart_help = "Progress chart. Use the left and right arrow keys to step through the entries."
 chart_baseline = "Baseline"
 chart_row_entry = "entry"
 chart_row_date = "date"
 chart_caption = "Each record in the order in which it was set, labelled by its entry number, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, {{baseline}}."
 chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, {{baseline}}."
-# What the baseline is: record 0, or a proof that is not a record (boards.ID.baseline).
+# Added on a leaderboard that shows proofs for comparison (boards.ID.baseline).
+chart_caption_compared = "A hollow point is a proof that is shown for comparison and is not a record."
+compared_tip = "For comparison, not a record"
+# What the baseline is: record 0, or the first of those proofs.
 baseline_first = "the first record"
-baseline_reference = "entry {{entry}}, which is not a record of this leaderboard"
-baseline_reference_tip = "baseline, not a record of this leaderboard"
+baseline_compared = "entry {{entry}}"
 axis_thousand = "K"
 axis_million = "M"
 
 overview_title = "Every leaderboard as a percentage of its own baseline, by date"
-overview_desc = "Step chart of each leaderboard as a percentage of its own baseline, by the dates of its records: {{boards}}. The tables of the leaderboards list every value."
+overview_desc = "Step chart of each leaderboard as a percentage of its own baseline, by date: {{boards}}. The tables of the leaderboards list every value."
 overview_desc_board = "{{name}} at {{pct}}% of its baseline at entry {{last}}"
 overview_y_title = "% of baseline"
-overview_help = "Progress of every leaderboard. Use the left and right arrow keys to step through the dates of the records."
+overview_help = "Progress of every leaderboard. Use the left and right arrow keys to step through the dates."
 
 months_short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 months_long = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -502,7 +520,7 @@ glance = '''
         {{overview}}
         <figcaption>Each line is one leaderboard, as a percentage of its own baseline, OpenAI’s
           original proof, so that leaderboards with different units share one axis. Each step down
-          is a new record. The exact values are in the tables below.</figcaption>
+          is a proof with a smaller score. The exact values are in the tables below.</figcaption>
       </figure>
       <div class="recent-box">
         <h3 id="recent-h">Recent records</h3>
@@ -522,14 +540,25 @@ boards = '''
     <p class="prose">Every record of each leaderboard, newest first. Each one is a complete
       proof whose score is strictly smaller than that of the record before it. Rank&#160;1 is
       the current record, and the last row of each table is the baseline, OpenAI’s original
-      proof. A baseline without a rank was counted for comparison and is not a record. Every
-      record has an entry number, shared by the records that one submission sets on different
-      leaderboards. A submission that has just been merged is listed first, without a rank and
-      marked as being verified, until it is published as a record. The records, with their entry
-      numbers, are also available as <a href="{{records_json}}">records.json</a>.</p>
+      proof. A proof with a dash in place of its rank is not a record: it is shown for
+      comparison, or it has just been merged. A submission that has just been merged is listed
+      first, marked as being verified, until it is published as a record. Every record has an
+      entry number, shared by the records that one submission sets on different leaderboards.
+      The records, with their entry numbers, are also available as <a href="{{records_json}}">records.json</a>.</p>
     {{boards}}
   </div>
 </section>
+'''
+
+# Under the table of every leaderboard that shows the lines after formatting for information: what
+# they are, and what the asterisk means. README.md has the numbers of the last sentence too.
+formatted = '''
+<p class="prose small"><strong>Formatted lines</strong> counts the lines of the proof after the judge
+  has laid out its files itself, by the
+  <a href="{{rules_url}}#56-lines-of-code">rules of Lines of code</a>. An asterisk (*) means that the
+  proof defines notation, tactics or other metaprograms of its own. Lines of code does not allow
+  them, so the number cannot be compared exactly with a score there. For the latest records of
+  Source tokens, their own notation accounts for about 1 to 3% of the lines.</p>
 '''
 
 # Under the table of every leaderboard that shows the checking cost for information.

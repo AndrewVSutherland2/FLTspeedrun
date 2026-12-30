@@ -29,9 +29,9 @@ started with an argument list.
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
   base-table      download and verify the base table pinned in judge/config.json for the base of a board
-  records         read the record store; optionally write every record.json and the checking costs
-                  to a directory, and with --pending the merged submissions that are not published
-                  yet (page.yml)
+  records         read the record store; optionally write every record.json, the checking costs and
+                  the formatted lines to a directory, and with --pending the merged submissions
+                  that are not published yet (page.yml)
   plan-record     record.yml: which boards this run is responsible for, and for each the commit
                   that is its submission
   plan-board      record-board.yml: decide what the run has to do for one board, once no other
@@ -46,6 +46,8 @@ started with an argument list.
   cost-plan       cost.yml: the exports of published records whose checking cost is not counted yet
   cost-export     cost.yml, a job that counts: download one export from its release, as data
   cost-store      cost.yml: check the counts and add them to the file on the branch checking-cost
+  formatted-plan  formatted.yml: the published records whose formatted lines are not counted yet
+  formatted-store formatted.yml: check the counts and add them to another file on the same branch
 
 There are five leaderboards ("boards"), read from judge/config.json.  Each has its own
 directory, its own record store and its own numbering:
@@ -172,6 +174,10 @@ ARTIFACT_MEMBERS = {                 # name -> (required, limit or None for the 
 
 class Fail(Exception):
     """A condition that stops the step.  The message is shown in the log."""
+
+
+class Missing(Fail):
+    """There is no such file."""
 
 
 class Superseded(Fail):
@@ -1647,7 +1653,7 @@ def read_record(repo, board, number, rel, dest=None):
     created = rel.get("created_at")
     return {"board": board, "record": number, "score": score, "commit": commit, "export_sha256": sha,
             "has_export": any(x["name"] == EXPORT_ASSET for x in rel["assets"]), "tokens": tokens,
-            "date": d.get("date"), "entry": entry,
+            "dir": d["source"].get("dir"), "date": d.get("date"), "entry": entry,
             "created": created if isinstance(created, str) and TIME_RE.fullmatch(created) else None}
 
 
@@ -1774,7 +1780,7 @@ def sync_records(repo, out):
 def cmd_records(a):
     """page.yml.  "ready" says whether some board has a record.  The page shows every board
     that has one and leaves out a board that has none yet (one that was just added).
-    OUT/instructions.json has the checking costs (save_counts).  With
+    OUT/instructions.json has the checking costs, OUT/formatted.json the formatted lines (save_counts).  With
     --pending, OUT/pending.json lists the merged submissions that are not published yet
     (pending_entries).  If that fails, or takes longer than PENDING_SECONDS, the page is built
     without them: it then shows the records."""
@@ -2460,29 +2466,33 @@ MAX_COUNTED = 40                    # exports in one run (GitHub allows 256 jobs
 COUNT_ARTIFACT = "count-%s"         # cost.yml uploads one for each export, named by its SHA-256
 
 
-def fetch_counts(repo, retries=len(RETRY_DELAYS)):
-    """(contents, blob id) of the file of counts, as its branch has it now."""
+def fetch_counts(repo, name=COUNTS_FILE, retries=len(RETRY_DELAYS)):
+    """(contents, blob id) of a file of counts, as its branch has it now."""
     try:
-        d = api("repos/%s/contents/%s?ref=%s" % (repo, COUNTS_FILE, COUNTS_BRANCH), retries=retries)
+        d = api("repos/%s/contents/%s?ref=%s" % (repo, name, COUNTS_BRANCH), retries=retries)
     except Fail as e:
-        need("HTTP 404" not in str(e), "there is no %s on the branch %s (SETUP.md, section 8.10)"
-             % (COUNTS_FILE, COUNTS_BRANCH))
+        if "HTTP 404" in str(e):
+            raise Missing("there is no %s on the branch %s (SETUP.md, section %s)"
+                          % (name, COUNTS_BRANCH, "8.10" if name == COUNTS_FILE else "8.12"))
         raise
     need(isinstance(d, dict) and d.get("encoding") == "base64" and SHA_RE.match(d.get("sha") or ""),
-         "%s on the branch %s cannot be read" % (COUNTS_FILE, COUNTS_BRANCH))
+         "%s on the branch %s cannot be read" % (name, COUNTS_BRANCH))
     return base64.b64decode(d["content"]), d["sha"]
 
 
 def save_counts(repo, out):
-    """OUT/instructions.json, the counts for site/build.py, which checks them.  Without the file the
-    page leaves the checking cost out, so a failure is reported and stops nothing."""
-    try:
-        raw, _ = fetch_counts(repo, retries=1)
-        with open(os.path.join(out, COUNTS_FILE), "wb") as f:
-            f.write(raw)
-    except PENDING_ERRORS as e:
-        log("::warning::The page is built without the checking cost: "
-            + "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300])
+    """OUT/instructions.json and OUT/formatted.json, the counts for site/build.py, which checks them.
+    Without one of them the page leaves out what it has, so a failure is reported and stops nothing.
+    There is no formatted.json until a maintainer adds it, and that is not worth a warning."""
+    for name, what in ((COUNTS_FILE, "the checking cost"), (FORMATTED_FILE, "the formatted lines")):
+        try:
+            raw, _ = fetch_counts(repo, name, retries=1)
+            with open(os.path.join(out, name), "wb") as f:
+                f.write(raw)
+        except PENDING_ERRORS as e:
+            quiet = name == FORMATTED_FILE and isinstance(e, Missing)
+            log(("%s: " % what if quiet else "::warning::The page is built without %s: " % what)
+                + "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300])
 
 
 def parse_counts(raw):
@@ -2572,26 +2582,29 @@ def handed_over(raw):
     return n
 
 
-def store_counts(repo, counts, message):
-    """Adds the counts {SHA-256: number} to the file on the branch, except where it has one already.
-    Says whether something was added.
+def store_counts(repo, counts, message, name=COUNTS_FILE):
+    """Adds the counts {SHA-256: number}, or {tag: count} for formatted.json, to the file on the
+    branch, except where it has one already.  Says whether something was added.
 
-    GitHub replaces the file only if it is still the one that was read ("sha").  If somebody else
-    changed it meanwhile (HTTP 409), it is read again and the counts are added to what it says
-    then, so nothing is lost.  The branch is never created here."""
+    GitHub replaces the file only if it is still the one that was read ("sha"), and only if the
+    branch did not move during the call: cost.yml and formatted.yml write to the same branch, each
+    to its own file.  In both cases it answers HTTP 409.  Then the file is read again and the counts
+    are added to what it says then, so nothing is lost.  The branch is never created here."""
+    parse, key, dump = ((parse_counts, "exports", lambda d: (json.dumps(d, indent=1) + "\n").encode("utf-8"))
+                        if name == COUNTS_FILE else (parse_formatted, "records", dump_formatted))
     tried = False
     for delay in RETRY_DELAYS + (None,):
-        raw, blob = fetch_counts(repo)
-        d = parse_counts(raw)
-        new = {sha: n for sha, n in counts.items() if sha not in d["exports"]}
+        raw, blob = fetch_counts(repo, name)
+        d = parse(raw)
+        new = {k: n for k, n in counts.items() if k not in d[key]}
         if not new:
             return tried            # True: an attempt that seemed to fail did store them
-        d["exports"] = dict(sorted({**d["exports"], **new}.items()))
-        raw = (json.dumps(d, indent=1) + "\n").encode("utf-8")
-        parse_counts(raw)
+        d[key] = dict(sorted({**d[key], **new}.items()))
+        raw = dump(d)
+        parse(raw)
         tried = True
         try:
-            api("repos/%s/contents/%s" % (repo, COUNTS_FILE), method="PUT",
+            api("repos/%s/contents/%s" % (repo, name), method="PUT",
                 body={"message": message, "branch": COUNTS_BRANCH, "sha": blob,
                       "content": base64.b64encode(raw).decode("ascii")})
             return True
@@ -2631,6 +2644,128 @@ def cmd_cost_store(a):
                 % (sha, number(before[sha]), number(n)))
     counts = {sha: n for sha, n in counts.items() if sha not in recorded}
     set_outputs(stored=store_counts(repo, counts, "Checking cost of " + ", ".join(tags)))
+    need(not bad, "unusable counts: " + "; ".join(bad))
+
+
+# formatted.yml and page.yml: the lines of a proof in the layout of the board "lines"
+#
+# The judge counts them for that board, and they are in its records.  For the records of the other
+# boards they are for information, and are counted after a record is published, by the counter of
+# judge/lines/open/.  The counts are in formatted.json, next to instructions.json, by the tag of the
+# record.  The counter runs code of the proof, so a proof can make its own numbers wrong.  It cannot
+# reach those of another record: each has a job of its own, and only the numbers for the tag that was
+# planned for this job are taken from it.
+
+FORMATTED_FILE = "formatted.json"
+FORMATTED_COUNTER = "fltlines-open 1"          # NAME in judge/lines/open/measure.py
+FORMATTED_BOARDS = [b for b in BOARDS if b not in LINE_BOARDS]
+FORMATTED_LIMITS = {"lines": (1, 10 ** 7), "own": (0, 10 ** 5)}      # what is plausible
+FORMATTED_ARTIFACT = "formatted-%s"            # formatted.yml uploads one for each record
+
+
+def formatted_board(tag):
+    """The board of the tag of a record whose lines the workflow counts, or None."""
+    m = RECORD_TAG_RE.fullmatch(tag) if isinstance(tag, str) else None
+    return m.group(1) if m and m.group(1) in FORMATTED_BOARDS else None
+
+
+def is_formatted_count(x):
+    """Whether x is {"lines": N, "own": K} with plausible numbers."""
+    return isinstance(x, dict) and set(x) == set(FORMATTED_LIMITS) and all(
+        type(x[k]) is int and low <= x[k] <= high for k, (low, high) in FORMATTED_LIMITS.items())
+
+
+def parse_formatted(raw):
+    """The file of the formatted lines as a dict.  Numbers of another version of Lean or of another
+    counter cannot be compared with new ones, so such a file is refused."""
+    def once(pairs):
+        need(len(dict(pairs)) == len(pairs), "%s has a key twice" % FORMATTED_FILE)
+        return dict(pairs)
+    try:
+        d = json.loads(raw.decode("utf-8"), object_pairs_hook=once)
+    except (ValueError, RecursionError) as e:
+        raise Fail("%s on the branch %s is not valid JSON: %s" % (FORMATTED_FILE, COUNTS_BRANCH, e))
+    need(isinstance(d, dict) and set(d) == {"lean", "counter", "unit", "records"} and isinstance(d["records"], dict),
+         "%s does not have the keys lean, counter, unit and records" % FORMATTED_FILE)
+    lean = for_board(read_json(os.path.join(JUDGE_DIR, "config.json")), LINE_BOARDS[0])["build"]["lean_version"]
+    want = {"lean": lean, "counter": FORMATTED_COUNTER, "unit": "lines"}
+    need(all(d[k] == v for k, v in want.items()), "%s has other counts than those of %s with Lean %s "
+         "(SETUP.md, section 8.12)" % (FORMATTED_FILE, FORMATTED_COUNTER, lean))
+    for tag, x in d["records"].items():
+        need(formatted_board(tag) and is_formatted_count(x), "%s: records.%s is not a count of a record" % (FORMATTED_FILE, tag))
+    return d
+
+
+def dump_formatted(d):
+    """The text of the file: one line for each record, in the order of the tags."""
+    head = ["{"] + [' "%s": %s,' % (k, json.dumps(d[k])) for k in ("lean", "counter", "unit")] + [' "records": {']
+    lines = ['  "%s": {"lines": %d, "own": %d}' % (tag, x["lines"], x["own"]) for tag, x in sorted(d["records"].items())]
+    return ("\n".join(head + [",\n".join(lines), " }", "}"]) + "\n").encode("utf-8")
+
+
+def cmd_formatted_plan(a):
+    """formatted.yml, first job: the records without a count, with the commit and the proof directory that
+    each record names.  That is not always the directory of its board: records 0 to 7 of tokens have
+    their files in proof/, and records 0 to 12 of cost in proof-axioms/.  Without the file nothing is
+    counted.  ONLY, from a run by hand, names one record.  It is counted even if it has a count, as a
+    check: formatted-store does not change a count that exists."""
+    repo, only = repo_name(), os.environ.get("ONLY", "").strip()
+    need(only == "" or formatted_board(only), "only must be the tag of a record, such as tokens-0043; those of %s are "
+         "counted by the judge" % ", ".join(LINE_BOARDS))
+    try:
+        counted = parse_formatted(fetch_counts(repo, FORMATTED_FILE)[0])["records"]
+    except Missing as e:
+        log("::notice::Nothing is counted: %s." % e)
+        set_outputs(records="[]")
+        return
+    records = [{"tag": record_tag(board, r["record"]), "commit": r["commit"], "dir": r["dir"]}
+               for board in FORMATTED_BOARDS for r in read_records(repo, board)]
+    for x in records:
+        need(x["dir"] in BOARDS.values(), "record.json of %s names no proof directory" % x["tag"])
+    todo = [x for x in records if (x["tag"] == only if only else x["tag"] not in counted)]
+    need(todo or not only, "there is no record %s" % only)
+    log("%d published record(s), %d to count" % (len(records), len(todo)))
+    for x in todo[:MAX_COUNTED]:
+        log("  %s  %s  %s/" % (x["tag"], x["commit"], x["dir"]))
+    if len(todo) > MAX_COUNTED:
+        log("::notice::This run counts %d of them. Run the workflow again for the others." % MAX_COUNTED)
+    set_outputs(records=compact(todo[:MAX_COUNTED]))
+
+
+def handed_over_lines(raw, tag):
+    """What a job hands over, {"tag": TAG, "lines": N, "own": K}, for the tag that it had to count."""
+    try:
+        d = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise Fail("not valid JSON")
+    need(isinstance(d, dict) and d.pop("tag", None) == tag, "not a count of this record")
+    need(is_formatted_count(d), "not a plausible count")
+    return d
+
+
+def cmd_formatted_store(a):
+    """formatted.yml, the job that may write: the counts of the records that the plan named (RECORDS), as in
+    cost-store.  From the artifact of a job only the count of the record of this job is taken."""
+    repo, run_id = repo_name(), int(env("GITHUB_RUN_ID"))
+    counts, bad = {}, []
+    for tag in [x["tag"] for x in json.loads(env("RECORDS"))]:
+        need(formatted_board(tag), "the plan is damaged")
+        try:
+            files = read_artifact_members(repo, run_id, FORMATTED_ARTIFACT % tag, {"result.json": MAX_COUNT_JSON}, a.work)
+            if files is None:
+                log("::warning::%s: no count, because its job did not finish" % tag)
+                continue
+            counts[tag] = handed_over_lines(files.get("result.json", b""), tag)
+        except Fail as e:
+            bad.append("%s: %s" % (tag, e))
+            continue
+        log("%s: %s lines, %s own commands" % (tag, number(counts[tag]["lines"]), number(counts[tag]["own"])))
+    before = parse_formatted(fetch_counts(repo, FORMATTED_FILE)[0])["records"]
+    for tag in counts:
+        if tag in before:
+            log("::notice::%s has the count %s already, which stays. This run counted %s." % (tag, *(
+                "%s lines and %s own commands" % (number(x["lines"]), number(x["own"])) for x in (before[tag], counts[tag]))))
+    set_outputs(stored=store_counts(repo, counts, "Formatted lines of " + ", ".join(counts), FORMATTED_FILE))
     need(not bad, "unusable counts: " + "; ".join(bad))
 
 
@@ -3163,6 +3298,9 @@ def main(argv=None):
     p = sub.add_parser("cost-plan")
     p.set_defaults(fn=cmd_cost_plan)
 
+    p = sub.add_parser("formatted-plan")
+    p.set_defaults(fn=cmd_formatted_plan)
+
     p = sub.add_parser("cost-export")
     p.add_argument("--tag", required=True, help="the release that has the export")
     p.add_argument("--sha", required=True, help="its SHA-256, uncompressed")
@@ -3172,7 +3310,7 @@ def main(argv=None):
 
     for name, fn in (("decide", cmd_decide), ("stage-record", cmd_stage_record), ("publish", cmd_publish),
                      ("report", cmd_report), ("mark-stale", cmd_mark_stale),
-                     ("cost-store", cmd_cost_store)):
+                     ("cost-store", cmd_cost_store), ("formatted-store", cmd_formatted_store)):
         p = sub.add_parser(name)
         p.add_argument("--work", required=True)
         p.set_defaults(fn=fn)

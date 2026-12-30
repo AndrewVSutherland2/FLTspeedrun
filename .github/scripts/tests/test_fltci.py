@@ -134,7 +134,9 @@ def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20", entry=Non
     'ranked' is the number of the record's board."""
     main, total, tokens = {"main": (ranked, ranked * 5, None), "axioms": (max(1, ranked // 5), ranked, None),
                            "tokens": (ranked * 7, ranked * 30, ranked), "cost": (7, 30, None), "lines": (7, 30, ranked * 10)}[board]
-    source = {"commit": commit} if tokens is None else {"commit": commit, "tokens": tokens}
+    source = {"commit": commit, "dir": F.BOARDS[board]}
+    if tokens is not None:
+        source["tokens"] = tokens
     out = {"board": board, "record": n, "date": date, "score": main, "total": {"score": total},
            "source": source, "export": {"sha256": sha, "bytes": 10, "zst_bytes": 5}}
     if board == "cost":
@@ -3574,6 +3576,225 @@ class CheckingCost(Base):
             self.assertIn("the page is built without the checking cost", warnings[0].lower())
 
 
+# ------------------------------------------------------------------------------ formatted.yml
+
+FORMATTED = "repos/%s/contents/formatted.json" % REPO
+
+
+def lines_of(n, own=3):
+    return {"lines": n, "own": own}
+
+
+class FormattedLines(Base):
+    TAGS = ["main-0000", "main-0001", "axioms-0000", "tokens-0000", "cost-0000"]          # in the order of the boards
+
+    def file(self, counts, blob="1" * 40, **more):
+        """The API's answer for the file on its branch, written as fltci.py writes it."""
+        with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+        d = {"lean": F.for_board(cfg, "lines")["build"]["lean_version"], "counter": "fltlines-open 1", "unit": "lines", "records": counts}
+        raw = json.dumps(dict(d, **more)).encode() if more else F.dump_formatted(d)
+        return {"type": "file", "encoding": "base64", "sha": blob, "content": base64.encodebytes(raw).decode()}
+
+    def routes(self, *files, **more):
+        routes = store_routes([record("main", 0, 100, commit=SHA_A), record("main", 1, 90, commit=SHA_B), record("axioms", 0, 500, commit=SHA_B),
+                               record("tokens", 0, 1000, commit=SHA_C), record("cost", 0, OLD, commit=SHA_C), record("lines", 0, 81800, commit=SHA_C)])
+        if files:
+            routes[FORMATTED + "?ref=checking-cost"] = Answers(*files)
+        return dict(routes, **more)
+
+    def plan(self, *files, only=""):
+        os.environ["ONLY"] = only
+        self.fake(self.routes(*files))
+        code, text = self.quiet(F.main, ["formatted-plan"])
+        return text if code else json.loads(self.outputs(text)["records"])
+
+    def test_the_plan(self):
+        # every record of the four boards, each with the commit and the directory of its own; none of lines
+        want = [{"tag": tag, "commit": commit, "dir": d} for tag, commit, d in zip(self.TAGS, (SHA_A, SHA_B, SHA_B, SHA_C, SHA_C), (
+            "proof", "proof", "proof-axioms", "proof-tokens", "proof-cost"))]
+        self.assertEqual(self.plan(self.file({})), want)
+        self.assertEqual(self.plan(self.file({"main-0001": lines_of(5), "cost-0000": lines_of(7, 0)})), [want[0], want[2], want[3]])
+        self.assertEqual(self.plan(self.file({tag: lines_of(5) for tag in self.TAGS})), [])
+        # one record by hand, also if it has a count
+        for counted in ({}, {"axioms-0000": lines_of(5)}):
+            self.assertEqual(self.plan(self.file(counted), only=" axioms-0000 "), [want[2]])
+        self.assertIn("there is no record main-0002", self.plan(self.file({}), only="main-0002"))
+        for bad in ("lines-0000", "base-v1", "main-1", "main-00000", "x", "main-0000\nmain-0001", "$(id)"):
+            self.assertIn("only must be the tag of a record", self.plan(self.file({}), only=bad))
+        saved, F.MAX_COUNTED = F.MAX_COUNTED, 2
+        try:
+            self.assertEqual(self.plan(self.file({})), want[:2])
+        finally:
+            F.MAX_COUNTED = saved
+
+    def test_the_directory_is_that_of_the_record(self):
+        # records 0 to 7 of tokens have their files in proof/, records 0 to 12 of cost in proof-axioms/
+        old = [record("tokens", 0, 1000, commit=SHA_A), record("tokens", 1, 900, commit=SHA_B), record("cost", 0, OLD, commit=SHA_C)]
+        old[0]["source"]["dir"], old[2]["source"]["dir"] = "proof", "proof-axioms"
+        self.fake(dict(store_routes(old), **{FORMATTED + "?ref=checking-cost": self.file({})}))
+        code, text = self.quiet(F.main, ["formatted-plan"])
+        self.assertEqual((code, json.loads(self.outputs(text)["records"])), (0, [
+            {"tag": "tokens-0000", "commit": SHA_A, "dir": "proof"}, {"tag": "tokens-0001", "commit": SHA_B, "dir": "proof-tokens"},
+            {"tag": "cost-0000", "commit": SHA_C, "dir": "proof-axioms"}]))
+        # it goes to git and into a path: only a proof directory of a board
+        for bad in (None, "", ".", "judge", "proof/..", "proof-tokens/", "../proof", "$(id)", 5, ["proof"], {}):
+            old[1]["source"]["dir"] = bad
+            self.fake(dict(store_routes(old), **{FORMATTED + "?ref=checking-cost": self.file({})}))
+            code, text = self.quiet(F.main, ["formatted-plan"])
+            self.assertEqual(code, 1, bad)
+            self.assertIn("record.json of tokens-0001 names no proof directory", text)
+        del old[1]["source"]["dir"]
+        self.fake(dict(store_routes(old), **{FORMATTED + "?ref=checking-cost": self.file({})}))
+        self.assertEqual(self.quiet(F.main, ["formatted-plan"])[0], 1)
+
+    def test_without_the_file_nothing_is_counted(self):
+        # that is no error: the file is added by hand, once
+        self.fake(self.routes())
+        code, text = self.quiet(F.main, ["formatted-plan"])
+        self.assertEqual((code, self.outputs(text)), (0, {"records": "[]"}))
+        self.assertIn("::notice::Nothing is counted: there is no formatted.json on the branch checking-cost", text)
+        self.assertEqual(self.plan(only="main-0000"), [])
+
+    def test_a_file_that_cannot_take_a_count(self):
+        good = self.file({})
+        for bad, why in ((self.file({"main-0000": lines_of(0)}), "records.main-0000 is not a count"), (self.file({"main-0000": lines_of(5, -1)}), "not a count"),
+                         (self.file({}, records={"main-0000": 5}), "not a count"), (self.file({}, records={"main-0000": {"lines": 5}}), "not a count"),
+                         (self.file({}, records={"main-0000": {"lines": True, "own": 1}}), "not a count"), (self.file({}, records={"main-0000": dict(lines_of(5), x=1)}), "not a count"),
+                         (self.file({"lines-0000": lines_of(5)}), "not a count"), (self.file({"main-0": lines_of(5)}), "not a count"), (self.file({}, records=[]), "does not have the keys"),
+                         (self.file({}, more=1), "does not have the keys"), (self.file({}, unit="instructions"), "has other counts than those of"),
+                         (self.file({}, lean="4.36.0"), "has other counts than those of"), (self.file({}, counter="fltlines 1"), "has other counts than those of"),
+                         (dict(good, content=base64.b64encode(b'{"lean": 1, "lean": 2}').decode()), "a key twice"),
+                         (dict(good, content="AAAA"), "not valid JSON"), (dict(good, encoding="none", content=""), "cannot be read"), ([], "cannot be read")):
+            text = self.plan(bad)
+            self.assertIsInstance(text, str, why)
+            self.assertIn(why, text)
+
+    def test_what_a_job_hands_over(self):
+        self.assertEqual(F.handed_over_lines(b'{"tag": "main-0001", "lines": 58749, "own": 409}\n', "main-0001"), lines_of(58749, 409))
+        good = {"tag": "main-0001", "lines": 5, "own": 0}
+        for bad in (b"", b"\xff", b"5", b"[" * F.MAX_COUNT_JSON, b'[["tag", "main-0001"], ["lines", 5], ["own", 0]]', b'{"tag": "main-0001", "lines": NaN, "own": 0}',
+                    json.dumps(good).encode() + b" x") + tuple(json.dumps(dict(good, **x)).encode() for x in (
+                        {"tag": "main-0000"}, {"tag": "main-0001 "}, {"tag": None}, {"tag": ["main-0001"]}, {"x": 1}, {"lines": 0}, {"lines": -5}, {"lines": 5.0}, {"lines": "5"},
+                        {"lines": True}, {"lines": None}, {"lines": 10 ** 7 + 1}, {"own": -1}, {"own": 10 ** 5 + 1}, {"own": False}, {"own": [0]})) + tuple(
+                    json.dumps({k: v for k, v in good.items() if k != left}).encode() for left in good):
+            with self.assertRaises(F.Fail, msg=bad):
+                F.handed_over_lines(bad, "main-0001")
+
+    def store(self, results, *files, put=({},)):
+        """formatted-store for the records of 'results': {tag: what its job handed over, or None}, as in CheckingCost."""
+        os.environ["RECORDS"] = F.compact([{"tag": tag, "commit": SHA_A, "dir": "proof"} for tag in results])
+
+        def members(repo, run_id, name, wanted, work):
+            self.assertTrue(name.startswith("formatted-"), name)
+            self.assertEqual(wanted, {"result.json": 1024})
+            raw = results[name[len("formatted-"):]]
+            return None if raw is None else {"result.json": raw} if isinstance(raw, bytes) else raw
+
+        gh = self.fake(self.routes(*files, **{"PUT " + FORMATTED: Answers(*put)}))
+        saved, F.read_artifact_members = F.read_artifact_members, members
+        try:
+            code, text = self.quiet(F.main, ["formatted-store", "--work", self.tmp])
+        finally:
+            F.read_artifact_members = saved
+        self.assertEqual([path for path, _ in gh.sent("repos/")], [FORMATTED] * len(gh.sent(FORMATTED)))       # it writes nothing else
+        return code, text, [body for _, body in gh.sent(FORMATTED)]
+
+    def made(self, tag, n, own=3):
+        return json.dumps({"tag": tag, "lines": n, "own": own}).encode()
+
+    def test_the_counts_are_stored(self):
+        old = self.file({"main-0000": lines_of(7), "tokens-0000": lines_of(8)}, blob="a" * 40)
+        code, text, sent = self.store({"main-0000": self.made("main-0000", 6), "main-0001": self.made("main-0001", 5, 0),
+                                       "axioms-0000": self.made("axioms-0000", 9)}, old)
+        self.assertEqual((code, self.outputs(text), len(sent)), (0, {"stored": "true"}, 1))
+        self.assertEqual((sent[0]["branch"], sent[0]["sha"], sorted(sent[0])), ("checking-cost", "a" * 40, ["branch", "content", "message", "sha"]))
+        self.assertEqual(sent[0]["message"], "Formatted lines of main-0000, main-0001, axioms-0000")
+        # a count that is there stays; the file is in order, one line for each record
+        raw = base64.b64decode(sent[0]["content"])
+        self.assertEqual(raw.decode(), """{
+ "lean": "4.38.0-rc2",
+ "counter": "fltlines-open 1",
+ "unit": "lines",
+ "records": {
+  "axioms-0000": {"lines": 9, "own": 3},
+  "main-0000": {"lines": 7, "own": 3},
+  "main-0001": {"lines": 5, "own": 0},
+  "tokens-0000": {"lines": 8, "own": 3}
+ }
+}
+""")
+        self.assertEqual(F.dump_formatted(F.parse_formatted(raw)), raw)
+        self.assertIn("main-0000 has the count 7 lines and 3 own commands already, which stays. This run counted 6 lines and 3 own commands.", text)
+        # nothing new: nothing is written, and the page is not built
+        code, text, sent = self.store({"main-0000": self.made("main-0000", 6)}, old)
+        self.assertEqual((code, self.outputs(text), sent), (0, {"stored": "false"}, []))
+
+    def test_a_job_can_only_count_its_own_record(self):
+        # the proof of main-0001 makes the counter answer for another record, or for two
+        for bad in (self.made("main-0000", 1), json.dumps([{"tag": "main-0001", "lines": 5, "own": 0}, {"tag": "main-0000", "lines": 1, "own": 0}]).encode(),
+                    json.dumps({"tag": "main-0001", "lines": 5, "own": 0, "main-0000": lines_of(1)}).encode(), {}, {"other.json": b"1"}):
+            code, text, sent = self.store({"main-0001": bad, "axioms-0000": self.made("axioms-0000", 9)}, self.file({}))
+            self.assertEqual((code, self.outputs(text), len(sent)), (1, {"stored": "true"}, 1), bad)
+            self.assertEqual(json.loads(base64.b64decode(sent[0]["content"]))["records"], {"axioms-0000": lines_of(9)})
+            self.assertIn("::error::unusable counts: main-0001: not ", text)
+        # a job that failed left nothing; the next run counts this record again
+        code, text, sent = self.store({"main-0001": None, "axioms-0000": self.made("axioms-0000", 9)}, self.file({}))
+        self.assertEqual((code, len(sent)), (0, 1))
+        self.assertIn("::warning::main-0001: no count, because its job did not finish", text)
+        code, text, sent = self.store({"lines-0000": self.made("lines-0000", 5)}, self.file({}))
+        self.assertEqual((code, sent), (1, []))
+        self.assertIn("the plan is damaged", text)
+
+    def test_the_branch_moved_meanwhile(self):
+        # cost.yml wrote instructions.json (the first conflict), or somebody this file (the second)
+        for message in ("is at %s but expected %s" % (SHA_A, SHA_B), "formatted.json does not match x"):
+            conflict = F.Fail("gh api failed: gh: %s (HTTP 409)" % message)
+            first, second = self.file({"main-0000": lines_of(7)}), self.file({"main-0000": lines_of(7), "cost-0000": lines_of(8)}, blob="2" * 40)
+            code, text, sent = self.store({"main-0001": self.made("main-0001", 5), "cost-0000": self.made("cost-0000", 5)}, first, first, second, put=(conflict, {}))
+            self.assertEqual((code, self.outputs(text)["stored"], [b["sha"] for b in sent]), (0, "true", ["1" * 40, "2" * 40]))
+            self.assertEqual(json.loads(base64.b64decode(sent[1]["content"]))["records"], {"main-0000": lines_of(7), "main-0001": lines_of(5), "cost-0000": lines_of(8)})
+        code, text, sent = self.store({"main-0001": self.made("main-0001", 5)}, first, put=(conflict,))
+        self.assertEqual((code, self.outputs(text), len(sent)), (1, {}, 1 + len(F.RETRY_DELAYS)))
+        code, text, sent = self.store({"main-0001": self.made("main-0001", 5)})
+        self.assertEqual((code, sent), (1, []))
+        self.assertIn("there is no formatted.json on the branch checking-cost", text)
+
+    def test_the_page_gets_the_counts(self):
+        def fetch(name, *more):
+            out = os.path.join(self.tmp, name)
+            routes = self.routes()
+            routes.update(more)
+            self.fake(routes)
+            code, text = self.quiet(F.main, ["records", "--out", out])
+            self.assertEqual((code, self.outputs(text)["ready"]), (0, "true"))
+            raw, path = None, os.path.join(out, "formatted.json")
+            if os.path.exists(path):
+                with open(path, "rb") as f:
+                    raw = f.read()
+            return raw, [w for w in re.findall("::warning::.*", text) if "formatted" in w], text
+
+        answer, address = self.file({"main-0000": lines_of(5)}), FORMATTED + "?ref=checking-cost"
+        self.assertEqual(fetch("good", (address, answer))[:2], (base64.b64decode(answer["content"]), []))
+        # as long as nobody has added the file, there is nothing to warn of
+        raw, warnings, text = fetch("none")
+        self.assertEqual((raw, warnings), (None, []))
+        self.assertIn("there is no formatted.json on the branch checking-cost", text)
+        raw, warnings, _ = fetch("bad", (address, F.Fail("gh: Bad\n::error::x (HTTP 502)")))
+        self.assertEqual((raw, warnings), (None, ["::warning::The page is built without the formatted lines: gh: Bad?::error::x (HTTP 502)"]))
+
+    def test_the_counter_is_the_one_of_the_file(self):
+        sys.path.insert(0, JUDGE)
+        try:
+            from lines.open import measure
+        finally:
+            sys.path.remove(JUDGE)
+        self.assertEqual((measure.NAME, measure.BOARD, (1, measure.MAX_LINES), (0, measure.MAX_OWN)),
+                         (F.FORMATTED_COUNTER, F.LINE_BOARDS[0], F.FORMATTED_LIMITS["lines"], F.FORMATTED_LIMITS["own"]))
+        for board in F.FORMATTED_BOARDS:
+            self.assertTrue(measure.TAG.fullmatch(F.record_tag(board, 12)))
+
+
 # ------------------------------------------------------------------------------ the workflows as text
 
 ALLOWED_ACTIONS = {"actions/checkout", "actions/upload-artifact", "actions/upload-pages-artifact",
@@ -3670,6 +3891,7 @@ class Workflows(unittest.TestCase):
             write[name] = sorted(set(re.findall(r"^\s+([a-z-]+): write\b", text, re.M)))
         self.assertEqual(write, {"build.yml": [], "ci.yml": [], "submission.yml": [],
                                  "cost.yml": ["contents", "id-token", "pages"],
+                                 "formatted.yml": ["contents", "id-token", "pages"],
                                  "judge.yml": ["pull-requests", "statuses"],
                                  "page.yml": ["id-token", "pages"],
                                  "pages.yml": ["id-token", "pages"],
@@ -3682,7 +3904,7 @@ class Workflows(unittest.TestCase):
         # nothing: its permissions are a limit for the jobs of that workflow, which state theirs.)
         flows, found, calls = workflows(), {}, {}
         for name in ("record.yml", "record-board.yml", "page.yml", "pages.yml", "build.yml",
-                     "cost.yml"):
+                     "cost.yml", "formatted.yml"):
             jobs = flows[name][flows[name].index("\njobs:\n") + len("\njobs:"):]
             for key in re.findall(r"(?m)^  ([a-z-]+):$", jobs):
                 text = job(jobs, key)
@@ -3699,10 +3921,13 @@ class Workflows(unittest.TestCase):
             ("page.yml", "build"): read, ("page.yml", "deploy"): deploy,
             ("build.yml", "plan"): read, ("build.yml", "build"): read,
             ("cost.yml", "plan"): read, ("cost.yml", "measure"): read,
-            ("cost.yml", "store"): {"contents": "write", "actions": "read"}})
+            ("cost.yml", "store"): {"contents": "write", "actions": "read"},
+            ("formatted.yml", "plan"): read, ("formatted.yml", "count"): read,
+            ("formatted.yml", "store"): {"contents": "write", "actions": "read"}})
         self.assertEqual(calls, {
             ("record.yml", "merged"): dict(read, **deploy), ("record-board.yml", "page"): dict(read, **deploy),
             ("pages.yml", "page"): dict(read, **deploy), ("cost.yml", "page"): dict(read, **deploy),
+            ("formatted.yml", "page"): dict(read, **deploy),
             ("record-board.yml", "build"): read,
             ("record.yml", "record"): dict(deploy, contents="write", actions="read", **{"pull-requests": "read"})})
 
@@ -3727,22 +3952,24 @@ class Workflows(unittest.TestCase):
         self.assertEqual(groups("pages.yml"), [("page", "page", waits)])
         self.assertEqual(groups("page.yml"), [("deploy", "pages-deploy", waits)])
         self.assertEqual(groups("cost.yml"), [("", "checking-cost", waits), ("page", "page", waits)])
+        # a workflow of its own, so that neither of the two waits for the other
+        self.assertEqual(groups("formatted.yml"), [("", "formatted-lines", waits), ("page", "page", waits)])
         # A job in a group that calls a workflow whose jobs wait for the same group would wait for
         # itself.  The groups of a caller and of what it calls are different.
         for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"), ("record.yml", "page.yml"),
                                ("pages.yml", "page.yml"), ("record-board.yml", "build.yml"),
-                               ("cost.yml", "page.yml")):
+                               ("cost.yml", "page.yml"), ("formatted.yml", "page.yml")):
             jobs = flows[caller][flows[caller].index("\njobs:"):] + "\n"
             holding = {g for where, g, _ in groups(caller) if not where
                        or "uses: ./.github/workflows/%s\n" % called in job(jobs, where)}
             self.assertFalse(holding & {g for _, g, _ in groups(called)}, (caller, called))
         # every call of page.yml is in the group "page" and has a name of its own within its run
         keys = []
-        for name in ("record.yml", "record-board.yml", "pages.yml", "cost.yml"):
+        for name in ("record.yml", "record-board.yml", "pages.yml", "cost.yml", "formatted.yml"):
             for part in flows[name].split("    uses: ./.github/workflows/page.yml")[1:]:
                 keys.append(re.match(r"\n    with:\n      key: (.*)\n", part).group(1))
-        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page", "counts"])
-        self.assertFalse({"merged", "page", "counts"} & set(F.BOARDS))
+        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page", "counts", "formatted"])
+        self.assertFalse({"merged", "page", "counts", "formatted"} & set(F.BOARDS))
         name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
         self.assertEqual(flows["page.yml"].count(name), 2)
 
@@ -4037,6 +4264,63 @@ class Workflows(unittest.TestCase):
         for name in ("count.py", "icount_client.c"):
             self.assertTrue(os.path.isfile(os.path.join(counter, name)), name)
 
+    def test_the_formatted_lines_are_wired(self):
+        flows = workflows()
+        text = flows["formatted.yml"]
+        # as cost.yml: after every record run on main, and by hand; nothing of that run is used, and with
+        # workflow_run GitHub takes this file, and the checkout without a ref the scripts, from main
+        on = text[text.index("\non:"):text.index("\npermissions:")]
+        self.assertEqual(re.findall(r"^  ([a-z_]+):", on, re.M), ["workflow_run", "workflow_dispatch"])
+        self.assertEqual(settings(on, "workflow_run", 2), {"workflows": "[FLTspeedrun record]", "types": "[completed]", "branches": "[main]"})
+        for word in ("github.event", "conclusion", "ref:"):
+            self.assertNotIn(word, text)
+        plan, count, store = job(text, "plan"), job(text, "count"), job(text, "store")
+        self.assertIn("ONLY: " + x("inputs.only") + "\n", plan)
+        # code of the proof runs in this job: it has no token, and only names that the plan checked
+        self.assertNotIn("token }}", count)
+        self.assertNotIn("GH_TOKEN", count)
+        self.assertEqual(set(re.findall(r"\$\{\{ ([a-z]+\.[a-z_]+)", count)), {"matrix.tag", "matrix.commit", "matrix.dir", "runner.temp"})
+        # everything else is on the runner before the files of the record, which are read from git objects
+        names = ["Check out the counter", "Prepare the runner", "Prepare the base and the counter", "Fetch the files of the record (as data)", "Count the lines",
+                 "Show the end of the log", "Hand over the count"]
+        self.assertEqual(re.findall(r"(?m)^      - name: (.*)$", count), names)
+        script = lambda name: " ".join(run_blocks("      - name: x\n" + step(count, name))[0].replace("\\\n", " ").split())
+        self.assertIn('--sandbox --toolchain "$(python3 -I judge/cfg.py --board lines build.toolchain)" python3 -I judge/sandbox.py --self-test', script(names[1]))
+        self.assertEqual(settings(step(count, names[2]), "env", 8), {"FLT_JUDGE_BOARD": F.LINE_BOARDS[0]})
+        self.assertEqual(script(names[2]), '| .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/base" '
+                                           '.github/scripts/retry.sh 3 judge/lines/open/setup.sh "$RUNNER_TEMP/open-counter"')
+        self.assertEqual(settings(step(count, names[3]), "env", 8), {"COMMIT": x("matrix.commit"), "PROOF_DIR": x("matrix.dir")})
+        self.assertEqual(script(names[3]), '| python3 -I .github/scripts/fltci.py commit-objects --sha "$COMMIT" --git-dir "$RUNNER_TEMP/src.git" --metadata none '
+                                           'python3 -I judge/check_source.py --repo "$RUNNER_TEMP/src.git" --proof-dir "$PROOF_DIR" '
+                                           '--extract "$COMMIT" "$RUNNER_TEMP/submission" --metadata none')
+        self.assertIn('python3 -I judge/lines/open/measure.py --tag "$TAG" --proof "$RUNNER_TEMP/submission/$PROOF_DIR" --base "$RUNNER_TEMP/base" '
+                      '--counter "$RUNNER_TEMP/open-counter" --out "$RUNNER_TEMP/lines/result.json" > "$RUNNER_TEMP/lines/count.log" 2>&1', script(names[4]))
+        shown = step(count, names[5])
+        order = [shown.index(part) for part in ('echo "::stop-commands::$token"', "count.log", 'echo "::$token::"')]
+        self.assertEqual((order, text.count("count.log")), (sorted(order), 2))
+        self.assertIn("name: " + F.FORMATTED_ARTIFACT % x("matrix.tag") + "\n", count)
+        self.assertIn("path: " + x("runner.temp") + "/lines/result.json\n", count)
+        # one record on each runner, and the counter reaches its own limit before those of the step and the job
+        self.assertIn("      fail-fast: false ", count)
+        self.assertIn("      max-parallel: 4 ", count)
+        self.assertIn("        include: " + x("fromJSON(needs.plan.outputs.records)") + "\n", count)
+        whole = int(re.search(r"(?m)^    timeout-minutes: ([0-9]+)", count).group(1))
+        steps = [int(n) for n in re.findall(r"(?m)^        timeout-minutes: ([0-9]+)", count)]
+        self.assertGreaterEqual(whole, sum(steps) + 10)
+        sys.path.insert(0, JUDGE)
+        try:
+            from lines.open import measure
+        finally:
+            sys.path.remove(JUDGE)
+        self.assertGreaterEqual(steps[2] * 60, measure.SPEC["seconds"] + 240)
+        # the job that may write runs our script on what the plan named, and nothing else
+        self.assertEqual([b.strip() for b in run_blocks(store)], ['python3 -I .github/scripts/fltci.py formatted-store --work "$RUNNER_TEMP/lines"'])
+        self.assertIn("RECORDS: " + x("needs.plan.outputs.records") + "\n", store)
+        self.assertIn("&& github.ref == 'refs/heads/main' }}", store)
+        self.assertEqual(setting(job(text, "page"), "if"), x("!cancelled() && needs.store.outputs.stored == 'true'"))
+        for name in ("setup.sh", "measure.py"):
+            self.assertTrue(os.access(os.path.join(JUDGE, "lines", "open", name), os.X_OK), name)
+
     def test_the_judge_counts_for_the_board_that_is_ranked_by_it(self):
         flows = workflows()
         for name, key, condition in (
@@ -4137,11 +4421,13 @@ class Workflows(unittest.TestCase):
 
     def test_ci_tests_the_counter(self):
         ci = workflows()["ci.yml"]
-        self.assertIn("shellcheck .github/scripts/*.sh judge/cost/*.sh judge/lines/*.sh\n", ci)
+        self.assertIn("shellcheck .github/scripts/*.sh judge/cost/*.sh judge/lines/*.sh judge/lines/open/*.sh\n", ci)
         steps = [("Install bubblewrap", ".github/scripts/prepare_host.sh --sandbox"),
                  ("Judge tests", 'for t in judge/tests/test_*.py; do'),          # test_count.py needs bubblewrap
                  ("Install the instruction counter", '.github/scripts/retry.sh 3 judge/cost/setup.sh "$RUNNER_TEMP/counter"'),
-                 ("Counter tests", 'python3 -I judge/tests/real_counter.py "$RUNNER_TEMP/counter"')]
+                 ("Counter tests", 'python3 -I judge/tests/real_counter.py "$RUNNER_TEMP/counter"'),
+                 ("Install Lean for the counters of the lines", 'judge/cfg.py --board lines build.toolchain)"'),
+                 ("Tests of the counter of the formatted lines", '"$RUNNER_TEMP/line-counter" "$RUNNER_TEMP/open-counter"')]
         for name, command in steps:
             text = step(ci, name)
             self.assertIn(command + "\n", text)
@@ -4150,7 +4436,8 @@ class Workflows(unittest.TestCase):
                 self.assertIn("        timeout-minutes: ", text)
         order = [ci.index("- name: " + name) for name, _ in steps]
         self.assertEqual(order, sorted(order))
-        self.assertTrue(os.path.isfile(os.path.join(JUDGE, "tests", "real_counter.py")))
+        for name in ("real_counter.py", "real_open_counter.py"):
+            self.assertTrue(os.path.isfile(os.path.join(JUDGE, "tests", name)))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()

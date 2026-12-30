@@ -1,3 +1,7 @@
+import OAI.Batch
+import OAI.Fields
+import OAI.Flatten
+import OAI.Update
 import Lean
 import OAI.Data.Reductions
 import OAI.Recipes
@@ -1299,10 +1303,14 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
     OAI.Data.Edit02]
   let n := 1646190
   let patch := (bytes n chunks).extract 0 n
+  let size := OAI.Data.lengthOfUpdates
+  let data := (OAI.Reader.bytes size OAI.Data.edits).extract 0 size
+  let edits := OAI.Update.read data
   for d in ← OAI.Recipes.replay patch entries do
     if let some (t, v) := OAI.Recipes.parts d then
-      addDecl (OAI.Recipes.put d (← shorten t) (← shorten v))
+      let updated ← OAI.Update.apply edits d (← shorten t) (← shorten v)
+      OAI.Fields.apply OAI.Flatten.add (← OAI.Batch.apply updated)
     else
-      addDecl d
+      OAI.Fields.apply OAI.Flatten.add d
 
 end OAI.Reader

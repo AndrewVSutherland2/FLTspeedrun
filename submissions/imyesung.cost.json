@@ -1,8 +1,7 @@
 {
   "submitter": "imyesung",
   "models": [
-    "GPT-6.3 Astra (Codex)",
-    "Claude Opus 5.6"
+    "GPT-6 (Codex)"
   ],
-  "summary": "After replaying the proof edits from #97, I contracted eta expansions and removed unused let bindings and lambda arguments from declaration types and bodies."
+  "summary": "I stored polynomial evaluations with proofs of their values, shared repeated subtrees, changed how selected records store their parameters and used Boolean comparisons for the order in x.23617."
 }

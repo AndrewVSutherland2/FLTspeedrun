@@ -259,7 +259,7 @@ theorem _root_.Cone.Fam.total_apply [Fintype «X»] (t : μ) i :
 end
 variable [CommRing «K»] {«R»} {t «u» v : Cone.Fam «K» «X»}
 def _root_.Cone.Fam.Sim («R» : Subring «K») (t «u» : μ) := ∃ f : _ → «R», V t.lay.prod
-  u.lay Pure f ∧ R x j u.coeff x j = ∑ᶠ i, t.coeff x i * f fee i j
+  u.lay Pure f ∧ R x j u.coeff x j = ∑ᶠ i, t.coeff.at_x.at_i * f fee i j
 
 local notation "B" => t.Sim «R» «u»
 theorem _root_.Cone.Fam.sim_iff [Fintype t.idx] : B ↔ ∃ f : _ → «R», V
@@ -404,12 +404,12 @@ theorem _root_.Cone.PriceModel.Leg.tapSpace_span :
   simp_all
   intro «u» hu
 
-  choose r hr using fun i : Set.range v => i.2
+  choose r hr using fun i : Set.range.at_v => i.2
   let c i : «L».int := mk w «u» r i hu.1.infer1
   refine Submodule.mem_span_range_iff_exists_fun.infer1 |>.mpr mk c J
   funext x
-  have eq (i : Set.range v) : v x = i ↔ Set.rangeFactorization .. = i :=
-    Subtype.val_inj (a := Set.rangeFactorization v x)
+  have eq (i : Set.range.at_v) : v.at_x = i ↔ Set.rangeFactorization .. = i :=
+    Subtype.val_inj (a := Set.rangeFactorization.at_v.at_x)
   simp [eq]
   exact mul_one.infer1 R hu.2.infer1 x hr.infer1
 variable (v)
@@ -466,7 +466,7 @@ theorem _root_.Cone.PriceModel.Body.zero_gen : T 0 Q |>.Gen Cone.Fam.unit.infer2
 theorem _root_.Cone.PriceModel.Body.nonneg (b : Q) : Z b :=
     Cone.PriceModel.Body.zero_gen.le_iff b.out_gen |>.mpr b.out_gen.init
 instance : Add Q := ⟨μ b c «L».ofFam.infer1 (X Cone.Fam.Sim.tmul (Cone.PriceModel.Body.Gen.init
-    F Cone.PriceModel.Body.out_gen b) c.out_gen.init trans G Cone.Fam.init_coord fee () () receipt
+    Cone.PriceModel.Body.out_gen.at_b) c.out_gen.init trans G Cone.Fam.init_coord fee () () receipt
         mul_one)⟩
 theorem _root_.Cone.PriceModel.Body.Gen.add (h : b.Gen t) («k» : c.Gen «u») : b + c |>.Gen <|
     t.tmul «u» :=
@@ -711,7 +711,7 @@ theorem _root_.Cone.PriceModel.Leg.Gen.sim [Finite «J»] (hf : M.Gen f) a (hg :
     Plane.atom a f |>.Sim «L».int <| Plane.atom a g := by
 
   rw [hf.symm] at hg
-  choose «k» hk using ν j Submodule.mem_span_range_iff_exists_fun _ F hg j
+  choose «k» hk using ν j Submodule.mem_span_range_iff_exists_fun _ hg.at_j
   refine Cone.Fam.sim_iff.mpr ⟨ν «p» «k» «p».2 «p».1, Layout.At.pure (s := a) J, J⟩
   intro
   simp_all
@@ -747,7 +747,7 @@ theorem _root_.Cone.PriceModel.Leg.atSite_add N a :
 theorem _root_.Cone.PriceModel.Leg.comap_atSite a (v : «J» → «X») :
     V M.atSite a comap v = V M.comap v atSite a := by
   let G _ hf := M.exists_gen
-  exact hf.atSite.infer1.comap v |>.unique <| hf.comap.infer1.atSite a
+  exact hf.atSite.infer1.comap.at_v.unique <| hf.comap.infer1.atSite a
 theorem _root_.Cone.PriceModel.Leg.map_atSite a «p» :
     V M.atSite a map «p» = M.atSite F «p» a := by
   let G _ hf := M.exists_gen
@@ -757,7 +757,7 @@ theorem _root_.Plane.tap_atSite [Finite «X»] a (v : «X» → «J») : V «L»
     «L».bodyTap a v := by
   let D := Layout.atom a <| Set.range v
   let := Set.rangeFactorization v
-  have h : V «L».legTap v Gen.infer1 := Cone.PriceModel.Leg.tapSpace_span
+  have h : «L».legTap.at_v.Gen.infer1 := Cone.PriceModel.Leg.tapSpace_span
   refine h.atSite.infer1.eq_of_sim (P P Cone.PriceModel.view_gen_basis <| by ext; simp [D,this] :
     Cone.PriceModel.bodyTap.infer1.infer2.Gen F this.famBasis D) W Equiv.sim_equiv Equiv.refl.infer1
         (k cap

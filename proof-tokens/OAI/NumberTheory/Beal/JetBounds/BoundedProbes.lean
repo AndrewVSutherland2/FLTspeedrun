@@ -262,7 +262,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_add_le : F.pull B f₁ g ≤ F.pul
   simp [
       Ultrafilter.Series.BProbe.has_pull] at hx
   exact Ultrafilter.Series.BProbe.has_pull.mpr mk hx.1.1 hx.1.2.add hx.2.2
-def _root_.Ultrafilter.Series.BProbe.Ceil t := P.raw ≤ Plane.probeTap F Real.coneUp t
+def _root_.Ultrafilter.Series.BProbe.Ceil t := P.raw ≤ Plane.probeTap Real.coneUp.at_t
 end
 variable {t A} [Finite A] [AddCommGroup A] (P₂ : «L».BProbe I «X»)
 theorem _root_.Ultrafilter.Series.BProbe.Ceil.of_le : Q.Ceil t → «P» ≤ «Q» → P.Ceil t := By.tauto

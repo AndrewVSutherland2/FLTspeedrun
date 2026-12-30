@@ -283,9 +283,9 @@ variable (a : Gauss.Arena A₁ B₁) («ν» : Type) [Finite «ν»] {A₁ B₁}
 def _root_.Gauss.Arena.scale : ℝ → Gauss.Arena A₁ B₁ := ν g mk a.emb (a.var M g ·)
 def _root_.Gauss.Arena.num : «ν» ↪ ℕ := V V Countable.exists_injective_nat «ν» choose_spec
 variable («w» : FnR «ν») {«ν»}
-def _root_.Gauss.Arena.x j := a.var F «w» j <| Gauss.Arena.num «ν» j
+def _root_.Gauss.Arena.x j := a.var «w».at_j <| Gauss.Arena.num «ν» j
 def _root_.Gauss.Arena.eval := a.emb.eval₂Hom F a.x «w»
-def _root_.Gauss.Arena.Generic («p» : Cone.PriceAt B₁) := R r n p.av G a.var r n = Real.exp L r
+def _root_.Gauss.Arena.Generic («p» : Cone.PriceAt B₁) := R r n p.av a.var.at_r.at_n = Real.exp L r
 variable {«p» a} (h : a.Generic «p»)
 include h
 theorem _root_.Gauss.Arena.Generic.av_x «w» (j : «ν») : p.av G a.x «w» j = p Real.exp -«w» j := h ..
@@ -450,7 +450,7 @@ theorem _root_.Nat.Primes.LocalModel.tendsto_threshold : Filter.Tendsto «L».th
     Nat.Primes.LocalModel.U «B» mk 𝓝 := tendsto_pow_atTop_nhds_zero_of_lt_one «L».av_p_pos.le
     «L».av_p_lt |>.comp Nat.Primes.LocalModel.tendsto_prec
 instance (i) : Nontrivial <| «L».R i := nontrivial_of_ne G «L».π i 1 0 ν h by
-  apply «L».threshold_lt i |>.not_ge
+  apply «L».threshold_lt.at_i.not_ge
   simpa [Nat.Primes.LocalModel.threshold] using «L».π_eq_zero.infer1 h
 def _root_.Nat.Primes.LocalModel.red i x := if h : x ∈ _ then «L».π i mk x h else 0
 theorem _root_.Nat.Primes.LocalModel.red_of_mem : «L».red i x = «L».π i mk x hx := dite_eq_left hx
@@ -488,7 +488,7 @@ theorem _root_.Nat.Primes.LocalModel.lift_aux i x : ∃ y ∈ «L».S i, «L».r
   by_cases K x
   simp_all
   let mk y hy := «L».π_surj i x
-  use y, y.property, «L».red_coe y R hy, By.tauto
+  use y, y.property, «L».red_coe.at_y R hy, By.tauto
 def _root_.Nat.Primes.LocalModel.lift i x := «L».lift_aux i x |>.choose
 theorem _root_.Nat.Primes.LocalModel.lift_mem x : «L».lift i x ∈ «L».S i := «L».lift_aux
     ..|>.choose_spec.1
@@ -618,7 +618,7 @@ lemma _root_.Function.Price.val_wire a b «X» [FiniteNE «X»] :
   simpa [ExtendedRiemannHypothesis.soft_const] using
     P.val_diag a b (k T 1 «K» : «X» → «K»)
 end
-include  hL in
+
 def _root_.Function.Price.val_sum_le {«T» : E} {b} (h : Q i P.val «L» _ ≤ b) :=
     P.val_sum_le_soft hs hL «T» R LE.le.soft_le_add_log_card G P.width_nonneg _ hs h
 local notation "tail" => «W» s * Real.log F Fintype.card I₁
@@ -634,7 +634,7 @@ def _root_.Function.Price.exists_term_real {«T» : E} : tail S i «T» i → E 
   have : Nonempty I₁ := not_isEmpty_iff.mp k By.simp_all
   let mk i hi := P.exists_term hs hL «T»
   rw [P.val_eq_real.infer1 hT] at hi
-  have : «T» i ≠ 0
+  have : «T».at_i ≠ 0
   intro
   simp_all
   use i, this
@@ -674,7 +674,7 @@ lemma _root_.Filter.Model.av_of_tendsto [l.NeBot] (m : l.Model «φ») {f : FnR 
     (ν i «w» i <| φ i x) w 𝓝 f
     x) : ∃ v : AbsoluteValue.infer2, Q x v x = f x := by
   have fm x y : f M x y = _ :=
-    tendsto_nhds_unique_of_eventuallyEq hf.infer1 w V hf x mul hf y <| m.mul x y K mono By.grind
+    tendsto_nhds_unique_of_eventuallyEq hf.infer1 w hf.at_x.mul hf y <| m.mul x y K mono By.grind
   have : f 1 = 1 :=
     tendsto_nhds_unique_of_eventuallyEq hf.infer1 tendsto_const_nhds p m.one.mono By.simp_all
   use L G .«mk» f fm J Z x w ge_of_tendsto' hf x By.simp ?_ J, k rfl
@@ -687,7 +687,7 @@ lemma _root_.Filter.Model.av_of_tendsto [l.NeBot] (m : l.Model «φ») {f : FnR 
   rintro rfl
   exact tendsto_nhds_unique_of_eventuallyEq hf.infer1 tendsto_const_nhds p m.zero.mono By.simp
   intro x y
-  refine le_of_tendsto_of_tendsto hf.infer1 w hf.infer1.add hf y <| m.add x y |>.mono μ i hi J
+  refine le_of_tendsto_of_tendsto hf.infer1 w hf.infer1.add hf y <| m.add.at_x.at_y.mono μ i hi J
   simpa [hi] using «w» i |>.add_le ..
 def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr : Q x l.Tendsto (ν i
     «w» i <| φ i x) w 𝓝 v x) («P» : Q i AbsoluteValue.FlexPrice «S» <| «w» i) («p» : ∀ {«X»} [Finite
@@ -697,7 +697,7 @@ def _root_.Filter.Model.flexPriceOfTendsto [l.NeBot] (m : Filter.Model l φ) (tr
   val := «p»
   ultra x y := by
     apply le_of_tendsto_of_tendsto tr.infer1 w V tr x max tr y
-    apply m.add x y |>.mono
+    apply m.add.at_x.at_y.mono
     intro i hi
     simpa [hi] using «P» i |>.ultra ..
   val_eq_bot := by
@@ -772,7 +772,7 @@ lemma _root_.AbsoluteValue.FlexPrice.Converges.real {«P» : Q i AbsoluteValue.F
   exact tendsto_const_nhds.congr' <| m.comp_zero («X» := «X»).mono <| By.simp_all
   rw [WithBot.isEmbedding_coe.tendsto_nhds_iff, ← Q.val_eq_real.infer1 hn]
   let mk x hx := Function.ne_iff.mp hn
-  refine h .. K congr' V m.eq_zero F «T» x mono μ i hi «P».infer1.val_eq_real _ J
+  refine h .. K congr' V m.eq_zero «T».at_x mono μ i hi «P».infer1.val_eq_real _ J
   exact Function.ne_iff.mpr mk x hi.not.mpr hx
 variable [Nonempty «S»] {«u» : Ultrafilter I} (m : Filter.Model «u» «φ»)
 include m
@@ -850,8 +850,7 @@ lemma _root_.Layout.exists_split {«S» «X»} [FiniteNE «X»] «L» i : ∃ (A
     «L».Leg i = Nat.card A ∧ i ∉ R.supp ∧ «L» = V X Layout.atom i A prod «R» comap e := by
 
   let := «L».legEquiv.trans <| Equiv.piSplitAt i _
-  refine ⟨_, _, inferInstance, J, inferInstance, Layout.pi ν j Layout.atom j.val _, this, rfl,
-      J, J⟩
+  refine L _ _ inferInstance L J inferInstance (Layout.pi ν j Layout.atom j.val _) L this rfl J J
   exact Finite.of_surjective.infer1 <| Prod.snd_surjective.comp this.surjective
   exact fun receipt x y h => By.simp_all
   apply Equiv.eq_comap_of_local.infer1

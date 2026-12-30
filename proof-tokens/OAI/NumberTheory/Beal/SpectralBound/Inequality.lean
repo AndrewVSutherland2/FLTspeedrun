@@ -46,7 +46,8 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
     have := he j
     constructor
     intro «k» l hkl
-    simp [Function.degreeNet, Nat.Primes.Trial.scores, «T», Finset.sum_mul.infer3.symm]
+    simp [Function.degreeNet, Function.at_i, Function.at_j, Nat.Primes.Trial.scores, «T»,
+        Finset.sum_mul.infer3.symm]
     have : l.segreCount - «k».segreCount ≤ S i T F l i ℝ - S i T F «k» i ℝ := by
       rw [sub_le_sub_iff]
       suffices l.segreCount + S i «k» i ≤ S i l i + «k».segreCount by exact_mod_cast this
@@ -143,8 +144,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
 variable {«K» ι}
+    [NFld «K»] {s : Spectral.Input «K»}
 
-variable [NFld «K»] {s : Spectral.Input «K»}
 section
 open Matrix NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -720,6 +721,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                 map_sum.infer3.symm] at this
           exact LE.le.const_st_of_nonneg Ultrafilter.Series.Read.cost_nonneg.infer1 this
           have : w.resPrime.val.CharP «F» := «p».2 ▸ inferInstanceAs CharP.infer1.infer1
+          unfold WindowPrice.TestPrice.SameTaps Function.at_t at h
           rw [← hr «Z», Ultrafilter.Asymptotic.const_le, h hτ, ← show P.W.infer2.cost τ = P.C.cost
               τ by
             apply le_antisymm <| P.dom «w» one_pos hτ.pure

@@ -126,7 +126,7 @@ lemma _root_.Membership.mem.grid_unit_step (hx : x ∈ m.cubeGrid E') i : x + Na
   Schanuel.Cube.mem_box.mpr ν j Nat.add_le_add_left (by
     grind [Nat.cubeStep] : F _) _ R Schanuel.Cube.mem_grid.mp hx j
 variable (v : E' → Schanuel.Cube.Vec)
-def _root_.Function.cubePos (n : ℕ) (x : FnN E') := S i X T F x i ℝ n • v i
+def _root_.Function.cubePos (n : ℕ) (x : FnN E') := S i X T x.at_i ℝ n • v i
 def _root_.Function.extent := S i ‖v i‖
 lemma _root_.Schanuel.Cube.pos_add n x y : v.cubePos n B x y = v.cubePos n x + v.cubePos n y := by
   simp [Function.cubePos, add_div, add_smul, sum_add_distrib]
@@ -180,11 +180,10 @@ lemma _root_.Schanuel.Cube.L_pow : E «k» r.cubeL b = Q «k» := by
 lemma _root_.Schanuel.Cube.twice_L_le : 2 * r.cubeL b ≤ names := by
   rw [Schanuel.Cube.Batch.cubeN, Schanuel.Cube.Batch.side, mul_assoc]
   exact r.two_le.mul_le_mul_right.infer1
-lemma _root_.Schanuel.Cube.core_le : r.cubeCore b ≤ names := Nat.sub_le.infer2
 lemma _root_.Schanuel.Cube.core_L : r.cubeCore b + r.cubeL b = names := by
     grind [Schanuel.Cube.twice_L_le, Schanuel.Cube.Batch.cubeCore]
 lemma _root_.Schanuel.Cube.L_div_N : r.cubeL b / names = r.h := by
-  have : Schanuel.Cube.Batch.cubeN .. = r.n * r.cubeL b := mul_assoc.infer3
+  have : Schanuel.Cube.Batch.cubeN .. = r.n * r.cubeL.at_b := mul_assoc.infer3
   rw [this, Nat.cast_mul, div_mul_eq_div_div_swap,
     div_self <| by exact_mod_cast Nat.mul_pos r.pos b.pos |>.ne', one_div]
   rfl
@@ -433,14 +432,14 @@ abbrev _root_.Schanuel.Cube.Mesh := FnN I₁ → E'
 def _root_.Schanuel.Cube.Mesh.cubeMid (f g : Schanuel.Cube.Mesh ι «X») : Schanuel.Cube.Mesh ι
     «X» := ν x CAT.halfTime.cATChord F f x F g x
 def _root_.Nat.Smooth l (f : Schanuel.Cube.Mesh ι «X») g := ∀ «P» : Schanuel.Cube.Mesh .. → Prop, (J
-  Local y G Nat.cubeBox ι l «P» (f B · y)) → (R «u» v «P» «u» → «P» v → «P» F «u».cubeMid v) →
+  Local y G Nat.cubeBox ι l «P» (f B · y)) → (R «u» v «P» «u» → «P» v → «P» «u».cubeMid.at_v) →
   «P» g
 variable [MetricSpace I₁] {r b I₁} (v : ι → Schanuel.Cube.Vec) (r₁ : Schanuel.Cube.Batch)
 def _root_.Function.cubeTol «C» h := h * B B M 2 «C» 2 M 4 v.extent
 def _root_.Function.Net (A : Schanuel.Cube.Batch.cubeBoundary ι r → I₁) :=
   R a b |Dist.dist F A a F A b - Dist.dist G r.refPos v a G r.refPos v b| ≤ r.h^3
 def _root_.Schanuel.Cube.Batch.cubeMark (r b : Schanuel.Cube.Batch) (x : FnN ι)
-    := r.cubeAnchor F b.n.cubeCell x
+    := r.cubeAnchor b.n.cubeCell.at_x
 lemma _root_.Schanuel.Cube.Batch.sq_le : μ r₁.h ≤ r₁.h := by
   apply r₁.hpos.le.pow_le_of_le_one r₁.h_le
   decide
@@ -468,7 +467,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   positivity
   let := Nat.cubeBox ι B m l
   let cell (x : FnN ι) := (b.n.cubeCell x · * b.n)
-  have er x (hx : x ∈ this) : r.refPos v G r.cubeMark b x = v.cubePos localVal F cell x
+  have er x (hx : x ∈ this) : r.refPos v r.cubeMark.at_b.at_x = v.cubePos localVal F cell x
   simp [Function.cubePos, cell, localVal, Schanuel.Cube.Batch.cubeN,
     P mul_div_mul_right b.pos_real.ne']
   apply Schanuel.Cube.ref_anchor
@@ -488,7 +487,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   have hy := Schanuel.Cube.mem_box.mpr hx
   have hx0 := Schanuel.Cube.mem_box.mpr ν j Nat.le_add_right .. R hx j
   apply hn.le_div_iff₀'.mp
-  have := h.bound G r.cubeMark b x G r.cubeMark b y
+  have := h.bound r.cubeMark.at_b.at_x r.cubeMark.at_b.at_y
   rw [er _ hx0, er _ hy, (by
     ext j
     by_cases e : j = i <;>
@@ -498,7 +497,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   apply dist_triangle4_right.infer2 eK A eK A |>.trans
   unfold Function.cubeTol
   linear_combination hf x hx0 + this + hf y hy + r.h*vlo +
-      (By.positivity: Z (T l ℝ / localVal)*r.h*B 1 M 4 F Function.extent v)
+      (By.positivity: Z (T l ℝ / localVal)*r.h*B 1 M 4 Function.extent.at_v)
   have move : R h i «P» B h G Nat.cubeStep i F h i → «P» h
   intro h «k» receipt g hg H
   let := Nat.cubeStep «k» F h «k»
@@ -552,7 +551,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   apply hr.le.le_mul_of_one_le_right
   linarith
   use .«mk» m hm hm2 g J W A r.cubeFar ht (names x hx i by
-    simpa using hg i x (Nat.le_succ_of_le <| Schanuel.Cube.mem_box.mp F hx.grid_unit_step i ·)) J J
+    simpa using hg i x (Nat.le_succ_of_le <| Schanuel.Cube.mem_box.mp hx.grid_unit_step.at_i ·)) J J
   intro x hx i
   have hx' : x ∈ this := Schanuel.Cube.mem_box.mpr ν j Schanuel.Cube.mem_box.mp hx j R
       Nat.le_add_right.infer2
@@ -565,13 +564,13 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
   rw [← congrArg F v.cubePos localVal e, Schanuel.Cube.pos_add, dist_self_add_right]
   refine Membership.mem.norm_pos v (Schanuel.Cube.mem_box.mpr k b.pos.mod_lt _ |>.le :
     this ∈ Nat.cubeBox ..) localVal R mul_le_mul_of_nonneg_right J nn
-  exact Trans.trans (Schanuel.Cube.cell_div_N r b) r.sq_le
+  exact Trans.trans (Schanuel.Cube.cell_div_N.at_r.at_b) r.sq_le
   refine abs_sub_le.infer3 R add_le_add abs_dist_sub_le.infer3
     (abs_sub_le.infer3 R add_le_add Res h <| abs_dist_sub_le.infer3 R ha _ hx') R
     le_sub_iff_add_le.mp J
   apply H (ν g Dist.dist F g x _ ≤ _) _ μ «u» v by
     intros
-    have := (names w w CAT.halfTime.dist_chord_le «u» x v x F A G r.cubeMark b x)
+    have := (names w w CAT.halfTime.dist_chord_le «u» x v x F A r.cubeMark.at_b.at_x)
     simp at this
     unfold Schanuel.Cube.Mesh.cubeMid
     linarith
@@ -693,7 +692,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have hzero : Filter.Tendsto id this _ := nhdsWithin_le_nhds
   have hi : tail t this t ∈ Set.Ioo 0 1 := Ioo_mem_nhdsGT zero_lt_one
   have chord {«p» q r s} hp hq hr hs {c} (hc : OVal c) (he : q - «p» = c • C s
-      r) : Dist.dist F H «p» F H q ≤ c * Dist.dist F H r F H s
+      r) : Dist.dist F H «p» F H q ≤ c * Dist.dist H.at_r H.at_s
   have hh z hz := hcon z hz r F interior_subset hr s F interior_subset hs
   have hq := hseg «p» F interior_subset hp q F interior_subset hq
   let z (t : ℝ) := (B t)⁻¹ • C «p» (t • r)

@@ -1,10 +1,10 @@
 import OAI.NumberTheory.Beal.WindowPrice.Recession
 noncomputable section
-section
-open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N} {«P» : A.Mux «K» «J» D N} {v κ «L»}
     {«S» : «P».Schedule v κ} {«T»} («R» : «S».Run «T» «L»)
+section
+open Classical
 abbrev _root_.Cone.Env.Mux.Schedule.Run.Random («k» : «L».ι) := P.Noise → Real.Seed F R.b «k».1
 abbrev _root_.Cone.Env.Mux.Schedule.Run.Data «k» := R «J» «X» × R.Random «k»
 local notation "μ" => S.Run «T» «L»
@@ -33,9 +33,9 @@ def _root_.Cone.Env.Mux.Schedule.Run.phase t «k» := R.z «k» i t / R.gauge i 
 def _root_.Cone.Env.Mux.Schedule.Run.sigCoeff (j : N.Fin) «k» := «L».red «k» W R.phase i fee
     j.castSucc Option.none «k».1
 variable («k»)
-def _root_.Cone.Env.Mux.Schedule.Run.sig x := μ R.live G «L».glob «k» F V P.win i x x
+def _root_.Cone.Env.Mux.Schedule.Run.sig x := μ R.live G «L».glob «k» F P.win.at_i.x x
 def _root_.Cone.Env.Mux.Schedule.Run.noiseCoeff j a «k» :=
-  «L».red «k» W R.phase i fee j F Option.some a «k».1 * «L».glob «k» V P.win i d
+  «L».red «k» W R.phase i fee j Option.some.at_a «k».1 * «L».glob «k» P.win.at_i.d
 def _root_.Cone.Env.Mux.Schedule.Run.noise (x : Real.Seed <| R.b «k».1) : «L».R «k» := «L».red «k» w
     R.σ x.value R.F
 def _root_.Cone.Env.Mux.Schedule.Run.sigMix (x : «J» → «X») :=
@@ -46,8 +46,8 @@ variable [FiniteNE «X»]
 def _root_.Cone.Env.Mux.Schedule.Run.bare : «J» → «L».series.Read R.onPage := ν s μ R.live F P.tap s
     |>.read ..
 variable [Fintype D]
-def _root_.Cone.Env.Mux.Schedule.Run.pageRead (f : D → N.Fin → FnR ℝ) s := R.bare s ⊔
-  Finset.univ.sup ν i Finset.univ.sup ν j if P.page i j = s then «L».view V P.win i cut .id 0 G f i
+def _root_.Cone.Env.Mux.Schedule.Run.pageRead (f : D → N.Fin → FnR ℝ) s := R.bare.at_s ⊔
+  Finset.univ.sup ν i Finset.univ.sup ν j if P.page i j = s then «L».view P.win.at_i.cut .id 0 G f i
   j |>.read F R.sig i
       else ⊥
 variable [Fintype «J»]
@@ -105,7 +105,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.val_sigCoeff : «L».Val G R.sigCoeff i
 def _root_.Cone.Env.Mux.Schedule.Run.val_noiseCoeff j a := (by
     simp [Cone.Env.Mux.curve, Cone.Env.Mux.Schedule.γ, Cone.Env.Mux.Schedule.Run.gap,
         Cone.Env.Mux.score, add_assoc] : (S.curve «T» i a).slope j = R.gap i fee j a + V P.win i
-            slope v κ) ▸ (R.val_phase ..).mul <| «L».val_glob V P.win i ne
+            slope v κ) ▸ (R.val_phase ..).mul <| «L».val_glob P.win.at_i.ne
 theorem _root_.Cone.Env.Mux.Schedule.Run.sig_typed : tail j «L».U A.Typed V P.win i cut.I <| R.sig i
     j := by
   refine .of_forall fun j x y h => J
@@ -225,7 +225,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.apart_block i a b (hne : b ≠ a) f : W
     «P».runFocus i a .id 0 f) <| R.nBlock «W» x₁ i b := by
   apply Ultrafilter.Series.World.has_sum
   intros
-  have := X «P».runFocus i b le
+  have := «P».runFocus.at_i.at_b.le
   refine this.has_res.mp J |>.2
   rw [FinPlace.ScaledModel.view, Cone.Sector.Probe.res_focus_apart.infer2 X «P».runFocus i a le this
       (P.win.infer1 |>.cut.partition_parts.apart a.property b.property By.grind)]
@@ -350,15 +350,14 @@ end
 variable {K₁}
 section
 open Topology Classical
-variable [NFld K₁] {«X»} {A : Cone.Env «X»} {«J» D N} {«P» : A.Mux K₁ «J» D N} {v κ} («S» :
-    «P».Schedule v κ)
-def _root_.Cone.Env.Mux.Schedule.path i : P.Piece i → N.Trajectory := ν a ⟨P.base i, S.h, S.pos,
-    if a.val = V P.win i cut.J then _ else N, by split; exact P.start_gt i |>.le; rfl,
+variable («S»)
+def _root_.Cone.Env.Mux.Schedule.path i : P.Piece i → N.Trajectory := ν a ⟨P.base.at_i, S.h, S.pos,
+    if a.val = P.win.at_i.cut.J then _ else N, by split; exact P.start_gt.at_i.le; rfl,
     (W a.val V P.win i cut.J W Fin.lastCases 0 F P.top i ·), By.simp⟩
 variable [Fintype D]
 def _root_.Cone.Env.Mux.Schedule.adjustment «T» := S i S a a.val.mass * ∫ r, X S.path i a reduction
   F S.γ i «T» r ∂Profile.logHaar
-variable [FiniteNE «X»] (v₁ : FinPlace K₁) (κ₁ δ «P») [Profiles] [Cone.Costs]
+variable [FiniteNE «X»] (v₁ : FinPlace «K») (κ₁ δ «P») [Profiles] [Cone.Costs]
 theorem _root_.Cone.Env.Mux.read_bounded s : E «M» ∀ «L» : FinPlace.ScaledModel v₁ κ₁, (P.read «L» δ
     s).cost ≤ Ultrafilter.asymptoticConst «L».U «M» := by
   have aux {Y a t} (h : a ≤ t) {«L» : FinPlace.ScaledModel v₁ κ₁} (f : «X» → Y) :
@@ -370,7 +369,7 @@ theorem _root_.Cone.Env.Mux.read_bounded s : E «M» ∀ «L» : FinPlace.Scaled
     tail t Filter.atTop ∀ «L» : FinPlace.ScaledModel v₁ κ₁, P.slot «L» δ i j ≤ Plane.readTap F
         Real.coneUp t ..
   obtain ⟨a, ha⟩ := P.band .. |>.window_lid 0 .. |>.bdd
-  filter_upwards [Filter.eventually_ge_atTop a] with t ht «L»
+  filter_upwards [Filter.eventually_ge_atTop.at_a] with t ht «L»
   refine P.win.infer1.read_le_tap_top «L» J |>.trans <| aux ht _
   intro r hr
   specialize ha r <| Band.mem_pos.infer1 hr
@@ -379,11 +378,11 @@ theorem _root_.Cone.Env.Mux.read_bounded s : E «M» ∀ «L» : FinPlace.Scaled
   let := P.tap s
   have : tail t Filter.atTop ∀ «L» : FinPlace.ScaledModel v₁ κ₁, this.read «L».series A ≤
       Plane.readTap
-      F Real.coneUp t k id
+      Real.coneUp.at_t k id
   induction this using WindowPrice.TapList.induct
   simp
   rename_i a
-  filter_upwards [Filter.eventually_ge_atTop a]
+  filter_upwards [Filter.eventually_ge_atTop.at_a]
   simp_all
   rename_i hs hr
   filter_upwards [hs, hr]
@@ -417,8 +416,7 @@ theorem _root_.WindowPrice.TapList.body_ask {Y} (f : K₁ → Y) h : «M».tapLi
   simp [Cone.PriceModel.tapListBody]
   rfl
 variable [Nonempty K₁] {ι} {«u» : Ultrafilter ι} (L₁ : «u».Series) (A₁) (b : WindowPrice.TapList
-    K₁) {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N} {«P» : A.Mux «K» «J» D N} {v κ «L»}
-        {«S» : «P».Schedule v κ} {«T»} («R» : «S».Run «T» «L»)
+    K₁)
 theorem _root_.WindowPrice.TapList.realizes : b.read L₁ A₁ |>.Realizes ν «k»
     Cone.PriceModel.tapListBody _ b := by
   induction b using WindowPrice.TapList.induct
@@ -443,7 +441,6 @@ theorem _root_.FinPlace.ScaledModel.Codes.mul : «L».Codes «k» M x x' M y y' 
 end
 theorem _root_.Cone.Env.Mux.Schedule.Run.codes_zero {«k»} : «L».Codes «k» 0 0 :=
     mk ZeroMemClass.zero_mem.infer1 By.simp
-variable [Fintype «J»] [Fintype D] (i)
 end
 section
 variable [Fintype «J»] [Fintype D] [FiniteNE «X»] [Profiles] [Bose]
@@ -590,8 +587,8 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   grind [Function.sensorListen, Nat.Curve.comp]
   exact Local j V Cone.Sector.integral_ready F hf j |>.sub V Cone.Sector.integral_ready F hg j
 variable [Fintype «J»] [FiniteNE «X»] [Profiles]
+    [Bose]
 
-variable [Bose]
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_lower :
     V R.pages Bool.true cost + R.noiseBase.cost + R.excess ≤ V R.transcript R.full cost := by
   have ear «u» {f} : _ → Real.Radial 0 G R.ear «u» f := Real.Radial.radial_listen F

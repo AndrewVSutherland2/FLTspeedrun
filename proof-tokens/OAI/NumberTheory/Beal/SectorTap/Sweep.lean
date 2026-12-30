@@ -138,11 +138,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michail Karatarakis
 -/
 def _root_.Int.bin : ℤ → ℕ := Int.rec id id
-def _root_.Real.sectorTapCharge s n := s + Real.log 2 + u F Int.bin n * Real.exp L s
+def _root_.Real.sectorTapCharge s n := s + Real.log 2 + u Int.bin.at_n * Real.exp L s
 theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype «X»] [Nonempty «X»] {«E»
     «J» a b s} (hab : a ≤ b) (hs : Z s) (z : «X» → ℂ) :
-        E.Typed «J» z → 𝔼 x, μ ‖z x‖ ≤ μ s.exp → let  : K₂ → «X» → ℤ := μ _ x ⌊ V z x re +
-        V z x im ⌋
+        E.Typed «J» z → 𝔼 x, μ ‖z x‖ ≤ μ s.exp → let  : K₂ → «X» → ℤ := μ _ x ⌊ z.at_x.re +
+        z.at_x.im ⌋
     (b.coneUp.readTap this : Ultrafilter.Series.Read «L» k «E») |>.Bound F a.coneUp.readTap this <|
         Ultrafilter.asymptoticConst «u» <| J.mass * C b a * B s 7 := by
   have auxLemma (z : ℂ) : Real.sectorTapCharge s ⌊z.re + z.im⌋ ≤ s + 5 + μ S z * (2 * Real.exp _^2)
@@ -196,7 +196,7 @@ theorem _root_.Matrix.Residual.value_eq_sum :
     r.value a σ y = S b (r.lo σ * B.map (σ ·)) a b * σ F y b := by
   simpa [Matrix.Residual.value, Matrix.mulVec, dotProduct, Matrix.mul_apply, Finset.sum_mul,
     Finset.mul_sum, mul_assoc] using Finset.sum_comm
-def _root_.Matrix.Residual.code := ⌊(r.value a σ y).re + (r.value a σ y).im⌋
+def _root_.Matrix.Residual.code := ⌊(r.value a σ y).re + r.value.at_a.at_σ.at_y.im⌋
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.WindowPrice.TestPrice «K» [Field «K»] where
@@ -229,7 +229,7 @@ theorem _root_.WindowPrice.TestPrice.Transfer.trans {ι'} {d : ι' → _} :
     D.Transfer c₁ → (Q i WindowPrice.TestPrice.Transfer F c₁ i d) →
     WindowPrice.TestPrice.Transfer D d := μ h h' ⟨names hf hg e h.le hf hg ν i h' i |>.le hf hg e⟩
 def _root_.WindowPrice.TestPrice.SameTaps (b b' : WindowPrice.TestPrice K₁) := ∀ {«X»} [Finite «X»]
-  [Nonempty «X»] {A : Cone.Env «X»} {t : A.Test K₁}, t.Taps → b.cost t = b'.cost t
+  [Nonempty «X»] {A : Cone.Env «X»} {t : A.Test K₁}, t.Taps → b.cost.at_t = b'.cost t
 variable [NumberField K₁] {v : FinPlace K₁} {κ} («L» : v.ScaledModel κ) {«X»} {A : Cone.Env «X»}
     («w» : A.Win K₁)
 def _root_.Cone.Env.Win.slope (v : FinPlace K₁) κ := κ * - Real.log F v.abv w.d

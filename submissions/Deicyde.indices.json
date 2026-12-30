@@ -1,0 +1,7 @@
+{
+  "submitter": "Deicyde",
+  "models": [
+    "GPT-6 (Codex)"
+  ],
+  "summary": "Build on #109 by sharing local index arguments, using cases on tensor objects and applying Mathlib’s Witt-vector truncation directly."
+}

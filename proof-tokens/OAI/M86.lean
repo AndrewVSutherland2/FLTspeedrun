@@ -104,7 +104,7 @@ structure _root_.Cone.Env «X» where
 def _root_.Cone.Rows.env : Cone.Env κ := receipt R₁.rel R₁ rfl
 instance [Nonempty κ] i : Nonempty <| R₁.α i := ⟨R₁.equiv Classical.arbitrary.infer1 i⟩
 instance [Finite κ] [Nonempty κ] i : Finite <| R₁.α i :=
-  .of_surjective _ <| Function.surjective_eval i |>.comp R₁.equiv.surjective
+  .of_surjective _ <| Function.surjective_eval.at_i.comp R₁.equiv.surjective
 
 variable (I : Cone.Sector)
 def _root_.Cone.Rows.atom «X» : Cone.Rows «X» := L Unit «X» I (Equiv.funUnique
@@ -273,11 +273,11 @@ def _root_.Function.Var.powerPriceExtend «X» («w» : J Q s ι ℝ) (f : «S»
 variable [Fintype «S»] [Fintype.Each ι] («R» : ι.Rig A «X») [FiniteNE «X»]
 def _root_.Gauss.Arena.vars «X» (a : Gauss.Arena A B₁) («w» : J Q s ι ℝ) :=
     PowerPrice.sig p a.x Function.Var.powerPriceExtend «X» «w» 0
-def _root_.Function.Rig.trial : Gauss.Trial A F ι.Var «X» «X» := ⟨R.env, R.tap, «S», Fin _, ν s
-    Real.coneUp <| R.top s, names s «k» x «k».powerPriceMark MvPolynomial.X s *
-    R.signal MvPolynomial.C F PowerPrice.sig MvPolynomial.X .. ^ k.val, R.separates, k mk G .«mk» 0
+def _root_.Function.Rig.trial : Gauss.Trial A F ι.Var «X» «X» := .«mk» R.env R.tap «S» F Fin _ (ν s
+    Real.coneUp <| R.top s) (names s «k» x «k».powerPriceMark MvPolynomial.X s *
+    R.signal MvPolynomial.C F PowerPrice.sig MvPolynomial.X .. ^ k.val) R.separates (k mk G .«mk» 0
         Nat.card_pos by
-    simp [Fin.powerPriceMark], by
+    simp [Fin.powerPriceMark]) <| by
     intro s «k» x
     apply MulMemClass.mul_mem
     unfold Fin.powerPriceMark
@@ -286,7 +286,7 @@ def _root_.Function.Rig.trial : Gauss.Trial A F ι.Var «X» «X» := ⟨R.env, 
     exact Gauss.intPoly_X.infer1
     apply pow_mem
     exact sum_mem Local i MulMemClass.mul_mem Gauss.intPoly_X.infer1 p Gauss.intPoly_C R.integral s
-        i x⟩
+        i x
 lemma _root_.Function.Rig.trial_scale g : V R.scale g trial = R.trial.scale g := by
   simp [Function.Rig.trial, Function.Rig.scale, Cone.up_mul]
   rfl
@@ -377,11 +377,11 @@ attribute [simp] Cone.Env.local_fst Cone.Env.local_snd Cone.Rows.env_atom Cone.R
 lemma _root_.Function.charges_zero m α b ε (s : S₁) :
     K Function.powerPriceCharges m α b ε s 0 := by simp [Function.powerPriceCharges]
 def _root_.PowerPrice.signed (z : _ → ℂ) (d : _ → Bool) (j : ι₁.Var
-    κ) := if d j then -z j else z j
+    κ) := if d j then -z.at_j else z j
 def _root_.Real.powerPriceRadius (ρ : J Q s ι₁ ℝ) m α b :=
-  Function.Var.powerPriceExtend κ (μ s i α + ρ s i) tail W Function.powerPriceCharges m α b b
+  Function.Var.powerPriceExtend κ (μ s i α + ρ.at_s.at_i) tail W Function.powerPriceCharges m α b b
 def _root_.Real.powerPriceWt b s i := «Q» s i / b
-def _root_.Real.powerPriceShift κ α (ρ : J Q s ι₁ ℝ) s i := «Q» s i + κ * B α G ρ s i
+def _root_.Real.powerPriceShift κ α (ρ : J Q s ι₁ ℝ) s i := «Q».at_s.at_i + κ * B α ρ.at_s.at_i
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -391,7 +391,7 @@ open Classical
 variable {«L»} {«X» Y : Type} [Finite «X»] (b : Cone.PriceModel.Body «L» «X») {«V» :
     ExtendedRiemannHypothesis.View Plane «X»} (f : «X» → Y)
 def _root_.Cone.PriceModel.Body.Encodes := E «V» b + «L».bodyView «V» ≤ b ∧ R x x' (Q
-  a V.rel a x x') → f x = f x'
+  a V.rel a x x') → f.at_x = f x'
 def _root_.Cone.PriceModel.Body.Sep := b.Encodes id
 variable {g : «X» → κ} {b f}
 theorem _root_.Cone.PriceModel.Body.Encodes.mono : b.Encodes f → (R x x' f x = f x' → g x = g x')
@@ -447,8 +447,8 @@ theorem _root_.Cone.PriceModel.Body.Sep.prod {c : «L».Body Y} («k» : c.Sep) 
 end
 theorem _root_.Cone.PriceModel.Body.sep_pi [B] {Y : TyOn κ} [Finite.Each Y] {b : Q i
     «L».Body _} (h : Q i b i |>.Sep) : (S i V b i comap fun x : Q i Y i => x i).Sep := by
-  have e i : (S j V b j comap fun x : Q i _ => x j).Encodes _
-  rw [← Finset.add_sum_erase.infer2 <| Finset.mem_univ i]
+  have e i : (S j b.at_j.comap fun x : Q i _ => x j).Encodes _
+  rw [← Finset.add_sum_erase.infer2 <| Finset.mem_univ.at_i]
   exact h.infer1.encodes_comap.infer1.add_right _
   choose «V» hb hV using e
   refine receipt F .join «V» J names x y r funext By.tauto
@@ -481,8 +481,8 @@ theorem _root_.Cone.Rows.backs_has r : V R.backs r Has tail Real.coneUp r <| id:
 theorem _root_.Cone.Rows.backs_separates r : R.backs r |>.Separates := cap ν h R.backs_has r
     h.infer1
 def _root_.Cone.Rows.base :=
-  S i Finset.flatWidth G Insert.insert 0 V R.tag i rear * Real.log w Nat.card R.α i
-def _root_.Cone.Rows.drift a := S i V R.tag i dot a * Real.log w Nat.card R.α i
+  S i Finset.flatWidth G Insert.insert 0 R.tag.at_i.rear * Real.log w Nat.card R.α i
+def _root_.Cone.Rows.drift a := S i R.tag.at_i.dot a * Real.log w Nat.card R.α i
 def _root_.Cone.Env.drift (A : Cone.Env «X») a := A.rows.drift a
 def _root_.Cone.PriceModel.Body.ord (b : Cone.PriceModel.Body «L» «X») := «L».price.real b.out.lay
     b.out.total
@@ -512,7 +512,7 @@ theorem _root_.Cone.PriceModel.Body.FrameLE.add_left a :
   simpa [add_assoc] using h.infer2 hs.add_right.infer1
 theorem _root_.Cone.PriceModel.Body.FrameLE.add_right a : b+a
     |>.FrameLE B c a d := by
-  grind [h.add_left a]
+  grind [h.add_left.at_a]
 theorem _root_.Cone.PriceModel.Body.FrameLE.comap (f : κ → «X») :
     b.comap f |>.FrameLE F c.comap f d := by
   intro «Z» _ _ g s hs
@@ -549,11 +549,11 @@ def _root_.Cone.PriceModel.Body.batch {n} (s : Finset <| Fin n → «X») : «L�
     S i b.comap ν x x.val i
 open Classical
 variable {I}
+    [Fintype I]
 
-variable [Fintype I]
 theorem _root_.Cone.Fam.Sim.tpi [CommRing κ] {«R»} {t «u» : I → Cone.Fam κ «X»} (h : Q
     i t i |>.Sim «R» <| «u» i) : t.famTpi.Sim «R» «u».famTpi := by
-  let (i : I) := Fintype.ofFinite V t i idx
+  let (i : I) := Fintype.ofFinite t.at_i.idx
   simp  [Cone.Fam.sim_iff] at h ⊢
   let mk f hf := Classical.axiomOfChoice h
   let a i («p» : t.famTpi.idx × «u».famTpi.idx) := («p».1 i, «p».2 i)
@@ -574,7 +574,7 @@ theorem _root_.Cone.PriceModel.Body.gen_sum {«L»} {b : I → Cone.PriceModel.B
     let i := hn.choice
     rw [Fintype.sum_eq_add_sum_subtype_ne]
     let localVal' := {j // j ≠ i}
-    let := t i K tmul Function.famTpi fun j : localVal' => t j
+    let := t.at_i K tmul Function.famTpi fun j : localVal' => t j
     have : t.famTpi.Sim «L».int this ∧ _
     apply Equiv.sim_equiv Equiv.piSplitAt.infer2
     intro a «p» q
@@ -586,7 +586,7 @@ theorem _root_.Cone.PriceModel.Body.gen_sum {«L»} {b : I → Cone.PriceModel.B
     exact h.1
     exact h.2 mk j e
     exact μ x «p» Fintype.prod_eq_mul_prod_subtype_ne ..
-    exact (h i K add ih.infer1 (he ▸ Fintype.card_subtype_lt <| not_not.mpr rfl)
+    exact (h.at_i K add ih.infer1 (he ▸ Fintype.card_subtype_lt <| not_not.mpr rfl)
       (I := localVal') (h ·) rfl).change this.2 this.1
 abbrev _root_.Cone.Fam.batch [CommMonoid κ] (t : Cone.Fam κ «X») {n} (s : Finset <| Fin n → «X»)
     : Cone.Fam κ s := Function.famTpi ν i t.comap ν x x.val i
@@ -618,7 +618,7 @@ theorem _root_.LE.le.antitone_of_convex_bdd {f : FnR ℝ} : Set.univ.ConvexOn �
   have := by
     apply ge_of_tendsto <|
       (P Filter.tendsto_atTop_add_const_right Filter.tendsto_id).const_div_atTop («M» - _)
-    filter_upwards [hM, Filter.eventually_gt_atTop y] with z hz hyz
+    filter_upwards [hM, Filter.eventually_gt_atTop.at_y] with z hz hyz
     exact hf.slope_mono_adjacent trivial trivial h hyz R div_le_div_of_nonneg_right eK
         hz.sub_le_sub_right F sub_nonneg.mpr hyz.le
   grind [div_le_iff₀ <| sub_pos.mpr h]
@@ -1093,8 +1093,9 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] : b₀.Slide r b₁ bm → r ∈
   induction hs with
   | refl b =>
     let  (a : Plane) := fee a a
-    refine ⟨_,inferInstance,b.out.lay.map this,b.out.coeff, 1,1,J,J,J, Layout.pure_const
-        ..,Layout.pure_const.infer2,By.simp⟩
+    refine L _ inferInstance F b.out.lay.map this L b.out.coeff 1 1 L J J ?_ receipt
+        (Layout.pure_const
+        ..) Layout.pure_const.infer2 By.simp
     all_goals simpa [Layout.map_comp.infer3.symm, Function.comp_def, this, add_smul.infer3.symm,show
         J S x Plane x = id from rfl] using b.out_gen
   | add _ _ ih₁ ih₂ =>
@@ -1102,8 +1103,9 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] : b₀.Slide r b₁ bm → r ∈
         ih₁
     let receipt «J» _ receipt D' um' receipt d₀' d₁' receipt g₀' g₁' receipt gm' h₀' mk h₁' receipt
         n₀' n₁' h' := ih₂
-    refine ⟨_,inferInstance,_, ν x Function.tensorTmul F um x <| um' x, _,_,J,J,J,h₀.tmul
-      h₀',h₁.tmul h₁', J⟩
+    refine L _ inferInstance _ L (ν x Function.tensorTmul F um x <| um' x) _ _ L J J ?_ receipt
+        F h₀.tmul
+      h₀' F h₁.tmul h₁' J
     all_goals simp [Pi.mul_def,mul_mul_mul_comm]
     exact g₀.add g₀'
     exact g₁.add g₁'
@@ -1117,7 +1119,7 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] : b₀.Slide r b₁ bm → r ∈
   | shift _ a «p» ih =>
     let receipt I _ receipt D um receipt d₀ d₁ receipt g₀ g₁ receipt gm h₀ mk h₁ h := ih
     let  (x : Plane × Plane) := fee B x.1 a B x.2 «p»
-    refine ⟨I,inferInstance,_,um,d₀,d₁,J,J,J,h₀.map this,h₁.map this,h⟩
+    refine L I inferInstance _ L um d₀ d₁ L J J ?_ receipt F h₀.map this F h₁.map this h
     simpa [Cone.PriceModel.Body.shift, Cone.Fam.map, Layout.map_comp.infer3.symm,
         Function.comp_def] using
         g₀.map.infer1
@@ -1243,7 +1245,6 @@ theorem _root_.Cone.PriceModel.Body.Holds.right d : Cone.PriceModel.Body.Holds B
 theorem _root_.Cone.PriceModel.Body.Holds.comap (f : Y → «X») : Cone.PriceModel.Body.Holds F
     b.comap f <| c.comap f := by
   rw [Cone.PriceModel.Body.Holds,Cone.PriceModel.Body.comap_add.infer3.symm,h.eq]
-
 end
 variable [Finite «X»] {g g' : «X» → κ}
 theorem _root_.Cone.Proof.holds_view {«V» : ExtendedRiemannHypothesis.View Plane «X»} :
@@ -1331,7 +1332,7 @@ theorem _root_.Finset.Nonempty.ord_taps_le [Finite Y] «T» : (b + «L».bodyTap
       rw [add_right_comm]
       exact hb.prod hc |>.add_right _
   simp only [Plane.tap_atSite, add_assoc , Cone.PriceModel.Body.comap_add.infer3.symm, ka.eq] at j
-  have  := Cone.Proof.slide_ord F X V Cone.PriceModel.Body.Slide.refl s shift 0 C e «p» add w .refl
+  have  := Cone.Proof.slide_ord F X Cone.PriceModel.Body.Slide.refl.at_s.shift 0 C e «p» add w .refl
       v.comap Prod.snd mk By.positivity hr1.le
   simp [↓«k» e Cone.Proof.holds_view.left.infer1, e, hr0.ne', «k» a ka.right.infer1] at this
   nlinarith [Cone.Costs.ord_mono hc p c.le_add «L».bodyTap e id]
@@ -1375,7 +1376,7 @@ theorem _root_.Cone.Proof.ord_backed_taps «S» r :
     (Cone.PriceModel.bodyTaps b «S» id |>.backed «R» r).ord =
       S i Finset.flatWidth («S» ∪ r.proofTail F R.tag i) * Real.log w Nat.card R.α i := by
   let «T» i := «S» ∪ r.proofTail F R.tag i
-  let c i := b.bodyTaps F «T» i (id : R.α i → _)
+  let c i := b.bodyTaps F «T» i (id : R.α.at_i → _)
   have ht i : «T» i |>.Nonempty := Cone.Proof.tail_ne.infer2 |>.mono Finset.subset_union_right
   rw [(by
     simp [Cone.PriceModel.Body.backed, Cone.Proof.taps_split «R».proofCoord (f:= id) μ x y
@@ -1914,10 +1915,10 @@ theorem _root_.Cone.Costs.cost_taps_le «T» (c : FnR κ) (hc : ∀ y : Finset �
   have hd : Z I.proofDiff «S» «T» r
   exact sub_nonneg.mpr p w Cone.Proof.width_mono Cone.Proof.tail_ne.infer2.mono
       Finset.subset_union_right By.grind
-  have : V X (b + _).backed «R» r batch s ord ≤ V b.backed.infer2.batch s ord + I.proofDiff «S» «T»
+  have : V X (b + _).backed «R» r batch s ord ≤ b.backed.infer2.batch.at_s.ord + I.proofDiff «S» «T»
       r *
           _
-  have aux c : n.proofPower B b c = n.proofPower b + n.proofPower c
+  have aux c : n.proofPower B b c = n.proofPower.at_b + n.proofPower c
   simp [Nat.proofPower, Finset.sum_add_distrib]
   have : P Cone.PriceModel.Body.Holds
   rw [Cone.PriceModel.Body.Holds, ← aux, Cone.PriceModel.Body.Holds.eq htap]

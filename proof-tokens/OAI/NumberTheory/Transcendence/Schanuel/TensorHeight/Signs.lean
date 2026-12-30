@@ -85,7 +85,7 @@ lemma _root_.Place.product_formula x : K ∑ᶠ v : μ, v.weight * Real.log F v.
     rw [Place.finprod_split <| by
       apply V Filter.eventually_cofinite.mp hx.eventually_one subset
       exact names v hv _ By.simp_all]
-    simp_rw [Place.abv_fin, Place.deg, FinPlace.abv_pow_deg]
+    simp_rw [Place.abv.eq_2, Place.deg.eq_2, FinPlace.abv_pow_deg]
     exact finprod_comp_equiv NumberField.FinitePlace.equivHeightOneSpectrum.symm (f := (· x)) ▸
       NumberField.prod_abs_eq_one hx : ∏ᶠ v : Place «K», v.abv x ^ v.deg = 1)
   rw [Real.log_finprod By.simp_all] at this
@@ -117,8 +117,9 @@ lemma _root_.Option.expect_place b (f : μ → ℝ) : 𝔼 σ , f F b.embPlace �
   subst b
   have : Finset.card {σ | v.base.embPlace σ = v} = v.deg
   cases v <;> rename_i «w»
-  simpa [Option.embPlace] using! «w».card_filter_mk_eq
-  simpa [Option.embPlace, Nat.PPlace.place, Subtype.ext_iff, Fintype.card_subtype] using!
+  simpa [Option.embPlace, Place.base] using! «w».card_filter_mk_eq
+  simpa [Option.embPlace, Place.base, Nat.PPlace.place, Subtype.ext_iff, Fintype.card_subtype]
+    using!
     Nat.PPlace.card_fiber ⟨«w», rfl⟩ «w».resPrime.val.PadicAlgCl
   rw [rfl.sum_congr (g := f v), Finset.sum_const, this, Place.weight]
   ring
@@ -164,8 +165,8 @@ lemma _root_.Place.base_surjective : Function.Surjective <| Place.base («K» :=
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«S» «X» Y : Type} [Fintype «X»] [Fintype Y] {«L» : Layout «S» «X»} {«M» : Layout «S» Y}
-    {a b}
+variable {«S» «X» : Type} [Fintype «X»] {«L» : Layout «S» «X»} {a b}
+
 theorem _root_.Layout.Pure.mask_pow [Field a] [Fintype «S»] (hm : «L».Pure b) n : ∃ («B»
     :
     Type) (_ : Fintype «B»), Fintype.card «B» ≤ u n ^ Fintype.card «X» ∧ ∃ c : «B» → a, ∃ mask :
@@ -179,9 +180,9 @@ theorem _root_.Layout.Pure.mask_pow [Field a] [Fintype «S»] (hm : «L».Pure b
   simp [h, Finset.prod_mul_distrib]
   exact .inl Res Finset.prod_comm
   let d (t : «X» → Fin u n) s := ∏ x, f s x ^ V t x val
-  let hit z : Set.range d := ⟨g z, z.wordType, by
+  let hit z : Set.range d := receipt F g z z.wordType by
     funext s
-    simpa [d, Function.wordType, Nat.card_eq_fintype_card] using Fintype.prod_fiberwise' z F f s⟩
+    simpa [d, Function.wordType, Nat.card_eq_fintype_card] using Fintype.prod_fiberwise' z F f s
   let mask i z : ℤ := (W i F hit z 1)
   refine ⟨Set.range d, inferInstance, J, ν i r ^ n * ∏ s, i.val s, mask, E z, E i, By.grind⟩
   simpa using Fintype.card_range_le d
@@ -274,7 +275,7 @@ theorem _root_.TensorHeight.LocalIndex.LocalBound.arch_iff σ :
       NumberField.InfinitePlace.norm_embedding_eq, finsum_eq_sum_of_fintype]
 section
 variable (h : TensorHeight.LocalIndex.LocalBound t v a)
-include h
+
 def _root_.TensorHeight.LocalIndex.LocalBound.neg : t.LocalBound J M v a := by
   cases t with
   | inl
@@ -494,7 +495,7 @@ structure _root_.TensorHeight.WeightedPrices «K» «S» [Field «K»] (I : Type
   nonneg : Q i Z slope i
 variable {I : Type «u»} («P» : TensorHeight.WeightedPrices «K» «S» I)
 def _root_.TensorHeight.WeightedPrices.within : FnR I → TensorHeight.WeightTest «K» «S» :=
-    names b x j Q i P.price i x + P.slope i * j ≤ b i
+    names b x j Q i P.price i x + P.slope.at_i * j ≤ b i
 def _root_.TensorHeight.WeightedPrices.PowerBound x a (b : FnR I) := tail x → ∃ («X» : Type) (_ :
   Fintype «X») («L» : Layout ..) (v : «X» → «K»), TensorPrice.Obj.Res V «L».rawOf v obj x ∧ E d Q n
   TensorHeight.WeightTest.LocalExpansion F «L».pow n F n.tpow v M n a G Nat.tensorHeightCharge d n F
@@ -521,15 +522,15 @@ lemma _root_.TensorHeight.WeightedPrices.PowerBound.mul : «P».PowerBound x a b
   simp  [Nat.tensorHeightCharge,add_mul,mul_add]
   let l := «L».rawOf v
   let := «M».rawOf z
-  have ne : V l.prod.infer1.power n obj ≠ 0
-  simpa using pow_ne_zero n <| r.mul s |>.ne hn
+  have ne : l.prod.infer1.power.at_n.obj ≠ 0
+  simpa using pow_ne_zero n <| r.mul.at_s.ne hn
   let receipt e he eq := ne.iso_of (by
       simp [mul_pow] : V V l.prod this power n obj = V V l.power n prod F this.power n obj)
   rw [show p w n.tpow v.tensorTmul z from funext eq]
   refine TensorHeight.WeightTest.LocalExpansion.prod F g n F h n J |>.comap e he
   intro x j y «k» hx hy _ i
   simp
-  linarith [hx i, hy i, P.price i |>.mul_le x y]
+  linarith [hx i, hy i, P.price.at_i.mul_le x y]
 lemma _root_.Function.IntegralEntries.of_fits : «σ».IntegralEntries → (Q t
     TensorHeight.LocalIndex.LocalBound t «σ» a) → «P».PowerBound V «L».rawOf «σ» obj a J F P.price X
     Layout.rawOf «L» «σ» obj := by
@@ -543,7 +544,7 @@ lemma _root_.Function.IntegralEntries.of_fits : «σ».IntegralEntries → (Q t
       _) ν t by simpa using TensorHeight.LocalIndex.LocalBound.pi (Y := n.Fin) k g t
   intro i
   simp
-  change P.price i (Layout.rawOf.infer2.power n).obj ≤ _
+  change P.price i Layout.rawOf.infer2.power.at_n.obj ≤ _
   simp
 lemma _root_.TensorHeight.WeightedPrices.PowerBound.one : «P».PowerBound 1 0 k 0 := by
   apply (Function.IntegralEntries.of_fits F Function.const.infer1 isIntegral_one receipt
@@ -1176,7 +1177,7 @@ theorem _root_.Filter.Eventually.gaugeScaled (hl : tail v Filter.cofinite K l v)
     have hlog : Real.log F FractionalIdeal.absNorm I.val = -(d * l.away.gaugeMean)
     let : Arith.FracIdeal «K» →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp
         FractionalIdeal.absNorm
-    have hg v : this F f v = (Real.exp <| l v)⁻¹ ^ v.deg
+    have hg v : this F f v = (Real.exp <| l.at_v)⁻¹ ^ v.deg
     change T eK FractionalIdeal.absNorm ℝ = _
     rw [map_zpow₀, FractionalIdeal.coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast, ←
         v.step_pow_deg,
@@ -1244,7 +1245,7 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K» : Type*} [NFld «K»] {ι : Type*} (v : Place «K») (x : ι → «K»)
-def _root_.Place.abvMax := ⨆ i, v.abv F x i
+def _root_.Place.abvMax := ⨆ i, v.abv x.at_i
 variable {x}
 lemma _root_.Place.le_abvMax (hx : Set.range x |>.Finite) i : v.abv F x i ≤ v.abvMax x :=
   le_ciSup (show BddAbove p Set.range v.abv ∘ x by

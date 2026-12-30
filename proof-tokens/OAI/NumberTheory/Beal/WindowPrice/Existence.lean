@@ -25,7 +25,7 @@ def _root_.Mean.mean_transfer : V p.testPriceMean b Transfer b := by
   obtain := aux hf
   obtain := aux hg
   grind [p.mono]
-include h in
+
 def _root_.WindowPrice.TestPrice.mean_at := V p.mean_transfer h trans h
 end
 local notation "μ" => WindowPrice.TestPrice.mean_at.infer1 receipt FinPlace.ScaledModel.testPrice_at
@@ -57,7 +57,7 @@ def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g := L v s M v.place.wei
         v₀ g).testPrice.cost t.discount κ F X «Z».poolFrozen v₀ g testPrice.cost t
 end
 variable {D} [Fintype D] («P» : A.Mux «K» Unit
-  D 1) [Cone.Costs] [Bose] [Profiles] (hs : «S».Valid) {t} (m : «P».Match t)
+  D 1) [Cone.Costs] [Bose] [Profiles]
 local notation "names" => «P».covary e _ S.arena rfl receipt «k» S.generic_lab
 lemma _root_.WindowPrice.Pool.stretch g δ : V P.stretch g cost F Z.coldLab v₀ δ = g.val * P.cost G
     «Z».poolFrozen v₀ g δ := by
@@ -194,14 +194,14 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
           <| Finset.sup_le Local i J
       split
       subst s
-      rw [Cone.Env.Mux.slot, auxLemma]
+      simp only [Cone.Env.Mux.slot, Function.at_i, Function.at_j, auxLemma]
       exact le_rfl.le_sup_of_le F Finset.mem_univ «F».1
       simp
       obtain ⟨⟨j,f⟩, rfl⟩ := Cone.Env.Mux.line i |>.surjective s
       refine Finset.le_sup_of_le (Finset.mem_univ mk i f)
         <| Finset.le_sup_of_le F Finset.mem_univ j J
-      rw [ite_eq_left <| by rfl, Cone.Env.Mux.slot, auxLemma]
-      rfl
+      rw [ite_eq_left <| by rfl]
+      simp only [Cone.Env.Mux.slot, Function.at_i, Function.at_j, auxLemma] <;> rfl
       have h0 {v κ} («L» : FinPlace.ScaledModel v κ) := hgrid «L» 0
       simp only [Pi.zero_apply, Pi.zero_def.symm] at h0
       have := Z.sheet Res P.grid hs v₀  (m.win.infer1 hc ·.1) hk |>.trans
@@ -215,7 +215,9 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         apply LE.le.cost_mono
         rw [← Cone.Env.Test.scale_one <| t.discount κ, m.read]
         conv_lhs => arg 1; rw [← «P».solo_scale_one]
-        conv_lhs => simp [Cone.Env.Mux.read, Cone.Env.Mux.slot, Cone.Env.Mux.band]
+        conv_lhs =>
+          simp [Cone.Env.Mux.read, Cone.Env.Mux.slot, Cone.Env.Mux.band,
+            Function.at_i, Function.at_j]
         simp only [  Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul]
         refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top this _ μ r
             hr J
@@ -276,7 +278,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
           this.testTap a J
       refine sub_le_iff_le_add'.mpr (hb.le eK .cost G .add eK .cost eK .const ν «L»
           «L».testPrice_le_of_ub J)
-      simp [Cone.Env.Tap.read, ha, Ultrafilter.Series.Read.tapMod_exact, Beal.Cut.tapMod_ne_zero]
+      simp [Cone.Env.Tap.read, ha, Beal.Cut.tapMod, NeZero.ne]
       exact (hu J k (u n).modO.toAddMonoidHom F .of_forall hn k Nat.modO _
           |>.toAddMonoidHom).sup_left _
       refine .of_forall ν n hx.lt_of_le_of_lt W hb.le F .cost _ F .cost _ ν «L» «L».testPrice_le J

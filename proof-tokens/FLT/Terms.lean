@@ -5,7 +5,24 @@ import Mathlib
 namespace Function
 def ArgFamily (α : Sort _) := α → Sort _
 variable {α : Sort _} {β : ArgFamily α}
-abbrev infer1 (f : ∀ x, β x) {x} := f x
+    (fn : ∀ x, β x)
+abbrev infer1 {x} := fn x
+-- Apply a function to the indicated local variable, supplied at the call site.
+-- For example f.at_i is f i, and f.at_i.at_j is f i j.
+abbrev at_i (value : α := by exact i) := fn value
+abbrev at_j (value : α := by exact j) := fn value
+abbrev at_x (value : α := by exact x) := fn value
+abbrev at_a (value : α := by exact a) := fn value
+abbrev at_v (value : α := by exact v) := fn value
+abbrev at_s (value : α := by exact s) := fn value
+abbrev at_t (value : α := by exact t) := fn value
+abbrev at_n (value : α := by exact n) := fn value
+abbrev at_b (value : α := by exact b) := fn value
+abbrev at_σ (value : α := by exact σ) := fn value
+abbrev at_y (value : α := by exact y) := fn value
+abbrev at_z (value : α := by exact z) := fn value
+abbrev at_r (value : α := by exact r) := fn value
+abbrev at_m (value : α := by exact m) := fn value
 def ArgFamily2 (β : ArgFamily α) := ∀ x, β x → Sort _
 variable {γ : ArgFamily2 β}
 abbrev infer2 (f : ∀ x y, γ x y) {x y} := f x y

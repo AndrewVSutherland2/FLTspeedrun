@@ -68,7 +68,7 @@ def _root_.AbsoluteValue.FlexPrice.pow_expand [Fintype I] («T» : μ) n : Nat.t
 abbrev _root_.Function.flexPriceFiber (a : I → Fin u n) := {f // Function.wordType f = a}
 variable [Finite «X»] [Fintype I] («p»)
 def _root_.AbsoluteValue.FlexPrice.pot «w» («L» : Layout ..) («T» : μ) a := Real.soft «w» fun f :
-  Function.flexPriceFiber a => p.val F «L».pow n <| Function.flexPriceWord «T» f.val
+  Function.flexPriceFiber.at_a => p.val F «L».pow n <| Function.flexPriceWord «T» f.val
 lemma _root_.AbsoluteValue.FlexPrice.soft_expand «w» «L» («T» : μ) n :
     n • «w».soft (p.val «L» <| «T» ·) =
       Real.soft «w» fun a : I → Fin u n => AbsoluteValue.FlexPrice.pot «p» «w» «L» «T» a := by
@@ -112,7 +112,7 @@ lemma _root_.AbsoluteValue.FlexPrice.Crude.fold_of_shared {«p» : v.FlexPrice �
   rw [p.val_tpow.infer3.symm, AbsoluteValue.FlexPrice.pow_expand,
       ← Fintype.sum_fiberwise Function.wordType,
       AbsoluteValue.FlexPrice.soft_expand]
-  have hL := «L».supp_pow n R hL
+  have hL := «L».supp_pow.at_n R hL
   refine h hL _ ν a le_trans (J) G hw.le_soft _ a
   cases isEmpty_or_nonempty a.flexPriceFiber
   simp
@@ -158,7 +158,7 @@ lemma _root_.AbsoluteValue.FlexPrice.le_block_of_shared (hs : s.Nonempty) (hw : 
   intro a ha i j x y r hx hy
   simp [D, Finset.prod_eq_zero_iff] at hx hy
   exact funext ν «k» P P G hb a ha F r «k» F hx «k» <| hy «k»
-  have := «L».supp_pow n R hL
+  have := «L».supp_pow.at_n R hL
   choose e he using J S g a.flexPriceFiber w Eq.perm_of_wordType_eq g.property.trans
       hn.choice.property.symm
   let g := fun i (x : n.Fin → «X») => x ∘ e i
@@ -233,7 +233,7 @@ lemma _root_.Set.dualBoundZero (A : Set names) c b : Real.DualBound A c b 0 := b
   exact receipt ∅ (by simpa using By.positivity) By.simp_all
 def _root_.Set.Tests.ticket : c.DualBound A b V «L».rawOf t obj := by
   intro Y fy «M» s he
-  by_cases z : K V «M».rawOf s obj
+  by_cases z : K «M».rawOf.at_s.obj
   exact A.dualBoundZero.infer3 «M» s z
   let receipt e hl hv := z.iso_of he
   change Q y s y = t.infer1 at hv
@@ -312,14 +312,15 @@ lemma _root_.TensorPrice.Obj.Light.one : T 1 names |>.Light 0 := by
 lemma _root_.TensorPrice.Obj.Light.mul (h : x₁.Light a) (g : y.Light b) : x₁*y K Light a+b := by
   obtain ⟨r,rfl,d,hd,«u»⟩ := h
   obtain ⟨s,rfl,e,he,v⟩ := g
-  use r.prod s, rfl, d*e, hd.mul_ne_zero he
+  use r.prod.at_s, rfl, d*e, hd.mul_ne_zero he
   intro mk i j
   have := Nonempty.intro i
   have := Nonempty.intro j
   simpa [Tensor.bits_prod, add_sub_add_comm, mul_mul_mul_comm] using w «u».infer1.mul v j
 open NumberField in
 lemma _root_.TensorPrice.Obj.exists_light (x : names) : E a Z a ∧ x.Light a := by
-  obtain ⟨r,rfl⟩ := x.exists_rep
+  cases x
+  rename_i r
   by_cases NumberField «K»
   swap
   use 0, le_rfl, r, rfl, 1, one_ne_zero, By.tauto
@@ -341,7 +342,7 @@ lemma _root_.Real.DualBound.mul {A «B» «p» q} : Real.DualBound A B c a «p»
       (h : ∀ f : «X» → «K», X x₁ F Real.ShortEntry B c a f →
         (J Local «w» «W» K S x₁ f x₁ * «w» x₁) → K
           S x₁ f x₁ * t x₁)
-      (r : TensorPrice.Raw «K» «S») [Fintype r.X] (hr : r.obj.Light a)
+      (r : TensorPrice.Raw «K» «S») [Fintype r.X] (hr : r.obj.Light.at_a)
       (f : «X» → r.X → «K») (hf : R i j c.ShortEntry G f i j)
       (hw : J Local «w» «W» K S i S j f i j * M F «w» i F r.val j) :
       K S i S j f i j * M F t i F r.val j := by
@@ -351,7 +352,7 @@ lemma _root_.Real.DualBound.mul {A «B» «p» q} : Real.DualBound A B c a «p»
     intro
     simpa [e'.bits_congr,hv] using hg.infer1
     let «F» i := S j f i j * M d F r.val j
-    have eq («w» : «X» → «K») : S i «F» i * «w» i = d * S i S j f i j * («w» i * r.val j)
+    have eq («w» : «X» → «K») : S i «F» i * «w» i = d * S i S j f i j * («w» i * r.val.at_j)
     simp [«F», Finset.mul_sum, mul_comm, mul_left_comm]
     apply mul_eq_zero.mp.infer1.resolve_left hd
     rw [← eq]
@@ -369,9 +370,10 @@ lemma _root_.Real.DualBound.mul {A «B» «p» q} : Real.DualBound A B c a «p»
     rfl
     simp_all
   intro h g ha hb
-  obtain ⟨r,rfl⟩ := x₁.exists_rep
-  obtain ⟨s,rfl⟩ := y.exists_rep
-
+  cases x₁
+  rename_i r
+  cases y
+  rename_i s
 
   let L U hu hm H := V h rfl
   let L «V» hv hn «G» := P g _ rfl
@@ -456,7 +458,8 @@ lemma _root_.Layout.of_sum [Finite «X»] «L» t [Fintype S'] («w» : S' → �
 lemma _root_.Set.Live.complete {«V» : Set names} : «V».Live → «V».Packets.Complete := by
   intro receipt x hx z
   intro m hm y
-  obtain ⟨r,rfl⟩ := y.exists_rep
+  cases y
+  rename_i r
 
   refine receipt _ G add_nonneg Tensor.bits_nonneg.infer1 le_rfl r.lay.of_sum r.val (μ i j W j i 1)
       r.val By.simp ν i hm.atom receipt _ hx.pow_mem_pow Ne.resPure z.pow_ne_zero.infer1 L
@@ -481,7 +484,7 @@ lemma _root_.Real.DualBound.word_unmap {A : TensorPrice.Alpha «K» S'} {m c b} 
   let mk hm hz := Finset.mem_filter.mp hwi
   let x₁ := V «L».rawOf «w» obj
   have : tail x₁ := TensorPrice.Raw.obj_ne.mpr hz
-  have go n y (hy : y ∈ A.Words n) : y ∣ f.objMap x₁ → g.objMap y ∈ Set.Words F A.pre f n
+  have go n y (hy : y ∈ A.Words.at_n) : y ∣ f.objMap x₁ → g.objMap y ∈ Set.Words F A.pre f n
   apply hy.word_induction ..
   simpa using TensorPrice.word_one
   intro n z hn hz dvd
@@ -572,10 +575,10 @@ lemma _root_.Function.Compatible.exists_total [Tensor.Tropical.SupDistrib A] (hR
     clear ha
     intro c hc hn t ht
     have := (@hn.total _ _ _ · · _)
-    refine ⟨_, mk J J, k le_sSup⟩
+    refine receipt _ (mk J J) k le_sSup
     constructor
     all_goals grind [Function.Compatible, Function.catalytic, binary_relation_sSup_iff,
-      Pi.le_def]) _ ⟨hR, ha⟩
+      Pi.le_def]) _ mk hR ha
   have m {x y z} : s (x ⊔ y) z ↔ s x z ∧ s y z
   grind [Function.Compatible, sup_le_iff]
   let t a b x y := E c R d z s M M c d (M y a ⊔ M x b) z → s M M c d M x a z
@@ -608,7 +611,7 @@ lemma _root_.Function.Compatible.exists_total [Tensor.Tropical.SupDistrib A] (hR
   let receipt x y mk e r := hd f f'
   let mk a' h := r.infer1 i <| .inl j'
   let mk z q := r.infer1 G @i x y <| .inr mk a' by simpa using h
-  exact hs.infer2 e ⟨x * z, by simpa [hS.refl] using q 1 M y M x z⟩
+  exact hs.infer2 e mk M x z by simpa [hS.refl] using q 1 M y M x z
   use s, ⟨mk hS ν h or_self_iff.1 w n j h, μ a b n ⟨a ⊔ b, By.simp_all⟩⟩, hr, fun x y f g => hs x
       y f mk 1 hS.mul_right 1 g
 lemma _root_.Tensor.Tropical.le_of_amortized {x y} (c : ℝ) (h : ∀ n : ℕ, OVal n → n * x ≤ n * y +
@@ -642,7 +645,7 @@ lemma _root_.Function.TotalOrder.normalize (hn : ¬ R₁ «u» 1) : E v R₁.IsP
     ⟨_, μ a ha ha 1 Nat.one_pos _ hhi⟩ G lower hpos h, ν h le_div_iff₀' F Nat.cast_pos.mpr hpos G
     csSup_le ⟨_, lower Nat.one_pos hlo⟩ μ a ha ha n hpos m h⟩
   choose v hv using auxLemma
-  have mono {x y} (h : R₁ x y) : v x ≤ v y
+  have mono {x y} (h : R₁.at_x.at_y) : v x ≤ v y
   apply Tensor.Tropical.le_of_amortized 1
   intro n
   obtain ⟨m, hl, hr⟩ := hR.bracket hu _
@@ -695,8 +698,8 @@ theorem _root_.Function.Compatible.extend {«u» «L» U c} [Tensor.Tropical.Sup
     exact h G pl hx n G hC.mul_upper G pu hy n G pu hc «k»
         <| hk n) <| by
     intro x y a b ⟨«p», q, hx, hy, hqp⟩ receipt r s receipt ha hb hsr
-    use x * a, y * a ⊔ x * b, ⟨_, _, hC.mul hx ha, hC.sup G hC.mul_upper hy F hC.upper ha
-      <| hC.mul_upper F hC.upper hx hb, By.grind⟩
+    use x * a, y * a ⊔ x * b, L _ _ G hC.mul hx ha mk (hC.sup G hC.mul_upper hy F hC.upper ha
+      <| hC.mul_upper F hC.upper hx hb) By.grind
     grind [Function.Compatible, Function.Compatible.mul_left, le_sup_left, le_sup_right]
   have g : «S».Consistent «L» U
   intro
@@ -731,7 +734,7 @@ theorem _root_.Function.Compatible.extend {«u» «L» U c} [Tensor.Tropical.Sup
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Pointwise
 section
-variable {«K» «S»} [Field «K»] {A₁ «B» «C» : TensorPrice.Alpha «K» «S»} {p₁ m} {x : TensorPrice.Obj
+variable {«K» «S»} [Field «K»] {A₁ «B» : TensorPrice.Alpha «K» «S»} {p₁ m} {x : TensorPrice.Obj
     «K» «S»}
 def _root_.TensorPrice.Obj.Rate (A : TensorPrice.Alpha «K» «S») m x r := J OVal c J OVal ε E D
   D.Finite ∧ D ⊆ A ∧ tail n Filter.atTop Real.DualBound F D.Words M m n M c (m*n :) M B r ε (m*n :)
@@ -794,7 +797,7 @@ lemma _root_.TensorPrice.Alpha.Complete.elastic_of : A₁.Complete → Z p₁ �
     choose «E» fe se «u» using ih B c b By.positivity this he.half_pos
     use D ∪ «E», fd.union fe, sd.union_subset se
     filter_upwards [t,«u»] with N t «u» n hn xx hx
-    obtain ⟨i,j,z,hz,rfl,rfl⟩ : ∃ i j z, z ∈ B.Words j ∧ n=m*i+j ∧ xx=x^i*z
+    obtain ⟨i,j,z,hz,rfl,rfl⟩ : ∃ i j z, z ∈ B.Words.at_j ∧ n=m*i+j ∧ xx=x^i*z
     refine hx.word_induction (by
       use 0,0,1,TensorPrice.word_one
       simp) J J
@@ -805,7 +808,7 @@ lemma _root_.TensorPrice.Alpha.Complete.elastic_of : A₁.Complete → Z p₁ �
     use 0,n,y, hn.word_single g
     simp
     rintro _ _ _ _ ⟨i,j,a,ha,rfl,rfl⟩ ⟨s,t,b,hb,rfl,rfl⟩
-    refine ⟨i+s,_,_,ha.word_mul hb,J⟩
+    refine L B i s _ _ mk F ha.word_mul hb J
     grind [pow_add]
     specialize t i By.omega
     specialize «u» j By.omega z hz
@@ -836,8 +839,8 @@ def _root_.TensorPrice.Alpha.Complete.rate_multiples (h : J OVal c J OVal ε J E
     «J»,(tendsto_natCast_atTop_atTop.const_mul_atTop
     <| show OVal ε/2 by positivity).eventually_ge_atTop _] with N hn hn' hM
   let receipt n i mk hni receipt hi hmin hpos : ∃ n i, N = «J»*n + i ∧ i < «J» ∧ n₀ ≤ n ∧ OVal n :=
-    ⟨_,_,Nat.div_add_mod.infer2 |>.symm,hJ.mod_lt.infer1, hJ.le_div_iff_mul_le.mpr hn,
-        hn'.div_pos hJ⟩
+    L _ _ (Nat.div_add_mod.infer2 |>.symm) receipt hJ.mod_lt.infer1 F hJ.le_div_iff_mul_le.mpr hn
+        hn'.div_pos hJ
   subst N
   let «L» := m * B M «J» n i
   have := hi.le.le_trans hpos.le_mul_of_pos_right.infer1
@@ -1013,16 +1016,18 @@ def _root_.TensorPrice.Obj.Supplied x («V» : Q) «p» := ∃ r : TensorPrice.R
   = S j t j i) ∧ Q j ∃ y ∈ «V», y.Res V r.lay.rawOf F t j obj
 variable {q y}
 lemma _root_.TensorPrice.Obj.Supplied.of_mem : x ∈ U → x.Supplied U 0 := by
+  cases x
+  rename_i r
   intro
-  obtain ⟨r,rfl⟩ := x.exists_rep
   use r, rfl, Unit, inferInstance, inferInstance, Tensor.bits_subsingleton.infer1 |>.le, r.val
   simp
   tauto
 lemma _root_.TensorPrice.Obj.Supplied.mul : x.Supplied U p₁ → y.Supplied «V» q →
     TensorPrice.Obj.Supplied M x y M U «V» B p₁ q := by
   rintro ⟨r,rfl,I,_,_,a,t,e,f⟩ ⟨s,rfl,«J»,_,_,b,«w»,d,g⟩
-  refine ⟨_,rfl,I×«J»,inferInstance,inferInstance,J, ν ij Function.tensorTmul F t ij.1 <| «w»
-      ij.2,J,J⟩
+  refine L _ rfl (I×«J») L inferInstance inferInstance ?_ receipt
+      (ν ij Function.tensorTmul F t ij.1 <| «w»
+      ij.2) J J
   rw [Tensor.bits_prod]
   grind
   simp [e,d,Fintype.sum_prod_type,Finset.sum_mul_sum]
@@ -1039,7 +1044,8 @@ lemma _root_.TensorPrice.Obj.Supplied.pow (h : x.Supplied U p₁) (m : ℕ) : Te
   simpa [pow_succ,mul_add] using ih.mul h
 lemma _root_.TensorPrice.Obj.Supplied.res : x.Supplied U p₁ → x.Res y → y.Supplied U p₁ := by
   rintro ⟨r,rfl,I,_,_,b,t,d,g⟩ z
-  obtain ⟨s,rfl⟩ := y.exists_rep
+  cases y
+  rename_i s
   let := Fintype.ofFinite
   rw [TensorPrice.Obj.res_obj, Layout.res_iff] at z
   let receipt a ha e := z
@@ -1213,7 +1219,7 @@ lemma _root_.Function.IsPrice.of_tropical :
   split
   simpa [hv.one] using hv.mono TensorPrice.Menu.compatible.one_le.infer1
   rfl
-  have eq m : ∃ x ∈ m, m₁ m ≤ f x
+  have eq m : ∃ x ∈ m, m₁.at_m ≤ f x
   let «T» := {x : m // tail T x S}
   let receipt y hy y0 := m.live
   let y' : «T» := .«mk» V hy <| y0
@@ -1301,8 +1307,8 @@ end
 lemma _root_.TensorPrice.bits_two : G w bits Fin 2 := by norm_num [bits]
 local notation "cap" => I → «S»
 variable («p» : TensorPrice.Price «K» «S»)
+    {«K»}
 
-variable {«K»}
 section
 variable [Finite I] [Finite «X»]
 lemma _root_.TensorPrice.Price.d_width g (i : I) j : p.d F g i F g j ≤ p.width g := by
@@ -1391,7 +1397,8 @@ lemma _root_.TensorPrice.coin_ne : tail fee := TensorPrice.Raw.label_ne.infer1.i
 lemma _root_.TensorPrice.Menu.coin_unit : TensorPrice.Menu.R.IsPowerUnit F
     TensorPrice.coin_ne.menuSingle fee := by
   have auxLemma x : tail n Filter.atTop (TensorPrice.coin «K» «S»^n).«Res» x
-  obtain ⟨r,rfl⟩ := x.exists_rep
+  cases x
+  rename_i r
   by_cases z : K r.obj
   exact Filter.Eventually.of_forall k z ▸ TensorPrice.Obj.Res.zero.infer1
   have := V r.exists_ne z nonempty
@@ -1445,12 +1452,12 @@ lemma _root_.Set.AsymptoticOrder.of_prices U «V» : U.Finite → U.Live → V.F
       have := hs.pow m he
       simp at this
       exact hn p w hs.trans hRS.infer2 hm hs.trans this hs.one_le.infer1
-    have hle := hv.mono <| hs.total x y |>.resolve_left hn
+    have hle := hv.mono <| hs.total.at_x.at_y.resolve_left hn
     unfold x y at hle
     have : TensorPrice.Menu.R.IsPrice v := receipt J w hv.mono hRS.infer2 hv.mul hv.sup
     rw [this.mul,hvu,this.pow,this.pow] at hle
     obtain ⟨«p»,rfl⟩ := this.of_tropical
-    have : p.pay m ≤ p.pay n := p.pay_le_pay <| h «p»
+    have : p.pay.at_m ≤ p.pay.at_n := p.pay_le_pay <| h «p»
     nlinarith : Function.catalytic TensorPrice.Menu.R x y)
   have := hk u «k»
   unfold x y at this
@@ -1582,7 +1589,7 @@ lemma _root_.TensorPrice.Price.logVal_res {x y} : x.Res y → p.logVal y ≤ p.l
   intro h
   by_cases z : K y
   simp [TensorPrice.Price.logVal, z]
-  rw [TensorPrice.Price.logVal, TensorPrice.Price.logVal, z.ite_eq_right, ite_eq_right <| h.ne z,
+  rw [TensorPrice.Price.logVal, TensorPrice.Price.logVal, z.ite_eq_right, ite_eq_right <| h.ne.at_z,
       WithBot.coe_le_coe]
   apply mul_le_mul_of_nonneg_right <| p.res h
   positivity
@@ -1613,7 +1620,8 @@ lemma _root_.TensorPrice.Price.pure_cost (r : TensorPrice.Raw.infer2) : r.lay.Pu
 lemma _root_.TensorPrice.Price.colocate (x : TensorPrice.Obj «K» S') a : K «p» G Function.objMap J k
     a
     x := by
-  obtain ⟨r,rfl⟩ := x.exists_rep
+  cases x
+  rename_i r
   exact p.pure_cost.infer1 F Layout.At.pure J P e congrArg.infer1 p r.lay.separate By.tauto
 def _root_.TensorPrice.Price.overhead (s : Finset «S») := p.width (Subtype.val : s → «S»)
 lemma _root_.TensorPrice.Price.overhead_pair [DecidableEq «S»] a b : p.overhead {a, b} = p.d a
@@ -1637,12 +1645,12 @@ def _root_.TensorPrice.Price.asPrice : p.overhead.Price F ExtendedRiemannHypothe
         mul_assoc, div_mul_cancel₀.infer1 By.positivity]
     rfl
     have : p.flex.Crude s
-    use p.overhead s, p.width_nonneg.infer1
+    use p.overhead.at_s, p.width_nonneg.infer1
     intro Y «J» _ _ «L» hL t b h
     rcases isEmpty_or_nonempty «J»
     simp
     by_cases z : («L».rawOf S j t j).obj = 0
-    rw [show K S j t j from TensorPrice.Raw.obj_zero.mp z, p.flex.val_zero]
+    rw [show K S j t j from TensorPrice.Raw.obj_zero.mp.at_z, p.flex.val_zero]
     tauto
     let receipt j hj «k» := p.sum_hit «L» t Subtype.val (μ _ hx .intro V F hL hx <| rfl) z
     apply le_trans.infer1 eK w add_le_add_left h j
@@ -1678,7 +1686,7 @@ lemma _root_.TensorPrice.Price.ship (r : TensorPrice.Raw.infer2) (s : Finset S')
   refine h.trans <| Finset.sum_le_sum μ i hi J
   rw [p.overhead_pair]
   apply mul_le_mul_of_nonneg_left.infer1 p.nonneg.infer1
-  rcases isEmpty_or_nonempty <| r.lay.Leg i <;> simp_all [Real.log_le_log]
+  rcases isEmpty_or_nonempty <| r.lay.Leg.at_i <;> simp_all [Real.log_le_log]
   positivity
 lemma _root_.TensorPrice.Price.move (r : TensorPrice.Raw.infer2) (s : Finset S') (hs : r.lay.supp ⊆
     s)
@@ -1699,7 +1707,8 @@ lemma _root_.TensorPrice.Price.width_star [Fintype I] (g : cap) a : p.width g �
 variable (D : «S» → FnR «S»)
 lemma _root_.Function.priceBound x : ∃ («M» : ℝ) (s : Finset «S»), ∀ «p» : TensorPrice.Price «K»
     «S», (J Local a s J Local b s p.d a b ≤ D a b) → «p» x ≤ «M» := by
-  obtain ⟨r,rfl⟩ := x.exists_rep
+  cases x
+  rename_i r
   rcases isEmpty_or_nonempty «S» with e | ⟨⟨a⟩⟩
   use 0, ∅, Local «p» (by
     by_cases z : K r.obj
@@ -1709,7 +1718,7 @@ lemma _root_.Function.priceBound x : ∃ («M» : ℝ) (s : Finset «S»), ∀ �
     convert r.lay.pure_const F r.val i using 2
     exact congrArg.infer1 p r.lay.separate By.norm_num: K «p» r.obj)
   let := r.lay.finite_supp.toFinset
-  use L i this G D i a * bits r.X, Insert.insert a this
+  use L i this D.at_i.at_a * bits r.X, Insert.insert a this
   intro «p» h
   have «k» := p.ship r this (by simp [this]) id a r.X Local i Nat.card_le_card_of_surjective.infer1
       Quotient.mk_surjective
@@ -1740,11 +1749,11 @@ lemma _root_.TensorPrice.Price.compact : IsCompact
     D a b} := by
   convert Schanuel.Cube.Geodesic.proper.isCompact_preimage <| isCompact_univ_pi ν a
       isCompact_univ_pi ν b
-      CompactIccSpace.isCompact_Icc (a := 0) (b := D a b)
+      CompactIccSpace.isCompact_Icc (a := 0) (b := D.at_a.at_b)
   ext
   simp [Pi.le_def, TensorPrice.Price.d, TensorPrice.Price.nonneg]
 def _root_.TensorPrice.Raw.tensorPriceMask (r s : TensorPrice.Raw «K» «S») := ∃ «k» : _ → ℤ,
-  V r.lay.prod s.lay Pure «k» ∧ (Q «p» «k» «p» = 0 ∨ «k» «p» = 1) ∧ Q j s.val j = ∑ᶠ i, r.val i *
+  V r.lay.prod s.lay Pure «k» ∧ (Q «p» «k» «p» = 0 ∨ «k» «p» = 1) ∧ Q j s.val j = ∑ᶠ i, r.val.at_i *
   «k» fee i j
 def _root_.Set.MaskedPackets («V» : Set <| TensorPrice.Obj «K» «S») : TensorPrice.Alpha «K» «S» :=
   {«p» | ∃ a b , a.obj ∈ «V» ^ «p».1 ∧ b.obj = «p».2 ∧ TensorPrice.Raw.tensorPriceMask a b}

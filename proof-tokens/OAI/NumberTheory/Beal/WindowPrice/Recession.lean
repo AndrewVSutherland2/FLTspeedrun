@@ -21,9 +21,9 @@ end
 variable [Field ι] [NumberField ι] {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«J» D N} («P» : A.Mux ι
     «J» D N) {v : FinPlace ι} {κ} («L» : v.ScaledModel κ) (δ : FnR D)
 def _root_.Cone.Env.Mux.slot i j :=
-  P.win i |>.read «L» G P.band i j G P.top i j <| δ i + V P.win i slope v κ
+  P.win.at_i.read «L» P.band.at_i.at_j P.top.at_i.at_j <| δ.at_i + P.win.at_i.slope v κ
 variable [Fintype D]
-def _root_.Cone.Env.Mux.read s := (P.tap s).read .. ⊔ Finset.univ.sup ν i Finset.univ.sup
+def _root_.Cone.Env.Mux.read s := P.tap.at_s.read .. ⊔ Finset.univ.sup ν i Finset.univ.sup
   ν j if P.page i j = s then P.slot «L» δ i j else ⊥
 def _root_.Cone.Env.Mux.cost [Fintype «J»] := S s Ultrafilter.Asymptotic.st (P.read «L» δ s).cost
 end
@@ -33,17 +33,17 @@ variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N} [Fintype 
     [Nonempty «X»] («P» : A.Mux «K» «J» D N) {v : FinPlace «K»} {κ₁}
 local notation "μ" => Fin u N → ℝ
 def _root_.Cone.Env.Mux.curve (h «T» : ℝ) (γ : μ) i : P.Piece i → N.Curve := ν a ⟨h.muxHeight «T»,
-    P.floorScore h «T» i, ν j P.level h «T» receipt i j a, ν j P.coeffScore h «T» i j + γ j⟩
+    P.floorScore h «T» i, ν j P.level h «T» receipt i j a, ν j P.coeffScore h «T» i j + γ.at_j⟩
 def _root_.Cone.Env.Mux.baseCost h «T» b (γ «μ» : W _) := S s A.drift F Real.coneUp M F
   P.off s M h «T» + S «u» X Cone.Sector.atom «u».2.2.val F Real.Seed b drift F Real.coneUp W P.level
-  h «T» «u» + S i S a ∫ r, (P.curve h «T» F γ i i a).resid r ∂ «μ» a.val
+  h «T» «u» + S i S a ∫ r, (P.curve h «T» γ.at_i i a).resid r ∂ «μ» a.val
 def _root_.Cone.Env.Mux.baseline h «T» («L» : v.ScaledModel κ₁) (b : FnR «L».I) :=
   «L».u.asymptoticMk ν «k» P.baseCost h «T» F b «k» 0 ν I «L».lab «k» |>.«μ» I <| «L».b «k»
 def _root_.Cone.Env.Mux.correction v κ (β : D → μ) :=
   S i P.weight i * (S j j.prob F P.base i * β i j + V P.win i slope v κ)
 def _root_.Cone.Env.Mux.bid {«F»} [FieldZero «F»] [IsAlgClosed «F»] h δ β live (e : «K»
     →+* «F») («L» : v.ScaledModel κ₁) a (b : FnR «L».I) «T» := «L».u.asymptoticMk ν i P.rig e h «T»
-        live F b i |>.bid a V «L».lab i toPriceAt w w Real.powerPriceWt W P.score h «T» δ β «L».b i
+        live F b i |>.bid a «L».lab.at_i.toPriceAt w w Real.powerPriceWt W P.score h «T» δ β «L».b i
 def _root_.Cone.Env.Mux.core i : P.Piece i := mk _ P.win i |>.cut.mem_parts
 structure _root_.Cone.Env.Mux.Schedule («P» : A.Mux «K» «J» D N) (v : FinPlace «K») (κ : ℝ) where
   h : ℝ
@@ -51,13 +51,13 @@ structure _root_.Cone.Env.Mux.Schedule («P» : A.Mux «K» «J» D N) (v : FinP
   δ : D → ℝ
   β : D → μ
 variable («S» : «P».Schedule v κ₁) («T» : ℝ) {«P»}
-def _root_.Cone.Env.Mux.Schedule.γ i j := S.β i j + V P.win i slope v κ₁
+def _root_.Cone.Env.Mux.Schedule.γ i j := S.β.at_i.at_j + P.win.at_i.slope v κ₁
 def _root_.Cone.Env.Mux.Schedule.η i (j : N.Fin) := S.β i j.castSucc - S.δ i
 def _root_.Cone.Env.Mux.Schedule.target i j := P.band i j |>.lid 0 G P.top i j <| S.δ i + V P.win i
     slope v κ₁
 def _root_.Cone.Env.Mux.Schedule.raiseBy s := P.off s * M S.h «T»
 def _root_.Cone.Env.Mux.Schedule.port (i : D) : N.Port where
-  level j := C F P.start i j.val * M S.h «T»
+  level j := C P.start.at_i j.val * M S.h «T»
   slope j := P.coeffScore S.h «T» i j.castSucc + S.η i j
 abbrev _root_.Cone.Env.Mux.Schedule.curve i a := P.curve S.h «T» F S.γ i i a
 def _root_.Cone.Env.Mux.Schedule.depth lower i j := S.port «T» i |>.depth W S.curve «T» i F P.core
@@ -101,7 +101,7 @@ def _root_.WindowPrice.targets :=
       WindowPrice.Factor), Q g Z S j (g * «w» j).val * f M g F «w» j}
 lemma _root_.WindowPrice.exists_targets : ∃ m : Mean WindowPrice.Factor, J Local f
     WindowPrice.targets Z m f := by
-  refine Set.meanSolve.infer1 ⟨Real.bddConst 0, Unit, inferInstance, inferInstance, By.simp⟩
+  refine Set.meanSolve.infer1 (L F Real.bddConst 0 Unit inferInstance mk inferInstance By.simp)
       (W hf W hh receipt _ (by
       let receipt bf I mk _ receipt _ «u» hf := hf
       let receipt bh «J» mk _ receipt _ v hh := hh
@@ -347,7 +347,7 @@ theorem _root_.WindowPrice.System.recession {x y z : names} : x.Mix 1 1 y z → 
   constructor <;> intro «L»
   simpa using fr «L» K sup fs «L»
   simpa using gr «L» K sup gs «L»
-  let f t := C 1 t* X P.W v κ cost x + P.C.cost y + t* P.C.cost m/2
+  let f t := C 1 t* X P.W v κ cost x + P.C.cost.at_y + t* P.C.cost.at_m/2
   rw [← show f 0 = (P.W ..).cost x + P.C.cost y by grind]
   apply ge_of_tendsto <| (By.fun_prop : Continuous f).continuousAt.tendsto.mono_left <|
     nhdsWithin_le_nhds (s := Set.Ioi 0)
@@ -460,7 +460,7 @@ variable [NumberField «K»]
 section
 variable [Fintype D]
 def _root_.Cone.Env.Mux.windows g d := S i Real.testWin F P.win i F P.base i M g C G P.top i 0 M d X
-    V P.win i tau V P.base i hi
+    P.win.at_i.tau P.base.at_i.hi
 variable [FiniteNE «X»]
 structure _root_.Cone.Env.Mux.Match (t : Cone.Env.Test «K» A) where
   win : (J Q «p» t.All X i «p» P.win)
@@ -498,7 +498,7 @@ variable [Fintype D] {v : FinPlace «K»} («L» : v.ScaledModel κ₁) {t «P»
 include h
 lemma _root_.Cone.Env.Mux.Match.scaled g : (P.scale g 1 one_pos).cost «L» 0 = «L».testPrice.cost F
     t.scale g := by
-  simp [Cone.Env.Mux.cost, FinPlace.ScaledModel.testPrice, WindowPrice.Frame.discount_zero t ▸
+  simp [Cone.Env.Mux.cost, FinPlace.ScaledModel.testPrice, WindowPrice.Frame.discount_zero.at_t ▸
       h.read «L» g 0, Cone.Env.Mux.read,
       Cone.Env.Mux.slot, Cone.Env.Mux.band, Cone.Env.Mux.windows]
 lemma _root_.Cone.Env.Mux.Match.cost₀ : P.cost «L» 0 = «L».testPrice.cost t := by
@@ -516,7 +516,7 @@ def _root_.Nat.WindowProtocol.gridOffset := u (u n :) + S i C T (u n :) ℝ F s 
 def _root_.Nat.WindowProtocol.lt_gridOffset : (u n :) < s.gridOffset := lt_add_of_lt_of_nonneg eK
   lt_add_one F Finset.sum_nonneg Local i sub_nonneg.mpr p Nat.cast_le.mpr By.omega
 def _root_.Cone.Env.Mux.ratioProd : WindowPrice.Factor :=
-  ⟨∏ i, Band.ratio F P.base i ^ V s₁ i val,
+  ⟨∏ i, Band.ratio P.base.at_i ^ V s₁ i val,
       Finset.prod_pos cap pow_pos Band.sensorRatio_pos.infer1 _⟩
 def _root_.Cone.Env.Mux.factor := g * P.ratioProd s₁
 def _root_.Cone.Env.Mux.stretch := P.scale g.val g.val⁻¹ <| inv_pos.mpr g.property
@@ -535,8 +535,8 @@ def _root_.Cone.Env.Mux.grid n : A.Mux «K» F n.WindowProtocol D (Σ i : D, n.m
     ring
   top «F» j := V P.stretch G P.factor g G Cone.Env.Mux.line «F».1 fee j «F».2 top «F».1 0
 variable [NumberField «K»] [Finite «X»]
-def _root_.Cone.Env.Mux.gridFee n := S i P.weight i * B w Real.windowPricePsi Band.ratio F P.base i
-  V P.win i rms / ∑ j : Fin u n, Band.ratio F P.base i ^ j.val
+def _root_.Cone.Env.Mux.gridFee n := S i P.weight i * B w Real.windowPricePsi Band.ratio P.base.at_i
+  P.win.at_i.rms / ∑ j : Fin u n, Band.ratio P.base.at_i ^ j.val
 def _root_.Cone.Env.Mux.limit_gridFee [Nonempty «X»] {t} (hm : P.Match t) : Filter.atTop.Tendsto
     P.gridFee F 𝓝 t.fee := by
   rw [← hm.fee]
@@ -546,7 +546,7 @@ def _root_.Cone.Env.Mux.limit_gridFee [Nonempty «X»] {t} (hm : P.Match t) : Fi
   let q := localVal.ratio
   let := 1-q
   exact (show X Cone.Env.Cmd.win _ localVal «fee» =
-      P.weight i * B q.windowPricePsi V P.win i rms / this⁻¹ by
+      P.weight.at_i * B q.windowPricePsi P.win.at_i.rms / this⁻¹ by
         simp [(by
     rw [Band.width, sub_div, show q = _ / _ from rfl,
       div_right_comm , localVal.pos.ne'.div_self] : localVal.width = this / localVal.lo),

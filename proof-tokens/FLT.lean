@@ -252,14 +252,6 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         left
         exact hp.pow_dvd_of_dvd_mul_right 5 hb h
         exact .inr F Or.inl W hp.pow_dvd_of_dvd_mul_left 5 ha h
-        have det {x y «u» v: ℤ}: 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y → False := by
-          intro h «k» det
-          apply cop
-          constructor <;> refine V hp.dvd_mul.mp J resolve_left det
-          convert dvd_sub F h.dvd_mul_of_dvd_right v F «k».dvd_mul_of_dvd_right y
-          ring
-          convert dvd_sub F «k».dvd_mul_of_dvd_right x F h.dvd_mul_of_dvd_right «u»
-          ring
         repeat' rcases sep this with this|this|this
         all_goals try
           let mk «k» hk := this
@@ -269,9 +261,9 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
           grind
         all_goals
           try simp only [hp.dvd_mul] at this
-          let mk left right := this
-          repeat' refine Or.elim left J J <;> clear left <;> intro left
-          all_goals exact (det left right By.decide).elim
+          -- The two linear forms force both a and b to vanish modulo 101.
+          clear * - this cop
+          grind
       have : ∀ i : ZMod 11, i^5 ≠ 24504^5 - 7111^5
       decide
       apply this z

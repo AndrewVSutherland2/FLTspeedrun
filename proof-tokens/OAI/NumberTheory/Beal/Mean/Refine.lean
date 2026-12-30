@@ -105,7 +105,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
         add_mem' := by simp; grind only
         smul_mem' := by simp; grind only
       },
-    ⟨⟨ν g g.val.val x, k k rfl⟩, k k rfl⟩⟩ (by
+    mk ⟨ν g g.val.val x, k k rfl⟩ k k rfl⟩ (by
     rintro ⟨g,hg⟩ ⟨d,hd⟩
     change Z g.val x
     by_contra! h
@@ -130,7 +130,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
   · refine receipt _ hz ν y J
     simp
     have := w abs_le.mp hd y
-    nlinarith [Int.fract_nonneg t, Int.fract_lt_one t]
+    nlinarith [Int.fract_nonneg.at_t, Int.fract_lt_one.at_t]
   rename_i ih
   let receipt g hg h := ih
   let receipt g' hg' h' := ha g hg f hf
@@ -150,7 +150,7 @@ theorem _root_.Mean.exists_regular :
     {f | Function.Bdd f ∧ ∃ g : ℝ → μ, X t Continuous g ∧ Antitone g ∧ (Q x Filter.atTop.Tendsto (g
         · x) w 𝓝 f x) ∧ Q t Z m₁ F g t}
   have single f hf (h : Z m₁ f) : f ∈ this :=
-    ⟨Continuous.bdd_of_continuous hf, k f, By.tauto, antitone_const, By.simp, By.tauto⟩
+    L F Continuous.bdd_of_continuous hf (k f) By.tauto receipt antitone_const By.simp By.tauto
   let mk n hn := this.meanSolve W single 0 continuous_const By.simp (by
     intro f ⟨b, g, c, a, l, h⟩ f' receipt b' g' mk c' receipt a' l' h'
     refine (receipt B f f' ⟨b.add b', g + g', names t V c t add c', a.add a',
@@ -175,7 +175,7 @@ theorem _root_.Mean.exists_regular :
   refine receipt n J eq
   intro g c a f b l
   have bg t := V c t bdd_of_continuous
-  refine tendsto_atTop_isGLB (cap ν h n.mono By.tauto By.tauto By.tauto) ⟨J, J⟩
+  refine tendsto_atTop_isGLB (cap ν h n.mono By.tauto By.tauto By.tauto) mk J J
   · rintro _ ⟨t,rfl⟩
     exact n.mono b By.tauto G a.le_of_tendsto F tendsto_pi_nhds.mpr l t
   simp [upperBounds, lowerBounds, eq.infer1 eK c]
@@ -233,12 +233,12 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) :
           U m «p» i.2 F f i ≤ c) ∧ Q z tail i U c ≤ h z + f i F z.val i}
   have aux «p»  := by
     apply V R₀ «p» meanSolve
-    refine ⟨Real.bddConst.infer1, 0, 0, receipt i Real.bddConst, J, J⟩
+    refine L Real.bddConst.infer1 0 0 receipt (receipt i Real.bddConst) J J
     simp
     simp
     intro h ⟨bh, f, c, b, n, l, r⟩ h' receipt bh' f' receipt c' b' receipt n' l' r'
     refine receipt _ (J) k le_rfl
-    refine ⟨bh.add bh', _, c + c', names i V b i add b', μ i x add_nonneg By.tauto By.tauto, J, J⟩
+    refine L F bh.add bh' _ B c c' L (names i V b i add b') (μ i x add_nonneg By.tauto By.tauto) J J
     filter_upwards [l,l'] with i hi hi'
     simpa using By.linarith
     intro z

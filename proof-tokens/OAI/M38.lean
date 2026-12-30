@@ -6,8 +6,8 @@ import OAI.M40
 noncomputable section
 open Classical
 variable {s}
+    {A : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s}
 
-variable {A : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s}
 section
 set_option exponentiation.threshold 6000
 section
@@ -99,7 +99,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.label
   cases E.kit.infer1.terminal t.2 <;> simp [← Equiv.symm_apply_eq, Prod.ext_iff]
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.Anchor :=
-    E.position t = s.recutFirst
+    E.position.at_t = s.recutFirst
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.Raw := (A.Key ×
     E.Tile) × A.Packet
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.Allowed (r : E.Raw)
@@ -111,7 +111,7 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.ke
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.tile := r.val.1.2
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.packet := r.val.2
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.tag : A.Worker :=
-    fee F E.key r w E.tile r
+    fee E.key.at_r w E.tile r
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.decorate (j : A.Job)
     : E.kit j.index |>.«R» → E.Row := ν r let := .«mk» j.index r
   mk (fee j.key this, if E.Anchor this then j.packets <| E.slot this else A.blank) (ite_eq_right ·)
@@ -155,8 +155,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
   exact Nat.Knit.Cfg.ext <| Multiset.map_injective (f := E.decorate j)
     (J P this hi j.index <| congrArg E.tile this) this
 variable {n} {x : Fin.Terminals n → Bool} (j)
+    {«V» : Type}
 
-variable {«V» : Type}
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.each
     [Finite «V»] f (h : E.kit n |>.Valid x <| Function.multisetTab f) (i : n.recutSlots) b : ∃! a :
     «V», E.slot ⟨n, f a⟩ = i ∧ E.position ⟨n, f a⟩ = Option.some b := by
@@ -308,7 +308,7 @@ end
 set_option exponentiation.threshold 6000
 variable («E» : A.Stage) (r)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.post :=
-  μ w E.Anchor E.tile r G Int.postAt J mk E.packet r (E.packet r).2.val
+  μ w E.Anchor E.tile r G Int.postAt J mk E.packet r E.packet.at_r.2.val
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.unitCharge : ℤ :=
   μ w E.Anchor E.tile r 1
 variable (t : «E».Tile)
@@ -340,9 +340,9 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.ta
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.offset
     := - d.elim T s.recutQuota ℤ E.gate.limit
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.perKey :=
-    Int.postAt F E.key r w E.root E.tile r
+    Int.postAt E.key.at_r w E.root E.tile r
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.perWorker («u» :
-    A.Worker × E.Local) := W «u».1 F E.tag r G E.check r «u».2
+    A.Worker × E.Local) := W «u».1 E.tag.at_r G E.check r «u».2
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.output : s.Soup
     := ⟨E.Row, E.Coord, A.Key, ν r Sum.elim F E.post r F w Sum.elim E.tax r w w Sum.elim E.perKey r
         E.perWorker r, μ a b Sum.elim G A.publicExt a

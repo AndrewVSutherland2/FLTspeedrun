@@ -16,7 +16,7 @@ variable {«K»} [NFld «K»] {q A «J»} [Fintype A] [DecidableEq A] [Fintype �
     OAI.NumberTheory.Beal.Rate.sweepDataSpan g F g.r 12000) (hs : s.Valid g) {ι} {«u» : Ultrafilter
         ι} [Fact ¬CountableInterFilter «u».toFilter] («L» : «u».Series)
 def _root_.FinPlace.ScaledModel.SweepPack.sweepDataTags : s.Tags L₁.series := receipt (s.P.markers
-    s.slots s.top |>.read L₁) r.N ν j r.jet V s.reb j slot
+    s.slots s.top |>.read L₁) r.N ν j r.jet s.reb.at_j.slot
 def _root_.Nat.SweepData.Valid.slotEmb : «J» ↪ Slot «K» := .«mk» (s.reb · |>.slot) <| by
   intro j
   grind [hs.apart, Band.lo_mem V s.reb j slot.band |>.2]
@@ -27,7 +27,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
     exact Multiset.bind_singleton.infer2
   {
   markers := (by
-    have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a s.reb.infer1.slot t
+    have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels.at_a, s.P.marker a s.reb.infer1.slot t
     simp [Nat.Packet.markers, slots, Multiset.map_map]
     rfl
     refine Ultrafilter.Series.Read.UB.bound <| Ultrafilter.Series.Read.UB.mono («S» := X
@@ -65,7 +65,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
       rw [slots]
       exact Multiset.mem_map.mpr ⟨j, ha, rfl⟩) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   joint := ν a by
-    let b := V s.labels a map hs.slotEmb
+    let b := s.labels.at_a.map hs.slotEmb
     have := r.joint (s := b) v.sweepDataTile.play Nat.ModO.modO_rep.infer1
         (Finset.forall_mem_map.mpr Local j hs.slot_le j) (by
       simp [b, Finset.coe_map]
@@ -78,8 +78,8 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
     simp [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
     simp [Finset.sum_mul.infer3.symm, Finset.mul_sum.infer3.symm, mul_assoc]
     assumption
-  ceil j _ hd := r.ceil.infer1 F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
-  stable j _ hd a := r.stable.infer1 a F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
+  ceil j _ hd := r.ceil.infer1 hs.slot_le.at_j F hs.base_nonneg.trans hd.1 hd.2
+  stable j _ hd a := r.stable.infer1 a hs.slot_le.at_j F hs.base_nonneg.trans hd.1 hd.2
   defect j d hd := by
     apply r.defect.infer1 F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2 le_rfl |>.le.trans
     simp [Nat.SweepData.band, mul_assoc] }
@@ -129,8 +129,8 @@ variable {s₁ : Nat.SweepData «K» q A «J»} (n) (t : s₁.Tags «L») {«L»
 def _root_.Nat.SweepData.Tags.initial :=
   s₁.noisy .. ⊔ (t.markers ⊔ s₁.basal «L»).prod W s₁.noiseTap n «L» s₁.base
 def _root_.Nat.SweepData.Tags.encoded (d : A → FnR «J») : s₁.OnNoise n «L» :=
-  Finset.univ.sup ν i Finset.univ.sup ν a V s₁.labels a sup ν j X t.probe j G d a j read W z p
-      t.N.modO V s₁.reb j «C» *ᵥ n.vec i z <| a
+  Finset.univ.sup ν i Finset.univ.sup ν a s₁.labels.at_a.sup ν j X t.probe j d.at_a.at_j read W z p
+      t.N.modO s₁.reb.at_j.«C» *ᵥ n.vec i z <| a
 def _root_.Nat.SweepData.Tags.winnings : ℝ → s₁.OnNoise n «L» :=
     ν H Ultrafilter.Series.Read.pi ν «p» s₁.atomTap .. ⊔ t.single n H «p».2
 def _root_.Nat.SweepData.Tags.padded H := t.initial n ⊔ (t.encoded n cap H).right _
@@ -197,7 +197,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
             a).1 G add_nonneg
             Res r.nonneg (by positivity : Z q) _ F hy.post G r.value a σ <| by
               simp_rw [Matrix.Residual.value_eq_sum]
-              trans (∑ j, 𝔼 x : Y × «Z», ‖(r.lo σ * «B».map (σ ·)) a j * σ (y x j)‖^2)
+              trans (∑ j, 𝔼 x : Y × «Z», ‖(r.lo σ * «B».map (σ ·)) a j * σ y.at_x.at_j‖^2)
               swap
               rw [Real.exp_nat_mul.infer2.symm, Nat.cast_ofNat, mul_add,
                   Real.exp_add]
@@ -218,7 +218,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               simp_rw [real_inner_self_eq_norm_sq.infer1.symm, sum_inner, inner_sum,
                   Finset.expect_sum_comm]
               refine Finset.sum_congr rfl μ j hj Finset.sum_eq_single_of_mem j hj names i _ hi J
-              obtain ⟨g,hg,hg'⟩ := b.exists_flip j
+              obtain ⟨g,hg,hg'⟩ := b.exists_flip.at_j
               apply eq_zero_of_neg_eq
               rw [Finset.expect_neg_distrib.infer2.symm]
               apply Fintype.expect_equiv (Equiv.refl Y |>.prodCongr g)
@@ -263,7 +263,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               simp [hn]
               let mk hlt hle := r.tri σ a b hn |>.resolve_left hba.symm
               rw [ih b hlt <| ha.trans hle, sub_self] : r.value a σ (y (x i iu)) - r.value a σ (y
-                  (x i v)) = σ _),
+                  x.at_i.at_v) = σ _),
                 Complex.sub_re, Complex.sub_im, sub_add_sub_comm]
             exact Int.abs_sub_lt_one_of_floor_eq_floor <| (he mk a ha) σ
       refine Finset.sup_le Local a Finset.sup_le Local σ μ «W» x J
@@ -276,7 +276,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
       intro a ha
       apply this.sees_tapMod_of J P hx rfl.sum_congr By.tauto
       refine ((Ultrafilter.Series.World.hasTapMod_pointwise_sum (s:= Finset.univ) Local b hs «W» z
-          he b |>.mono J receipt hh a |>.mul_left G «B» a b).add p G w
+          he b |>.mono J receipt hh a |>.mul_left «B».at_a.at_b).add p G w
               Ultrafilter.Series.World.At.hasTapMod_of_at (hz.typed F .of_forall k hy.post ν v «B»
                   *ᵥ v <| a).mono c.le eK hz.zero.map J receipt Ultrafilter.Series.World.sees_tap.mp
                       G
@@ -344,7 +344,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   refine hd.div_le_iff₀.mpr F sub_nonpos.mp G ge_of_tendsto (by
     simpa using tendsto_nhdsWithin_of_tendsto_nhds (a := 0) (s := Set.Ioi 0)
       <| Filter.tendsto_id (α := ℝ).mul_const <| s.test.fee / v.place.weight) J
-  filter_upwards [self_mem_nhdsWithin] with κ hk
+  apply Filter.Eventually.mono self_mem_nhdsWithin
+  intro κ hk
   refine sub_le_sub_left F hd.div_le_iff₀.mp J _ R S.pf_single v hk <| Cone.Env.Test.all_add ..
       |>.mpr mk P
       s.P.markers_pure V s.P.taps_taps.infer2 _ pure

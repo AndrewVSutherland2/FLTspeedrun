@@ -72,8 +72,8 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a �
   simpa using J receipt Ultrafilter.Series.World.has_pull.mp F px.mono X
       FinPlace.ScaledModel.view_pull_scale hf F «L».val_glob ha le
 variable {ι}
+    {f : ι → FnR ℝ}
 
-variable {f : ι → FnR ℝ}
 theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J Local
     i s ΣK F f i <| x i) → (R j ω y j ω = ∑ i ∈ s, a i * x i j ω) → (J Local i s Real.Radial 0 <| f
     i) → Real.Radial 0 g → (J Local i s a i ≠ 0 → J OVal r OVal g r → g r ≤ f i r + κ * -Real.log w
@@ -81,10 +81,10 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   intro hx hy hf hg h
   let mk J L b hb hb' := IsLocalization.exist_integer_multiples w nonZeroDivisors 𝓞 «K» s a
   choose! n hn using hb'
-  change J Local i s n i = b * a i at hn
+  change J Local i s n i = b * a.at_i at hn
   let d := κ * -Real.log F v.abv b
   have := «L».val_glob hb.ne_zero |>.nonneg
-  let f' r := if OVal g r then g r + d / r else 0
+  let f' r := if OVal g r then g.at_r + d / r else 0
   have hf' : Real.Radial 0 f' := by
     constructor
     exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
@@ -123,7 +123,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   have := «L».val_glob hn_ne |>.nonneg
   have hh := hf i hi
   refine X hx i hi mono hh F hf'.tilt this μ r hr max_le F hh.le hr w sub_le_iff_le_add.mpr
-  have : a i ≠ 0
+  have : a.at_i ≠ 0
   contrapose! hn_ne
   simpa [hn_ne] using hn.infer1 hi
   unfold f'
@@ -303,7 +303,7 @@ theorem _root_.Nat.Packet.feeds_out («P» : Nat.Packet.infer1.infer2) (x : W.Va
     s.band up 0 h μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w») («k» : Fin c) : «L».Feeds «W» P.angle.cut
         s
     t μ i «w» P.out a «k» <| x i «w» := by
-  let y b i «w» := P.leaf a K sig x i «w» a b
+  let y b i «w» := P.leaf.at_a K sig x i «w» a b
   let z b i «w» := P.stage.M *ᵥ y b i «w»
   have hy j l : «L».Feeds .. := .mul le G hx Bool.false j <| hx Bool.true l
   have hz j l : «L».Feeds «W» P.angle.cut s t μ i «w» z Bool.false i «w» j * z Bool.true i «w» l

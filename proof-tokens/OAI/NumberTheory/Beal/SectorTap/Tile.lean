@@ -16,8 +16,8 @@ instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» :=
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
 variable [Field «K»] [Finite «S»] {r : FnR «J»} (b : Module.Basis «S» ℤ <| 𝓞 «K») [FiniteNE ι]
+    (x : r.Box «S»)
 
-variable (x : r.Box «S»)
 def _root_.Function.Box.val j := b.equivFun.symm ν i x fee j i
 theorem _root_.Function.Box.val_bound j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ Real.exp F r j := by
@@ -44,7 +44,7 @@ theorem _root_.Function.log_range_le {Y : Type} [Fintype «J»] (f : ι→Y) (c 
     c.Injective) (lo hi : FnR «J») (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) : Real.log
     V Set.range f ncard ≤ S j Real.log u (hi j - lo j) := by
   let s j := Set.Icc ⌈lo j⌉ ⌊hi j⌋
-  have hm x j : c F f x j ∈ s j := mk F Int.ceil_le.mpr By.grind Int.le_floor.mpr By.grind
+  have hm x j : c f.at_x j ∈ s j := mk F Int.ceil_le.mpr By.grind Int.le_floor.mpr By.grind
   let g (y : Set.range f) j : s j
   use c y j
   grind

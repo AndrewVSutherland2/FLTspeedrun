@@ -64,11 +64,30 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       have := @SpectralBooks.Fermion.tendsto_states_log (ν n Nat.fermionCut ..) (x^2) By.positivity
         <| by bound
       simpa [hx.le.sqrt_sq] using this
-      have hlabel := ht.tendsto_label_log_of_states G hstate t ht
+      let H := Nat.fermionCut μ t
+      have hlabel : Filter.atTop.Tendsto (ν n Real.logb 2 w Fintype.card Nat.fermionLabel F H n /
+          n) F 𝓝 t := by
+        have h := hstate t ht
+        have hl H : Fintype.card F Nat.fermionLabel H + 1 = _
+        rw [Fintype.card_coe, Finset.card_erase_add_one]
+        simp [Finset.fermionWeight]
+        simp only [← hl] at h
+        have := h.sub <| tendsto_const_div_atTop_nhds_zero_nat G Real.logb 2 2
+        rw [sub_zero] at this
+        apply V this.Icc h of_smallSets
+        filter_upwards [h.eventually_const_lt ht] with n hn
+        generalize Fintype.card w Nat.fermionLabel H n = c at hn ⊢
+        cases c
+        simp
+        constructor
+        rw [sub_div.infer3.symm, ← Real.logb_div By.positivity two_ne_zero]
+        gcongr
+        linarith
+        simp [div_le_iff₀, mul_two]
+        gcongr <;> simp
       have h := V cut F sq_nonneg «u» add w cut sq_nonneg t
       have := (cut mk F le_max_right names δ).sub F cut G le_max_right this 0
       rw [sub_div.infer3.symm,max_zero_sub_max_neg_zero_eq_self] at this
-      let H := Nat.fermionCut μ t
       have prod {D : W ℕ} {v} (hv : OVal v) (hD : Filter.atTop.Tendsto (ν n Real.logb 2 F D n /
           n) F 𝓝 v) : Filter.atTop.Tendsto (ν n Real.logb 2 (u F H n^3 * D n :) / n) F 𝓝 v
       have  := cut <| sq_nonneg t
@@ -396,6 +415,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                         F Bool.false.fieldWord i F Bool.true.fieldWord j
                 simp [Bool.fieldWord] at this
                 unfold Nat.fieldMatrix Bool.fieldWord
+                change _ = i.pairing j * (if a = b then 1 else 0)
                 rw [← this, SpectralBooks.Fermion.normal_mul_normal.infer2.infer1 hac (μ f g
                     by simp [Nat.annihilationField, SpectralBooks.Fermion.weighted_anticommutator,
                         Fin.annihilation, ← Matrix.transpose_mul, ← Matrix.transpose_add,

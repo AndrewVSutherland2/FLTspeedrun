@@ -31,14 +31,14 @@ lemma _root_.Filter.GermRing.cast_zero {n : ℕ} : (Q i K T n F «X» i) → K T
   rw [← map_natCast «u».germRingMk, Filter.GermRing.eq_zero]
   simp_all
 def _root_.Filter.GermRing.map : «u».GermRing «X» →+* Filter.GermRing «u» Y :=
-  Ideal.Quotient.lift _ F «u».germRingMk.comp (RingHom.pi ν i V f i comp Res Pi.evalRingHom) μ _ hx
+  Ideal.Quotient.lift _ F «u».germRingMk.comp (RingHom.pi ν i f.at_i.comp Res Pi.evalRingHom) μ _ hx
       Filter.GermRing.eq_zero.mpr p hx.mono By.simp_all
 lemma _root_.Filter.GermRing.map_mk x :
     Filter.GermRing.map f F «u».germRingMk x = Filter.germRingMk «u» ν i f i <| x i := rfl
 def _root_.Filter.GermRing.witt {«p» : ℕ} [Fact p.Prime] {n} : p.WittVector F «u».GermRing «X» →+*
     Filter.GermRing «u» ν i p.wittW n F «X» i := RingHom.liftOfSurjective F WittVector.map
     «u».germRingMk G WittVector.map_surjective _ «u».germRingSurj ⟨«u».germRingMk.comp F RingHom.pi
-    ν i Nat.wittW.map G Pi.evalRingHom «X» i |>.comp Nat.wittW.ofFull, by
+    ν i Nat.wittW.map G Pi.evalRingHom «X» i |>.comp F WittVector.truncate n, by
       intro x hx
       have : tail i «u» ∀ j : n.Fin, x.coeff j i = 0
       refine Filter.eventually_all.mpr ν j Filter.GermRing.eq_zero.mp J
@@ -63,7 +63,7 @@ structure _root_.FinPlace.ScaledModel.Placed («C» : Z.U.Coeff P.R F «Z».buil
   eta s τ : tail j Z.U «Z».buildListen b s τ j G C.rep F P.eta fee s F v.jetsEmb τ j = 0
 def _root_.FinPlace.ScaledModel.sectionRed {«k»} (hk : «k» ∣ v.resPrime.val^b.n) : v.resPrime.OC
     →+* ΣK J w «k».Red Z.R :=
-  have mem i (x : v.resPrime.OC) := V Z.lab i eventually_mem_S W Z.cp_mem_O i b.n x.property
+  have mem i (x : v.resPrime.OC) := Z.lab.at_i.eventually_mem_S W Z.cp_mem_O i b.n x.property
   {
   toFun x := (k) («k».redMk <| Z.sec b.n x ·)
   map_one' := by simp [FinPlace.ScaledModel.sec]
@@ -261,7 +261,7 @@ lemma _root_.LT.lt.tracks_win (ha : OVal a₁) {«F» : b₁.Strip → _} (h : Q
         ha.radial_strip f
         F ha.radial_strip g F ha.radial_strip «k» hc.1 (μ _ hr hc.2.infer1 F hr.div_pos ha) F
         Filter.Eventually.of_forall k Cone.Env.typed_atom
-include «P» in
+
 def _root_.FinPlace.ScaledModel.Project.pull_push «J» g := LE.le.pull_push_of_kernel q P.surj w
     Z.tap_le_win_zero P.pos.radial_strip g G P.kills «J» g
 def _root_.FinPlace.ScaledModel.Project.len_push I (g : b₁.Strip) : (Z.win I «S» 0 (g <| ·/a₁)
@@ -290,7 +290,7 @@ lemma _root_.FinPlace.ScaledModel.Project.has_mul (z : Q j Y j) {x} : W.Has X P.
     W.Has X P.heights «J» g raw μ j ω z j * x j ω := by
   intro hx
   let mk β hβ := P.mul
-  choose t ht using ν j P.surj j <| z j
+  choose t ht using ν j P.surj j z.at_j
   obtain ⟨x,hx',rfl⟩ := Ultrafilter.Series.World.has_push P.surj hx
   let mk _ hy := Ultrafilter.Series.World.has_pull.mp F hx'.mono W Z.win_pull_bilin_le F
       P.pos.radial_strip g β t
@@ -364,7 +364,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
   have := Z.cp_mem_O i 0 this
   let a := Z.cp i 0 x ^ v.resPrime.val^s
   have hn : a ≠ 0 := pow_ne_zero.infer1 P F Z.cp_ne hx₀
-  filter_upwards [Z.lab.infer1.eventually_mem_S this, V Z.lab i eventually_mem_S G V Z.lab i
+  filter_upwards [Z.lab.infer1.eventually_mem_S this, Z.lab.at_i.eventually_mem_S G V Z.lab i
       mem_O_of_alg (by
     rw [map_div₀]
     apply div_le_one_of_le₀.infer1 <| By.simp
@@ -374,7 +374,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
       rw [div_eq_mul_inv]
       exact isAlgebraic_natCast.infer1 |>.mul (Z.exists_spec .. |>.choose_spec.alg _ |>.pow _).inv :
           IsAlgebraic ℚ (v.resPrime.val / a))] with j hj hd
-  use V Z.lab i red j <| v.resPrime.val / a
+  use Z.lab.at_i.red j <| v.resPrime.val / a
   erw [← Nat.Primes.LocalModel.red_pow.infer1 hj, Nat.Primes.LocalModel.red_natCast.infer3.symm, ←
       Nat.Primes.LocalModel.red_mul.infer1 hj.pow_mem.infer1 hd, hn.mul_div_cancel₀.infer1]
   let mk ht ha := Ultrafilter.Series.World.has_tap.mp hx
@@ -396,7 +396,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
       apply (by simpa using Nat.Primes.Budget.buildEnough b Nat.zero_le.infer1 : ).trans
       gcongr
     _ = _ := by ring
-  have h i : r j ^ v.resPrime.val^i.val ∣ TruncatedWittVector.coeff i G x j ω
+  have h i : r.at_j ^ v.resPrime.val^i.val ∣ TruncatedWittVector.coeff i G x j ω
   refine pow_dvd_pow.infer1 F i.isLt.le.pow_le_pow_right v.resPrime.prop.pos R hd.trans J
   rw [← Nat.Red.mk_eq_zero]
   exact congrArg (TruncatedWittVector.coeff i) (hz j ω) R
@@ -406,7 +406,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
   apply TruncatedWittVector.ext («p» := v.resPrime.val)
   intro i
   erw [Nat.wittW.slot_teich_mul]
-  exact V hy i symm
+  exact hy.at_i.symm
 abbrev _root_.FinPlace.ScaledModel.buildBase I g := «Z».deep hκ b le_rfl |>.heights I g
 local notation "tail" => B M 2 b.n s
 lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has («Z».buildBase hκ b I
@@ -453,10 +453,10 @@ lemma _root_.FinPlace.ScaledModel.digit (hD : v.resPrime.Period y) {g : b.Strip}
   have := y.isBand.dilate <| inv_pos.mpr ha
   refine Z.at_of_win this ⟨1, one_pos, pow_one.infer1⟩ μ r hr  y.covers Nat.prime_one_lt.infer1
       hD.ge _ F V inv_pos.mpr ha mul_pos hr K imp by grind (μ _ c c.val)
-      (.of_forall ν i ⟨ By.simp, .of_forall ν j ⟨ZMod.castHom w ringChar.dvd
+      (.of_forall ν i mk By.simp .of_forall ν j ⟨ZMod.castHom w ringChar.dvd
           map_natCast.infer2.symm.trans F (Ideal.Quotient.eq_zero_iff_dvd.infer2).mpr dvd_rfl _,
               ν c by
-            simp [← ZMod.natCast_val, Nat.Primes.LocalModel.red_natCast]⟩⟩) (I := I) J
+            simp [← ZMod.natCast_val, Nat.Primes.LocalModel.red_natCast]⟩) (I := I) J
   rw [← Z.win_congr F ha.radial_strip g (this.window_rise ..).toRadial
     μ r hr by rw [hg.2 _ <| hr.div_pos ha, div_eq_inv_mul]; rfl]
   simpa only [Nat.Primes.LocalModel.red_natCast]

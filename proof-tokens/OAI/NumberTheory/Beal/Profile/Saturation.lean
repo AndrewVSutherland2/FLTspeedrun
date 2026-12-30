@@ -1,7 +1,7 @@
 import OAI.NumberTheory.Beal.Profile.ProductBinary
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
-def _root_.Real.hLow a d (f : FnR ℝ) := J OVal r r * C F f r a ≤ d
+def _root_.Real.hLow a d (f : FnR ℝ) := J OVal r r * C f.at_r a ≤ d
 variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {«F» : Type} [Finite
     «F»] [Field «F»] {q₁ : ℕ} {l₁ : «F» → «B»}
 structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «B») where
@@ -22,7 +22,7 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
     simp  [Nat.Primes.LocalModel.saturationCode, hφ]
     rw [map_sub.infer3.symm, map_mul.infer3.symm, mul_inv_cancel₀ <| By.positivity, map_one,
         sub_self])
-  let m z : «L».S i := V F «L».lift_mem z
+  let m z : «L».S.at_i := V «L».lift_mem.at_z
   have hπ z : «L».π i (m z) = z := «L».red_coe.infer1.symm.trans <| «L».red_lift.infer1
   have := V «L».π_eq_zero ((m G (μ) i x - m G (μ) i y) * m ((μ) i (x - y)⁻¹) - (1 + (p.val : «L».S
       i) * m c)) mp
@@ -32,7 +32,7 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
   grind [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, (mul_le_of_le_one_right
       By.positivity <| «L».lift_av c).trans_lt «L».av_p_lt]
   have := «L».ultra.add_eq_right_of_lt «L».av.map_neg <| (this.trans_lt <|
-      «L».threshold_lt i).trans_eq h1.symm
+      «L».threshold_lt.at_i).trans_eq h1.symm
   simp [h1] at this
   exact le_antisymm («L».av_le_one_of_mem G sub_mem By.grind «L».lift_mem.infer1) <|
       this.ge.trans
@@ -41,7 +41,7 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ} [Nonempty «F»]
 local notation "J" "R" => «L».raster I Profile.Shape.id
 omit [Bose] in
-def _root_.Set.IsBand.saturationRadial (hs : s.IsBand) := hs.window_rise a b |>.toRadial
+def _root_.Set.IsBand.saturationRadial (hs : s.IsBand) := hs.window_rise.at_a.at_b.toRadial
 local notation "J" "ν" => Ultrafilter.Series.Read «L».series k Cone.Sector.atom I «F»
 local notation "T(" a ")" => (Plane.readTap F Real.coneUp a k id : J ν)
 local notation "J" "μ" => (Cone.Sector.Probe.read F W «L».raster I Profile.Shape.id 0 W Real.rise 0
@@ -217,9 +217,9 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       intro hx
       rw [hm, pow_mul.infer3.symm] at hx ⊢
       generalize m * n = n at hx ⊢
-      have ht := Nat.cast_pos (α := ℝ) |>.mpr F p.prop.pos.pow_pos n
+      have ht := Nat.cast_pos (α := ℝ) |>.mpr p.prop.pos.pow_pos.at_n
       obtain ⟨y, hy, rfl⟩ := aux n F hf.dilate ht hx
-      have := one_pos.raster_pull_unary_le («L» := «L») (I₁ := I) F p.prop.pos.pow_pos n hf Res
+      have := one_pos.raster_pull_unary_le («L» := «L») (I₁ := I) p.prop.pos.pow_pos.at_n hf Res
           Nat.ghost_op
       simp only [Nat.cast_one, div_one] at this
       apply low hf he

@@ -52,8 +52,8 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
 variable {«K» «X» «J» D} [NFld «K»] {A : Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N)
+    [Finite «X»]
 
-variable [Finite «X»]
 section
 
 variable («σ» : «K» →+* ℂ) («w» : A.Win «K»)
@@ -217,7 +217,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable : FinPlace «K» → S₁.Valid →
   apply Eq.trans_le.infer1 p this.trans_eq _
   all_goals
     congr with j
-    unfold Function.Rig.charge Function.Rig.body
+    unfold Function.Rig.charge Function.Rig.body Function.at_s
     congr 1
     erw [← P Finset.sum_erase_add <| Finset.mem_univ s, add_assoc.infer3.symm]
   tauto

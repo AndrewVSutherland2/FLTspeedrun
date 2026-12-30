@@ -16,7 +16,7 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
   let f r := names C F Angle.sin B c r F Angle.sin C c r
   let receipt r J L hr hr' hm := intermediate_value_Ioo hR0.le ((by
    unfold f Angle.sin
-   fun_prop (disch := intro; positivity) : Continuous f)).continuousOn ⟨By.grind, (by
+   fun_prop (disch := intro; positivity) : Continuous f)).continuousOn mk By.grind (by
     let : Cone.Sector := receipt C c «R» B c «R» By.linarith
     let receipt «u» J L hl hu hm := this.mass_mvt
     rw [show f «R» = this.mass from this.lt.le.slopeVol_Icc.symm,hm,lt_div_iff₀ By.positivity]
@@ -25,7 +25,7 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
     have : _ < 1+η := pow_le_pow_left₀ By.positivity (Real.sqrt_le_iff.mpr mk
         By.positivity by nlinarith : Real.sqrt B 1 μ «u» ≤ 1 + η / 36) 3 K trans_lt by
         nlinarith
-    nlinarith : μ η/100 < _)⟩
+    nlinarith : μ η/100 < _)
   use receipt C c r B c r By.linarith, sub_lt_sub_left hr' c
   constructor
   grind

@@ -15,28 +15,24 @@ abbrev _root_.Nat.wittW := TruncatedWittVector
 variable {«p» s : ℕ} {«R» «S» : Type*}
 local notation "μ" => p.wittW s «R»
 variable [Fact p.Prime] [CommRing «R»] [CommRing «S»]
-def _root_.Nat.wittW.ofFull : p.WittVector «R» →+* μ := WittVector.truncate s
-@[simp] theorem _root_.Nat.wittW.slot_ofFull (x: p.WittVector «R») (j : s.Fin) : V Nat.wittW.ofFull
-    x coeff j = x.coeff j := rfl
-theorem _root_.Nat.wittW.ofFull_surjective : Function.Surjective
-    (Nat.wittW.ofFull : p.WittVector «R» →+* μ) := WittVector.truncate_surjective.infer3
 def _root_.RingHom.ofDesc (f : μ → «S») (g : p.WittVector «R» →+* «S»)
-    (h : Q x f F Nat.wittW.ofFull x = g x) : μ →+* «S» := by
-  refine ⟨⟨⟨f,by simpa using h 1⟩,J⟩,by simpa using h 0,J⟩
-  all_goals simp [Nat.wittW.ofFull_surjective.forall, ← map_add, ← map_mul,h]
+    (h : Q x f G WittVector.truncate _ x = g x) : μ →+* «S» := by
+  refine ⟨⟨mk f by simpa using h 1,J⟩,by simpa using h 0,J⟩
+  all_goals simp [WittVector.truncate_surjective.infer3.forall, ← map_add, ← map_mul,h]
 
 variable {«F»}
 def _root_.Nat.wittW.map [FunLike «F» ..] [RingHomClass «F» «R» «S»] : «F» → μ
     →+* p.wittW s «S» := by
   intro f
   apply RingHom.ofDesc J Z x TruncatedWittVector.mk.infer1 J w f x.coeff w
-      Nat.wittW.ofFull.comp WittVector.map f
+      V WittVector.truncate _ comp WittVector.map f
   tauto
 def _root_.Nat.wittW.teich : «R» →*₀ μ := {
-  Nat.wittW.ofFull.toMonoidHom.comp p.teichmuller with
+  (WittVector.truncate s).toMonoidHom.comp p.teichmuller with
   map_zero' := By.simp}
 def _root_.LE.le.wTrunc {t} : t ≤ s → μ →+* p.wittW t «R» :=
-    ν h Nat.wittW.ofFull.ofDesc J Z x eK TruncatedWittVector.mk (x.coeff <| Fin.castLE h ·) k rfl
+    ν h WittVector.truncate.infer1.ofDesc J Z x eK TruncatedWittVector.mk
+        (x.coeff <| Fin.castLE h ·) k rfl
 variable [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
 theorem _root_.Nat.wittW.slot_map (x : p.wittW ..) (j : s.Fin) : X Nat.wittW.map f x coeff j
     = f F x.coeff j := rfl
@@ -52,7 +48,7 @@ theorem _root_.Nat.wittW.map_teich x :
   simp_all [apply_ite]
 theorem _root_.Nat.wittW.slot_teich_mul r (x : μ) j :
     (Nat.wittW.teich r * x).coeff j = r^ «p»^j.val * x.coeff j := by
-  obtain ⟨x,rfl⟩ := x.ofFull_surjective
+  obtain ⟨x,rfl⟩ := WittVector.truncate_surjective.infer3 x
   have : p.teichmuller r * x = _
   exact WittVector.IsPoly₂.comp (hf := (by
     use (W · 0 mk MvPolynomial.X)
@@ -137,11 +133,11 @@ section
 variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»] {«p» : ℕ} [Fact p.Prime] {m n : ℕ} (h : m ≤
     n)
 lemma _root_.Nat.wittW.trunc_surjective : Function.Surjective (h.wTrunc : p.wittW n «R» →+* _) :=
-    Nat.wittW.ofFull_surjective.of_comp (g := Nat.wittW.ofFull)
+    WittVector.truncate_surjective.infer3.of_comp (g := WittVector.truncate n)
 variable (x : «R»)
 lemma _root_.Nat.wittW.trunc_teich : h.wTrunc («p» := «p») F Nat.wittW.teich x =
     Nat.wittW.teich x := rfl
-lemma _root_.Nat.wittW.final_shift (x : p.WittVector «R») : Nat.wittW.ofFull (s := u n) F
+lemma _root_.Nat.wittW.final_shift (x : p.WittVector «R») : WittVector.truncate u n F
     WittVector.verschiebung^[n] x = TruncatedWittVector.mk.infer1 ν j W j.val n mk x.coeff := by
   ext j
   by_cases h : j.val = n
@@ -179,16 +175,16 @@ lemma _root_.Nat.wittW.exact_final : Function.Exact Nat.wittW.final
   ext j
   simp [(By.grind : j.val ≠ n)]
 def _root_.Nat.wittW.ghostFun (x : p.wittW ..) :=
-  ∑ j : Fin u n, T «p» «R» ^ j.val * x.coeff j ^ «p» ^ C n j.val
+  ∑ j : Fin u n, T «p» «R» ^ j.val * x.coeff.at_j ^ «p» ^ C n j.val
 lemma _root_.Nat.wittW.ghostFun_ofFull (x : p.WittVector «R») :
-    Nat.wittW.ghostFun (n := n) F Nat.wittW.ofFull x = WittVector.ghostComponent n x := by
+    Nat.wittW.ghostFun (n := n) G WittVector.truncate _ x = WittVector.ghostComponent n x := by
   rw [WittVector.ghostComponent_apply, aeval_wittPolynomial, Fin.sum_univ_eq_sum_range.infer2.symm]
   rfl
 def _root_.Nat.wittW.ghost : p.wittW u n «R» →+* «R» :=
   RingHom.ofDesc Nat.wittW.ghostFun _ Nat.wittW.ghostFun_ofFull
 @[simp] lemma _root_.Nat.wittW.ghost_teich : Nat.wittW.ghost (n := n) («p» := «p») F Nat.wittW.teich
     x = x ^ «p» ^ n := by
-  change Nat.wittW.ghostFun F Nat.wittW.ofFull F p.teichmuller x = _
+  change Nat.wittW.ghostFun G WittVector.truncate _ F p.teichmuller x = _
   simp [Nat.wittW.ghostFun_ofFull]
 instance [Finite «R»] : Finite G p.wittW n «R» := inferInstanceAs <| Finite <| Fin n → «R»
 variable («p» n)
@@ -283,11 +279,11 @@ instance : NeZero <| Nat.Primes.seedQ «p» n := ⟨X lt_trans zero_lt_one Res N
     ne'⟩
 variable (A : Type) [FieldZero A] [IsAlgClosed A] {«p» n}
 def _root_.Nat.Primes.seedRoot «p» n :=
-  haveI : NeZero.infer1 := ⟨V Nat.sub_pos_of_lt F p.seedOne_lt_q n ne'⟩
+  haveI : NeZero.infer1 := ⟨V Nat.sub_pos_of_lt p.seedOne_lt_q.at_n ne'⟩
   X HasEnoughRootsOfUnity.exists_primitiveRoot A C G Nat.Primes.seedQ «p» n 1 choose
 theorem _root_.Real.Seed.root_isPrimitiveRoot «p» n : IsPrimitiveRoot G p.seedRoot A n fee G
     Nat.Primes.seedQ «p» n :=
-  haveI : NeZero.infer1 := ⟨V Nat.sub_pos_of_lt F p.seedOne_lt_q n ne'⟩
+  haveI : NeZero.infer1 := ⟨V Nat.sub_pos_of_lt p.seedOne_lt_q.at_n ne'⟩
   HasEnoughRootsOfUnity.exists_primitiveRoot ..|>.choose_spec
 variable (x : Fin <| Nat.Primes.seedQ «p» n)
 def _root_.Fin.seedSlot := p.seedRoot A n ^ fee x.val
@@ -383,7 +379,7 @@ def _root_.Nat.Primes.LocalModel.powerLeg {«X»} [Finite «X»] («u» : «B»)
   letI := Fintype.ofFinite
   S d «L».lab.legPower («u» ^ S.w d * x d ·)
 def _root_.Nat.Primes.LocalModel.queryLeg s i :=
-  «L».powerLeg «S» F «L».lab.scl s μ d x «L».lift i <| S.coord x d
+  «L».powerLeg «S» «L».lab.scl.at_s μ d x «L».lift i <| S.coord x d
 def _root_.Nat.Primes.LocalModel.queryBody a c s i :=
   «L».lab.bodyTap a id + («L».queryLeg «S» s i).atSite c
 def _root_.Nat.Primes.LocalModel.query I «S» a c s := «L».series.probeOfBody I <| «L».queryBody «S»
@@ -464,7 +460,6 @@ theorem _root_.Profile.Shape.weighted_sub_le (hu : «L».av «u» ≤ 1) (x y : 
   let mk y' hy := «S».presents_of_le this hu Membership.mem.le_add_right.infer2
   apply «S».le_of_presents this C x' y'
   simp_all [Profile.Shape.Presents]
-variable {m n}
 end
 variable {i «u» s a c} {«S» : Profile.Shape} {I}
 section
@@ -542,7 +537,7 @@ theorem _root_.LE.le.valid_query : Z s → p «L».series.probeCalculusValid «L
   grind [Cone.PriceModel.Body.taps_union, Cone.PriceModel.Body.taps_singleton,
       Nat.Primes.LocalModel.BoseImpl.queryBody_le_taps]
   simp  [hs.comap_queryBody]
-  have h : ∀ e :  _ ×  _, S.map F «L».π i F «S».select C e.1 e.2 =
+  have h : ∀ e :  _ ×  _, S.map «L».π.at_i F «S».select C e.1 e.2 =
       S.map F «L».π i («S».select e.1 - «S».select e.2)
   simp
   let := «L».int_scl hs
@@ -600,7 +595,7 @@ theorem _root_.Filter.Eventually.realizes_weighted : Z s → «L».av «u» = Re
   filter_upwards [hx,
       Nat.Primes.LocalModel.BoseImpl.tends_fee.infer3.infer1.eventually he.gt_mem_nhds]
     with i hi hfee
-  have hvf z «w» (h : x i z = x i «w») : f i z = f i «w»
+  have hvf z «w» (h : x.at_i.at_z = x i «w») : f.at_i.at_z = f i «w»
   grind
   let localVal := «L».int_scl hs
   have : p eK «L».av := Nat.Primes.LocalModel.BoseImpl.av_scl.infer2 R hu.symm
@@ -623,7 +618,7 @@ noncomputable def _root_.Nat.Primes.LocalModel.approxStage («L» : p.LocalModel
 
   exact if h : x ∈ _ then .«mk» x h else 0
 variable {y} (hy : y ∈ «L».S i)
-include hy
+
 def _root_.Membership.mem.approxStage_val : «L».approxStage i y = y := by
   simp_all [Nat.Primes.LocalModel.approxStage]
 def _root_.Membership.mem.π_approxStage : «L».π i G «L».approxStage i y = «L».red i y := by
@@ -729,7 +724,7 @@ theorem _root_.BoseSlice.rescue_of_spikes [Cone.Costs] [Finite «X»] c (h : Q �
   suffices hp : J Local f (Cone.PriceModel.legTap ..).space «L».scl s • f ∈ M.space by
     simpa using Cone.Costs.leg_discount.infer2 By.simp hp
   intro f hf
-  let a «w» := «L».scl s / g «w» «w» * f «w»
+  let a «w» := «L».scl.at_s / g «w» «w» * f «w»
 
   exact (by
     funext v
@@ -907,7 +902,7 @@ end
 variable («S» : Nat.Stage «K» q)
   (x y : q.Fin → 𝓞 «K»)
 def _root_.Nat.Stage.mul («k» : q.Fin) := S i S j if i.val + j.val = k.val then x i * y j else W B
-    i.val j.val B k.val q M S.δ M F x i F y j
+    i.val j.val B k.val q M S.δ M x.at_i y.at_j
 def _root_.Nat.Stage.gate := S.mul (S.M *ᵥ x) <| S.M *ᵥ y
 structure _root_.Nat.Stage.Tame [NumberField «K»] («R» : q.Leaf «K») c where
   output (σ : «K» →+* ℂ) x y i : S w σ w w S.gate R.sig x R.sig y i ≤ Real.exp B M 2 R.width c
@@ -917,7 +912,7 @@ def _root_.Nat.Packet.env [Finite A] : Cone.Env P.Assign := Function.Each.envPi 
     Function.Each.envPi receipt b w Cone.Sector.atom P.angle.side b
 section
 variable (a)
-def _root_.Nat.Packet.sig b i (x : P.Assign) := P.leaf a |>.sig G x a b i
+def _root_.Nat.Packet.sig b i (x : P.Assign) := P.leaf.at_a.sig G x a b i
 def _root_.Nat.Packet.out i (x : P.Assign) :=
   P.stage.gate F V P.leaf a sig G x a Bool.false F V P.leaf a sig G x a Bool.true i
 end
@@ -1052,7 +1047,7 @@ lemma _root_.Nat.Packet.fee_marker_le h {ε} : V P.leaf a Shaped ε → let  := 
       congr
       ext σ
       let := Fintype.ofFinite P.Assign
-      let f' y := (μ ‖σ <| s.σ⁻¹ • ·‖) <| P.leaf a |>.sig y i
+      let f' y := (μ ‖σ <| s.σ⁻¹ • ·‖) <| P.leaf.at_a.sig y i
       exact Beal.expect_pi_eval («X» := ν a Bool → V P.leaf a α) .. K trans Beal.expect_pi_eval b f'
     simp [Nat.Packet.marker, hm, cm, D, two_mul] : (P.marker ..).«fee» =
       ν S i P.angle.ω * D.width * B F Real.windowPricePsi J C D.lo D.hi J C w Real.log «W» i 2)]
@@ -1185,7 +1180,7 @@ class _root_.MeasureTheory.Measure.Spectrum («μ» : MeasureTheory.Measure ℝ)
   positive : ∀ᵐ r ∂«μ», OVal r
   «tail» l : OVal l → «μ» F Set.Ici l < ∞
 variable («μ» : MeasureTheory.Measure ℝ)
-def _root_.Function.gCost (f g : FnR ℝ) := ∫ r, Max.max (f r - g r) 0 ∂«μ»
+def _root_.Function.gCost (f g : FnR ℝ) := ∫ r, Max.max (f.at_r - g.at_r) 0 ∂«μ»
 lemma _root_.Nat.Primes.LocalModel.G.cost_nonneg : Z f.gCost «μ» g := MeasureTheory.integral_nonneg
     T le_max_right
 @[simp] lemma _root_.MeasureTheory.Measure.cost_self f : K Function.gCost «μ» f f := by
@@ -1327,7 +1322,7 @@ lemma _root_.Nat.Primes.LocalModel.Score.pull_sc_mul (hc : «L».Score c «k») 
   intros
   simp [Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_tap]
   intros ht ha
-  rw [and_iff_right ⟨ht.map.infer1, ha.map.infer1⟩]
+  rw [and_iff_right mk ht.map.infer1 ha.map.infer1]
   constructor <;> refine ν h h.congr J <;>
     filter_upwards [«L».eventually_mem_S hc.mem, «L».eventually_mem_S hd.mem] <;>
     grind [«L».red_mul, S.scale_mul_apply]
@@ -1427,7 +1422,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
   intro hu
   induction hf
   rename_i t ht
-  filter_upwards [Filter.eventually_ge_atTop t] with s hts
+  filter_upwards [Filter.eventually_ge_atTop.at_t] with s hts
   have  := ht.trans_le hts
   calc
     _ ≤ _ := le_sup_left.trans_eq F ht.le.q_floor hh R
@@ -1563,7 +1558,7 @@ lemma _root_.Real.Rep.pull : a ≤ h → «L».Score c «k» → h.Rep G h.bend 
   have : tail s Filter.atTop Monotone ν «u» f «u» + s * «u»
   · induction he
     rename_i t _
-    filter_upwards [Filter.eventually_ge_atTop t] with s hs x y h
+    filter_upwards [Filter.eventually_ge_atTop.at_t] with s hs x y h
     nlinarith
     all_goals
       rename_i x y
@@ -1586,15 +1581,15 @@ lemma _root_.Real.Rep.pull : a ≤ h → «L».Score c «k» → h.Rep G h.bend 
       let G hx hx' := x
       let G hy hy' := y
     rw [Cone.Sector.Probe.pull_sup]
-    refine ⟨_, J, hx'.sup_le_sup hy'⟩
+    refine receipt _ J hx'.sup_le_sup hy'
     simpa [Pi.sup_def, max_sub_sub_right] using hx.hi hy
-    refine ⟨_, J, le_inf (inf_le_left.probePull_mono _ R hx')
-      (inf_le_right.probePull_mono _ R hy')⟩
+    refine receipt _ J le_inf (inf_le_left.probePull_mono _ R hx')
+      (inf_le_right.probePull_mono _ R hy')
     simpa [Pi.inf_def, min_sub_sub_right] using hx.lo hy
   refine hl.eq_of_len_le J ▸ hg
   let mk x hx := hg.cross h
   let receipt s hpos hs := Filter.eventually_gt_atTop 0 |>.and this |>.exists
-  let b := f x + s * x
+  let b := f.at_x + s * x
   have := hpos.add_pos_of_pos_of_nonneg hc.nonneg
   have hq' : h.Span _ W ΣK h b _ := Real.Span.atom this
   apply sub_le_sub_iff_left (ΣK h ..).len |>.mp
@@ -1689,7 +1684,7 @@ lemma _root_.Real.Radial.eventual_test_defect : Real.Radial a f → Real.Radial 
       defect F LT.lt.repAtom this le
   let D := (W) b a 0
   let := D ⊔ (W) b h s
-  have aux (f : Q i S.X F «L».R i →+ _) a (e : X this.pull a f len - X D.pull a f len = this.len
+  have aux (f : Q i S.X «L».R.at_i →+ _) a (e : X this.pull a f len - X D.pull a f len = this.len
       -
       D.len) : X X.pull a f defect G Y.pull a f = X.defect Y
   have step {«P» «Q» : B} (h : «P» ≤ «Q») : X Q.pull a f len - Q.len ≤ X P.pull a f len - P.len
@@ -1737,14 +1732,13 @@ end
 lemma _root_.Real.Cert.const : a.Cert a T a.coneUp.probeTap G «L».Screen I «S» := by
   choose c hc using «L».exists_score one_pos
   refine L a.radialConst a 1 L c 1 one_pos receipt hc one_pos ?_
-  filter_upwards [Filter.eventually_le_atBot a] with b hb
+  filter_upwards [Filter.eventually_le_atBot.at_a] with b hb
   exact receipt _ le_rfl receipt le_sup_left F sup_eq_right.mpr G le_rfl.q_le_tap hb le_rfl
       hc.lower_pull one_pos
-include hf
 end
 variable («μ») [MeasureTheory.Measure.Spectrum «μ»] {ε}
+    (hf : a.Radial f)
 
-variable (hf : a.Radial f)
 section
 variable («p» : (FnR ℝ) → Prop)
 include hf
@@ -1811,7 +1805,7 @@ lemma _root_.Real.Radial.exists_lsc : a.Radial f → OVal ε → E g a.Radial g 
   have : MeasureTheory.IsFiniteMeasure ρ :=
     MeasureTheory.isFiniteMeasure_restrict.mpr (MeasureTheory.measure_mono Set.Ioi_subset_Ici_self
         R MeasureTheory.Measure.Spectrum.tail.infer1 hl).ne
-  have int j (hj : a.Radial j) := by
+  have int j (hj : a.Radial.at_j) := by
     simpa [Pi.add_def] using V V hj.integrable_base «μ» mono_measure (show ρ ≤ «μ» from
           MeasureTheory.Measure.restrict_le_self) add F
           MeasureTheory.integrable_const a
@@ -1822,7 +1816,7 @@ lemma _root_.Real.Radial.exists_lsc : a.Radial f → OVal ε → E g a.Radial g 
   have ge {r} hr : g r = Min.min F «F» r «M»
   rw [show g r = _ from ite_eq_left hr]
   exact EReal.coe_toReal By.simp X lt_min By.tauto EReal.bot_lt_coe.infer1 ne'
-  have hgf r hr : f r ≤ _
+  have hgf r hr : f.at_r ≤ _
   by_cases h : l < r
   rw [EReal.coe_le_coe_iff.symm, ge h]
   exact le_min F hF r F EReal.coe_le_coe_iff.mpr G hM r hr
@@ -1868,11 +1862,11 @@ lemma _root_.LT.lt.cert_tent : OVal s → ∃ «P» : B, a.Cert (a.gLine b s ⊓
   intro hs
   let mk «k» hk' := exists_gt s
   have hk := hs.trans hk'
-  let f := a.gLine b s ⊓ a.gLine h L s
+  let f := a.gLine.at_b.at_s ⊓ a.gLine h L s
   have hf : a.Radial f := hs.radial_tent
   let mk c hc := «L».exists_score hk
   obtain ⟨d, huniq⟩ := Filter.Eventually.exists <|
-      Filter.eventually_le_atBot a K and hf.eventual_test_defect hf hs hc hk
+      Filter.eventually_le_atBot.at_a K and hf.eventual_test_defect hf hs hc hk
   have test d : E «P» a.Test f «P» b s c «k» d
   let q := «L».gQ I «S» d
   let D := q a 0
@@ -1880,8 +1874,8 @@ lemma _root_.LT.lt.cert_tent : OVal s → ∃ «P» : B, a.Cert (a.gLine b s ⊓
   let φ := «L».sc «S» c
   let Y := D.pull d.coneUp φ ⊔ q h C «k» s
   have ht : _ ≤ Y := d.coneUp.tap_le_pull φ D R le_sup_left
-  refine mk _ ⟨_, ht.le_transfer_iff φ U _ |>.mpr mk le_sup_left le_sup_left, U.transfer_le φ
-      Y, rfl, J⟩
+  refine mk _ L _ (ht.le_transfer_iff φ U _ |>.mpr mk le_sup_left le_sup_left) G U.transfer_le φ
+      Y mk rfl J
   rw [ht.pull_transfer]
   unfold Y
   rw [Cone.Sector.Probe.pull_sup,
@@ -1909,7 +1903,7 @@ lemma _root_.LT.lt.cert_tent : OVal s → ∃ «P» : B, a.Cert (a.gLine b s ⊓
   apply xp.pull hb' Nat.Primes.LocalModel.G.score_one |>.congr
   grind [Real.bend]
   rwa [(le_antisymm (by simpa using huniq.right hp this) By.simp_all :)]
-include hf
+
 def _root_.Real.Radial.local_tent (hf' : LowerSemicontinuous f) {r} : OVal r → a < t → t < f r → E j
     (∃ b h, J E s j = a.gLine b s ⊓ a.gLine h L s) ∧ (J OVal x j x ≤ f x) ∧ tail x F 𝓝 r t ≤ j x
         := by
@@ -2122,7 +2116,7 @@ def _root_.WindowPrice.TapList.shift : ℝ → WindowPrice.TapList «X» →+ Wi
 theorem _root_.WindowPrice.TapList.shift_ask a (f : «X» → Y) h :
     (Function.tapListAsk f h).shift a = Function.tapListAsk f B h a := rfl
 variable (t : WindowPrice.TapList «X»)
-def _root_.WindowPrice.TapList.raise a := id.tapListAsk a + t.shift a
+def _root_.WindowPrice.TapList.raise a := id.tapListAsk.at_a + t.shift a
 def _root_.WindowPrice.TapList.view := (t.map ν b ExtendedRiemannHypothesis.View.copy b.h.coneUp
     b.f).sup
 theorem _root_.WindowPrice.TapList.view_zero : (0 : WindowPrice.TapList «X»).view = ⊥ := rfl
@@ -2163,7 +2157,7 @@ end
 open NumberField Classical
 variable {«K»} [Field «K»] {«X»} {A : Cone.Env «X»} {«J» D N} («P» : A.Mux «K» «J» D N)
   (i)
-def _root_.Cone.Env.Mux.sector := P.win i |>.cut.I
+def _root_.Cone.Env.Mux.sector := P.win.at_i.cut.I
 abbrev _root_.Cone.Env.Mux.Piece := ↥V P.win i cut.parts
 abbrev _root_.Cone.Env.Mux.Term := Fin u N × Option F P.Piece i
 abbrev _root_.Cone.Env.Mux.Noise := Σ i , Fin u N × P.Piece i
@@ -2180,9 +2174,9 @@ def _root_.Cone.Env.Mux.level («u» : P.Noise) :=
 def _root_.Real.muxHeight := h * μ «T»
 def _root_.Cone.Env.Mux.floorScore i := h.muxHeight «T» * V P.base i lo
 def _root_.Cone.Env.Mux.coeffScore i (j : Fin u N) :=
-  V j.val.bandAt F P.base i lo / B w Band.ratio P.base i * M h «T»
+  V j.val.bandAt P.base.at_i lo / B w Band.ratio P.base i * M h «T»
 def _root_.Cone.Env.Mux.score (δ : FnR D) (β : D → _ → ℝ) i (t : P.Term i) :=
-  P.floorScore h «T» i + (P.coeffScore h «T» i t.1 + β i t.1 - if t.2.isSome then 0 else δ i)
+  P.floorScore h «T» i + (P.coeffScore h «T» i t.1 + β i t.1 - if t.2.isSome then 0 else δ.at_i)
 end
 def _root_.Cone.Env.Mux.carrier : Bool → D → Fin u N → R «J» «X» → 𝓞 «K» :=
   fun live i j x => μ live G j.lastCases 0 ν «k» P.win i K x x <| P.page i «k»
@@ -2193,7 +2187,7 @@ def _root_.Cone.Env.Mux.coefficient live b i (t : P.Term i) (x : P.Assign b) :=
   | Option.some a => e V P.win i d * Real.Seed.value «F» F x.2 receipt i t.1 a
 section
 variable [Fintype «J»] [Fintype D]
-variable (h «T») (live : Bool)
+    (h «T») (live : Bool)
 def _root_.Cone.Env.Mux.rigTap b : WindowPrice.TapList <| P.Assign b := id.tapListAsk 0 + B (S s (μ
     live F P.tap s |>.raise M F P.off s M h «T»).pull (·.1 s)) S «u» Function.tapListAsk (·.2 «u») W
         P.level h «T» «u»
@@ -2225,7 +2219,7 @@ theorem _root_.Cone.Env.Mux.rig_scale : (P.scale g d hd).rig e M g h «T» live 
   have lev «u»: (P.scale g d hd).level M g h «T» «u» = g * P.level h «T» «u»
   let receipt i j a := «u»
   cases j using Fin.lastCases <;> simp [Cone.Env.Mux.level] <;> ring
-  have aux Y (t : WindowPrice.TapList «X») (f : Y → «X») a : ((t.raise a).pull f).scale g =
+  have aux Y (t : WindowPrice.TapList «X») (f : Y → «X») a : (t.raise.at_a.pull f).scale g =
       (V t.scale g raise M g a).pull f
   induction t using WindowPrice.TapList.induct <;> simp_all [WindowPrice.TapList.raise, mul_add]
   simp [apply_ite, Cone.Env.Mux.rigTap, aux, lev, mul_assoc, mul_left_comm]

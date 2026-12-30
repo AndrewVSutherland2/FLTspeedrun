@@ -127,7 +127,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
       EuclideanSpace.equiv.infer2.symm
   let s := iso ⁻¹' r.closedBall 0
   have hc : Convex ℝ s := X convex_closedBall 0 r linear_preimage iso.toLinearMap
-  have hk : IsCompact s := iso.toHomeomorph.isCompact_preimage.mpr Res
+  have hk : IsCompact.at_s := iso.toHomeomorph.isCompact_preimage.mpr Res
       ProperSpace.isCompact_closedBall
   have hz : 0 ∈ s := by simpa [s]
   have  := by
@@ -225,6 +225,7 @@ structure _root_.FinPlace.Candidates (v : FinPlace «K») «B» «L» «W» «C�
   bound x : Real.widthPower «B» F vec x ≤ «W» ^ 2
 attribute [instance] FinPlace.Candidates.fin
 variable {B₁ «L» «W» C₁ D₂ v₁}
+set_option maxHeartbeats 800000 in
 theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v₁ B₁ «L» «W» C₁ D₁ D₂ → Z B₁ → 2 <
     «L» → Z C₁ → 2 * C₁ < v₁.widthStart.exp ^ 2 → ∃ («T» : Matrix ..) (f : R D₂.Fin F
         FinPlace.widthRes v₁ → E), (Q y «T» *ᵥ (v₁.resRed <| f y ·) = y) ∧ X y F Real.Small M 2 C₁ f
@@ -466,15 +467,15 @@ instance : NeZero P.q := .«mk» P.pos.ne'
 def _root_.Nat.Setup.stage : Nat.Stage «K» P.q := .«mk» P.L.δ P.S.M
 def _root_.Nat.Setup.packet {A} : R A G Nat.Leaf «K» P.q → Nat.Packet «K» P.q A := .«mk» P.angle
     P.stage
-def _root_.Nat.Setup.mix (x : P.q.Fin → _) z j := D₁ * x j + P.L.signal z j
+def _root_.Nat.Setup.mix (x : P.q.Fin → _) z j := D₁ * x.at_j + P.L.signal z j
 def _root_.Nat.Setup.expand : W G Nat.Leaf «K» P.q := ν l ⟨l.α × _, ν x
     P.mix F l.sig x.1 x.2⟩
-def _root_.Nat.Setup.leaf : ℕ → Nat.Leaf «K» P.q := Nat.rec P.S.leaf P.expand
+def _root_.Nat.Setup.leaf : ℕ → Nat.Leaf «K» P.q
+  | 0 => P.S.leaf
+  | n + 1 => P.expand F Nat.Setup.leaf n
 def _root_.Nat.Setup.family : Width.Family «K» := .«mk» P.q P.angle P.stage P.leaf
-theorem _root_.Nat.Setup.leaf_zero : P.leaf 0 = P.S.leaf := rfl
-theorem _root_.Nat.Setup.leaf_succ n : P.leaf u n = P.expand F P.leaf n := rfl
 def _root_.Nat.Setup.D_two : T 2 ℝ ≤ D₁ := by exact_mod_cast P.L.gt
-include «P» in
+
 def _root_.Nat.Setup.D_pos := two_pos.trans_le P.D_two
 theorem _root_.Nat.Setup.width_expand l : V P.expand l width = l.width + log D₁ := by
   have := P.D_pos
@@ -512,18 +513,18 @@ theorem _root_.Nat.Setup.margin_mix x z j σ : ‖σ.embO W P.mix x z j‖ + «B
   simp [Nat.Setup.mix]
   apply add_le_add_left norm_add_le.infer2 _ |>.trans
   simp
-  nlinarith [P.D_two, hlo z j σ]
+  nlinarith [P.D_two, hlo.at_z.at_j.at_σ]
 include hs
 theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
   rw [Nat.Leaf.Shaped, two_pos.div_le_iff₀', log_le_iff_le_exp By.positivity,
     two_mul, exp_add, pow_two.infer1.symm, add_sub_assoc]
   apply le_trans.infer1 (by
     induction n
-    rw [Nat.Setup.leaf_zero, P.S.width P.pos]
+    rw [Nat.Setup.leaf.eq_1, P.S.width P.pos]
     exact hs.power_le
     rename_i n ih
     let := P.leaf n
-    rw [Nat.Setup.leaf_succ, Nat.Setup.width_expand]
+    rw [Nat.Setup.leaf.eq_2, Nat.Setup.width_expand]
     refine le_trans J <| V ih.mul_le_mul_of_nonneg_left F sq_nonneg T D₁ ℝ trans_eq J
     change 𝔼 y : this.α × P.L.Digits P.q, Real.widthPower .. ≤ _
     rw [Finset.univ_product_univ.symm, Finset.expect_product, Finset.mul_expect]
@@ -545,10 +546,9 @@ theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
       unfold Real.widthPower
       gcongr
       linarith
-variable {«R»} (hR : 1 ≤ «R») (hq : T «P».q ℝ ≤ «R»)
-include hR hq
 end
 local notation "tail" => 𝓞 K₁
+set_option maxHeartbeats 800000 in
 theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} : OVal ε → tail g Filter.atTop Q a ∃ «P» :
     Nat.Setup K₁ D₁, P.angle = a ∧ P.Static g ε := by
   intro hε
@@ -728,7 +728,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} : OVal ε → tail g Filt
   have : g.r 1 ≤ g.r 100000000
   exact g.r_strictMono.monotone By.decide
   refine ⟨«P», rfl, hb.le_mul_of_pos_right.infer1, hq, By.grind, hd, hl, J, P.shaped hB hlo hS, J⟩
-  simpa [P.leaf_zero, P.S.width P.pos] using hw.rf (j := 10)
+  simpa [Nat.Setup.leaf.eq_1 «P», P.S.width P.pos] using hw.rf (j := 10)
   let «R» := g.r 100000000
   have hR : 1 ≤ «R» := V g.rc 1 rf
   have hq : T P.q ℝ ≤ «R» := hq.rn
@@ -749,7 +749,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} : OVal ε → tail g Filt
     positivity
   rename_i ih
   refine P.margin_mix hB hlo .. R X mul_le_mul_of_nonneg_left F ih x.1 P.D_pos.le trans_eq J
-  rw [P.leaf_succ, P.width_expand, exp_add, P.D_pos.exp_log, mul_comm.infer1, mul_assoc]
+  rw [Nat.Setup.leaf.eq_2 «P», P.width_expand, exp_add, P.D_pos.exp_log, mul_comm.infer1, mul_assoc]
   let «u» := exp V P.leaf n width
   let localVal := «R» * «u»
   let := «R» * M «R» localVal
@@ -1021,16 +1021,16 @@ theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i «k» :
     have := h.nonneg
     unfold Nat.ig
     positivity
-    exact h.ax.typed <| .of_forall k r.large.typed_proj a b |>.post ν y P.term i F V r.l a sig y.1
+    exact h.ax.typed <| .of_forall k r.large.typed_proj a b |>.post ν y P.term i F r.l.at_a.sig y.1
         y.2 F .inl j
     exact (h.given a i fee b j |>.map μ _ «p» P.L.δ ^ X j.val P.q * P.L.rep i «p»)
   rw [Nat.Setup.deg, Nat.ig, show Nat.wi .. = 0 by
       unfold Nat.wi
       omega, Nat.cast_zero, MulZeroClass.mul_zero]
-  exact h.bottom a b ν y P.term i F V r.l a sig y.1 ..
+  exact h.bottom a b ν y P.term i F r.l.at_a.sig y.1 ..
   refine Iff.trans w auxLemma' <| ⟨P.angle.mid_le.has_mask_of_injective.infer1 F .of_forall T
       P.L.insertLast_inj, ν hy hy.mask_map P.angle.mid_le _⟩
-  let «X» z «w» b := V r.l a sig w W x z «w» a b
+  let «X» z «w» b := r.l.at_a.sig w W x z «w» a b
   let «Z» z «w» b := x z «w» a b |>.2
   let c d e z «w» :=
     if 2 * Nat.wo F P.N i «k» < Nat.wi F P.N i F P.deg d + Nat.wi F P.N i F P.deg e then P.L.clip i
@@ -1068,7 +1068,7 @@ theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i «k» :
       apply h.not_ge
       simpa [Nat.mod_add_div] using Nat.add_le_add he.le F hf.mul_le_mul_left P.q : r / P.q <
         (P.deg a + P.deg b) / P.q)
-    have tm x z a : P.term i x z a ∈ P.L.prime i ^ J C F P.deg a P.q
+    have tm x z a : P.term i x z a ∈ P.L.prime.at_i ^ J C F P.deg a P.q
     cases a
     exact Ideal.mul_mem_right.infer1.infer1 Res P.L.delta_pow_mem
     rename_i j
@@ -1186,7 +1186,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
   let new := μ z «w» σ • r.large.sig a b j <| x z «w»
   let old := μ z «w» σ • r.old.sig a b j p r.ori x z «w»
   let y := F • old
-  let c := Cone.Sector.cutFull <| P.angle.side b
+  let c := Cone.Sector.cutFull P.angle.side.at_b
   let f := I.up 0 r.top
   have : «L».RealizesProfile «W» c f C new y
   rw [(by
@@ -1216,8 +1216,8 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
   have : Real.Radial 0 f := I.window_up .. |>.toRadial
   simp [y, this.smul_iff <| Nat.Setup.Run.D_ne («P» := «P»), nn]
   rename_i i j
-  have := r.depth_le i
-  let t := r.h i
+  have := r.depth_le.at_i
+  let t := r.h.at_i
   let «u» := r.B i
   have aux x y z «w» : P.stage.gate G P.mix x z G P.mix y «w» j = μ D₁ * P.stage.gate x y j + D₁ *
       P.stage.gate x F P.L.signal «w» j + P.stage.gate F P.L.signal z G P.mix y «w» j
@@ -1234,7 +1234,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
   refine (Ultrafilter.Series.World.hasTapMod_pointwise_sum (s := Finset.univ) Local a (by
       refine (((h.bottom a Bool.false ν y V r.l a sig y.1).combine_exact W lo a Bool.true P.L.signal
           By.linarith μ «u» v F * P.stage.gate «u» v j).add <| lo a Bool.false P.L.signal
-              |>.combine_exact W h.bottom a Bool.true V r.large.leaf a sig By.linarith μ «u» v
+              |>.combine_exact W h.bottom a Bool.true r.large.leaf.at_a.sig By.linarith μ «u» v
                   P.stage.gate «u» v j).congr (.of_forall ν z funext E «w»)
       simp [eq_sub_iff_add_eq, add_comm, Pi.add_apply, add_assoc.infer3.symm]
       exact aux .. |>.symm: W.HasTapMod P.angle.cut t 0 μ z «w» r.large.out a j G x z «w» -
@@ -1260,7 +1260,7 @@ def _root_.Nat.Setup.Run.path : ℝ → r.Request «L» := ν s r.core.read «L�
         i «k»)
 def _root_.Nat.Setup.Run.separate : r.large.Assign ≃ r.old.Assign × (A → Q i Bool × Fin F P.N i →
     P.L.k i) where
-  toFun x := (r.ori x, μ a i r.digits a i x)
+  toFun x := (r.ori.at_x, μ a i r.digits a i x)
   invFun x a b := (x.1 .., μ i j x.2 a i fee b j)
   left_inv _ := rfl
 theorem _root_.Nat.Setup.Run.iso : r.large.env.IsIso (r.old.env.prod F Function.Each.envPi
@@ -1270,7 +1270,7 @@ theorem _root_.Nat.Setup.Run.iso : r.large.env.IsIso (r.old.env.prod F Function.
   use ν h mk names a b hr congrArg Prod.fst <|
       by tauto fun a i j hr => congrArg (·.2 i j.2) <| h a j.1 hr
   exact fun h a b hr => Prod.ext F h.1.infer2 hr F funext ν i funext ν j h.2 a i fee b j hr
-include hx in
+
 def _root_.Nat.Setup.Run.assigns_digits a i :=
   hx.map <| .of_forall cap cap ν h r.iso.local h |>.2 a i
 def _root_.Nat.Setup.Run.independent («T» : X i G «L».series.Reading P.angle F P.N i P.L.k) :
@@ -1363,7 +1363,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   grind
   have : Ultrafilter.Series.Read.Interp J C 1 2 G r.path «L» 0 G r.path «L» M 2 r.H <| r.path «L»
       r.H
-  refine Real.interp_refl.infer2 |>.sup names .sup J
+  refine Real.interp_refl.infer2.sup names .sup J
   <;> iterate 3 apply Ultrafilter.Series.Read.interp_finset_sup; intro; intro
   exact Ultrafilter.Series.Read.interp_tap _
       <| mid <| by unfold Nat.Setup.inp Angle.widthWiden Nat.ig; ring
@@ -1482,7 +1482,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       rw [LE.le.sees_raise hc, Ultrafilter.Series.segreTaps, Segre.sees_outputs]
       use hs
       intro r
-      have := Ultrafilter.Series.World.has_shift (a := -Real.coneUp c).mpr <| ho r
+      have := Ultrafilter.Series.World.has_shift (a := -Real.coneUp c).mpr ho.at_r
       simp only [Plane.probeMask, Cone.Sector.Probe.shift_focus.infer2 _ g.mid_le,
           Cone.Sector.Probe.shift_tap, Cone.up_add, add_comm F Real.coneUp c, add_neg_cancel_right]
               at this
@@ -1512,7 +1512,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
           refine P Fin.revPerm.sum_equiv ν a P Fin.revPerm.sum_equiv ν b J
           simp [n, f, (By.grind : a.val + b.val = r.val ↔ a.rev.val + b.rev.val = r.rev.val)]
           simpa only [rev, Fin.rev_rev] using ho r.rev : («L».series.purePair g n «F» (n.ig H ·.rev)
-              ..).cost ≤ hi.cost) <| By.norm_num
+              ..).cost ≤ hi.cost) By.norm_num
     rw [LE.le.cost_raise.infer1 hc, Angle.widthVal, map_add]
     refine add_le_add (sat «L» hL g n «F» H hr) <| le_of_eq J
     simp only [Ultrafilter.Series.Read.cost_tap_id_pi, LE.le.cost_tap_id_atom_up hc,
@@ -1540,6 +1540,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   rfl
 include hs ha
 local notation "G" => 2 * Module.finrank ℚ ι
+set_option maxHeartbeats 800000 in
 theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε := by
   have aux t «w» (hw : G * «w» ≤ g.r 600000) : t * 2 * Module.finrank ℚ ι * «w» - g.r L 10000 ≤ G
       * «w» * C t g.ρ
@@ -1593,7 +1594,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   induction n
   simp
   rename_i ih
-  simp [P.leaf_succ,P.width_expand,ih,add_mul,add_assoc]
+  simp [Nat.Setup.leaf.eq_2 «P»,P.width_expand,ih,add_mul,add_assoc]
   have hω := P.angle.omega_pos.le.mul_nonneg P.q.cast_nonneg
   exact .«mk» hs.q_lo hs.q_hi ha (by
       let mk b h := Finite.exists_le P.L.m
@@ -1657,12 +1658,12 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
             rw [hd]
             exact hs.q_hi.rn.rf
         have : OVal Module.finrank ℚ ι := Module.finrank_pos
-        simp [hd, P.leaf_zero, P.S.width P.pos, FinPlace.widthStart]
+        simp [hd, Nat.Setup.leaf.eq_1 «P», P.S.width P.pos, FinPlace.widthStart]
         field_simp
         grind
         rename_i n ih
         refine le_trans J <| le_trans (ih.add_le_add (total ht this)) J
-        rw [P.leaf_succ,P.width_expand]
+        rw [Nat.Setup.leaf.eq_2 «P»,P.width_expand]
         grind
         ·
           let : Nat.Setup.Run «P» Unit :=

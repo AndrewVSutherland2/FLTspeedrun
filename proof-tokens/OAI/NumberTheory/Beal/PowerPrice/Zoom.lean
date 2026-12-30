@@ -14,7 +14,7 @@ variable [Finite «X»]
 def _root_.Function.Rig.leg («p» : Cone.PriceAt «B») (e : A →+* «B») (z : J Q s ι «B») s f :=
   p.lab.legSeries W R.signal e z s f
 variable [Fintype «S»] («p» : Cone.PriceAt «B») (α z) (f : «S» → FnR ℕ) {«K» X₁ S₁} {ι₁ : TyOn S₁}
-def _root_.Function.Rig.body := p.lab.bodyView R.tap + S s (R.leg «p» α z s <| f s).atSite w
+def _root_.Function.Rig.body := p.lab.bodyView R.tap + S s (R.leg «p» α z s <| f.at_s).atSite w
     Real.coneUp R.top s
 def _root_.Function.Rig.charge := R.body «p» α z f |>.cost R.env
 def _root_.Function.Rig.cost := R.charge «p» α z 0
@@ -75,15 +75,15 @@ def _root_.Function.Rig.debit «V» t «w» f :=
 open Topology BigOperators
 section
 variable [Finite.Each X₂]
-def _root_.RingHom.System.Zoom.powerPriceFrozen := Z.U.asymptoticMk ν j V R₂ F Z.b j
+def _root_.RingHom.System.Zoom.powerPriceFrozen := Z.U.asymptoticMk ν j V R₂ Z.b.at_j
     cold «P» <| Real.powerPriceWt «Q» <| Z.b j
 def _root_.RingHom.System.Zoom.powerPriceWarm {v κ} (z : Z.Z v κ) := Z.U.asymptoticMk ν j V R₂ F
-  Z.b j bid P.arena F P.lab G Z.pr z j <| Real.powerPriceWt «Q» <| Z.b j
+  Z.b j bid P.arena F P.lab Z.pr.at_z.at_j <| Real.powerPriceWt «Q» <| Z.b j
 def _root_.Real.powerPriceRate := α + names B Real.eulerMascheroniConstant + names p Real.exp -2 *
     α
 def _root_.Real.lossRate := α - names Real.eulerMascheroniConstant + names p Real.exp -2 * α
-def _root_.RingHom.System.Zoom.Payable m := Q α J OVal ε Z.U.asymptoticMk (ν j V R₂ F Z.b j drop
-    «P» G Real.powerPriceWt «Q» F Z.b j <| Function.powerPriceCharges m α F Z.b j ε) ≤
+def _root_.RingHom.System.Zoom.Payable m := Q α J OVal ε Z.U.asymptoticMk (ν j V R₂ Z.b.at_j drop
+    «P» G Real.powerPriceWt «Q» Z.b.at_j <| Function.powerPriceCharges m α Z.b.at_j ε) ≤
         Z.U.asymptoticConst M ε S s m s * α.lossRate
 end
 variable [Fintype.Each X₂]

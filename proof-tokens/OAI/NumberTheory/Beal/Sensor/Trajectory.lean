@@ -286,14 +286,14 @@ structure _root_.Cone.Env.Mux «K» [Field «K»] {«X»} (A : Cone.Env «X») (
   page_off : R i j off G page i j = start i - j.val
   top : D → N.Fin → ℝ
 variable [Field K₁] {A : Cone.Env Y} {«J» D} («P» : A.Mux K₁ «J» D N₁) (i) (g d : ℝ) (hd)
-def _root_.Cone.Env.Mux.band (j : N₁.Fin) := j.val.bandAt F P.base i
-def _root_.Cone.Env.Mux.weight := V P.win i cut.I.mass / V P.base i lo
+def _root_.Cone.Env.Mux.band (j : N₁.Fin) := j.val.bandAt P.base.at_i
+def _root_.Cone.Env.Mux.weight := P.win.at_i.cut.I.mass / P.base.at_i.lo
 @[implicit_reducible]
 def _root_.Cone.Env.Mux.scale  (hd : OVal d) :=
   { «P» with
     tap := ν s P.tap s |>.scale g
     base := ν i P.base i |>.scale d hd
-    top := μ i j g * P.top i j}
+    top := μ i j g * P.top.at_i.at_j}
 
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology
@@ -387,7 +387,7 @@ theorem _root_.Nat.Trajectory.eventually_step (ha : OVal a) b : tail «T» Filte
 theorem _root_.Nat.Trajectory.eventually_curve  : tail «T» Filter.atTop X z.curve γ «T» Valid := by
   filter_upwards [Filter.eventually_gt_atTop 0, Filter.eventually_all.mpr fun j : N₁.Fin =>
     z.eventually_step w sub_pos.mpr V Nat.cast_lt.mpr j.isLt trans_le z.large <| -z.top j.castSucc,
-    Filter.eventually_all.mpr ν i z.eventually_step z.B.rate_pos.infer1 <| -γ i] with «T» h hl hs
+    Filter.eventually_all.mpr ν i z.eventually_step z.B.rate_pos.infer1 <| -γ.at_i] with «T» h hl hs
   refine ⟨mul_pos w z.pos.mul_pos h.pow_pos _ z.B.pos, E j, names i neg_le_iff_add_nonneg.mp hs⟩
   cases j using Fin.lastCases
   exact add_nonneg (mul_nonneg F sub_nonneg.mpr z.large F z.pos.le.mul_nonneg h.le) z.last.ge
@@ -436,7 +436,7 @@ theorem _root_.Nat.Trajectory.eventually_cap {j} : z.B.Winner j «K» → tail �
   have := sub_pos.mpr <| V div_lt_one F z.B.pos.trans hj.gt mpr hj.gt
   filter_upwards [(Filter.tendsto_atTop_add_const_right.infer1 (-(z.off + z.B.lead j.val «K»)) <|
     Filter.tendsto_id.const_mul_atTop this).atTop_mul_atTop₀
-      F Filter.tendsto_id.const_mul_atTop z.pos |>.eventually_ge_atTop (z.top j + γ j / «K»)]
+      F Filter.tendsto_id.const_mul_atTop z.pos |>.eventually_ge_atTop (z.top.at_j + γ.at_j / «K»)]
       with «T» h
   simp [Nat.Trajectory.curve_line, Nat.Trajectory.full] at *
   grind
@@ -533,8 +533,8 @@ def _root_.Nat.Trajectory.limiting := S j V z.B.region j indicator (γ j * ·⁻
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {D₁} [NFld Y] {A₁ : Cone.Env «J»} (P₁ : A₁.Mux Y D D₁ N₁)
 def _root_.Cone.Env.Mux.fee [Finite «J»] [Fintype D₁] := S i P₁.weight i * B w Real.windowPricePsi
-    Band.ratio F P₁.base i V P₁.win i rms
-def _root_.Cone.Env.Mux.discount κ i := -κ * V P₁.win i tau
+    Band.ratio P₁.base.at_i P₁.win.at_i.rms
+def _root_.Cone.Env.Mux.discount κ i := -κ * P₁.win.at_i.tau
 def _root_.Cone.Env.Mux.Covered («V» : Finset <| FinPlace Y) := R i v v ∉ «V» → v.abv V P₁.win i
     d = 1
 def _root_.Cone.Env.Mux.weight_pos i : OVal P₁.weight i := div_pos V P₁.win i cut.I.mass_pos V

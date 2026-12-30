@@ -16,7 +16,7 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
     let f x := if hx : _ then Encodable.encode X hmiss x hx choose else 0
     apply hn
     refine mk f Filter.tendsto_atTop.mpr ν n J
-    filter_upwards [(Filter.eventually_all_finite F V Set.finite_lt_nat n preimage
+    filter_upwards [(Filter.eventually_all_finite F Set.finite_lt_nat.at_n.preimage
           Encodable.encode_injective.injOn K mpr
               By.simp_all : tail x «u» ∀ s : «S», _ → x ∈ s.val), T F
                   Ultrafilter.eventually_not.mpr h tail x «u» x ∉ ⋂₀ «S»]
@@ -81,7 +81,7 @@ section
 variable {K₁} [NFld K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
 abbrev _root_.FinPlace.ScaledModel.series : Z.U.Series := ⟨ν j Z.lab j.1 |>.toPriceAt.lab⟩
 def _root_.FinPlace.ScaledModel.win I («S» : Profile.Shape) : ℝ → W ℝ → Cone.Sector.Probe Z.series I
-    J w S.X Z.R := μ a f Z.u.probePack ν i Z.lab i |>.raster I «S» a (f <| Z.b i * ·)
+    J w S.X Z.R := μ a f Z.u.probePack ν i Z.lab i |>.raster I «S» a (f <| Z.b.at_i * ·)
 def _root_.FinPlace.ScaledModel.view (c : Beal.Cut) («S» : Profile.Shape) :
     ℝ → W ℝ → c.I.Probe Z.series J w S.X Z.R := μ a f Z.win c.J «S» a f |>.focus _ a.coneUp
 end
@@ -231,7 +231,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   refine ⟨this.symm.toRingHom.comp G «L».emb.codRestrict g.range E x, ν x congrArg Subtype.val eK
       this.apply_symm_apply⟩
   let := g.toAlgebra
-  have := mem_algebraicClosure_iff.mpr <| (V Algebra.IsAlgebraic.isAlgebraic x algHom
+  have := mem_algebraicClosure_iff.mpr <| (Algebra.IsAlgebraic.isAlgebraic.at_x.algHom
       «L».emb.toRatAlgHom).tower_top (AlgebraicClosure ℚ)
   rwa [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic Res algebraicClosure] at this
   have ht := inv_pos.mpr <| «L».t_pos i
@@ -244,13 +244,13 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   change a eK g ≤ _
   rw [map_add]
   apply Beal.powAbs_ultra
-  have gn x : S x = localVal.av F g x ^ («L».t i)⁻¹ := rfl
+  have gn x : S x = localVal.av F g x ^ («L».t.at_i)⁻¹ := rfl
   let «w» : Nat.PPlace .. := .«mk» v rfl
   have he' x : ‖e x‖ = w.place.abv x
   rw [gn, he, «L».av_emb, Real.rpow_rpow_inv By.positivity By.grind]
   rfl
   have hpos := pow_pos localVal.av_p_pos n
-  have hr := Real.rpow_pos_of_pos hpos («L».t i)⁻¹
+  have hr := Real.rpow_pos_of_pos hpos («L».t.at_i)⁻¹
   let g' := Algebra.algebraMap A <| UniformSpace.Completion A
   let mk x0 hx0 := w.place.isNontrivial.exists_abv_gt_one
   let : NontriviallyNormedField <| UniformSpace.Completion A := .«mk» mk F e x0 By.simp_all
@@ -358,7 +358,7 @@ theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V «
   intro hb h
   have := pow_ne_zero n₁ (Nat.cast_ne_zero.mpr v.resPrime.prop.ne_zero : tail T v.resPrime.val
       «L».B)
-  filter_upwards [«L».lab i K eventually_mem_S «L».lab i |>.mem_O_of_alg (by
+  filter_upwards [«L».lab.at_i K eventually_mem_S «L».lab i |>.mem_O_of_alg (by
     simp
     bound) (by
       rw [div_eq_mul_inv]
@@ -372,7 +372,7 @@ theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V «
 open Topology
 def _root_.FinPlace.ScaledModel.Val (x : Q j _) d := ∃ c : «L».I → «L».B, (tail i «L».u c i ∈
     V «L».lab
-  i O ∧ c i ≠ 0) ∧ (tail j «L».U «L».red j F c j.1 = x j) ∧ Filter.Tendsto (ν i «L».b i * -
+  i O ∧ c i ≠ 0) ∧ (tail j «L».U «L».red j F c j.1 = x.at_j) ∧ Filter.Tendsto (ν i «L».b i * -
       Real.log w V
   «L».lab i av c i) «L».u F 𝓝 d
 
@@ -383,7 +383,7 @@ lemma _root_.FinPlace.ScaledModel.val_glob {a} : tail a → «L».Val J F «L».
   intros
   refine L F «L».emb a (Filter.Eventually.of_forall E i) By.simp J
   let mk «k» _ := Nat.Primes.LocalModel.U «L».B |>.toFilter.nonempty_of_mem Filter.univ_mem
-  use V «L».lab i S_le_O «k» Res «L».emb_mem, By.simp_all
+  use «L».lab.at_i.S_le_O «k» Res «L».emb_mem, By.simp_all
   apply «L».tendsto_bt.mul_const.infer1 |>.congr
   intro
   rw [«L».av_emb, Real.log_rpow <| By.simp_all, mul_assoc, mul_neg]
@@ -393,8 +393,8 @@ lemma _root_.FinPlace.ScaledModel.val_p : «L».Val J k v.resPrime.val <| κ * R
 variable {x y d e «L»}
 lemma _root_.FinPlace.ScaledModel.Val.nonneg : «L».Val x d → Z d := by
   intro L c hc _ ht
-  exact ht.ge_of_tendsto F hc.mono μ i hi mul_nonneg F «L».b_pos i p neg_nonneg.mpr Real.log_nonpos
-      By.simp F V «L».lab i av_le_one hi.1
+  exact ht.ge_of_tendsto F hc.mono μ i hi mul_nonneg «L».b_pos.at_i p neg_nonneg.mpr Real.log_nonpos
+      By.simp F «L».lab.at_i.av_le_one hi.1
 lemma _root_.FinPlace.ScaledModel.Val.mul : «L».Val x d → «L».Val y e → «L».Val (ν j x j * y j) B d
     e := by
   intro L a ha hx ht L b hb hy ht'
@@ -403,7 +403,7 @@ lemma _root_.FinPlace.ScaledModel.Val.mul : «L».Val x d → «L».Val y e → 
   use ha.1.mul_mem hb.1, By.grind
   simp only [Beal.eventually_tensor] at *
   filter_upwards [ha, hb, hx, hy] with i ha hb hx hy
-  filter_upwards [hx, hy, «L».lab i |>.eventually_mem_S ha.1, «L».lab i |>.eventually_mem_S hb.1]
+  filter_upwards [hx, hy, «L».lab.at_i.eventually_mem_S ha.1, «L».lab.at_i.eventually_mem_S hb.1]
     with j hx hy ha hb
   simpa [hx, hy] using «L».lab i |>.red_mul ha hb
   apply ht.add ht' |>.congr'

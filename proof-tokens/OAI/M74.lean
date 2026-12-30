@@ -19,8 +19,8 @@ open Classical
 
 variable [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» : «W».Price v) [Finite
     R₁] {«X»} [Finite «X»]
+    («L» : Layout ..)
 
-variable («L» : Layout ..)
 lemma _root_.Function.Price.Joint.val_flipWire a b («V» : «X» × _ → «K») :
     p.val F «L».prod W Layout.wire a b R₁ «V».flipWire =
     p.val F «L».prod W Layout.wire b a R₁ «V» := p.val_equiv G Equiv.prodCongr Equiv.refl.infer1 Res
@@ -59,10 +59,10 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   classical
   let Billable (f : FnR <| «S» → «M») :=
     ∃ (R₁ : Type) (_ : Finite R₁) («L» : Layout ..) («T» : R₁ → «K») («k» r : ℝ),
-      OVal «k» ∧ Q z p.val F «L».jointPlaced z «T» = ↑ B M «k» F f z r
+      OVal «k» ∧ Q z p.val «L».jointPlaced.at_z «T» = ↑ B M «k» F f z r
   have splits {f} (hb : Billable f) i a b z₀ c {ε} (hε : OVal ε) :
       let Slopes a b c := E g Billable g ∧ f z₀ ≤ g z₀ + ε ∧ R z t F t →
-        «W» {a,z i} = t * «W» {a,b} ∧ «W» {z i,b} = C 1 t * «W» {a,b} →
+        «W» {a,z.at_i} = t * «W» {a,b} ∧ «W» {z i,b} = C 1 t * «W» {a,b} →
         g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
       Slopes a b c ∨ Slopes b a J M c
   intro Slopes
@@ -73,10 +73,10 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   have ha : a ∈ s ∧ b ∈ s
   grind
   have := p.width_nonneg s mk a ha.1
-  let mk n hn := exists_nat_gt <| «W» s * Real.log 2 / M «k» ε
+  let mk n hn := exists_nat_gt <| «W».at_s * Real.log 2 / M «k» ε
   let receipt A Y receipt _ _ receipt _ L' mk e receipt _ hi hL := «L».pow n K exists_split .inr i
-  let BB z := Layout.atom F z i A K prod L'.jointPlaced z
-  have he z : V «L».jointPlaced z pow n = V BB z comap e
+  let BB z := Layout.atom z.at_i A K prod L'.jointPlaced z
+  have he z : «L».jointPlaced.at_z.pow n = V BB z comap e
   simp [BB, Layout.jointPlaced, Layout.map_pi.infer2.symm, hL]
   cases nonempty_fintype A
   have hk := mul_pos F hn.lt_of_le_of_lt By.positivity hk
@@ -143,7 +143,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       (hB : «B» →
         «W» {a,b} * C w Real.log Nat.card «B» w Real.log Nat.card «R» ≤ «k»*c)
       (he : ↑(«k» * f z₀ + r + «W» {a,b} * Real.log F Nat.card «R») ≤
-        p.val F V BB z₀ prod W Layout.wire a b «R» F U f₁ + ↑(«W» s * Real.log 2)) :
+        p.val F V BB z₀ prod W Layout.wire a b «R» F U f₁ + ↑(«W».at_s * Real.log 2)) :
       Slopes a b c := by
     have hU := ν h WithBot.bot_lt_coe.infer1.not_ge <| he.trans_eq <|
       WithBot.add_eq_bot.mpr <| .inl <| p.val_eq_bot.mpr h
@@ -163,17 +163,17 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     linarith [hg z₀]
     intro z t ht hbt
 
-    have key y : p.real F V Layout.atom.infer2.prod F L'.jointPlaced z prod Layout.wire.infer3 F U
+    have key y : p.real F V Layout.atom.infer2.prod L'.jointPlaced.at_z prod Layout.wire.infer3 F U
         f₁ ≤
-        p.real (Layout.atom.infer2.prod F L'.jointPlaced z) «T» + «W» .. * Real.log F Nat.card «B»
-        + («W» {a,z i} + «W» {y,b}) * Real.log.infer1
+        p.real (Layout.atom.infer2.prod L'.jointPlaced.at_z) «T» + «W» .. * Real.log F Nat.card «B»
+        + («W» {a,z.at_i} + «W» {y,b}) * Real.log.infer1
     refine Function.Price.move_wire .. R add_le_add J le_rfl
     rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real.infer1 hU,
         ← p.val_eq_real.infer1 hT, ←
       p.val_wire, p.val_tmul.infer3.infer1.symm]
     refine p.val_le_of_pull_contract F Layout.atom.infer2.prod _ (ν q fee fee q.2.1 q.1.1.2 q.2.2)
         (ν q f₁ q.1.1.1 q.1.2.1 q.2.2.1 * f₁ q.2.1 q.1.2.2 q.2.2.2) (k cap ν h ⟨mk h.2.1 h.1.1.2,
-        h.2.2⟩) G Layout.Pure.mul (Layout.At.pure (s := z i) J) (Layout.At.pure (s := y) J) J J
+        h.2.2⟩) G Layout.Pure.mul (Layout.At.pure (s := z.at_i) J) (Layout.At.pure (s := y) J) J J
     intro q q' e
     dsimp
     rw [e.1.1.1 rfl, e.1.2.1 rfl, e.2.2.1 rfl]
@@ -184,7 +184,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     simpa using X mul_le_of_le_one_left v.nonneg.infer1 Res hf₁ trans Res hf₁
     simp [U, Fintype.sum_prod_type, wire, Finset.mul_sum]
 
-    have h := key F z i
+    have h := key z.at_i
     have := key b
     rw [Finset.pair_eq_singleton,p.width_singleton, hbt.1, hbt.2] at h this
     have := hr W Function.update z i b
@@ -210,8 +210,8 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   have he x : «L».map F modify x = «L».map x := «L».map_congr G «L».supp.piecewise_eqOn x z
   rw [← he a, ← he b]
 
-  have joint (s : Finset «S») {x y z f} : (Q i «W» {x i,z i} = t * «W» {x i,y i} ∧
-      «W» {z i,y i} = C 1 t * «W» {x i,y i}) → (∀ i ∉ s, x i = z i ∧ y i = z i) → Billable f →
+  have joint (s : Finset «S») {x y z f} : (Q i «W» {x i,z.at_i} = t * «W» {x i,y i} ∧
+      «W» {z i,y i} = C 1 t * «W» {x i,y i}) → (∀ i ∉ s, x i = z.at_i ∧ y i = z.at_i) → Billable f →
       f z ≤ C 1 t * f x + t * f y := by
     intro hz hstatic hf
     induction s using Finset.induction_on generalizing x y z f

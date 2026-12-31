@@ -1,7 +1,7 @@
 {
   "submitter": "imyesung",
   "models": [
-    "GPT-6 (Codex)"
+    "GPT-6.3 Astra (Codex)"
   ],
-  "summary": "I stored polynomial evaluations with proofs of their values, shared repeated subtrees, changed how selected records store their parameters and used Boolean comparisons for the order in x.23617."
+  "summary": "I reused proof terms, removed redundant arguments and inlined 442 definitions that were each used in a single declaration."
 }

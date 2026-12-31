@@ -231,9 +231,9 @@ private def record (n : Nat) (t : InductiveType) : CoreM Unit := do
   define t.name t.type typ
   define c.name c.type val
 
-def add (d : Declaration) : CoreM Unit := do
+def add (next : Declaration → CoreM Unit) (d : Declaration) : CoreM Unit := do
   if let some (t, v) := Recipes.parts d then
-    FastOrder.add (Recipes.put d (← project t) (← project v))
+    next (Recipes.put d (← project t) (← project v))
   else if let .inductDecl ls n ts unsafeFlag := d then
     let ts ← ts.mapM fun t => do
       let ctors ← t.ctors.mapM fun c => do return {c with type := ← project c.type}

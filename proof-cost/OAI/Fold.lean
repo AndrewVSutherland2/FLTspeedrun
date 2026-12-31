@@ -1,4 +1,4 @@
-import OAI.Recipes
+import OAI.Shapes
 
 /-!
 Store polynomial evaluations with proofs that each field agrees with
@@ -9,22 +9,15 @@ The list of patterns gives a shared constructor for each frequent subtree.
 
 open Lean
 namespace OAI.VerifiedFold
-def x (i : Nat) : Name := .num `x i
-def src := mkConst (x 1669)
+open OAI.Roles (Poly)
+
+-- The numeric suffixes of generated definitions retain their original spelling.
+-- The input names and the positions of polynomial arguments come from their types.
 def packName := `ClosedFold
 def packType := mkConst packName
 def ctor := Name.str packName "mk"
 def proj (i : Nat) (a : Expr) := Expr.proj packName i a
 def field (n : Nat) : Name := .num packName n
-def hole (i : Nat) := mkFVar ⟨.num `a i⟩
-abbrev Binders := Array (Expr × Expr)
-def close (args : Binders) (p : Expr) (lam := true) : Expr :=
-  args.foldr (fun (v,t) e =>
-    let body := e.abstract #[v]
-    if lam then mkLambda .anonymous .default t body else mkForall .anonymous .default t body) p
-def pi (args : Binders) (p : Expr) := close args p false
-def vals (args : Binders) := args.map Prod.fst
-def equ (u : Level) (t l r : Expr) := mkApp3 (mkConst ``Eq [u]) t l r
 def refl (u : Level) (t l : Expr) := mkApp2 (mkConst ``Eq.refl [u]) t l
 def defn (n : Name) (t v : Expr) : Declaration :=
   .defnDecl {
@@ -55,6 +48,7 @@ def liftProof (v : Array Change) (predicate : Array Expr → Expr) (p : Expr) : 
   return h
 
 structure Fold where
+  source : Name
   index : Nat
   lev : Level
   inputs : Binders
@@ -85,11 +79,14 @@ def Fold.environment (f : Fold) : Declaration :=
 
 def Fold.ty (f : Fold) := pi f.args f.res
 def Fold.run (f : Fold) (tree : Expr) :=
-  close f.args (mkApp (mkAppN (mkConst (x f.index)) f.originalArgs)
+  close f.args (mkApp (mkAppN (mkConst f.source) f.originalArgs)
     (tree.liftLooseBVars 0 f.args.size))
 
-def foldOf (profile : Nat) (env : Environment) (k : Nat) : Except String Fold := do
-  let some (.defnInfo r) := env.find? (x k) | throw s!"no evaluator {k}"
+def foldOf (poly : Poly) (profile : Nat) (env : Environment) (k : Nat) : Except String Fold := do
+  let src := mkConst poly.typeName
+  let some i := #[1676,1684,1686].idxOf? k | throw "evaluator label"
+  let source := poly.eval[i]!
+  let some (.defnInfo r) := env.find? source | throw s!"no evaluator {source}"
   let mut t := r.type
   let mut input := #[]
   for i in [:8] do
@@ -99,10 +96,10 @@ def foldOf (profile : Nat) (env : Environment) (k : Nat) : Except String Fold :=
       let bundled := (k == 1676 && profile &&& 1 != 0) || (k == 1684 && profile &&& 2 != 0)
       let args := if fixed then #[] else if bundled then
         #[(hole 161,mkConst (evaluatorInput k))] else input
-      let f : Fold := ⟨k, if k == 1684 then .succ .one else .one, input,
+      let f : Fold := ⟨source,k, if k == 1684 then .succ .one else .one, input,
         bundled,fixed,args,rng,r.value⟩
       let v := r.value.beta f.originalArgs
-      unless v.getAppFn.isConstOf (Name.str (x 1669) "rec") && v.getAppNumArgs == 7 do
+      unless v.getAppFn.isConstOf (Name.str poly.typeName "rec") && v.getAppNumArgs == 7 do
         throw s!"recursor {k} {v}"
       unless !rng.hasLooseBVars do throw s!"tree-dependent result {k}"
       let res := rng.replaceFVars (vals input) f.originalArgs
@@ -117,7 +114,7 @@ def validate := Name.str certificate "mk"
 def proofPart (n : Nat) (t : Expr) := proj n t
 def original (n : Nat) (t : Expr) := mkProj certificate 0 (proofPart n t)
 
-def cacheTypes (fs : Array Fold) : Array Declaration := Id.run do
+def cacheTypes (src : Expr) (fs : Array Fold) : Array Declaration := Id.run do
   let raw := hole 0
   let mut params := #[]
   let mut proofs := #[(raw,src)]
@@ -145,9 +142,11 @@ def deferField (vs : Binders) (e : Expr) : Except String Expr := do
   unless f.beta args == e do throw "failed round trip"
   return mkAppN f args
 
-def builder (mode : Nat) (env : Environment) (fs : Array Fold) (k : Nat) :
+def builder (poly : Poly) (mode : Nat) (env : Environment) (fs : Array Fold) (k : Nat) :
     Except String Declaration := do
-  let some (.ctorInfo r) := env.find? (x k) | throw "constructor"
+  let src := mkConst poly.typeName
+  let name := poly.ctors[k-1670]!
+  let some (.ctorInfo r) := env.find? name | throw "constructor"
   let mut t := r.type
   let mut vs := #[]
   let mut sub := #[]
@@ -160,7 +159,7 @@ def builder (mode : Nat) (env : Environment) (fs : Array Fold) (k : Nat) :
     raw := raw.push (if dom == src then original fs.size a else a)
     t := bod
   unless t == src do throw "constructor result"
-  let tree := mkAppN (mkConst (x k)) raw
+  let tree := mkAppN (mkConst name) raw
   let mut fields := #[tree]
   let mut proofs := #[]
   for i in [:fs.size] do
@@ -182,25 +181,28 @@ def builder (mode : Nat) (env : Environment) (fs : Array Fold) (k : Nat) :
 
   return defn (field k) (pi vs packType) (close vs body)
 
-def core (profile mode : Nat) (env : Environment) (keys : Array Nat) :
+def core (poly : Poly) (profile mode : Nat) (env : Environment) (keys : Array Nat) :
     Except String (Array Fold × Array Declaration) := do
-  let fs ← keys.mapM (foldOf profile env)
-  let mut ds := (fs.filter (·.bundled)).map Fold.environment ++ cacheTypes fs
-  for k in [1670:1676] do ds := ds.push (← builder mode env fs k)
+  let fs ← keys.mapM (foldOf poly profile env)
+  let mut ds := (fs.filter (·.bundled)).map Fold.environment ++
+    cacheTypes (mkConst poly.typeName) fs
+  for k in [1670:1676] do ds := ds.push (← builder poly mode env fs k)
   return (fs,ds)
 
 
 
-def bodyOf (env : Environment) (k : Nat) : Except String DefinitionVal := do
-  let some (.defnInfo r) := env.find? (x k) | throw s!"absent function {k}"
+def bodyOf (env : Environment) (k : Name) : Except String DefinitionVal := do
+  let some (.defnInfo r) := env.find? k | throw s!"absent function {k}"
   return r
 
-def prepared (env : Environment) (f : Fold) (k : Nat) :
+def prepared (poly : Poly) (env : Environment) (f : Fold) (k : Nat) :
     Except String Declaration := do
-  let r ← bodyOf env k
+  let src := mkConst poly.typeName
+  let some i := #[1682,4549].idxOf? k | throw "test label"
+  let r ← bodyOf env poly.checks[i]!
   let map := fun (t : Expr) => t.replace fun a =>
     if a == src then some f.ty
-    else if a.isAppOfArity (x f.index) 4 then
+    else if a.isAppOfArity f.source 4 then
       let args := a.getAppArgs
       some (f.atArgs args.back! args.pop)
     else none
@@ -212,17 +214,12 @@ structure Gate where
   positions : Array Nat
   d : Declaration
 
-def gate (env : Environment) (fs : Array Fold) (key : Name) : Except String Gate := do
+def gate (poly : Poly) (env : Environment) (fs : Array Fold) (key : Name) : Except String Gate := do
+  let src := mkConst poly.typeName
   let some ty := (env.find? key).map ConstantInfo.type | throw s!"theorem {key}"
   let ty := ty.replace fun e =>
     if e.isApp && e.getAppFn.isLambda then some e.headBeta else none
-  let mut row := ty
-  let mut used := #[]
-  for j in [:26] do
-    let .forallE _ dom b _ := row | break
-    if dom == src then used := used.push j
-    row := b
-  unless used.size > 0 do throw s!"no syntax parameters in {key}"
+  let some (_,used) := poly.targets[key]? | throw s!"unknown polynomial test {key}"
   let mut t := ty
   let mut bs := #[]
   let mut trees := #[]
@@ -244,26 +241,26 @@ def gate (env : Environment) (fs : Array Fold) (key : Name) : Except String Gate
     if let some h := trees.idxOf? a then slots[h*fs.size+j]! else fs[j]!.run a
   if let some j := fs.findIdx? (·.index == 1686) then
     t := t.replace fun a =>
-      if a.isAppOfArity (x 1686) 2 then
+      if a.isAppOfArity fs[j]!.source 2 then
         if fs[j]!.fixed && a.appFn!.appArg! != idCode then none
         else some (fs[j]!.atArgs (lookup j a.appArg!) #[a.appFn!.appArg!])
       else none
   if let some j := fs.findIdx? (·.index == 1676) then
-    for (code,arity) in [(1682,7),(4549,9)] do
+    for (code,key,arity) in [(1682,poly.checks[0]!,7),(4549,poly.checks[1]!,9)] do
       t := t.replace fun a =>
-        if a.isAppOfArity (x code) arity then
+        if a.isAppOfArity key arity then
           let p := a.getAppArgs
           let p := p.pop.pop ++ #[lookup j p[arity-2]!,lookup j p[arity-1]!]
           some (mkAppN (mkConst (field code)) p)
         else none
   if let some j := fs.findIdx? (·.index == 1684) then
-    for code in [1685,6885] do
-      if !t.getUsedConstants.contains (x code) then continue
+    for code in poly.wrappers do
+      if !t.getUsedConstants.contains code then continue
       let orig ← bodyOf env code
       t := t.replace fun a =>
-        if a.isAppOfArity (x code) 4 then
+        if a.isAppOfArity code 4 then
           let b := orig.value.beta a.getAppArgs
-          if b.isAppOfArity (x 1684) 5 then
+          if b.isAppOfArity fs[j]!.source 5 then
             some (fs[j]!.atArgs (lookup j b.appArg!) b.appFn!.getAppArgs)
           else none
         else none
@@ -406,30 +403,34 @@ partial def getArgs (p x : Expr) (xs : Array Expr) : Option (Array Expr) := do
   let .app g b := x | none
   getArgs a b (← getArgs f g xs)
 
--- Minimise the estimated cost of covering the input tree. Each memo entry
--- uses the original tree and records the best cover and cost for that tree.
-private abbrev Covers := Std.HashMap ExprStructEq (Expr × Nat)
+-- Minimize the number of constructors. Break ties by the total argument count.
+-- For equal counts, prefer the first matching template to the bare constructor.
+private abbrev Covers := Std.HashMap ExprStructEq (Expr × Nat × Nat)
 
-private partial def best (ps : Array Rule) (a : Expr) : StateM Covers (Expr × Nat) := do
+private partial def best (ps : Array Rule) (a : Expr) : StateM Covers (Expr × Nat × Nat) := do
   let key := ExprStructEq.mk a
   if let some r := (← get)[key]? then return r
-  let .const (.num p k) [] := a.getAppFn | return (a,0)
-  if p != packName || k<1670 || k>1675 then return (a,0)
-  let join := fun (head : Expr) (xs : Array Expr) (extra : Nat) => do
+  let .const (.num p k) [] := a.getAppFn | return (a,0,0)
+  if p != packName || k < 1670 || k > 1675 then return (a,0,0)
+  let join := fun (head : Expr) (xs : Array Expr) => do
     let mut body := head
-    let mut fee := extra+100+12*xs.size
+    let mut nodes := 1
+    let mut args := xs.size
     for x in xs do
-      let (e,c) ← best ps x
+      let (e,n,m) ← best ps x
       body := mkApp body e
-      fee := fee+c
-    return (body,fee)
-  let mut out ← join a.getAppFn a.getAppArgs (if k==1675 then 150 else 0)
+      nodes := nodes + n
+      args := args + m
+    return (body,nodes,args)
+  let mut out ← join a.getAppFn a.getAppArgs
   let mut base := true
   for r in ps do
     if let some args := getArgs r.shape a #[] then
       if args.size != r.xs.size || r.shape.replaceFVars (vals r.xs) args != a then continue
-      let opt ← join (mkConst r.name) args 0
-      if opt.2 < out.2 || (opt.2 == out.2 && base) then
+      let opt ← join (mkConst r.name) args
+      let (_,n,m) := opt
+      let (_,u,v) := out
+      if n < u || (n == u && (m < v || (m == v && base))) then
         base := false
         out := opt
   modify (·.insert key out)
@@ -438,20 +439,20 @@ private partial def best (ps : Array Rule) (a : Expr) : StateM Covers (Expr × N
 def merge (ps : Array Rule) (a : Expr) : Expr := ((best ps a).run {}).1.1
 
 -- Convert exactly the six constructors. Any partially open syntax is left alone.
-partial def convert? (e : Expr) : Option Expr := do
-  let .const (.num (.str .anonymous "x") k) [] := e.getAppFn | none
-  if k < 1670 || k > 1675 then return ← none
+partial def convert? (poly : Poly) (e : Expr) : Option Expr := do
+  let .const n [] := e.getAppFn | none
+  let some i := poly.ctors.idxOf? n | none
+  let k := i + 1670
   let p := e.getAppArgs
   if k ≤ 1671 then
     guard (p.size == 1)
     return mkApp (mkConst (field k)) p[0]!
   if k ≤ 1674 then
     guard (p.size == 2)
-    return mkApp2 (mkConst (field k)) (← convert? p[0]!) (← convert? p[1]!)
+    return mkApp2 (mkConst (field k)) (← convert? poly p[0]!) (← convert? poly p[1]!)
   guard (p.size == 3)
-  return mkApp3 (mkConst (field k)) p[0]! p[1]! (← convert? p[2]!)
+  return mkApp3 (mkConst (field k)) p[0]! p[1]! (← convert? poly p[2]!)
 
-abbrev Targets := Std.HashMap Name (Name × Array Nat)
 structure Edits where
   cache : Std.HashMap ExprStructEq Expr := {}
   eligible : Nat := 0
@@ -459,14 +460,16 @@ structure Edits where
   hits : NameSet := {}
   deriving Inhabited
 
-def gate? (rules : Array Rule) (a : Expr) (tag : Name) (ps : Array Nat) : Option Expr := do
+def gate? (poly : Poly) (rules : Array Rule) (a : Expr) (tag : Name) (ps : Array Nat) :
+    Option Expr := do
   let mut out := a.getAppArgs
-  for j in ps do out := out.set! j (merge rules (← convert? out[j]!))
+  for j in ps do out := out.set! j (merge rules (← convert? poly out[j]!))
   return mkAppN (mkConst tag) out
 
-partial def transform (rules : Array Rule) (g : Targets) (a : Expr) : StateM Edits Expr := do
+partial def transform (poly : Poly) (rules : Array Rule) (a : Expr) : StateM Edits Expr := do
+  let g := poly.targets
   if let some v := (← get).cache[ExprStructEq.mk a]? then return v
-  let change := transform rules g
+  let change := transform poly rules
   let v ← match a with
     | .lam _ t b _ => do pure (a.updateLambdaE! (← change t) (← change b))
     | .forallE _ t b _ => do pure (a.updateForallE! (← change t) (← change b))
@@ -476,7 +479,7 @@ partial def transform (rules : Array Rule) (g : Targets) (a : Expr) : StateM Edi
         if let some (k,qs) := g[n]? then
           if b.getAppNumArgs == qs.back!+1 then
             modify fun s => {s with eligible := s.eligible+1}
-            if let some z := gate? rules b k qs then
+            if let some z := gate? poly rules b k qs then
               modify fun s => {s with applied := s.applied+1, hits := s.hits.insert n}
               pure z
             else pure b
@@ -490,45 +493,6 @@ partial def transform (rules : Array Rule) (g : Targets) (a : Expr) : StateM Edi
   return v
 private def folds : Array Nat := #[1676,1684,1686]
 private def timing : Nat := 1
-private def table : Targets := Id.run do
-  let mut m : Targets := {}
-  let k := Name.num `x 6230
-  m := m.insert k (.str k "fold",#[4, 5])
-  let k := Name.num `x 6231
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 12255
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 13482
-  m := m.insert k (.str k "fold",#[2, 6])
-  let k := Name.num `x 13531
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 13532
-  m := m.insert k (.str k "fold",#[4, 5])
-  let k := Name.num `x 7085
-  m := m.insert k (.str k "fold",#[4, 5])
-  let k := Name.num `x 13684
-  m := m.insert k (.str k "fold",#[3, 4])
-  let k := Name.num `x 14442
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 15596
-  m := m.insert k (.str k "fold",#[3, 4])
-  let k := Name.num `x 19884
-  m := m.insert k (.str k "fold",#[5, 6])
-  let k := Name.num `x 26022
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 26572
-  m := m.insert k (.str k "fold",#[0, 4])
-  let k := Name.num `x 27252
-  m := m.insert k (.str k "fold",#[1, 2])
-  let k := Name.num `x 27926
-  m := m.insert k (.str k "fold",#[6])
-  let k := Name.num `x 30247
-  m := m.insert k (.str k "fold",#[2, 6])
-  let k := Name.num `common 165
-  m := m.insert k (.str k "fold",#[3])
-  let k := Name.num `common 166
-  m := m.insert k (.str k "fold",#[0, 4])
-  return m
 
 -- The original theorems are checked first. Their versions with stored evaluations
 -- are derived by equality induction from the fields proved in each constructor.
@@ -537,30 +501,32 @@ private def requireResult {α : Type} (v : Except String α) : CoreM α := do
   | .ok a => return a
   | .error m => throwError m
 
-private def prepare (k : Name) : CoreM Unit := do
+private def prepare (poly : Poly) (k : Name) : CoreM Unit := do
   let env ← getEnv
-  let fs ← requireResult (folds.mapM (foldOf 5 env))
+  let fs ← requireResult (folds.mapM (foldOf poly 5 env))
   unless env.contains packName do
-    let (_,ds) ← requireResult (core 5 timing env folds)
+    let (_,ds) ← requireResult (core poly 5 timing env folds)
     for d in ds do addDecl d
     for r in rules do addDecl (makeRule ds fs.size r)
     if let some f := fs.find? (·.index == 1676) then
-      for j in [1682,4549] do addDecl (← requireResult (prepared env f j))
-  let g ← requireResult (gate env fs k)
-  unless table[k]? == some (g.tag,g.positions) do throwError "unexpected argument order at {k}"
+      for j in [1682,4549] do addDecl (← requireResult (prepared poly env f j))
+  let g ← requireResult (gate poly env fs k)
+  unless poly.targets[k]? == some (g.tag,g.positions) do
+    throwError "unexpected argument order at {k}"
   addDecl g.d
 
-def add (d : Declaration) : CoreM Unit := do
+def add (poly : Poly) (d : Declaration) : CoreM Unit := do
+  let table := poly.targets
   let k := d.getNames.head!
   if let some (t,v) := OAI.Recipes.parts d then
     if t.getUsedConstants.any table.contains || v.getUsedConstants.any table.contains then
-      let (u,s) := (transform rules table t).run {}
-      let (w,_) := (transform rules table v).run s
+      let (u,s) := (transform poly rules t).run {}
+      let (w,_) := (transform poly rules v).run s
       addDecl (OAI.Recipes.put d u w)
     else
       addDecl d
   else
     addDecl d
-  if table.contains k then prepare k
+  if table.contains k then prepare poly k
 
 end OAI.VerifiedFold

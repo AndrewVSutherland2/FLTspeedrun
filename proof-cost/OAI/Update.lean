@@ -38,7 +38,7 @@ def read (data : ByteArray) : Schedule := Id.run do
     book := Std.HashMap.insert book (symbol key) ⟨initial, extra, j, i⟩
   return ⟨data, book⟩
 
-private def dictionary (t v : Expr) : Array Expr := Id.run do
+def dictionary (t v : Expr) : Array Expr := Id.run do
   let mut seen : Std.HashSet Expr := {}
   let mut xs := #[]
   for e in (Recipes.number t v).terms do
@@ -47,20 +47,20 @@ private def dictionary (t v : Expr) : Array Expr := Id.run do
     seen := seen.insert e
   return xs
 
-private def clean (e : Expr) : CoreM Expr :=
+def clean (e : Expr) : CoreM Expr :=
   Core.transform e (post := fun t => do
     match t with
     | .letE _ a v b true => return .done (t.updateLet! a v b false)
     | .mdata _ b => return .done b
     | _ => return .done t)
 
-private def node (next : StateM Nat Nat) (xs : Array Expr) : StateM Nat Expr := do
+def node (syms : Array Expr) (next : StateM Nat Nat) (xs : Array Expr) : StateM Nat Expr := do
   let start ← get
   let tag ← next
   if tag < 129 then
     set start
-    return ← Recipes.node next xs OAI.Data.updateSymbols
-  let name := OAI.Data.updateSymbols[← next]!.constName!
+    return ← Recipes.node next xs syms
+  let name := syms[← next]!.constName!
   let k ← next
   let value := do
     let i ← next
@@ -71,7 +71,7 @@ private def node (next : StateM Nat Nat) (xs : Array Expr) : StateM Nat Expr := 
   return mkForall name info (← value) (← value)
 
 /-- Rebuild parents in the original postorder unless the row gives an explicit replacement. -/
-private def rebuild (m : Std.HashMap Expr Expr) (e : Expr) : Expr :=
+def rebuild (m : Std.HashMap Expr Expr) (e : Expr) : Expr :=
   let get := fun x => m.getD x x
   match e with
   | .app f a => e.updateApp! (get f) (get a)
@@ -85,7 +85,7 @@ private def extend (next : StateM Nat Nat) (xs : Array Expr) (n : Nat) :
     StateM Nat (Array Expr) := do
   let mut ys := xs
   for _ in [:n] do
-    let v ← node next ys
+    let v ← node OAI.Data.updateSymbols next ys
     ys := ys.push v
   return ys
 
@@ -158,5 +158,76 @@ def apply (schedule : Schedule) (d : Declaration) (t v : Expr) : CoreM Declarati
   unless j == row.stop && a < xs.size && b < xs.size do
     throwError "invalid edit for {name}"
   return Recipes.put d xs[a]! xs[b]!
+
+/-- A subterm may have different images at two occurrences. Each row lists the
+insertions, and only the exceptions to taking the first image of every child. -/
+private def restore (next : StateM Nat Nat) (xs : Array Expr) (t v : Expr) (len : Nat) :
+    StateM Nat (Expr × Expr) := do
+  let mut changes : Std.HashMap Expr Expr := {}
+  let mut variants : Std.HashMap Expr (Array Expr) := {}
+  let mut left := len
+  let mut tag ← next
+  let mut index := tag / 4
+  for j in [:xs.size] do
+    let e := xs[j]!
+    let mut r := rebuild changes e
+    if j == index then
+      let mode := tag % 4
+      let count ← if mode == 0 then next else pure 1
+      let mut images := #[]
+      for _ in [:count] do
+        let width ← match mode with
+          | 0 => next
+          | 3 => do pure (3 + (← next))
+          | _ => pure mode
+        if mode == 0 then
+          let image := fun (x : Expr) (i : Nat) =>
+            if i == 0 then changes.getD x x else variants[x]![i]!
+          let a ← next
+          let b ← next
+          let c ← next
+          r := match e with
+            | .app f x => e.updateApp! (image f a) (image x b)
+            | .lam _ t x _ => e.updateLambdaE! (image t a) (image x b)
+            | .forallE _ t x _ => e.updateForallE! (image t a) (image x b)
+            | .proj _ _ x => e.updateProj! (image x a)
+            | .letE _ t v x f => e.updateLet! (image t a) (image v c) (image x b) f
+            | _ => e
+        if width > 0 then
+          r := r.liftLooseBVars 0 width
+          for _ in [:width] do
+            r := mkLet .anonymous (mkConst ``True) (mkConst ``True.intro) r false
+        images := images.push r
+      r := images[0]!
+      if count > 1 then variants := variants.insert e images
+      left := left - 1
+      if left > 0 then
+        tag ← next
+        index := j + 1 + tag / 4
+    if e != r then changes := changes.insert e r
+  let pick := fun (x : Expr) (i : Nat) =>
+    if i == 0 then changes.getD x x else variants[x]![i]!
+  return (pick t (← next), pick v (← next))
+
+def insertions (schedule : Schedule) (d : Declaration) : CoreM Declaration := do
+  let name := d.getNames.head!
+  let some row := schedule.book[name]? | return d
+  let some (t, v) := Recipes.parts d | throwError "missing term in {name}"
+  let t ← clean t
+  let v ← clean v
+  let xs := dictionary t v
+  unless xs.size == row.initial do
+    throwError "unexpected subterm count for {name}, got {xs.size}, expected {row.initial}"
+  let next := Recipes.readNat schedule.data
+  let ((t, v), j) := (restore next xs t v row.extra).run row.start
+  unless j == row.stop do throwError "invalid insertions in {name}"
+  return Recipes.put d t v
+
+def cutBinder (e : Expr) (x : Expr) : Nat → Expr
+  | 0 => e.bindingBody!.instantiate1 x
+  | k+1 =>
+    let b := cutBinder e.bindingBody! x k
+    if e.isLambda then e.updateLambdaE! e.bindingDomain! b
+    else e.updateForallE! e.bindingDomain! b
 
 end OAI.Update

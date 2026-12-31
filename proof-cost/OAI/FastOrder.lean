@@ -32,19 +32,20 @@ end OAI.FastOrder
 
 namespace OAI.FastOrder
 open OAI.VerifiedFold
+open OAI.Roles (Order Poly)
 
-def original : Name := .str (x 23617) "original"
-def sound : Name := .str (x 23617) "sound"
+def original (r : Order) : Name := .str r.test "original"
+def sound (r : Order) : Name := .str r.test "sound"
 def eqTrue (v : Expr) := equ .one (mkConst ``Bool) v (mkConst ``Bool.true)
 
 /-- Return a test and a proof that its success implies the given proposition. -/
-partial def compileTest (p : Expr) : Except String (Expr × Expr) := do
+partial def compileTest (o : Order) (p : Expr) : Except String (Expr × Expr) := do
   let n := p.getAppFn
   let b := p.appArg!
   let a := p.appFn!.appArg!
   if n.isConstOf ``And || n.isConstOf ``Or then
-    let (u,s) ← compileTest a
-    let (v,t) ← compileTest b
+    let (u,s) ← compileTest o a
+    let (v,t) ← compileTest o b
     let both := n.isConstOf ``And
     let op := if both then `OAI.FastOrder.both else `OAI.FastOrder.either
     let f := if both then mkConst ``Bool.false else v
@@ -53,56 +54,56 @@ partial def compileTest (p : Expr) : Except String (Expr × Expr) := do
     return (mkApp4 (mkConst ``Bool.rec [.one]) motive f g u,
       mkAppN (mkConst op) #[a,b,u,v,s,t])
   if p.isAppOfArity ``Eq 3 && p.getAppArgs[0]! == mkConst ``Nat then
-    return (mkApp2 (mkConst ``Nat.beq) a b,mkApp2 (mkConst (x 142)) a b)
-  if n.isConstOf ``Nat.le || n.isConstOf (x 156) then
+    return (mkApp2 (mkConst ``Nat.beq) a b,mkApp2 (mkConst o.beqTrue) a b)
+  if n.isConstOf ``Nat.le || n.isConstOf o.lt then
     let u := if n.isConstOf ``Nat.le then a else mkApp (mkConst ``Nat.succ) a
-    return (mkApp2 (mkConst ``Nat.ble) u b,mkApp2 (mkConst (x 268)) u b)
+    return (mkApp2 (mkConst ``Nat.ble) u b,mkApp2 (mkConst o.bleTrue) u b)
   throw s!"unexpected comparison {p}"
 
-def order (d : Declaration) : Except String (Array Declaration) := do
+def order (o : Order) (d : Declaration) : Except String (Array Declaration) := do
   let .defnDecl r := d | throw "expected the order definition"
   let a := hole 991
   let b := hole 992
   let h := hole 993
-  let ty := mkConst (x 23606)
+  let ty := o.domain
   let vs := #[(a,ty),(b,ty)]
   let mut t := r.value.beta #[a,b]
   while t.isLet do t := t.letBody!.instantiate1 t.letValue!
-  unless t.isAppOfArity (x 110) 2 do throw s!"expected a decision {t}"
+  unless t.isAppOfArity o.decide 2 do throw s!"expected a decision {t}"
   let p := t.appFn!.appArg!
-  let (test,proof) ← compileTest p
-  let slow := defn original r.type r.value
+  let (test,proof) ← compileTest o p
+  let slow := defn (original o) r.type r.value
   let fast := Declaration.defnDecl {r with value:=close vs test}
   let params := vs.push (h,eqTrue (mkApp2 (mkConst r.name) a b))
-  let result := eqTrue (mkApp2 (mkConst original) a b)
-  let body := mkApp3 (mkConst (x 793)) p t.appArg! (mkApp proof h)
-  let check := defn sound (pi params result) (close params body)
+  let result := eqTrue (mkApp2 (mkConst (original o)) a b)
+  let body := mkApp3 (mkConst o.decideTrue) p t.appArg! (mkApp proof h)
+  let check := defn (sound o) (pi params result) (close params body)
   return #[slow,fast,check]
 
-def consume (d : Declaration) : Except String Declaration := do
+def consume (o : Order) (d : Declaration) : Except String Declaration := do
   let .defnDecl r := d | throw "expected the order lemma"
   let a := hole 991
   let b := hole 992
   let h := hole 993
-  let ty := mkConst (x 23606)
-  let vs := #[(a,ty),(b,ty),(h,eqTrue (mkApp2 (mkConst (x 23617)) b a))]
+  let ty := o.domain
+  let vs := #[(a,ty),(b,ty),(h,eqTrue (mkApp2 (mkConst o.test) b a))]
   let old := r.value.replace fun e =>
-    if e.isConstOf (x 23617) then some (mkConst original) else none
-  let before := mkApp3 (mkConst sound) b a h
+    if e.isConstOf o.test then some (mkConst (original o)) else none
+  let before := mkApp3 (mkConst (sound o)) b a h
   return .defnDecl {r with value:=close vs (old.beta #[a,b,before])}
 
 
-def add (d : Declaration) : CoreM Unit := do
+def add (poly : Poly) (o : Order) (d : Declaration) : CoreM Unit := do
   let n := d.getNames.head!
-  if n == x 23617 then
-    match order d with
+  if n == o.test then
+    match order o d with
     | .ok ds => for v in ds do addDecl v
     | .error msg => throwError msg
-  else if n == x 23630 then
-    match consume d with
+  else if n == o.use then
+    match consume o d with
     | .ok v => addDecl v
     | .error msg => throwError msg
   else
-    VerifiedFold.add d
+    VerifiedFold.add poly d
 
 end OAI.FastOrder

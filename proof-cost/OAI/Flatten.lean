@@ -72,9 +72,9 @@ private def edit (x : Expr) : CoreM Expr := do
           return .done (mkApp (mkAppN getter ty.getAppArgs) a)
       return .done e)
 
-def add (d : Declaration) : CoreM Unit := do
+def add (next : Declaration → CoreM Unit) (d : Declaration) : CoreM Unit := do
   if let some (t,v) := Recipes.parts d then
-    OAI.Records.add (Recipes.put d (← edit t) (← edit v))
+    next (Recipes.put d (← edit t) (← edit v))
   else if let .inductDecl ls n ts flag := d then
     let ts ← ts.mapM fun t => do
       let ctors ← t.ctors.mapM fun c => do return {c with type := ← edit c.type}
@@ -83,12 +83,12 @@ def add (d : Declaration) : CoreM Unit := do
       if chosen.contains t.name then
         let [c] := t.ctors | throwError "constructor of {t.name}"
         let (t',old,get) ← MetaM.run' (build n t c)
-        OAI.Records.add (.inductDecl ls n [t'] flag)
-        OAI.Records.add old
-        OAI.Records.add get
+        next (.inductDecl ls n [t'] flag)
+        next old
+        next get
         return
-    OAI.Records.add (.inductDecl ls n ts flag)
+    next (.inductDecl ls n ts flag)
   else
-    OAI.Records.add d
+    next d
 
 end OAI.Flatten

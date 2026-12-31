@@ -1,7 +1,9 @@
+import OAI.Stream
 import OAI.Batch
 import OAI.Fields
 import OAI.Flatten
 import OAI.Update
+import OAI.Final
 import Lean
 import OAI.Data.Reductions
 import OAI.Recipes
@@ -28,54 +30,6 @@ namespace OAI.Reader
   let h := (h ^^^ (h >>> 13) ^^^ c) * 0xC2B2AE3D
   let h := (h ^^^ (h >>> 16) ^^^ d) * 0x27D4EB2F
   h ^^^ (h >>> 15)
-
-/-- The arithmetic decoder; `out` is the last result. -/
-structure Coder where
-  p1 : Array UInt32
-  p2 : Array UInt32
-  buf : ByteArray
-  pos : Nat
-  range : UInt32
-  code : UInt32
-  out : UInt32
-
-@[inline] def Coder.bit (c : Coder) (h1 h2 m : UInt32) : Coder :=
-  match c with
-  | ⟨p1, p2, buf, pos, range, code, _⟩ =>
-    let i1 := ((h1 + m * 0x9E3779B1) >>> 10).toNat
-    let i2 := ((h2 + m * 0x85EBCA77) >>> 10).toNat
-    let a := p1[i1]!
-    let b := p2[i2]!
-    let p := (a + b) >>> 1
-    let p := if p < 40 then 40 else if p > 32728 then 32728 else p
-    let bound := (range >>> 15) * p
-    let zero := code < bound
-    let range := if zero then bound else range - bound
-    let code := if zero then code else code - bound
-    let p1 := p1.set! i1 (if zero then a + ((32768 - a) >>> 4) else a - (a >>> 4))
-    let p2 := p2.set! i2 (if zero then b + ((32768 - b) >>> 5) else b - (b >>> 5))
-    let o : UInt32 := if zero then 0 else 1
-    if range ≥ 0x1000000 then ⟨p1, p2, buf, pos, range, code, o⟩
-    else
-      let range := range <<< 8
-      let code := (code <<< 8) ||| (buf.get! pos).toUInt32
-      if range ≥ 0x1000000 then ⟨p1, p2, buf, pos + 1, range, code, o⟩
-      else
-        let code := (code <<< 8) ||| (buf.get! (pos + 1)).toUInt32
-        ⟨p1, p2, buf, pos + 2, range <<< 8, code, o⟩
-
-def Coder.treeGo (c : Coder) (a b : UInt32) : Nat → UInt32 → Coder
-  | 0, m => { c with out := m }
-  | n + 1, m =>
-    let c := c.bit a b m
-    let o := c.out
-    Coder.treeGo c a b n (m * 2 + o)
-
-/-- A number below `2 ^ n`. -/
-def Coder.tree (c : Coder) (n : Nat) (a b : UInt32) : Coder :=
-  let c := c.treeGo a b n 1
-  let m := c.out
-  { c with out := m - ((1 : UInt32) <<< n.toUInt32) }
 
 partial def Coder.ones (c : Coder) (a b : UInt32) (k : UInt32) : Coder :=
   let c := c.bit a b (k + 1)
@@ -452,42 +406,6 @@ def program (header : String) (data : ByteArray) : IO (Array Declaration) := do
       for c in ctors do newConst σ (.const c.name [])
       out := out.push <| .inductDecl [] np.toNat [{ name, type, ctors := ctors.toList }] false
   return out
-/-- The value of each of the 91 characters of the data. -/
-def digits : Array UInt32 := Id.run do
-  let mut t := Array.replicate 128 0
-  let mut k : UInt32 := 0
-  for c in [35:127] do
-    if c != 92 then
-      t := t.set! c k
-      k := k + 1
-  return t
-
-/-- The data in the text: two characters for 13 bits. -/
-def bytes (size : Nat) (parts : List String) : ByteArray := Id.run do
-  let digits := digits
-  let mut out := ByteArray.emptyWithCapacity size
-  let mut acc : UInt32 := 0
-  let mut have' : UInt32 := 0
-  let mut first : UInt32 := 0
-  let mut odd := false
-  for p in parts do
-    for b in p.toUTF8 do
-      if b == 10 then continue
-      let v := digits[b.toNat]!
-      if odd then
-        acc := (acc <<< 13) ||| (first * 91 + v)
-        have' := have' + 13
-        out := out.push (acc >>> (have' - 8)).toUInt8
-        have' := have' - 8
-        if have' >= 8 then
-          out := out.push (acc >>> (have' - 8)).toUInt8
-          have' := have' - 8
-        odd := false
-      else
-        first := v
-        odd := true
-  return out
-
 /-- Discharge a run of local lemmas together. Only names already in this block
 may occur in a value, so substituting does not lift any outside variable. -/
 def openHere (v : Expr) : Option Expr := Id.run do
@@ -900,13 +818,6 @@ def dropTable (ds : Array Declaration) (s : String) : Std.HashMap Name Drops := 
     changes := changes.alter n fun o => some ((o.getD #[]).push (j,val))
   return changes
 
-def cutBinder (e : Expr) (x : Expr) : Nat → Expr
-  | 0 => e.bindingBody!.instantiate1 x
-  | k+1 =>
-    let b := cutBinder e.bindingBody! x k
-    if e.isLambda then e.updateLambdaE! e.bindingDomain! b
-    else e.updateForallE! e.bindingDomain! b
-
 def trimCalls (table : Std.HashMap Name Drops) (e : Expr) : CoreM Expr := do
   if !e.getUsedConstants.any table.contains then return e
   Core.transform e (pre := fun x => do
@@ -923,7 +834,7 @@ def trimDecl (table : Std.HashMap Name Drops) (d : Declaration) : CoreM Declarat
   let trim (t : Expr) : CoreM Expr := do
     let mut e := t
     if let some drops := table[d.getNames.head!]? then
-      for (j,x) in drops.reverse do e := cutBinder e x j
+      for (j,x) in drops.reverse do e := Update.cutBinder e x j
     trimCalls table e
   match d with
   | .thmDecl a => return .thmDecl {a with type := ← trim a.type, value := ← trim a.value}
@@ -1303,14 +1214,20 @@ def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := 
     OAI.Data.Edit02]
   let n := 1646190
   let patch := (bytes n chunks).extract 0 n
-  let size := OAI.Data.lengthOfUpdates
-  let data := (OAI.Reader.bytes size OAI.Data.edits).extract 0 size
-  let edits := OAI.Update.read data
-  for d in ← OAI.Recipes.replay patch entries do
-    if let some (t, v) := OAI.Recipes.parts d then
-      let updated ← OAI.Update.apply edits d (← shorten t) (← shorten v)
-      OAI.Fields.apply OAI.Flatten.add (← OAI.Batch.apply updated)
-    else
-      OAI.Fields.apply OAI.Flatten.add d
+  let edits := OAI.Update.read OAI.Data.edits
+  let positions := OAI.Update.read OAI.Data.insertions
+  let ds ← OAI.Recipes.replay patch entries
+  let poly ← ofExcept (OAI.Roles.poly ds)
+  let order ← ofExcept (OAI.Roles.order ds)
+  let (_, original) ← withoutModifyingEnv' do
+    let add := OAI.Flatten.add (OAI.Records.add (OAI.FastOrder.add poly order))
+    for d in ds do
+      if let some (t, v) := OAI.Recipes.parts d then
+        let updated ← OAI.Update.apply edits d (← shorten t) (← shorten v)
+        let restored ← OAI.Update.insertions positions updated
+        OAI.Fields.apply add (← OAI.Batch.apply restored)
+      else
+        OAI.Fields.apply add d
+  OAI.Final.build original.find?
 
 end OAI.Reader

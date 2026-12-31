@@ -10,12 +10,9 @@ only to earlier expressions. Their constructors are ordinary Lean expression con
 
 open Lean
 namespace OAI.Fields
-private def numbers (data : String) : Array Nat :=
-  ((data.replace "\n" " ").splitOn " ").filterMap String.toNat? |>.toArray
-
 private def terms : Array Expr := Id.run do
   let ns := OAI.Data.fieldNames
-  let a := numbers OAI.Data.fieldTerms
+  let a := OAI.Data.fieldTerms
   let mut xs := #[]
   let mut i := 0
   while i < a.size do
@@ -54,7 +51,7 @@ private structure Rule where
 
 private def table : Std.HashMap Name (Array Rule) := Id.run do
   let ns := OAI.Data.fieldNames
-  let a := numbers OAI.Data.fieldRules
+  let a := OAI.Data.fieldRules
   let mut i := 0
   let mut m := {}
   while i < a.size do

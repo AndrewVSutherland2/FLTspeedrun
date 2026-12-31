@@ -15,7 +15,7 @@ local notation "μ" => «L».RealizesProfile «W» c
 local notation "ΣK" => μ
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.congr : ΣK f x → (tail j «L».U x j = y j) → ΣK
     f
-    y := μ hx h receipt F hx.typed.congr h F hx.floor.congr h hx.has.congr p h.mono By.grind
+    y := μ hx h receipt hx.typed.congr.at_h hx.floor.congr.at_h hx.has.congr p h.mono By.grind
 @[simp] theorem _root_.FinPlace.ScaledModel.RealizesProfile.zero : ΣK f 0 := receipt Res
     W.typed_const Res W.at_const W.has_const.infer1 ν i «L».glob i 0
 include hx
@@ -60,8 +60,8 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a �
   intro receipt tx fx px
   have e : tail j «L».U Q i Q «k» a • x j i = a • x j «k» → x j i = x j «k»
   simp_all
-  have := tx.of_factors e
-  have «u» := fx.of_factors e
+  have := tx.of_factors.at_e
+  have «u» := fx.of_factors.at_e
   use this
   rw [← FinPlace.ScaledModel.view_pull_scale hf <| «L».val_glob ha, Cone.up_zero,
       Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_tap]
@@ -70,7 +70,7 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : ΣK f (a �
   intro receipt tx fx px
   use tx.map W z M a z, fx.map μ _ z a*z
   simpa using J receipt Ultrafilter.Series.World.has_pull.mp F px.mono X
-      FinPlace.ScaledModel.view_pull_scale hf F «L».val_glob ha le
+      FinPlace.ScaledModel.view_pull_scale hf «L».val_glob.at_ha le
 variable {ι}
     {f : ι → FnR ℝ}
 
@@ -106,7 +106,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
     grind [hg.near.mono]
   suffices hs : «L».RealizesProfile .. by
     rw [hf'.smul_iff hb.ne_zero] at hs
-    apply hs.mono F hf'.tilt this hg
+    apply hs.mono hf'.tilt.at_this hg
     grind
   rw [(by
     funext
@@ -121,7 +121,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → _} : (J
   simp_all
   rw [hf'.smul_iff hn_ne]
   have := «L».val_glob hn_ne |>.nonneg
-  have hh := hf i hi
+  have hh := hf.at_i.at_hi
   refine X hx i hi mono hh F hf'.tilt this μ r hr max_le F hh.le hr w sub_le_iff_le_add.mpr
   have : a.at_i ≠ 0
   contrapose! hn_ne
@@ -283,7 +283,7 @@ open NumberField
 variable {«L» : v.ScaledModel κ} {«W» : «L».series.World} {s t c α} {z : α →
     «W».Val F 𝓞 «K»} {d}
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.untwist {τ : Gal(«K»/ℚ)} {x} (hx :
-    «L».RealizesProfile «W» s t <| τ⁻¹ • x) : W.Typed s.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
+    «L».RealizesProfile «W» s t <| τ⁻¹ • x) : W.Typed s.I x ∧ W.At 0 x := smul_inv_smul.at_τ.at_x ▸
     ⟨hx.typed.map μ _ z τ • z, hx.floor.map μ _ z τ • z⟩
 local notation "names" => «L».Feeds «W» c s t
 @[simp] theorem _root_.FinPlace.ScaledModel.Feeds.zero : mk names := .exact

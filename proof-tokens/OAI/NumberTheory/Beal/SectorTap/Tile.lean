@@ -51,8 +51,8 @@ theorem _root_.Function.log_range_le {Y : Type} [Fintype «J»] (f : ι→Y) (c 
   apply (Real.log_le_log (by exact_mod_cast Nat.card_pos) F Nat.cast_le.mpr G
       Nat.card_le_card_of_injective g J P he Subtype.ext w hc funext (congrArg Subtype.val <|
       congrFun he ·)).trans
-  have hn j : Nonempty F s j := mk _ hm F Classical.arbitrary ι j
-  have hp j : OVal T w Nat.card s j ℝ := Nat.cast_pos.mpr Nat.card_pos
+  have hn j : Nonempty s.at_j := mk _ hm F Classical.arbitrary ι j
+  have hp j : OVal T F Nat.card s.at_j ℝ := Nat.cast_pos.mpr Nat.card_pos
   rw [Nat.card_pi, Nat.cast_prod, Real.log_prod By.grind]
   refine Finset.sum_le_sum Local j Real.log_le_log By.tauto J
   rw [ProbeCalculus.SectorTap.card_Icc By.simp_all]
@@ -61,7 +61,7 @@ theorem _root_.ProbeCalculus.SectorTap.log_le_log_add {x y δ} : OVal x → OVal
     x.log ≤ Real.log y + δ := by
   intro hx hy h
   rw [sub_le_iff_le_add'.symm]
-  apply hx.ne'.log_div hy.ne' ▸ V Real.log_le_sub_one_of_pos By.positivity trans
+  apply hx.ne'.log_div hy.ne' ▸ Real.log_le_sub_one_of_pos.by_positivity.trans
   simp [hy.div_le_iff₀]
   linarith
 theorem _root_.Set.Finite.eventually_injOn_modO [NumberField «K»] {s : Set <| 𝓞 «K»} : s.Finite →
@@ -74,17 +74,17 @@ theorem _root_.Set.Finite.eventually_injOn_modO [NumberField «K»] {s : Set <| 
   rw [sub_eq_zero.symm, ← this.equivFun.injective.eq_iff, map_zero]
   funext
   apply Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (d := m) _ By.simp_all
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd.infer2.symm, ← Nat.ModO.equiv_modO, map_sub, hxy]
+  rw [ZMod.intCast_zmod_eq_zero_iff_dvd.infer2.symm, ← Nat.ModO.coords_modO, map_sub, hxy]
   simp
 def _root_.Module.Basis.exists_bound (f : ι → _) :
     E «R» Z «R» ∧ R x i |T G b.equivFun F f x i ℝ| ≤ Real.exp «R» := by
-  let mk «R» hR := Finite.exists_le fun «p» : ι × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
-  use Max.max «R» 0, le_max_right.infer2, μ x i V hR fee x i trans J
-  linarith [le_max_left «R» 0, Real.add_one_le_exp <| Max.max «R» 0]
+  have := Finite.exists_le fun «p» : ι × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
+  use Max.max this.l 0, le_max_right.infer2, μ x i V this.r fee x i trans J
+  linarith [le_max_left this.l 0, Real.add_one_le_exp <| Max.max this.l 0]
 end
 open NumberField
 variable {«u» : Ultrafilter ι} [FiniteNE «K»] {«L» : «u».Series} [FiniteNE «J»] {A : Cone.Env «K»}
-    {«B» : Cone.Env «J»} {f₁} {e₃ : «L».Read k «B»} {H} {«W» : «L».World} {D}
+    {«B» : Cone.Env «J»} {f₁} {e₃ : «L».Read k «B»} {H} {«W» : «L».World} {D J₁ S₁}
 structure _root_.Function.Extension A (f : «J» → «K») (e : «L».Read k «B») δ where
   loc : B.Local A f
   ub {r s : «L».Read k A} {d} : V r.comap f UB (s.comap f ⊔ e) d → r.UB s B d F «u».asymptoticConst
@@ -103,7 +103,7 @@ theorem _root_.Function.Extension.sees_sup {r : «L».Read A} : W.Sees (r.comap 
   use By.tauto, fun mk a b => .intro J L b.assigns a b
 end
 def _root_.Real.sectorTapFee n H D «R» ℓ := H * n * B B «R» 14 M 4 D * Real.exp X J M ℓ 4
-variable {J₁ S₁} [Field «S»] [Finite J₁] [Finite S₁] {«R» ℓ} {r : FnR J₁} {f : «K» → J₁ → 𝓞 «S»}
+variable [Field «S»] [Finite J₁] [Finite S₁] {«R» ℓ} {r : FnR J₁} {f : «K» → J₁ → 𝓞 «S»}
     (L₁ : «u».Series)
 local notation "μ" => «R» + ν ℓ
 theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» ≤ I→ c.J ≤ «T»→ T.lo=I.lo ∨
@@ -130,7 +130,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» �
   have := sub_pos.mpr I.lt R hD
   let «p» := H • (Real.coneUp 1 + s • a)
   have hp r : r.temp «p» = H * B 1 M s G Real.temp r a
-  grind [Cone.temp_smul, Cone.temp_add, Cone.temp_up]
+  simp [«p», mul_add]
   let φ r := Max.max G Real.temp r «p» 0
   have hφ : Cone.slopeVol.Integrable φ := p.integrable_temp.sup By.simp
   have : I.width φ ≤ H * B 1 M s D
@@ -283,11 +283,11 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
   intro hD hH hR hℓ hf hr hub hx
   let mk hl hh := Cone.Sector.le_iff.mp c.le
   have ho : (.«mk» c.J.lo c.I.hi <| c.J.lt.trans_le hh : Cone.Sector) ≤ c.I :=
-      Cone.Sector.le_iff.mpr By.tauto
-  let receipt e₁ k₁ s₁ := L₁.exists_one b le_rfl ho F Cone.Sector.le_iff.mpr By.tauto By.tauto hD hH
+      Cone.Sector.le_iff.mpr.by_tauto
+  let receipt e₁ k₁ s₁ := L₁.exists_one b le_rfl ho Cone.Sector.le_iff.mpr.by_tauto By.tauto hD hH
       hR hℓ hf hr By.grind hx
   let receipt e₂ k₂ s₂ := L₁.exists_one
-    b ho F Cone.Sector.le_iff.mpr By.tauto le_rfl By.tauto (sub_le_sub_left hl _ |>.trans hD) hH hR
+    b ho Cone.Sector.le_iff.mpr.by_tauto le_rfl By.tauto (sub_le_sub_left hl _ |>.trans hD) hH hR
         hℓ (J P h congrArg
       F Function.Box.val b <| h.2 le_rfl : (A.prod <| Cone.Sector.atom.infer2).Typed ..)
     (ν j add_nonneg F hr j hℓ) ν j by grind
@@ -314,7 +314,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
             «p»).UB ⊥ p «u».asymptoticConst c.J.mass * d * Module.finrank ℚ «K» * Real.log «p» + ε /
                 Real.log «p» := by
   intro hε
-  let receipt «R» hR hb := b.exists_bound f
+  let receipt «R» hR hb := b.exists_bound.at_f
   let := Fintype.ofFinite «S»
   rw [NumberField.RingOfIntegers.rank.infer1.symm, Module.finrank_eq_card_basis b]
   let a := c.J.mass*d
@@ -347,7 +347,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   rw [hz <| k.loc h, h.2 le_rfl]
   have := d.coneUp.tap_ub («L» := «L») F .of_forall k hv
   simp [hd.max_eq_left] at this
-  refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono J By.simp J
+  refine Ultrafilter.Series.Read.UB.weaken F k.ub G this.sup_right.at_e.mono J By.simp J
   intro «W» t ht
   let mk ht he := Ultrafilter.Series.World.sees_sup.mp ht
   let mk ha hat := Ultrafilter.Series.World.sees_tap.mp ht
@@ -360,7 +360,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   simp [v, z, add_assoc.infer3.symm]
   erw [← map_add «u».asymptoticConst]
   apply Ultrafilter.Asymptotic.const_le.mpr
-  have := c.J.mass_pos.le.mul_nonneg hd
+  have := c.J.mass_pos.le.mul_nonneg.at_hd
   refine le_trans G add_le_add_left G mul_le_mul_of_nonneg_left (by
     apply v.log_range_le b.equivFun b.equivFun.injective (k -_) (k Real.exp B B
         «R» ℓ ℓ + «p» - 1)

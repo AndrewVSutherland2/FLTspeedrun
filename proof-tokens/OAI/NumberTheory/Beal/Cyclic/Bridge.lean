@@ -44,7 +44,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           have ht : Real.Total f _ := Weighted.total_wsum' <| by
             filter_upwards [h.finite] with v hv
             simp [f, hv.1]
-          refine sub_le_sub_left (a := Function.wsum f) J _ |>.trans J
+          refine sub_le_sub_left (a := Function.wsum.at_f) J _ |>.trans J
           swap
           apply le_of_eq
           exact (this.div 2 |>.sub ht).eq ▸ finsum_congr By.grind
@@ -57,9 +57,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           obtain ⟨«w», ⟨hw, hp⟩, hw'⟩ := Set.exists_min_image «S» (ν v Spectral.Flag.shapePenalty _)
               (Filter.eventually_cofinite.mp
             h.finite |>.subset names v hv hn hv.2.ne' hn.1) <| Classical.not_not.mp hem
-          have localVal : («F» «w»).cross y ≠ 0 := h.cross «w» hp
+          have localVal : («F» «w»).cross y ≠ 0 := h.cross.at_w.at_hp
           let A := «F» «w»
-          have hD : Real.Total (ν v -Real.log w v.abv A.cross y - y.spectralDelta v) _ :=
+          have hD : Real.Total (ν v -Real.log F v.abv A.cross.at_y - y.spectralDelta v) _ :=
           Weighted.total_log.infer1.neg.sub
               y.finite_delta.total_wsum
           have he σ : Real.log ‖σ <| A.cross y‖ ≤ Real.log G RingHom.bridgeSize σ y / 2 +
@@ -86,14 +86,14 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           gcongr
           tauto
           let «B» := «F» v
-          have hf := h.fits v
+          have hf := h.fits.at_v
           have hb : K B.cross z := hv.1
           let a : Fin 2 → «K» := (A.α ·)
           have : z = A.pivot z • a := funext ν i by
             simpa [A,hw] using A.coords z i
           rw [this, B.cross_smul] at hb
           have hu i : A.α i = B.pivot a * B.α i
-          simpa [mul_eq_zero.mp hb |>.resolve_left ν he by
+          simpa [mul_eq_zero.mp.at_hb.resolve_left ν he by
             grind [zero_smul]] using B.coords a i
           have := Real.log_le_log F v.abv.pos localVal <| (by
             have hc i : v.abv F a i ≤ 1 :=
@@ -111,7 +111,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           rw [mul_assoc]
           gcongr 1
           let σ := A.shapePenalty
-          have := (h.credible «w»).nonneg hp
+          have := h.credible.at_w.nonneg hp
           refine le_trans (b := Real.exp (-σ/2) * (names H + σ)) J J
           unfold Function.bridgeHt at hh
           bound
@@ -308,9 +308,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     let  := T «X» «K» / Y
     have hz4 : J G z 2^2 = this := by
       rw [pow_mul.infer3.symm]
-      exact eq_div_iff By.positivity |>.mpr hz
+      exact eq_div_iff.by_positivity.mpr hz
     have h₁ : μ z ≠ 1 ∧ z^2 ≠ -1 := by
-      have  : this ≠ 1 := mt F div_eq_one_iff_eq By.positivity By.simp_all
+      have  : this ≠ 1 := mt div_eq_one_iff_eq.by_positivity By.simp_all
       grind
     have hh (v) := hlb v.resPrime F v.embedding «w» F v.embedding z F v.embedding J G z 2 F d v
         F hw.map _ By.simp
@@ -381,7 +381,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       refine receipt J rfl receipt «w» z receipt hw rfl J
       · exact Function.ne_iff.mpr mk 0 sub_ne_zero.mpr ν h h₁.1 <| by simp [h.symm]
       · rw [pow_mul.infer3.symm] at hz4
-        intro τ
+        intro
         rw [map_pow.infer3.symm, hz4, map_div₀, map_intCast,
             map_intCast]) (by linarith [hcle,hbig,Real.log_two_lt_d9]) hht F hG.sub hC
   let mk «w» hw := IsAlgClosed.exists_pow_nat_eq (-1 : Cyclic.Qbar) (by decide : OVal 2)
@@ -402,7 +402,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
   have hz' : z'^4 * Y = «X»
   apply f.injective
   simp [map_mul, map_pow, map_intCast]
-  exact (eq_div_iff By.positivity).mp hz
+  exact eq_div_iff.by_positivity.mp hz
   exact by
     have hr (v : FinPlace «K») : v.embedding J G z' 2^2 = «X» / Y
     rw [map_pow.infer3.symm, pow_mul.infer3.symm, (eq_div_iff By.positivity).mpr hz', map_div₀,

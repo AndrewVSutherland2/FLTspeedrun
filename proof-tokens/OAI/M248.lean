@@ -26,12 +26,12 @@ lemma _root_.Function.Growth.integrable : a < s.re → MeasureTheory.Integrable 
     M J M s x) w MeasureTheory.MeasureSpace.volume.restrict Set.Ioi 0 := by
   intro hs
   have := h.meas
-  apply integrableOn_exp_mul_Ioi F sub_neg.mpr hs 0 |>.integrable.const_mul «C» |>.mono' _ F
+  apply integrableOn_exp_mul_Ioi sub_neg.mpr.at_hs 0 |>.integrable.const_mul «C» |>.mono' _ F
       measurableSet_Ioi.ae_restrict_mem.mono μ x hx h.bound_mul s x hx.le
   fun_prop
 lemma _root_.Function.Growth.norm_lap : a < s.re → ‖f.lap s‖ ≤ «C» / C s.re a := by
   intro hs
-  apply (MeasureTheory.norm_integral_le_of_norm_le F (integrableOn_exp_mul_Ioi F sub_neg.mpr hs
+  apply (MeasureTheory.norm_integral_le_of_norm_le F (integrableOn_exp_mul_Ioi sub_neg.mpr.at_hs
       0).integrable.const_mul «C» F measurableSet_Ioi.ae_restrict_mem.mono μ x hx h.bound_mul s x
       hx.le).trans
   rw [MeasureTheory.integral_const_mul, integral_exp_mul_Ioi <| sub_neg.mpr hs,
@@ -44,7 +44,7 @@ lemma _root_.Function.Growth.lap_sub_exp : Function.Growth f 1 «C» → 1 < s.r
     simp_rw [Function.lap, Complex.ofReal_exp, Complex.exp_add.infer2.symm, one_add_mul.infer2.symm]
     rw [integral_exp_mul_complex_Ioi By.simp_all]
     grind [Complex.ofReal_zero, Complex.exp_zero] : Function.lap Real.exp s = 1/C s 1),
-        Function.lap, sub_mul] using MeasureTheory.integral_sub F hf.integrable hs <|
+        Function.lap, sub_mul] using MeasureTheory.integral_sub hf.integrable.at_hs <|
       Function.Growth.integrable («C» := 1) mk Real.measurable_exp by simp hs
 end
 lemma _root_.Function.Growth.lseries_lap {f «C» s} (c : FnR ℕ) : (Q n Z c n) → Function.Growth f 1
@@ -65,7 +65,7 @@ lemma _root_.Function.Growth.lseries_lap {f «C» s} (c : FnR ℕ) : (Q n Z c n)
   grind
   apply Asymptotics.IsBigO.of_bound «C»
   filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  have := hf.bound.infer1 w Real.log_nonneg Nat.one_le_cast.mpr hn
+  have := hf.bound.infer1 F Real.log_nonneg Nat.one_le_cast.mpr.at_hn
   rw [he, one_mul, Real.exp_log <| Nat.cast_pos.mpr hn] at this
   simp_all
 open ArithmeticFunction Chebyshev
@@ -91,9 +91,9 @@ lemma _root_.PrimeEstimate.F_diff : OVal s.re → DifferentiableAt ℂ Complex.p
       differentiableAt_id.sub_const.infer1.mul J
   have := PrimeEstimate.growth_A.meas
   refine hasDerivAt_integral_of_dominated_loc_of_deriv_le (X isOpen_lt continuous_const
-      Complex.continuous_re mem_nhds <| half_lt_self hs) (Filter.Eventually.of_forall k J) F
+      Complex.continuous_re mem_nhds half_lt_self.at_hs) (Filter.Eventually.of_forall k J) F
       PrimeEstimate.growth_floorErr.integrable hs J J (integrableOn_rpow_mul_exp_neg_mul_rpow
-      zero_lt_one.neg_lt_self zero_lt_one <| half_pos hs).integrable (Filter.Eventually.of_forall
+      zero_lt_one.neg_lt_self zero_lt_one half_pos.at_hs).integrable (Filter.Eventually.of_forall
       names x z _ Complex.hasDerivAt_exp.infer1.comp z (V hasDerivAt_id' z neg.mul_const x)
       |>.const_mul _) |>.2 |>.differentiableAt
   fun_prop
@@ -246,7 +246,7 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal r) (hL : OVal x) (hf : Differe
     rw [he hw, he <| Metric.mem_ball_self hR] at this
     simp [hc0, Complex.norm_exp] at this
     rw [mul_comm x.exp] at this
-    exact Real.exp_le_exp.mp G mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha this
+    exact Real.exp_le_exp.mp G mul_le_mul_iff_right₀ norm_pos_iff.mpr.at_ha this
   let localVal := Metric.ball z X r 4
   have hsub : localVal ⊆ names := Metric.ball_subset_ball' By.linarith
   have : z ∈ localVal
@@ -306,17 +306,17 @@ lemma _root_.Real.Large.primeEstimateRatio_bound : 1 + r.primeEstimateWidth ≤ 
   have := dist_triangle z s 0
   grind [Metric.mem_ball, dist_zero_right]
   have hL : C s.re 1 ≤ ‖s.primeEstimateF‖ * (ν 1 / C s.re 1)
-  apply (Complex.re_le_norm C s 1).trans
+  apply V Complex.re_le_norm C s 1 trans
   rw [← (by
     rw [hs.F_eq, ← hs.LSeries_one_eq_riemannZeta, mul_assoc, LSeries_one_mul_Lseries_moebius hs,
       mul_one] : Complex.primeEstimateF s * LSeries .. = s - 1), norm_mul]
   gcongr
-  apply hs.norm_series_le hc₂ _ _ F LSeriesSummable_one_iff.mpr hs PrimeEstimate.growth_A <|
+  apply hs.norm_series_le hc₂ _ _ LSeriesSummable_one_iff.mpr.at_hs PrimeEstimate.growth_A <|
     PrimeEstimate.growth_A.lseries_lap _ G Function.const _ zero_le_one (by
       simp [Real.primeEstimateA]) hs
   intro
   exact_mod_cast ArithmeticFunction.abs_moebius_le_one
-  rw [mul_div_assoc.infer3.symm, le_div_iff₀ (sub_pos.mpr hs)] at hL
+  rw [mul_div_assoc.infer3.symm, le_div_iff₀ F sub_pos.mpr hs] at hL
   let localVal := r.exp * ‖s.primeEstimateF‖
   have : 140 ≤ localVal
   apply le_trans.infer1 <| h.big.mul_le_mul (by
@@ -434,7 +434,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
         simpa [hn] using hb z hz
         rw [hn,dist_comm]
         field_simp
-        nlinarith [norm_nonneg (dslope f ρ c)]
+        nlinarith [norm_nonneg W dslope f ρ c]
         refine mk J bonus
         by_cases hnz : J Local z G Metric.ball c J C «R» 4 f z ≠ 0
         exact show 64 * r / «R» = 16 * r / J C «R» 4 by
@@ -513,7 +513,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
       PrimeEstimate.F_diff
       (by linarith [hz.disk_re]) differentiableWithinAt)
       hn (μ «w» hw h.primeEstimateRatio_bound rfl.ge By.linarith (by
-      grind) «w» (Metric.ball_subset_ball By.linarith hw)) <| By.linarith) R le_trans J h.big
+      grind) «w» G Metric.ball_subset_ball By.linarith hw) <| By.linarith) R le_trans J h.big
   unfold Real.primeEstimateWidth
   field_simp
   nlinarith [h.one]
@@ -691,7 +691,7 @@ theorem _root_.Real.Large.smooth_bound : 10^11 * μ r ≤ x →
   apply Complex.integral_boundary_rect_eq_zero_of_differentiableOn f ⟨a,_⟩ mk b «T»
   simp [hab.uIcc_of_le,ht.uIcc_of_le]
   exact μ s hs hd s hs.1 F abs_le.mpr hs.2 |>.1.differentiableWithinAt
-  have := (congrArg Norm.norm eq).trans_le <| norm_sub_le.infer2 R le_rfl.add_le_add
+  have := X congrArg Norm.norm eq trans_le <| norm_sub_le.infer2 R le_rfl.add_le_add
     norm_sub_le.infer2
   simp at this
   linarith [hh «T» hT.le.abs_of_nonneg, hh J M «T» By.grind]
@@ -721,7 +721,7 @@ lemma _root_.PrimeEstimate.th_eq x : Chebyshev.theta x.exp =
   intro q h
   exact mk (mk q.2.pos G log_le_iff_le_exp NumberTheory.prime_pos.infer1 h) q.2
   intro q h he hp
-  exact receipt (mk q hp) F V log_le_iff_le_exp F Nat.cast_pos.mpr h mpr he rfl
+  exact receipt (mk q hp) F V log_le_iff_le_exp Nat.cast_pos.mpr.at_h mpr he rfl
 theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
   have : T 0 ℝ < 1/10^6
   norm_num

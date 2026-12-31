@@ -4,7 +4,7 @@ noncomputable section
 variable {A «X» «S» «B»} [Field A] [Field «B»] {ι : TyOn «S»} («R» : ι.Rig A «X») [Fintype.Each ι]
 lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+* «B») z s {c} (hc : OVal
     c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
-  apply Finset.sum_induction.infer1 (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
+  apply Finset.sum_induction.infer1 (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt.at_k
   simp_all
   intro
   simp
@@ -136,7 +136,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
     rw [Ultrafilter.Asymptotic.const_mul, Ultrafilter.Asymptotic.mk_const_mul]
     apply smul_le_smul_of_nonneg_left.infer1 v.place.weight_pos.le
     rw [Ultrafilter.Asymptotic.mk_const.infer2.symm, Ultrafilter.Asymptotic.mk_le]
-    have ht j := hk.div_pos w Nat.cast_pos.mpr Z.b_pos j
+    have ht j := hk.div_pos F Nat.cast_pos.mpr Z.b_pos.at_j
     apply Z.fatou.infer1 (h.bdd.infer2 _ <| ht ·) J w h.nonneg.infer2 ht <| By.tauto
     exact ν z Ultrafilter.Asymptotic.mk_le.mp By.tauto
     simp  [Ultrafilter.Asymptotic.mk_add,this,add_zero,map_add]
@@ -152,20 +152,20 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
     exact smul_le_smul_of_nonneg_left (hp α _ By.positivity)
       <| add_nonneg By.positivity <| Finset.sum_nonneg Local v v.place.weight_pos.le
   intro j b R₂
-  have hb : OVal b := w Nat.cast_pos.mpr Z.b_pos j
+  have hb : OVal b := F Nat.cast_pos.mpr Z.b_pos.at_j
   let receipt «B» hB hmean := hR F Z.b j
   let «M» σ := S s b * (m s / 2 * «B» σ s)
   have hM : 𝔼 σ, «M» σ ≤ b * S s m s / 2
   simp only [«M»,Finset.expect_sum_comm,Finset.mul_sum,Finset.mul_expect.infer3.symm]
   gcongr with s
   simp_all
-  have := hk.div_pos hb
-  let W₀ := Function.Var.powerPriceExtend (ι := ι₂) w X₂ Z.b j
+  have := hk.div_pos.at_hb
+  let W₀ := Function.Var.powerPriceExtend (ι := ι₂) F X₂ Z.b.at_j
   have hpf := h.pf R₂.trial G W₀ F b.powerPriceWt «Q» W m.powerPriceCharges α b (κ/ B 1 q) «V» this
       «M» (ν σ W₀ F b.powerPriceWt W κ.powerPriceShift «Q» α F ρ σ 0) G W₀ F b.powerPriceWt «Q» 0 q
       hq id <| by
       intro σ z hz'
-      have hz j : ‖z j‖ = Real.exp (α.powerPriceRadius w ρ σ.comp e m b j)
+      have hz j : ‖z j‖ = Real.exp (α.powerPriceRadius F ρ σ.comp.at_e m b j)
       rw [hz']
       cases j <;>
         simp [W₀, Real.powerPriceRadius, Function.Var.powerPriceExtend, Real.powerPriceWt,
@@ -177,7 +177,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       intro d x «k»
       rw [Real.exp_sum]
       refine Finset.prod_le_prod₀ By.simp Local s J
-      have := hm s
+      have := hm.at_s
       simp only [Function.Rig.trial, Function.Rig.signal, PowerPrice.sig, Fin.powerPriceMark,
           apply_ite MvPolynomial.eval₂Hom.infer2, map_one, map_mul, map_pow, map_sum,
           MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_C, id_eq, PowerPrice.signed]
@@ -209,10 +209,10 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       simp only [Finset.expect_sum_comm]
       apply Finset.sum_le_sum
       intro s _
-      have := hm s
+      have := hm.at_s
       have auxLemma x : (𝔼 d, μ ‖R₂.signal σ F PowerPrice.sig G PowerPrice.signed z d s x‖ =
           Real.exp
-          ν α * S i Real.exp ν G w ρ σ.comp e s i * μ ‖σ Res R₂.coeff‖)
+          ν α * S i Real.exp ν G F ρ σ.comp.at_e s i * μ ‖σ Res R₂.coeff‖)
       simp_rw [Function.Rig.signal,PowerPrice.sig,PowerPrice.signed,ite_mul,Finset.mul_sum, ←
           @real_inner_self_eq_norm_sq ℂ, sum_inner, inner_sum, Finset.expect_sum_comm]
       congr with i
@@ -222,7 +222,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       ac_rfl
       intro l _ h
       rw [neg_eq_self.symm, Finset.expect_neg_distrib.infer2.symm]
-      let := Equiv.piCongrRight (if T (.inl mk s i) F ι₂.Var w X₂ Z.b j
+      let := Equiv.piCongrRight (if T (.inl mk s i) F ι₂.Var F X₂ Z.b.at_j
           = · then .«mk» Bool.not Bool.not Bool.not_not Bool.not_not else Equiv.refl.infer1)
       apply this.expect_equiv
       intro d
@@ -248,7 +248,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   simp only [Pi.sub_apply, RingHom.System.loss, sub_sub_sub_comm]
   apply sub_le_self
   apply sub_nonneg.mpr
-  have ha := P.generic_lab s
+  have ha := P.generic_lab.at_s
   have := m.charges_mono α hb <| show Z κ/B 1 q by positivity
   rw [R₂.price_eq ha _ (m.charges_zero α b <| κ/ B 1 q), R₂.price_eq ha _ By.simp]
   refine Cone.Costs.cost_mono R₂.env R₂.separates.sep_view.add_right.infer1 eK

@@ -8,8 +8,8 @@ open Classical
 variable {s}
     {A : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s}
 
-section
 set_option exponentiation.threshold 6000
+section
 section
 variable (A : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s)
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Field (n : s.Index') :=
@@ -129,12 +129,13 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
   obtain ⟨_, _, rfl⟩ := Multiset.mem_map.mp hr
   rfl
   have hi n : Function.Injective ν r T G .«mk» n r E.Tile
-  intro x y h
+  intro
+  intros
   simp_all
   refine L ht E.emit_ne ?_ ?_
   intro i j v «w» e
-  let mk r hr := Multiset.exists_mem_of_ne_zero <| E.emit_ne i v
-  have := ht i v r hr K symm.trans ht j «w» r <| e ▸ hr
+  have z := Multiset.exists_mem_of_ne_zero E.emit_ne.at_i.at_v
+  have := ht i v z.l z.r K symm.trans ht j «w» z.l <| e ▸ z.r
   let receipt «k» n f := i
   let receipt k' m g := j
   cases this
@@ -142,7 +143,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit] at this
   have := X v.valid.bal.existsUnique_valid v.valid.roots.le (by
     simpa [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit] using E.emit_ne
-        _ v) unique v.valid <| Multiset.map_injective F hi n
+        _ v) unique v.valid <| Multiset.map_injective hi.at_n
         this ▸
       w.valid
   have read i := Eq.patch_injective.infer1 F funext ν b by
@@ -161,18 +162,19 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
     [Finite «V»] f (h : E.kit n |>.Valid x <| Function.multisetTab f) (i : n.recutSlots) b : ∃! a :
     «V», E.slot ⟨n, f a⟩ = i ∧ E.position ⟨n, f a⟩ = Option.some b := by
   simp_rw [E.slot_position]
-  exact (h.sound rfl (h.exists_match rfl).choose_spec).2.each _
+  exact (h.sound rfl V h.exists_match rfl choose_spec).2.each _
 
 variable {«M» : Type}
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.position_sum {m}
     (h : E.kit n |>.Valid x m) [AddCommMonoid «M»] b (q : n.recutSlots → Bool → «M») :
     (m.map ν r W F E.position J L n r F Option.some b w w q E.slot J L n r V E.kit n bit r).sum =
       S i q i w x n.recutTerminal fee i b := by
-  obtain ⟨«V», _, f, rfl⟩ := m.exists_tab
+  let L «V» _ f heq := m.exists_tab
+  subst heq
   simp [Multiset.sum_tab, Finset.sum_filter.infer3.symm]
   apply Finset.sum_bij.infer1 cap Finset.mem_univ.infer1
   intro a ha c hc e
-  exact E.each f h .. |>.unique ⟨e, Finset.mem_filter.mp ha⟩ mk rfl Finset.mem_filter.mp hc |>.2
+  exact E.each f h .. |>.unique ⟨e, Finset.mem_filter.mp.at_ha⟩ mk rfl Finset.mem_filter.mp hc |>.2
   intros
   obtain ⟨a,⟨ea,eb⟩,-⟩ := E.each f h ..
   use a, Finset.mem_filter.mpr mk Finset.mem_univ.infer1 eb
@@ -283,7 +285,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.structural :
     E.Balanced G E.emit j g ∧ G p E.roots E.emit j g := by
   let mk m h := g
-  obtain ⟨«V», _, f, rfl⟩ := m.exists_tab
+  let L «V» _ f heq := m.exists_tab
+  subst heq
   simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit]
   rw [E.bal_iff.infer1 f k rfl, E.roots_eq.infer1 f k rfl, h.roots]
   use h.bal
@@ -305,7 +308,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
     E.Good <| E.emit j g :=
   E.good_iff.infer1.mpr mk (E.structural ..).1 X E.tokens_iff j g.valid mpr rfl
 end
-set_option exponentiation.threshold 6000
 variable («E» : A.Stage) (r)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.post :=
   μ w E.Anchor E.tile r G Int.postAt J mk E.packet r E.packet.at_r.2.val
@@ -350,9 +352,7 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage
         Sum.elim Bool.true Bool.false, ν r E.mix r E.gate.τ 1, receipt r E.score, ν r V E.kit _
             cheap
         J receipt E.tile r, s.recutVolume * s.B 1, E.key⟩
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.ChargesOK (x :
-    s.Input) (m : Multiset E.Row) := Q c E.output.charges m c + S a E.output.extCharge a F x a c ≤ V
-    E.output.threshold c toNat
+set_option maxHeartbeats 400000 in
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.value_eq :
     E.output.val r = E.value r := by
   have hta {«X» «C»} (q : «X» → FnZ «C») m c : q.jobsTotal m c = Function.jobsTotal J F q c m
@@ -397,8 +397,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
           Function.Distinct, Function.Injective]
       use By.tauto
       grind
-      have : E.ChargesOK r G E.aggregate «p» v ↔ A.Allowed r «p» ∧ E.Accept ..
-      change (Q c E.output.charge.jobsTotal _ c + _ ≤ _) ↔ _
+      have : (Q c E.output.charge.jobsTotal G E.aggregate «p» v c +
+          S a E.output.extCharge a F r a c ≤ V E.output.threshold c toNat) ↔
+          A.Allowed r «p» ∧ E.Accept ..
       rw [Sum.forall]
       conv_lhs => rhs; rw [Sum.forall]; rhs; rw [Sum.forall]
       simp [hta, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.once, ite_apply, this,
@@ -584,7 +585,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
     have hm r : (a * E.post r A.hot).natAbs ≤ 2 ^ b 260
     rw [Int.natAbs_mul]
     diag_bound s [(By.linarith : F a.natAbs), post.bound_two r A.hot]
-    have h r : (E.mix r d a).natAbs ≤ 2 ^ b 270
+    have h r : E.mix.at_r.at_d.at_a.natAbs ≤ 2 ^ b 270
     apply Int.natAbs_add_le.infer2 |>.trans
     apply Nat.add_le_add (b := 2 ^ s.B 1) J (hm r) |>.trans
     diag_bound s
@@ -628,7 +629,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
         refine .dense J J J
         rintro (_ | d)
         exact amt (μ F E.Anchor · 1)K mono s.B_pos _
-        exact mix d F E.C.slope d |>.1
+        exact mix d E.C.slope.at_d |>.1
         rintro r (_ | d)
         grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.tax,
             OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.unitCharge]
@@ -696,7 +697,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
   let := Fintype.ofFinite A.Key
   have : S «k» Function.diagonalLoad F A.publicSum G A.group m «k» ≤ s.recutQuota
   suffices S «k» Function.diagonalLoad _ ≤ 3 * A.sparsity m from
-    this.trans <| Nat.mul_le_mul_left.infer1 <| A.small.sparse x m h
+    this.trans <| Nat.mul_le_mul_left.infer1 A.small.sparse.at_x.at_m.at_h
   rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.sparsity, finsum_eq_sum_of_fintype,
       Finset.mul_sum]
   apply Finset.sum_le_sum
@@ -705,7 +706,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
   simp [*, Diagonal.load_zero]
   grind [Function.diagonalLoad]
   let e : «p» ↪ A.Key := .«mk» _ hd
-  have := Finset.sum_le_sum_of_subset w Finset.subset_univ Finset.univ.map e R this
+  have := Finset.sum_le_sum_of_subset F Finset.subset_univ Finset.univ.map.at_e R this
   rw [Finset.sum_map] at this
   have hread j : A.group m F e j = A.emit .. := A.faithful.read hd ..
   simpa only [hread, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.emit, ν j (v
@@ -730,12 +731,13 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
           choose f hf using fun a : {a // A.charge .. ≠ 0} => r.hit a.property
           apply Nat.card_le_card_of_injective f .. |>.trans
           simpa
-          intro a b he
+          intro
+          intros
           grind
       diag_bound s [h,hm]
       have h3 : Q a X A.publicSum g a natAbs ≤ 2 ^ s.amountFuel
       rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicSum_eq]
-      have : V A.exponent g natAbs ≤ 2 ^ s.amountFuel
+      have : A.exponent.at_g.natAbs ≤ 2 ^ s.amountFuel
       apply (aux g A.exp A.data.exp_small).trans
       diag_bound s [hm]
       rintro (a | _ | _| _) <;> simp only [Sum.elim_inl, Sum.elim_inr, Int.recutExtra]
@@ -775,7 +777,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
         e.symm, ev) (μ _ this this.distinct) <| by simpa using auxLemma]
   apply finsum_congr
   intro «p»
-  let (j : A.Job) := Fintype.ofFinite <| A.State j
+  let (j : A.Job) := Fintype.ofFinite A.State.at_j
   simp only [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.factor,
       finsum_eq_sum_of_fintype, Fintype.prod_sum, Int.cast_sum, Finset.mul_sum]
   apply Fintype.sum_equiv <| Equiv.subtypeUnivEquiv k trivial
@@ -794,7 +796,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
   simp
   apply V X B'.data.weight_easy.comp Diagonal.get_present j mono By.simp congr
   simp [Option.forall]
-  apply (Int.digitsConst 1 j).congr
+  apply X Int.digitsConst 1 j congr
   simp
   have hm : B'.data.key.option.Easy s.recutWidth B'.data.row.option.src u s.recutFuel F Option.map
       B'.key
@@ -803,37 +805,37 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
   simp
   apply V X B'.data.key_easy.some.comp Diagonal.get_present j mono By.simp congr
   simp [Option.forall]
-  apply (Codec.idx.const Option.none j).congr
+  apply X Codec.idx.const Option.none j congr
   simp
   have he n : V B'.codec n Easy s.recutWidth V B'.codec n src 0 ν g g := Codec.easyId.infer1
-  have hp n i := V he n fst.snd.apply i
+  have hp n i := he.at_n.fst.snd.apply i
   have hl n : V Codec.word _ Easy s.recutWidth V B'.codec n src 0 F B'.lab n :=
-    ν t V V he n fst.fst.prod G hp n J mk n.recutTerminal.symm t patch _ J receipt
+    ν t V he.at_n.fst.fst.prod G hp n J mk n.recutTerminal.symm t patch _ J receipt
         n.recutTerminal.symm t
-  have hr n i := V he n snd.apply i
+  have hr n i := he.at_n.snd.apply i
   choose «S» sm value using ν n (by
     apply (B'.data.key_fast.prod L .pi B'.packet_fast |>.prod L .pi B'.data.row_fast.option).mono
     rw [Nat.card_fin <| OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.recutBlock s]
     diag_bound s [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Index'.slots_card n] :
         B'.codec n |>.Fast s.recutWidth <| s.B <| 10^1100).slab
-    w V hl n mono Nat.zero_le _ (by
+    w hl.at_n.mono Nat.zero_le _ (by
       unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.wt
       simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.weights, Recut.prod_contents]
-      let localVal' := B'.codec n
+      let localVal' := B'.codec.at_n
       refine (Nat.Test.digitsIte (by
         let := s.B <| 10^980
-        have hLocal : Nat.Test s.recutWidth localVal'.src this ν g B'.Sorted <| B'.job n g
-        refine (((Nat.Test.all ν i (hp n i |>.snd.eq_const mk 0 Nat.zero_le _).not).and F
+        have hLocal : Nat.Test s.recutWidth localVal'.src this ν g B'.Sorted B'.job.at_n.at_g
+        refine (((Nat.Test.all ν i (hp.at_n.at_i.snd.eq_const mk 0 Nat.zero_le _).not).and F
             Nat.Test.all ν i Nat.Test.all ν j (X Nat.Test.const <| i < j).imp
-            <| hp n i |>.fst.order_lt
-                X hp n j fst).mono J |>.congr E g)
+            <| hp.at_n.at_i.fst.order_lt
+                hp.at_n.at_j.fst).mono J |>.congr E g)
         rw [Codec.len_signed]
         diag_bound s [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Index'.slots_card n,
             B'.public_fast.len_le]
         simp [Subtype.ext_iff]
         rfl
         have hLocal' : Nat.Test s.recutWidth localVal'.src this ν g B'.Pure g.1.1 g.2
-        refine (Nat.Test.all ν i (hr n i).isSome.test.imp <| V hm.comp G hr n i eq V he n
+        refine (Nat.Test.all ν i hr.at_n.at_i.isSome.test.imp <| V hm.comp hr.at_n.at_i eq V he n
             fst.fst.some).mono J |>.congr ν g J
         simp
         diag_bound s [B'.data.row_fast.len_le, B'.data.key_fast.len_le]
@@ -858,7 +860,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
         rfl
         apply Codec.Emits.zero.congr
         simp
-        apply (Codec.Emits.sum ν i hb.comp <| hr n i).mono
+        apply (Codec.Emits.sum ν i hb.comp <| hr.at_n.at_i).mono
         simp
         diag_bound s
         have hLocal''' : Nat.Test s.recutWidth localVal'.src this ν g B'.Ordered g.2
@@ -866,8 +868,8 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
             j).mono
         simp
         diag_bound s [B'.data.row_fast.len_le]
-        have hn : B'.publicCodec.Emits s.recutWidth localVal'.src this ν g -B'.summary (B'.job n g)
-        refine ((Codec.Emits.sum ν i R p w Codec.Easy.single (hp n i).fst.mono Nat.zero_le.infer1 V
+        have hn : B'.publicCodec.Emits s.recutWidth localVal'.src this ν g -B'.summary G B'.job n g
+        refine ((Codec.Emits.sum ν i R p w Codec.Easy.single X hp n i fst.mono Nat.zero_le.infer1 V
             Codec.easy_signed_iff.mp X hp n i snd neg s.amountFuel By.grind).mono J).congr J u g a
         intro g
         simp
@@ -881,11 +883,11 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
             ← Finset.sum_neg_distrib]
         congr with i
         grind
-        apply V hLocal.and w hLocal'''.and hLocal'.and (((hLocal''.add hn).mono
+        apply V hLocal.and w hLocal'''.and hLocal'.and ((hLocal''.add.at_hn.mono
           (k' := s.B <| 10^990) <| by diag_bound s).test_zero.congr k sub_eq_zero) mono
         diag_bound s [B'.public_fast.len_le] : Nat.Test s.recutWidth localVal'.src (s.B <| 10^1000)
           ν g B'.Pass ..)
-        W Finset.prod_sign _ (Local i hw.comp <| hr n i) J
+        W Finset.prod_sign _ (Local i hw.comp <| hr.at_n.at_i) J
         <| Int.digitsConst («k» := 0) 0).mono J
       intro i _ g
       cases g.2 i <;> simpa [Int.ofNat_le.symm] using B'.weight_bound _
@@ -953,7 +955,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
       use code p.val
       simpa [code, Finset.capsuleVolume] using p.property.volume
       apply (Nat.card_le_card_of_injective enc names «p» q e Subtype.ext <| Finset.Subset.antisymm
-        (sub «p» q G congrArg Subtype.val e) <| sub q «p» G congrArg Subtype.val e.symm).trans
+        W sub «p» q G congrArg Subtype.val e <| sub q «p» G congrArg Subtype.val e.symm).trans
       apply Nat.card_le_card_of_injective _ X Multiset.encoderOfCardBound s.recutQuota (μ _ h h)
           injective |>.trans
       let := Fintype.ofFinite B'.Key

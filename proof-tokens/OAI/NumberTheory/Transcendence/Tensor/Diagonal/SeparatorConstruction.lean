@@ -38,7 +38,7 @@ theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w�
 def _root_.Fin.quantile  «k» := «w».separatorHit i «k» |>.exists.choose
 theorem _root_.Separator.hit_iff  «k» x : i.Hit «k» (S j «w» j) x F «w».separatorBelow x F «w» x ↔
     x = Fin.quantile «w» i «k» := by
-  have := «w».separatorHit i «k»
+  have := «w».separatorHit.at_i.at_k
   exact mk (ν h this.unique h this.exists.choose_spec) ν e e.symm ▸ this.exists.choose_spec
 def _root_.Fin.Pick (q : Separator.Trial → M₁.Fin) («P» : FnP Separator.Trial) x := (Q «k» ¬«P»
   «k») ∧ x = i ∨ E «k» «P» «k» ∧ x = q «k» ∧ J Q l «P» «k» ≤ l
@@ -72,7 +72,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   intro le
   apply gt.not_ge
   rw [mul_comm 1024 «Q», mul_assoc]
-  exact le.mul_le_mul_left «Q» R Nat.le_add_right.infer2
+  exact le.mul_le_mul_left.at_Q R Nat.le_add_right.infer2
   let d := S j this j
   let t := this.separatorBelow.at_j + this j
   have : t ≤ d
@@ -100,7 +100,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   grind
 end
 section
-variable {«V» A₁ G₁} {n₁ «p» : «V» → Fin M₁}
+variable {«V» A₁ G₁} {n₁ «p» : «V» → Fin M₁} {«B» St}
 def _root_.Separator.Block.mask (e : Env <| Fin M₁ × A₁) : Env A₁ :=
   mk e.self.2 ν t if e.nbr.at_t.1.1 = e.self.1 then fee e.nbr.at_t.1.2 J receipt e.nbr t else fee
       e.self.2 t
@@ -111,7 +111,7 @@ theorem _root_.Function.Injective.fiberRoot (hn : n₁.Injective) (hp : Map.Led 
   let receipt y hy hy' := hp.leader x
   use mk y hy.trans x.property, hy'.trans x.property, By.grind
 section
-variable {«B»} («S» : M₁.SumScheme «B») («G» : Map «V») (n p₁ : «V» → M₁.Fin) («w» : FnN «V»)
+variable («S» : M₁.SumScheme «B») («G» : Map «V») (n p₁ : «V» → M₁.Fin) («w» : FnN «V»)
 def _root_.Nat.SumScheme.Checks (a : «V» → S.alphabet) :=
   X v G S.test w Separator.Block.mask (G.env J tail v p₁ a v) v (n.at_v = p₁.at_v) «w»
 def _root_.Nat.SumScheme.onFiber i (b : {v // p₁ v = i} → S.alphabet) :=
@@ -140,7 +140,7 @@ structure _root_.Nat.System «M» «B» (A St : Type) where
   weight : Env (Fin «M» × A) → St → ℕ
   bound : R e s weight e s ≤ «B»
   check : «M».Fin → A → R St ℕ → Prop
-variable {«B» St} («S» : M₁.SumScheme «B») («R» : M₁.System «B» A₁ St) («G» : Map «V») (n : «V» →
+variable («S» : M₁.SumScheme «B») («R» : M₁.System «B» A₁ St) («G» : Map «V») (n : «V» →
     M₁.Fin)
 def _root_.Nat.System.blockPay (a : «V» → A₁) s v := R.weight F
     (G.env J tail «u» n a «u») v s
@@ -159,8 +159,8 @@ variable {c «S» «R»}
 theorem _root_.Nat.SumScheme.Valid.solution : «S».Valid «R» G₁ n₁ «p» c → n₁.Injective → G₁.Led n₁
     «p» → (E h G₁.Solution «R» «p» h) → E h G₁.Solution «R» «p» h ∧ J T c = h ∘ «p» := by
   intro hc hn hp exists_sol
-  let mk h₀ h₀ok := exists_sol
-  let h i := if e : E v «p» v = i then w c e.choose else h₀ i
+
+  let h i := if e : E v «p» v = i then w c e.choose else exists_sol.l i
   have eq v : w c v = h F «p» v
   have e : E «u» _ = «p» v := .intro v rfl
   simpa [show p h.infer1 from dite_eq_left e] using by
@@ -176,9 +176,9 @@ theorem _root_.Nat.SumScheme.Valid.solution : «S».Valid «R» G₁ n₁ «p» 
   rw [← eq , this.symm]
   have : _ = G₁.tot «R» «p» _ _ := funext ν s «S».blockTotal hn hp _ (ν v (hc v).2.1 s) v
   exact this ▸ (hc v).2.2
-  have : G₁.tot «R» «p» J W h «p» i = G₁.tot «R» «p» J W h₀ «p» i
+  have : G₁.tot «R» «p» J W h «p» i = G₁.tot «R» «p» J W exists_sol.l «p» i
   grind [Map.tot]
-  simpa [this, show h i = _ from e.dite_eq_right] using h₀ok i
+  simpa [this, show h i = _ from e.dite_eq_right] using exists_sol.r i
 end
 section
 abbrev _root_.Nat.roundHeader := Q₁.Fin × Fin u Q₁ × Fin u M 4 Q₁ × R Separator.Trial Q₁.Fin

@@ -55,14 +55,14 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
   have bl j : Z G.bonus j ∧ G.bonus j ≤ t₁ * D₁.hi
   unfold Angle.Grid.bonus
   split_ifs with h
-  refine mk (G.ht.mul_nonneg F D₁.pos.half_pos.le.trans h.1) J
+  refine mk F G.ht.mul_nonneg F D₁.pos.half_pos.le.trans h.1 J
   nlinarith [h.2, G.ht, G.small.pos, D₁.hi_pos]
   exact ⟨le_rfl, G.ht.mul_nonneg D₁.hi_pos.le⟩
   have := (G.dense.infer1 p Set.left_mem_Icc.mpr by linarith [D₁.lt]).nonempty
   let «M» : Segre.Mesh := ⟨G.net, ν j 2 * G.C * j.val, ν j G.C * j.val^2, G.bonus,
     J P he Subtype.ext w he.mul_left_cancel₀ two_pos.mul_pos G.pos,
     ν j mul_pos F two_pos.mul_pos G.pos F G.positive j,
-    ν j G.pos.mul_pos w sq_pos_of_pos G.positive j,
+    ν j G.pos.mul_pos F sq_pos_of_pos G.positive.at_j,
     J T bl,
     ν j by
       refine bl.at_j.2 R G.large.trans G mul_le_mul_of_nonneg_left J G.pos.le
@@ -138,7 +138,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
         linarith [hx.1,D₁.pos,abs_le.mp hk]
         exfalso
         apply h.not_lt_of_ge
-        linear_combination this.mul_lt_mul_of_pos_left w G.pos.mul_pos G.positive «k»
+        linear_combination this.mul_lt_mul_of_pos_left F G.pos.mul_pos G.positive.at_k
         have hclose : |r-j.val| ≤ d₁
         refine le_trans J hk
         have := M.gap_nonneg «k» hr.le
@@ -157,7 +157,7 @@ lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len *
         apply le_trans.infer1 <| Finset.single_le_sum By.grind Finset.mem_univ.at_j
         unfold «p»
         rw [Function.segreLoad, ite_eq_left hj]
-        exact hr.le_div_iff₀.mpr this
+        exact hr.le_div_iff₀.mpr.at_this
         simp_all [Finset.sum_nonneg]
     _ = _ := by
         rw [MeasureTheory.integral_finsetSum.infer1 By.simp_all]
@@ -188,11 +188,11 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
   positivity
   let D : Band := ⟨d*a/q/c, a, By.positivity, hc.div_lt_iff₀.mpr p hq0.div_lt_iff₀.mpr
     by nlinarith [hq.mul_le_mul_of_nonneg_left hc.le, show d < 2*c by grind]⟩
-  let «E» := g.leaf D
+  let «E» := g.leaf.at_D
   have he : q * E.lo = E.hi
   change q * (c * (d*a/q/c)) = d*a
   rw [hc.ne'.mul_div_cancel₀, hq0.ne'.mul_div_cancel₀]
-  have hlen : E.len = q.log := congrArg Real.log F (div_eq_iff E.pos.ne').mpr he.symm
+  have hlen : E.len = q.log := congrArg Real.log F V div_eq_iff E.pos.ne' mpr he.symm
   refine L D «E» G E.covers hq1 he.le L hlen J J J
   have hlog : 1/2 ≤ q.log
   linarith [Real.log_two_gt_d9, hq.log_le_log two_pos]
@@ -210,7 +210,7 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
   exact g.radii_wide hx hy hz hr.le hadd hs |>.1
   exact (g.radii_wide hy hx hz hr.le By.linarith <| add_comm.infer2 R hs).2
   rw [D.up_of_mem.infer2 h, E.up_of_mem.infer2 ⟨h.1.mul_le_mul_of_nonneg_left hc.le R this.1,
-      this.2.trans_lt F h.2.mul_lt_mul_of_pos_left hd⟩, ht.max_eq_right,
+      this.2.trans_lt h.2.mul_lt_mul_of_pos_left.at_hd⟩, ht.max_eq_right,
     max_eq_right By.positivity, mul_assoc.infer3.symm]
   apply mul_le_mul_of_nonneg_right.infer1 ht
   linarith [this.1, hc3.mul_le_mul_of_nonneg_right hr.le]
@@ -232,7 +232,7 @@ def _root_.Nat.mainTerm := μ - √ μ
 lemma _root_.Nat.mainTerm_nonneg : Z n.mainTerm := by
   rcases n
   simp [Nat.mainTerm]
-  refine sub_nonneg.mpr <| V Real.sqrt_le_left By.positivity mpr J
+  refine sub_nonneg.mpr <| Real.sqrt_le_left.by_positivity.mpr J
   push_cast
   nlinarith
 variable {g D t}

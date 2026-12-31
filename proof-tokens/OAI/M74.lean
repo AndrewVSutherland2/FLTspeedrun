@@ -79,7 +79,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   have he z : «L».jointPlaced.at_z.pow n = V BB z comap e
   simp [BB, Layout.jointPlaced, Layout.map_pi.infer2.symm, hL]
   cases nonempty_fintype A
-  have hk := mul_pos F hn.lt_of_le_of_lt By.positivity hk
+  have hk := mul_pos hn.lt_of_le_of_lt.by_positivity hk
   rw [div_lt_iff₀ By.positivity, mul_assoc.infer3.symm] at hn
   let «T» := n.tpow «T» ∘ e.symm
   let «k» := n*«k»
@@ -141,16 +141,16 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   have aux a b c {«B» : Type} [Fintype «B»]
       (f₁ : A → «R» → «B» → «K») (hf₁ : ∀ i s «k», v W f₁ i s «k» ≤ 1)
       (hB : «B» →
-        «W» {a,b} * C w Real.log Nat.card «B» w Real.log Nat.card «R» ≤ «k»*c)
-      (he : ↑(«k» * f z₀ + r + «W» {a,b} * Real.log F Nat.card «R») ≤
-        p.val F V BB z₀ prod W Layout.wire a b «R» F U f₁ + ↑(«W».at_s * Real.log 2)) :
+        «W» {a,b} * C F Real.log Nat.card.at_B F Real.log Nat.card.at_R ≤ «k»*c)
+      (he : ↑(«k» * f z₀ + r + «W» {a,b} * Real.log Nat.card.at_R) ≤
+        p.val F V BB z₀ prod Layout.wire.at_a.at_b.at_R F U f₁ + ↑(«W».at_s * Real.log 2)) :
       Slopes a b c := by
     have hU := ν h WithBot.bot_lt_coe.infer1.not_ge <| he.trans_eq <|
-      WithBot.add_eq_bot.mpr <| .inl <| p.val_eq_bot.mpr h
+      WithBot.add_eq_bot.mpr <| .inl p.val_eq_bot.mpr.at_h
     cases isEmpty_or_nonempty «B»
     cases hU <| by simp [funext_iff, U]
-    let := r + «W» {a,b} * Real.log F Nat.card «R»
-    let g z := C G p.real F V BB z prod W Layout.wire a b «R» F U f₁ this / «k»
+    let := r + «W» {a,b} * Real.log Nat.card.at_R
+    let g z := C G p.real F V BB z prod Layout.wire.at_a.at_b.at_R F U f₁ this / «k»
     have hg z : p.real .. = «k» * g z + this := sub_eq_iff_eq_add.mp
         hk.ne'.mul_div_cancel₀.infer1.symm
     refine receipt g (J) mk J J
@@ -165,7 +165,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
 
     have key y : p.real F V Layout.atom.infer2.prod L'.jointPlaced.at_z prod Layout.wire.infer3 F U
         f₁ ≤
-        p.real (Layout.atom.infer2.prod L'.jointPlaced.at_z) «T» + «W» .. * Real.log F Nat.card «B»
+        p.real (Layout.atom.infer2.prod L'.jointPlaced.at_z) «T» + «W» .. * Real.log Nat.card.at_B
         + («W» {a,z.at_i} + «W» {y,b}) * Real.log.infer1
     refine Function.Price.move_wire .. R add_le_add J le_rfl
     rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real.infer1 hU,
@@ -192,7 +192,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
     rw [hr] at h
     constructor <;> apply hk.mul_le_mul_iff_right₀.mp <;>
       linarith [hg z, V hB Classical.ofNonempty
-        mul_le_mul_of_nonneg_left F sub_nonneg.mpr ht]
+        mul_le_mul_of_nonneg_left sub_nonneg.mpr.at_ht]
   refine h₁.imp (aux a b c c₂ (k cap Res hv) J) J
   · intro x
     have := hm x.1
@@ -254,7 +254,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
           grind [Finset.pair_eq_singleton,p.width_singleton,Function.update_idem,
             Function.update_eq_self]
         simp only [avg,pow_succ]
-        have H := hn hg
+        have H := hn.at_hg
         simp only [avg] at H
         grw [hp,hq,hc] at H <;> nlinarith [sq_nonneg t]
   refine joint «L».finite_supp.toFinset J J <| by

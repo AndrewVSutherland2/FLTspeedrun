@@ -1,5 +1,6 @@
 import OAI.NumberTheory.Beal.Angle.Small
 import OAI.M147
+set_option maxHeartbeats 800000
 -- From OAI/NumberTheory/Beal/Width/Sphere.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -16,7 +17,7 @@ import OAI.M147
 local instance {ι α : Type} [Finite α] [Nonempty α] : FiniteFamily (fun _ : ι => α) :=
   FiniteFamily.mk
 noncomputable section
-variable {D₁ : ℕ}
+variable {D₁ : ℕ} {ι}
 section
 open NumberField Matrix Real Pointwise Kronecker
 section
@@ -84,7 +85,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
     field_simp : tail n Filter.atTop OVal Real.normalizedVol .. ∧
       exp ε * Real.normalizedVol .. ≤ Real.normalizedVol ε u n)
   apply Filter.tendsto_add_atTop_iff_nat N |>.mp
-  refine tendsto_atTop_of_geom_le (hN.infer1 By.omega).1 F one_lt_exp_iff.mpr hε ν n J
+  refine tendsto_atTop_of_geom_le J mk hN.infer1 By.omega F one_lt_exp_iff.mpr hε ν n J
   grind
   let receipt «k» hk hv := (Filter.eventually_gt_atTop 0 K and V this.comp G
       Filter.tendsto_atTop_mono J F Nat.le_mul_of_pos_right he Filter.tendsto_id
@@ -138,7 +139,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
       LinearMap.det_toLin', abs_inv,
       PiLp.volume_preserving_toLp ι |>.measure_preimage measurableSet_closedBall.nullMeasurableSet,
       InnerProductSpace.volume_closedBall_of_dim_even («E» := EuclideanSpace ℝ ι)
-        <| finrank_euclideanSpace.trans hd,
+        <| finrank_euclideanSpace.trans.at_hd,
       finrank_euclideanSpace, hd]
     simpa [hr, ENNReal.toReal_ofReal <| show (Z π ^ M «k» k / («k» * k).factorial) by positivity]
         using hv
@@ -164,7 +165,7 @@ theorem _root_.LE.le.exists_sphere_block {ε «L»} : OVal ε → Z «L» → J 
   constructor
   simpa [hd, pow_mul.infer3.symm, mul_assoc,mul_comm k] using hx
   intro x h
-  obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp h
+  obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp.at_h
   let a := a z
   have hm i σ : (Width.block «K» _ *ᵥ (a ·)) fee i σ = Width.fold p σ Width.pack «K» _ a i
   simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply, Width.Rmat,
@@ -225,7 +226,6 @@ structure _root_.FinPlace.Candidates (v : FinPlace «K») «B» «L» «W» «C�
   bound x : Real.widthPower «B» F vec x ≤ «W» ^ 2
 attribute [instance] FinPlace.Candidates.fin
 variable {B₁ «L» «W» C₁ D₂ v₁}
-set_option maxHeartbeats 800000 in
 theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v₁ B₁ «L» «W» C₁ D₁ D₂ → Z B₁ → 2 <
     «L» → Z C₁ → 2 * C₁ < v₁.widthStart.exp ^ 2 → ∃ («T» : Matrix ..) (f : R D₂.Fin F
         FinPlace.widthRes v₁ → E), (Q y «T» *ᵥ (v₁.resRed <| f y ·) = y) ∧ X y F Real.Small M 2 C₁ f
@@ -523,7 +523,7 @@ theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
     rw [Nat.Setup.leaf.eq_1, P.S.width P.pos]
     exact hs.power_le
     rename_i n ih
-    let := P.leaf n
+    let := P.leaf.at_n
     rw [Nat.Setup.leaf.eq_2, Nat.Setup.width_expand]
     refine le_trans J <| V ih.mul_le_mul_of_nonneg_left F sq_nonneg T D₁ ℝ trans_eq J
     change 𝔼 y : this.α × P.L.Digits P.q, Real.widthPower .. ≤ _
@@ -548,7 +548,6 @@ theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
       linarith
 end
 local notation "tail" => 𝓞 K₁
-set_option maxHeartbeats 800000 in
 theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} : OVal ε → tail g Filter.atTop Q a ∃ «P» :
     Nat.Setup K₁ D₁, P.angle = a ∧ P.Static g ε := by
   intro hε
@@ -641,7 +640,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} : OVal ε → tail g Filt
         by
           rw [Fintype.card_coe, ← Width.start_pow]
           linarith, ν x hsmall _ x.2,
-        ν x le_trans J <| (add_le_add_left (hms.infer1 x.2) _).trans he⟩
+        ν x le_trans J <| X add_le_add_left (hms.infer1 x.2) _ trans he⟩
     have h := hsmall.infer1 x.2
     change Real.widthPower «B» x.val ≤ _
     calc
@@ -866,7 +865,7 @@ def _root_.Nat.Setup.Run.core := r.large.markers r.s r.top + r.large.taps r.B r.
 def _root_.Nat.Setup.Run.reserve := r.large.taps r.B r.H μ D
 end
 open NumberField
-variable {ι}
+
 section
 variable {«u» : Ultrafilter ι} {«L» : Ultrafilter.Series «u»} {«X» Y} {W₁ :
     Ultrafilter.Series.World «L»} {g₁ b₁ s₁ t h} {x₁ : W₁.Val k «X»} {y}
@@ -885,10 +884,10 @@ def _root_.Ultrafilter.Series.World.Side.all := hx.typed.mono <| g₁.side_le b�
 end
 section
 variable ( hx : Ultrafilter.Series.World.Side W₁ g₁ Bool.false s₁ x₁ ) ( hy :
-    Ultrafilter.Series.World.Side W₁ g₁ Bool.true t y ) ( hh : ν h ≤ s₁ + t )
+    Ultrafilter.Series.World.Side W₁ g₁ Bool.true t y ) ( hh : ν h ≤ s₁ + t ) {«G» «K»}
 include hx hy hh
 theorem _root_.Ultrafilter.Series.World.Side.combine
-    {«G» } [FiniteGroups «G»] (f : Q i «X» → Y → «G» i) : W₁.Has
+ [FiniteGroups «G»] (f : Q i «X» → Y → «G» i) : W₁.Has
     (Plane.probeMask (I := g₁.all) g₁.mid h.coneUp) μ i «w» f i G x₁ i «w» <| y i «w» := by
   let L a ha hb hc : E a (J Local r g₁.left r.temp a ≤ g₁.widthWiden s₁) ∧ (J Local r g₁.right
       r.temp a ≤ g₁.widthWiden t) ∧ J Local r g₁.mid h ≤ r.temp a := by
@@ -935,7 +934,7 @@ theorem _root_.Ultrafilter.Series.World.Side.combine
   rw [← g₁.mid_le.focus_tap.infer1] at this
   exact this.change_focus g₁.mid_le G hx.floor.map₂ hy.floor f K mono g₁.mid_le.focus_mono p
       Cone.Sector.Probe.tap_mono By.simpa
-theorem _root_.Ultrafilter.Series.World.Side.combine_exact {«K» } [Field «K»] (f : «X» →
+theorem _root_.Ultrafilter.Series.World.Side.combine_exact [Field «K»] (f : «X» →
     Y → 𝓞 «K») :
     W₁.HasTapMod g₁.cut h 0 μ i «w» f G x₁ i «w» <| y i «w» := receipt G hx.all.map₂ hy.all _ G
         hx.floor.map₂
@@ -974,13 +973,13 @@ abbrev _root_.Nat.Setup.CO i := Fin fee ν F P.N i
 def _root_.Nat.Setup.inp s i (j : Fin <| P.N i) := P.angle.widthWiden W Nat.ig F P.N i s j
 def _root_.Nat.Setup.bump H i (j : Fin <| P.N i) := P.angle.widthCap F P.N i H j
 variable {ι₁ «P»} {«u» : Ultrafilter ι₁} {«L» : Ultrafilter.Series «u»} («W» :
-    Ultrafilter.Series.World «L») (x : «W».Val r.large.Assign) {s₁}
+    Ultrafilter.Series.World «L») (x : «W».Val r.large.Assign) {s₁ «G»}
 def _root_.Nat.Setup.Run.ori : r.large.Assign → r.old.Assign := names z a b z a b |>.1
 def _root_.Nat.Setup.Run.digits a i (z : r.large.Assign) (j : Bool × Fin F P.N i) :=
   z a j.1 |>.2 i j.2
 def _root_.Nat.Setup.Run.pfx a i («k» : P.CO i) z :=
   P.L.clip i X k.val P.q <| r.large.out a F P.slot «k» z
-def _root_.Nat.Setup.Run.mask {«G»} [FiniteGroups «G»]
+def _root_.Nat.Setup.Run.mask [FiniteGroups «G»]
     (s : ℝ) i : P.CO i → Cone.Sector.Probe «L» P.angle.all «G» :=
         ν «k» Plane.probeMask P.angle.mid p Real.coneUp Nat.og F P.N i s r.H «k»
 def _root_.Nat.Setup.Run.Given (h : Q i _ → ℝ) := ∀ a i j, W.At F Real.coneUp G h i j.2 μ z «w»
@@ -1147,14 +1146,13 @@ end
 section
 variable [NFld ι] {«P» : Nat.Setup ι D₁} {A} [Fintype A] [DecidableEq A] {r : Nat.Setup.Run «P» A}
     {v : FinPlace ι} {«L» : FinPlace.ScaledModel v 0} {«W» : Ultrafilter.Series.World «L».series}
-        {x}
+        {x s}
 local notation "fee" => W.Sees F r.base.read «L» μ z «w» r.ori <| x z «w»
 section
 local notation "F" => T D₁ F 𝓞 ι
 def _root_.Nat.Setup.Run.D_ne : tail F := Nat.cast_ne_zero.mpr P.L.gt.ne_zero_of_lt
-variable {s} (h : r.Loaded «W» x s) [«L».WindowLaws]
+variable (h : r.Loaded «W» x s) [«L».WindowLaws]
 include h
-set_option maxHeartbeats 400000 in
 theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ fee := by
   have lo a b {Y} (f : P.L.Digits P.q → Y) :
     Ultrafilter.Series.World.Side «W» P.angle b M 2 r.H μ z «w» f (x z «w» a b).2
@@ -1266,7 +1264,8 @@ def _root_.Nat.Setup.Run.separate : r.large.Assign ≃ r.old.Assign × (A → Q 
 theorem _root_.Nat.Setup.Run.iso : r.large.env.IsIso (r.old.env.prod F Function.Each.envPi
     fun _ : A => Function.Each.envPi names i G Angle.segreEnv P.angle F P.N i P.L.k) r.separate :=
         by
-  intro I x y
+  intro
+  intros
   use ν h mk names a b hr congrArg Prod.fst <|
       by tauto fun a i j hr => congrArg (·.2 i j.2) <| h a j.1 hr
   exact fun h a b hr => Prod.ext F h.1.infer2 hr F funext ν i funext ν j h.2 a i fee b j hr
@@ -1341,7 +1340,6 @@ variable [Profiles] («C» : WindowPrice.System ι) (sat : ∀ «L» : FinPlace.
     «L».testPrice.SameTaps «C».C → «L».series.Saturated) («P» : Nat.Setup ι D₁) {ε g} (hs :
         «P».Static g ε) (ha : «P».angle.η = g.r J M 1000000000)
 include sat
-set_option maxHeartbeats 500000 in
 theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fintype A]
     [DecidableEq A] (r : Nat.Setup.Run «P» A) :
     C.C.cost r.base + Fintype.card A * P.totalGain r.H ≤ C.C.cost B r.core r.reserve := by
@@ -1371,7 +1369,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   have := this.mono (by
     simp
     intro «W» x hx
-    have h := Ultrafilter.Series.World.sees_sup.mp hx
+    have h := Ultrafilter.Series.World.sees_sup.mp.at_hx
     refine V pathEq hx.assigns mpr receipt h.1 names a i j J by
       intro a i «k»
       simp [Nat.Setup.Run.mask]
@@ -1427,22 +1425,22 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
     exact Ultrafilter.Series.World.has_zero : r.path «L» M 2 r.H ≤
       r.independent «L» (Ultrafilter.Series.pureDigits «L».series _ _ _ <| P.bump r.H ·)) (by
     intro «W» x hx
-    have := hx.assigns
-    let receipt hc hd hp := pathEq this hx
-    have h : r.Loaded .. := .«mk» this le_rfl hd
-    refine r.sees_independent «L» this _ |>.mpr mk F h.core_iff.mp hc μ a i V
+
+    let receipt hc hd hp := pathEq hx.assigns hx
+    have h : r.Loaded .. := .«mk» hx.assigns le_rfl hd
+    refine r.sees_independent «L» hx.assigns _ |>.mpr mk F h.core_iff.mp hc μ a i V
         Ultrafilter.Series.World.Assigns.sees_pair
-        (r.assigns_digits «L» this ..) mpr ⟨ν j J, ν «k» Res h.prefix_iff Res hp⟩
+        (r.assigns_digits «L» hx.assigns ..) mpr ⟨ν j J, ν «k» Res h.prefix_iff Res hp⟩
     apply hd .. |>.cool
     simp
     exact Angle.le_widen _ (by
       unfold Nat.ig
       positivity) : r.independent «L»
         (k Ultrafilter.Series.purePlus «L».series _ _ _ r.H) ≤ r.path «L» r.H) |>.cost By.norm_num
-  have := this.add_le_add this
+  have := this.add_le_add.at_this
   rw [add_add_add_comm, add_smul.infer3.symm, add_smul.infer3.symm] at this
   norm_num only [one_smul] at this
-  have := sub_le_iff_le_add.mpr this
+  have := sub_le_iff_le_add.mpr.at_this
   simp only [Nat.Setup.Run.independent, Filter.Eventually.cost_comap F .of_forall k r.iso,
       Ultrafilter.Series.Read.prod_cost, Ultrafilter.Series.Read.pi_cost] at this
   rw [add_add_add_comm, add_sub_add_comm, add_sub_cancel_right] at this
@@ -1456,7 +1454,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   let n := P.N i
   let «F» := P.L.k i
   let H := r.H
-  have : «L».U.asymptoticConst F W Angle.widthVal g n H w Real.log Nat.card «F» ≤
+  have : «L».U.asymptoticConst F W Angle.widthVal g n H F Real.log Nat.card.at_F ≤
       (Ultrafilter.Series.purePlus «L».series g n «F» H).cost := by
     let hi := «L».series.purePlus g n «F» H
     let c := Nat.center n H
@@ -1478,7 +1476,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
       let mk hi ho := Ultrafilter.Series.World.Assigns.sees_pair hx.assigns |>.mp hx
       have hs : (W.shift <| -Real.coneUp c).Assigns ..
       rw [Ultrafilter.Series.World.Assigns.assigns_shift_iff hx.assigns, neg_neg]
-      exact Ultrafilter.Series.World.known_pi.mpr hi
+      exact Ultrafilter.Series.World.known_pi.mpr.at_hi
       rw [LE.le.sees_raise hc, Ultrafilter.Series.segreTaps, Segre.sees_outputs]
       use hs
       intro r
@@ -1493,7 +1491,7 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
           norm_num) |>.trans <| add_le_add le_rfl <| smul_le_smul_of_nonneg_left (by
           let f : Function.End <| Bool × n.Fin → «F» := μ x i x fee i.1 i.2.rev
           have : Function.Involutive f := ν x funext ν i by simp [f]
-          let A (_ : «L».ι) := Angle.segreEnv g n «F»
+          let A (_ : «L».ι) := Angle.segreEnv.at_g.at_n.at_F
           have he j : A j |>.«Local» F A j f
           tauto
           have hi j : A j |>.IsIso _ this.toPerm := Cone.Env.isIso_iff.mpr mk F he j he j
@@ -1525,7 +1523,8 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   let d i : Ultrafilter.Series.Read «L».series <| A i := Plane.readTap w Real.coneUp h i.2 k id
   rw [(by
     apply Ultrafilter.Series.Read.ext
-    intro «W» x hx
+    intros
+    rename_i hx
     simp [hx.sees_digits, Ultrafilter.Series.World.sees_pi, d, Ultrafilter.Series.World.sees_tap,
         A, Ultrafilter.Series.World.assigns_pi.mp hx] :
         «L».series.pureDigits g n «F» h = Ultrafilter.Series.Read.pi d),
@@ -1540,7 +1539,6 @@ theorem _root_.WindowPrice.System.coldStep {«P» : Nat.Setup ι D₁} {A} [Fint
   rfl
 include hs ha
 local notation "G" => 2 * Module.finrank ℚ ι
-set_option maxHeartbeats 800000 in
 theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε := by
   have aux t «w» (hw : G * «w» ≤ g.r 600000) : t * 2 * Module.finrank ℚ ι * «w» - g.r L 10000 ≤ G
       * «w» * C t g.ρ
@@ -1604,7 +1602,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
         intro n hn t ht hh
         refine (mul_le_mul_of_nonneg_left W aux t V P.leaf n width J hω).trans J
         rw [wh]
-        exact ((V g.rc 2 rm hs.degree).rm (hs.width_zero.ra (hn.rn.rm hs.log_le))).rf
+        exact ((V g.rc 2 rm hs.degree).rm F hs.width_zero.ra (hn.rn.rm hs.log_le)).rf
         clear hn
         have : t ≤ g.r 500000 := hh.rf
         induction n
@@ -1662,7 +1660,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
         field_simp
         grind
         rename_i n ih
-        refine le_trans J <| le_trans (ih.add_le_add (total ht this)) J
+        refine le_trans J <| le_trans F ih.add_le_add (total ht this) J
         rw [Nat.Setup.leaf.eq_2 «P»,P.width_expand]
         grind
         ·
@@ -1687,7 +1685,7 @@ theorem _root_.WindowPrice.System.of_saturated [Profiles] (sat : ∀
         Function.API
     C₁.C.cost where
   slice_reserve «P» s top «B» h H m := by
-    have key t {s : Q j _} : t.pull (Nat.Packet.slicesIso «P»).local = S j (s
+    have key t {s : Q j _} : t.pull Nat.Packet.slicesIso.at_P.local = S j (s
         j).pull G Nat.Packet.slicesProj «P» j → C₁.C.cost t = S j C₁.C.cost F s j
     intro e
     apply C₁.C_transfer.eq eK .cost <| .sum Finset.univ Local i .cost _

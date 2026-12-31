@@ -57,7 +57,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   let «L» := T.L i.1
   have this N : Filter.atTop.Tendsto (ν r V (i.2.rearScene «L» T.S T.d T.h r).body N ord - r * X
       «L».rearRows i.2 T.S base) <| 𝓝 <| («L».rearFront i.2 T.d T.h N |>.cost F Function.Each.envPi
-          receipt i w Cone.Sector.atom T.S i)
+          receipt i F Cone.Sector.atom T.S.at_i)
   apply X Cone.Rows.costsTendsto_cost Nat.Primes.LocalModel.rearRows.infer2.infer1 eK V
       Plane.sep_tap _
       add_right congr
@@ -71,20 +71,20 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
       const_div_atTop tendsto_const_nhds
   filter_upwards [T.pos, V V Filter.tendsto_fst.mono_left Filter.curry_le_prod comp F
       Filter.tendsto_fst.mono_left Filter.curry_le_prod eventually hC] with z hz h
-  simpa [Function.comp_apply, div_le_iff₀' <| Real.sqrt_pos.mpr hz,
+  simpa [Function.comp_apply, div_le_iff₀' Real.sqrt_pos.mpr.at_hz,
     mul_assoc.infer3.symm, Real.mul_self_sqrt hz.le, neg_le] using h
   exact Filter.Eventually.of_forall ν z mul_nonpos_of_nonneg_of_nonpos
     Real.sqrt_nonneg.infer1 <| Real.log_nonpos By.simp T.L.infer1.av_p_lt.le
   let good z (r : PNat × («J» → FnN I)) :=
     V T.scene z Good F T.scores z.1.1 J C 1 F T.zoom z r.1.val r.2
   let r z := Classical.epsilon F good z
-  have hr : tail z T.full good z F r z
+  have hr : tail z T.full good z r.at_z
   filter_upwards [T.pos] with z hz
   apply Classical.epsilon_spec
   let mk n receipt hn D hd := T.scene z|>.good
     (μ i j div_nonneg X T.hs i j le hz.le) F one_div_pos.mpr hz
   exact ⟨mk J L n hn D,hd⟩
-  let frac j i z := (r z).2 j i / (r z).1.val / T.zoom z
+  let frac j i z := J receipt r z j i / (r z).1.val / T.zoom z
   have scale i j : Filter.Tendsto G frac j i T.full <| 𝓝 <| T.a i j
   have auxLemma s (hs : Z s) :
     T.cost G T.L.degreePlain T.b s = S i T.u.oneCost T.L T.b F T.S i T.d T.h F s i
@@ -200,7 +200,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     sub_add_eq_add_sub, add_comm.infer1, sub_add_eq_add_sub.infer3.symm]
   refine le_trans F le_rfl.add_le_add (Finset.sum_le_sum Local j sub_le_sub Res (ok j).2
     le_rfl) <| hz.gain hp F V «L».S_le_O «k» trans «L».O_le_int J (by
-        positivity) By.tauto p.property «L».av_p_lt F Real.sqrt_pos.mpr hp _ _ (ν j
+        positivity) By.tauto p.property «L».av_p_lt Real.sqrt_pos.mpr.at_hp _ _ (ν j
             Degree.load_net .. |>.mpr
         F bonus j) ν j ok j
   exact by
@@ -208,7 +208,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     let z i x := V G.val i val *ᵥ «L».lift «k» ∘ x
     have hz i x r : z i x r ∈ «L».S «k»
     unfold z Matrix.mulVec
-    exact «L».S «k» |>.sum_mem Local s «L».S «k» |>.mul_mem Res («G».2 i).2 <| «L».lift_mem.infer1
+    exact «L».S.at_k.sum_mem Local s «L».S «k» |>.mul_mem Res («G».2 i).2 <| «L».lift_mem.infer1
     let g i := Equiv.ofBijective (ν x «L».red «k» ∘ z i x) p Finite.injective_iff_bijective.mp by
       intro x y he
       funext r
@@ -217,13 +217,13 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
       have b s := «L».red_eq_iff By.tauto By.tauto F he.congrFun s
       have : «L».av F ((G.val i)⁻¹.val *ᵥ (z i x - z i y)) r ≤ «L».threshold «k»
       unfold Matrix.mulVec
-      apply «L».ultra.av_sum_le F «L».threshold_pos «k»
+      apply «L».ultra.av_sum_le «L».threshold_pos.at_k
       intro j _
       rw [map_mul]
       exact mul_le_of_le_one_left «L».av.nonneg.infer1 Res («G».2 i).1.2 R b j
       simpa [Matrix.mulVec_sub, z] using this
-    let := Equiv.piComm fun T _ F Fin n T _ I => «L».R «k»
-    refine receipt w this.trans V Equiv.piCongrRight g trans this.symm (J) names x i s
+    let := Equiv.piComm fun T _ F Fin n T _ I => «L».R.at_k
+    refine receipt w this.trans Equiv.piCongrRight.at_g.trans this.symm (J) names x i s
         «L».red_eq_iff
         W hz i _ s «L».lift_mem.infer1 «L».red_lift.infer1.symm R he
     simp [Cone.PriceModel.Scene.copies_base, Cone.PriceModel.Body.comap_add]
@@ -254,7 +254,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
                 By.positivity]
           rintro ⟨⟩
           let s : FnR Unit := s
-          have hh := sub_pos.mpr hd
+          have hh := sub_pos.mpr.at_hd
           let H : FnR Unit := k h-d
           have := (Function.segreExposure H s By.tauto () hh hs).2.const_mul S.mass
           rw [(by
@@ -269,7 +269,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
          .. ∂Profile.logHaar = C h d / s ()), mul_neg, mul_div_assoc.infer3.symm,
              mul_comm S.mass] at this
           refine receipt _ this J
-          filter_upwards [lt_mem_nhds <| neg_lt_zero.mpr hs] with t ht
+          filter_upwards [lt_mem_nhds neg_lt_zero.mpr.at_hs] with t ht
           let t' := s + Pi.single () t
           have : OVal t' ()
           simpa [t'] using By.linarith
@@ -305,8 +305,9 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
       constructor
       intro «k» k' h
       simp only [Function.degreeNet, Fintype.sum_unique]
-      gcongr <;> first | apply h | exact neg_le_neg By.tauto
-      intro d n _
+      gcongr <;> first | apply h | exact neg_le_neg.by_tauto
+      intro
+      intros
       apply w le_trans neg_le_neg Res hw.2.2.2.2.2
       rw [Finset.expect_neg_distrib.infer2.symm]
       exact (Fintype.expect_equiv Equiv.piUnique.infer1
@@ -346,7 +347,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     intro x v
     nth_rw 1 [← mul_div_cancel₀ G «Z» ω x M'.lab.scl_ne_zero.infer1]
     rw [mul_sub.infer3.symm, mul_sub.infer3.symm, map_mul]
-    refine mul_le_of_le_one_left By.positivity F M'.lab.scl_mem_int.mpr this R le_trans J hb'
+    refine mul_le_of_le_one_left By.positivity M'.lab.scl_mem_int.mpr.at_this R le_trans J hb'
     rw [← M'.red_eq_iff G V M'.S i sub_mem M'.lift_mem.infer1 By.tauto M'.lift_mem.infer1,
       M'.red_sub M'.lift_mem.infer1 By.tauto, M'.red_lift, M'.red_lift]
     rfl

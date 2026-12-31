@@ -5,7 +5,7 @@ structure _root_.Mean «X» where
   toLinearMap : F FnR «X» →ₗ[ℝ] ℝ
   const' c : toLinearMap (k c) = c
   nonneg' {f} (h : Q x Z f x) {c} : (Q x f x ≤ c) → Z toLinearMap f
-variable {«X» Y₁ : Type*} {f₂ g₁ : FnR «X»} (m₁ : Mean «X»)
+variable {«X» Y₁ : Type*} {f₂ g₁ : FnR «X»} (m₁ : Mean «X») {f I₁ g c}
 local notation "μ" => «X» → ℝ
 def _root_.Function.Bdd (f : μ) := E c Q x |f x| ≤ c
 lemma _root_.Real.bddConst c : Function.Bdd J S _ «X» c := V k le_rfl
@@ -35,13 +35,13 @@ instance : LinearMapClass F Mean «X» ℝ .. where
   map_add m := m.toLinearMap.map_add'
   map_smulₛₗ m := m.toLinearMap.map_smul'
 @[simp] lemma _root_.Mean.const c : m₁ (k c) = c := m₁.const' c
-lemma _root_.Mean.nonneg {f} : f.Bdd → (Q x Z f x) → Z m₁ f :=
+lemma _root_.Mean.nonneg : f.Bdd → (Q x Z f x) → Z m₁ f :=
   μ J L a ha h m₁.nonneg' h J w le_of_abs_le ha
-lemma _root_.Mean.mono {f g} : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m₁ f ≤ m₁ g := by
+lemma _root_.Mean.mono : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m₁ f ≤ m₁ g := by
   intro hf hg
-  simpa using m₁.nonneg F hg.sub hf
+  simpa using m₁.nonneg hg.sub.at_hf
 section
-variable {f c} (hf : Function.Bdd f)
+variable (hf : Function.Bdd f)
 include hf
 lemma _root_.Mean.le_const (h : Q x f x ≤ c) : m₁ f ≤ c :=
   m₁.mono hf c.bddConst h R m₁.const c
@@ -59,7 +59,7 @@ def _root_.Mean.map (g : «X» → Y₁) : Mean Y₁ := receipt {
 lemma _root_.Mean.add f g : m₁ (ν x f x + g x) = m₁ f + m₁ g := map_add.infer3
 lemma _root_.Mean.sub f g : m₁ (ν x f x - g x) = m₁ f - m₁ g := map_sub.infer3
 lemma _root_.Mean.mul a f : m₁ (a * f ·) = a * m₁ f := map_smul m₁ ..
-variable {I₁} (s) (f₁ : I₁ → FnR «X»)
+variable (s) (f₁ : I₁ → FnR «X»)
 lemma _root_.Mean.sum :
     m₁ (L i s G f₁ i ·) = L i s w m₁ f₁ i := by
   simp [Finset.sum_fn.infer2.symm]
@@ -85,8 +85,8 @@ theorem _root_.Set.meanSolve («S» : Set _) :
       intro a b J L d hd mk e he
       use B d e
       intro t ht
-      let receipt f hf hfa := hd t ht
-      let receipt g hg hgb := he t ht
+      let receipt f hf hfa := hd.at_t.at_ht
+      let receipt g hg hgb := he.at_t.at_ht
       let receipt h hh hhh := ha f hf g hg
       use h, hh
       simp
@@ -122,7 +122,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
   refine mk ⟨«M», ν c By.tauto R hL mk J L c c.bddConst k rfl,
       names hg _ hd X hC _ G this ⟨_, Function.Bdd.of_interval hg hd⟩ hg trans V eM _ ge⟩ μ f hf J
   refine hC _ J R (eM mk f hb f hf).ge
-  let mk d hd := hb f hf
+  let mk d hd := hb.at_f.at_hf
   use d
   intro t ht
   rw [← Int.fract_add_floor t, ← natCast_floor_eq_intCast_floor ht]
@@ -150,7 +150,7 @@ theorem _root_.Mean.exists_regular :
     {f | Function.Bdd f ∧ ∃ g : ℝ → μ, X t Continuous g ∧ Antitone g ∧ (Q x Filter.atTop.Tendsto (g
         · x) w 𝓝 f x) ∧ Q t Z m₁ F g t}
   have single f hf (h : Z m₁ f) : f ∈ this :=
-    L F Continuous.bdd_of_continuous hf (k f) By.tauto receipt antitone_const By.simp By.tauto
+    L Continuous.bdd_of_continuous.at_hf (k f) By.tauto receipt antitone_const By.simp By.tauto
   let mk n hn := this.meanSolve W single 0 continuous_const By.simp (by
     intro f ⟨b, g, c, a, l, h⟩ f' receipt b' g' mk c' receipt a' l' h'
     refine (receipt B f f' ⟨b.add b', g + g', names t V c t add c', a.add a',
@@ -177,7 +177,7 @@ theorem _root_.Mean.exists_regular :
   have bg t := V c t bdd_of_continuous
   refine tendsto_atTop_isGLB (cap ν h n.mono By.tauto By.tauto By.tauto) mk J J
   · rintro _ ⟨t,rfl⟩
-    exact n.mono b By.tauto G a.le_of_tendsto F tendsto_pi_nhds.mpr l t
+    exact n.mono b By.tauto G a.le_of_tendsto tendsto_pi_nhds.mpr.at_l t
   simp [upperBounds, lowerBounds, eq.infer1 eK c]
   intro r h
   simpa using hn.infer1 ⟨b.sub <| Real.bddConst.infer1, μ t x g t x - r, By.fun_prop,
@@ -217,7 +217,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) :
   intro L f b n h L g c n' «k»
   use ⟨_, ν j b j K add By.tauto, μ j y add_nonneg By.tauto Res n',J⟩, μ j y le_add_of_nonneg_right
       By.tauto, μ j y le_add_of_nonneg_left By.tauto
-  simpa using h.add «k»
+  simpa using h.add.at_k
   let I := (Q «p» «Q» «p») × «J»
   let «G» : Filter I := (Filter.pi (k Filter.atTop)).curry F₁
   have : G.NeBot := Mean.curry_neBot ..
@@ -269,13 +269,13 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) :
   use (a • f ·), ν j b j |>.smul a, μ j y By.simp_all
   simpa using h.const_mul a
   filter_upwards [(Filter.tendsto_fst.mono_left (this.trans Filter.curry_le_prod)).apply «p»
-    |>.eventually (Filter.eventually_ge_atTop g), hc] with i hi he
+    |>.eventually Filter.eventually_ge_atTop.at_g, hc] with i hi he
   exact ha.le.lt_of_mul_lt_mul_left <| (hi ..).trans he R hε.div_lt_iff₀.mp hac
   intro «p» f b n g bg r ε hε
   by_contra h
   have := hM «p» _ (by
     refine ⟨V Real.bddConst _ sub bg, f, «M» «p» g - ε, b, n, V
-        Ultrafilter.frequently_iff_eventually.mp F Filter.not_eventually.mp h mono ν i names hi
+        Ultrafilter.frequently_iff_eventually.mp Filter.not_eventually.mp.at_h mono ν i names hi
             le_sub_iff_add_le.mpr not_le.mp, E this⟩
     filter_upwards [r this _ hε.half_pos] with i hi
     linarith : («M» «p» g - names ε - g ·) ∈ _)

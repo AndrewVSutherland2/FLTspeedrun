@@ -92,7 +92,7 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     let V ha := Ultrafilter.Series.World.sees_finset_sup.mp G h.2 i Finset.mem_univ.infer1
     exact Cone.Env.Typed.sees_tapMod Res s.context_typed G ha a Finset.mem_univ.infer1 |>.2
   bound := by
-    rw [Nat.SweepData.entropy, mul_assoc (q : ℝ) (Fintype.card A : ℝ), mul_add.infer3.symm,
+    rw [Nat.SweepData.entropy, mul_assoc T q ℝ T F Fintype.card A ℝ, mul_add.infer3.symm,
       nsmul_eq_mul.infer2.symm, Fin.sum_const.infer2.symm, map_sum]
     let «B» i: s.OnBoth.infer1 «L»:= Finset.univ.sup ν a Beal.Cut.tapMod s.P.angle.cut s.base 0
         (s.mix F FinPlace.sweepDataTile v i · a)
@@ -113,10 +113,10 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     change s.P.angle.all.hi - s.P.angle.all.lo ≤ 2
     linarith [s.P.angle.all_hi, s.P.angle.all_lo]
     intro a
-    let  := hs.width a
+    let  := hs.width.at_a
     grind [OAI.NumberTheory.Beal.Rate.r_pos]
     intro σ a x
-    refine le_trans ?_ w Real.exp_le_exp.mpr le_rfl.add_le_add hd
+    refine le_trans ?_ F Real.exp_le_exp.mpr le_rfl.add_le_add.at_hd
     set «M» := 2 * s.P.leaf.infer1.width + g.r 10
     unfold Nat.SweepData.mix
     erw [map_add σ, add_assoc.infer3.symm]
@@ -161,7 +161,9 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
             Filter.eventually_ge_atTop 50,
         Filter.eventually_ge_atTop M 8 T G Module.finrank ℚ «K» ℝ] with d h₁ h₂ hd hm
       have hd0 : Z d := By.positivity
-      intro ι «u» _ «L» A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ «E» f hf hn
+      intro ι «u» _ «L» A _ «B» h «w» len r c t H «R» hc ht htH hh hR _
+      intros
+      rename_i hf hn
       have hH := ht.trans htH
       have hR0 := hd0.trans hR
       -- Cast shadows: two expansions of log-radius by d.
@@ -173,7 +175,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
           By.positivity hd0 (J P hx
           funext
         J F hf hx) hr hr' <| by
-          intro x a i
+          intro
+          intros
           unfold rad
           rw [add_comm, Real.exp_add]
           exact this .. R h₁.mul_le_mul (V pi_norm_le_iff_of_nonneg Real.exp_pos.infer1.le mpr ν σ
@@ -188,7 +191,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
       let q := 5*d
       let := Fintype.ofFinite <| Y × «Z»
       let rr d a σ : Ultrafilter.Series.Read «L» p G.prod Cone.Sector.atom c.J «Z» :=
-        Plane.readTap F Real.coneUp d μ _ x r.code a σ <| y x
+        Plane.readTap Real.coneUp.at_d μ _ x r.code a σ <| y x
       have :
           V Finset.univ.sup (Finset.univ.sup <| rr _ ·) Bound F Finset.univ.sup (Finset.univ.sup <|
               rr t ·) _ :=
@@ -222,7 +225,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               apply eq_zero_of_neg_eq
               rw [Finset.expect_neg_distrib.infer2.symm]
               apply Fintype.expect_equiv (Equiv.refl Y |>.prodCongr g)
-              intro x
+              intro
               simp [y, hg, hg'.infer1 i hi, inner_neg_left]
       simp [← map_sum] at this
       refine (k.bound F (V (this.mono (show Finset.univ.sup (ν a Plane.readTap
@@ -262,7 +265,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
               by_cases hn : r.lo σ a b = 0
               simp [hn]
               let mk hlt hle := r.tri σ a b hn |>.resolve_left hba.symm
-              rw [ih b hlt <| ha.trans hle, sub_self] : r.value a σ (y (x i iu)) - r.value a σ (y
+              rw [ih b hlt <| ha.trans hle, sub_self] : r.value a σ F y (x i iu) - r.value a σ (y
                   x.at_i.at_v) = σ _),
                 Complex.sub_re, Complex.sub_im, sub_add_sub_comm]
             exact Int.abs_sub_lt_one_of_floor_eq_floor <| (he mk a ha) σ
@@ -310,7 +313,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
       ne'
   have : Fact p.Prime := .«mk» hp
   let mk v hv : Nat.PPlace «K» «p» := Classical.ofNonempty
-  have := zero_le_one.trans hx
+  have := zero_le_one.trans.at_hx
   have hh := Nat.floor_lt this p₁
   rw [hv.symm] at hh
   have hu : v.abv F discr «K» = 1
@@ -334,8 +337,10 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     _ ≤ Real.exp M 2 g.r.infer1 ^ 3 := by linear_combination Real.exp _ ^ 2 * hc
     _ ≤ Real.exp.infer1 := by
       rw [Real.exp_nat_mul.infer2.symm, Real.exp_le_exp]
-      exact ((g.rc 3).rm ((g.rc 2).rm le_rfl)).rf
-  intro q A «J» _ _ _ _ s hs
+      exact (V g.rc 3 rm (V g.rc 2 rm le_rfl)).rf
+  intro q A «J» _
+  intros
+  rename_i s hs
   have localDepth a : s.depth a = s.h a + Max.max C s.base F s.h a 0 := by
       simp [Nat.SweepData.depth, add_max]
   have := hs.q_pos
@@ -367,10 +372,10 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
             hd.le) J
   let t := r.sweepDataTags
   let n := v.sweepDataTile
-  have ht : t.Valid n H := r.tags_valid hs
+  have ht : t.Valid n H := r.tags_valid.at_hs
   have hb := «L».series.noiseBound hs hp _ F g.r 510001
-      ((le_rfl.ra (g.rc 1)).rf) (g.r_strictMono.monotone By.decide)
-      (((g.rc 2).rm le_rfl).rf) hent
+      (V le_rfl.ra (g.rc 1) rf) F g.r_strictMono.monotone By.decide
+      ((V g.rc 2 rm le_rfl).rf) hent
   rw [Ultrafilter.Asymptotic.const_le.symm , map_add, «L».const_testPrice, Nat.SweepData.test,
       Cone.Env.Test.read_add, (by
     simp  [Nat.Packet.taps, Nat.Packet.tap, Cone.Env.Test.read_sum]
@@ -422,7 +427,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
           <| hs.rebate j |>.active_D a (Finset.mem_filter.mp hj).2 b hb
     simp [hs.rebate j |>.inv] at this
     assumption
-  have hup : X t.padded n H cost ≤ V t.initial n cost + «L».U.asymptoticConst F s.padding H
+  have hup : t.padded.at_n.at_H.cost ≤ V t.initial n cost + «L».U.asymptoticConst s.padding.at_H
   have hl a j (ha : j ∈ s.labels a) : s.level a j ∈ Set.Icc s.base H
   refine mk le_max_left.infer2 J
   have := hs.rebate j |>.inv
@@ -431,7 +436,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
     by_contra! hf
     simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr this a a : E b V s.reb j «F» a b ≠ 0)
   exact max_le_max_left.infer1 F W V hs.rebate j tri a J receipt Finset.mem_filter.mp ha b hb R
-      hs.depth_le b
+      hs.depth_le.at_b
   let := t.encoded n s.level
   have hub : t.encoded n .. |>.UB this w «L».U.asymptoticConst s.padding H
   rw [(by
@@ -440,7 +445,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
         s.P.angle.ω * M M 2 V s.band j len C H G s.level a j), map_sum]
   iterate 3
     apply Ultrafilter.Series.Read.ub_finset_sup
-    intro _ _
+    intros
     try rw [map_sum]
   rename_i j ha
   exact Filter.Eventually.probeRead_ub (.of_forall k s.noise_typed
@@ -455,7 +460,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   simp [this, Nat.SweepData.Tags.encoded, Ultrafilter.Series.World.sees_finset_sup, hy.2.2.assigns,
       Filter.Eventually.worldSees_read F .of_forall k s.noise_typed ..]
   intro i a j ha
-  have hd := hl a j ha
+  have hd := hl.at_a.at_j.at_ha
   have := (by
     rw [← hs.rebate j |>.factor]
     simp [← Matrix.mulVec_mulVec]
@@ -519,7 +524,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
       𝔼 a, B F s.leafTerm a M C F s.depth a s.base B F s.vol a c +
         𝔼 a, ((ν L j F s.labels a M V s.P.angle.leaf F s.band j len C s.top s.base) + (∑ j ∈
         s.labels a,
-        ν V s.band j len * C H G s.level a j) - ∑ j ∈ s.labels a, ν V s.band j len * C H s.base) +
+        ν s.band.at_j.len * C H G s.level a j) - ∑ j ∈ s.labels a, ν s.band.at_j.len * C H s.base) +
       e / s.P.angle.ω) F le_of_eq J J
   rw [(by
     unfold Nat.SweepData.leafCost Nat.SweepData.leafTerm Nat.SweepData.vol
@@ -551,11 +556,11 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   rw [Finset.mul_sum, Finset.sum_add_distrib.symm, Finset.sum_sub_distrib.infer2.symm]
   have := s.P.angle.pos
   have := sub_nonneg.mpr ht
-  grw [← Nat.cast_le.mpr (s.labels a).card_le_univ, nsmul_eq_mul.infer2.symm,
+  grw [← Nat.cast_le.mpr s.labels.at_a.card_le_univ, nsmul_eq_mul.infer2.symm,
       Finset.sum_const.infer1.symm, Finset.sum_add_distrib.symm]
   apply Finset.sum_le_sum
   intro j _
-  linear_combination 2 * mul_le_mul_of_nonneg_right w s.P.angle.leaf_len_le s.band j F
+  linear_combination 2 * mul_le_mul_of_nonneg_right F s.P.angle.leaf_len_le s.band.at_j F
       sub_nonneg.mpr ht + 2 *
     mul_le_mul_of_nonneg_left
     (show V s.reb j f a ≤ s.level .. from le_max_right.infer2) V s.band j len_pos.le
@@ -575,12 +580,12 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»] [Profiles] [JetAPI «
   rw [s.P.angle.omega_eq]
   have : localVal.exp ≤ g.r _ := g.exp_le_r <| by
     unfold localVal
-    rw [neg_div, neg_le_neg_iff, le_div_iff₀ (by norm_num : (0 : ℝ) < 4)]
-    exact (le_rfl.rm (g.rc 4)).rf
+    rw [neg_div, neg_le_neg_iff, le_div_iff₀ (by norm_num : T 0 ℝ < 4)]
+    exact V le_rfl.rm (g.rc 4) rf
   rw [hs.angle, hs.top, g.r_pow, g.r_pow, div_div_eq_mul_div]
-  have h₁ := (le_refl (g.r (-9000000))).rm (hK.rm (le_refl (g.r 600000)))
-  have h₂ := ((le_refl (g.r 6000)).ra (le_refl (g.r (-9000000)))).rm (le_refl (g.r (11 * (2:ℕ))))
-  have h₃ := hs.count.rn.rm (((g.rc 6).rm (le_refl (g.r (-1000000000)))).rm
-    (sub_le_self (g.r 200000) hs.base_nonneg))
-  exact (((h₁.ra h₂).ra h₃).ra (((((le_rfl.rm le_rfl).rm le_rfl).rm this).rm
-    (g.rc 100)).rm le_rfl.ri)).rf
+  have h₁ := V le_refl F g.r J M 9000000 rm F hK.rm w le_refl g.r 600000
+  have h₂ := (V le_refl F g.r 6000 ra F le_refl F g.r J M 9000000).rm F le_refl F g.r M 11 T 2 ℕ
+  have h₃ := hs.count.rn.rm ((V g.rc 6 rm F le_refl F g.r J M 1000000000).rm
+    G sub_le_self F g.r 200000 hs.base_nonneg)
+  exact ((V h₁.ra h₂ ra h₃).ra ((((V le_rfl.rm le_rfl rm le_rfl).rm this).rm
+    F g.rc 100).rm le_rfl.ri)).rf

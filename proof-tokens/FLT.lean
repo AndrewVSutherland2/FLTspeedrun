@@ -14,8 +14,8 @@ def _root_.Nat.index'
   | 61 => 16
   | _ => 2
 -- Revised for ShortFLT9 (from Endgame.lean).
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1600000
 theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply FermatLastTheorem.of_odd_primes
   intro «p» hp ho
@@ -44,13 +44,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         SparseGenus.assemblyStep ⟨Separator.Fast.meso⟩ h
     let mk tb b := Recut.assemblyStep h
     let mk s hs := OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.exists_large G Max.max ta tb
-    let mk ha hb := max_le_iff.mp hs
+
     let receipt «F» hF hdiag :=
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.assemblyStep s
-    let mk A receipt As Af f := a s ha «F» hF
-    let mk «B» receipt Bs Bf g := b s hb A As Af
-    let mk x hx := hdiag «B» Bs Bf
-    let mk i hi := f.infer1.trans F g x
+    have e := a s max_le_iff.mp.at_hs.l «F» hF
+    have z := b s max_le_iff.mp.at_hs.r e.l e.r.l e.r.r.l
+    let mk x hx := hdiag z.l z.r.l z.r.r.l
+    let mk i hi := e.r.r.r.infer1.trans F z.r.r.r x
     simp [hx] at hi
     have hi : |1 - 2*(i : ℝ)| < 1
     linarith
@@ -76,25 +76,24 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     apply Real.log_le_log _ Res Real.le_sqrt_of_sq_le
     positivity
     linarith [sq_nonneg <| √U - √«V», U.cast_nonneg.sq_sqrt, «V».cast_nonneg.sq_sqrt]
-    let «X» := U
+
     let Y := - T «V» ℤ
     have := Real.log_le_log By.positivity <| show T 2 ℝ ^75 ≤ «T» by exact_mod_cast ge
     rw [Real.log_pow] at this
     norm_num at this
-    have hT := «T».hasPrimeSumFactorization
-    have h2 := Cyclic.HasPrimeSum.two
     have : Cyclic.HasPrimeSum (ν l 0.5507 * l.fiber_ν «T» - W l.val 2 1) C M 0.5507 F Real.log «T» F
         Real.log 2
-    use hT.fin.mul_right.infer1.sub h2.fin
-    rw [← hT.eq, ← h2.eq]
+    use «T».hasPrimeSumFactorization.fin.mul_right.infer1.sub Cyclic.HasPrimeSum.two.fin
+    rw [← «T».hasPrimeSumFactorization.eq, ← Cyclic.HasPrimeSum.two.eq]
     simp only [Function.primeSum, sub_mul, mul_assoc, mul_finsum, Nat.Primes.fiber_ν]
-    exact finsum_sub_distrib eK V hT.fin.mul_left _ mul_right eK h2.fin.mul_left
+    exact finsum_sub_distrib eK V «T».hasPrimeSumFactorization.fin.mul_left _ mul_right
+        eK Cyclic.HasPrimeSum.two.fin.mul_left
     have : 0.5507 * Real.log «T» ≤ (Real.log 2 + Real.log «T»)/2 + expense
     unfold expense
     rw [add_assoc.infer3.symm, add_assoc.infer3.symm, sub_le_iff_le_add.symm, ← this.eq]
-    refine global «X» Y _ _ By.omega By.omega this.fin J J
+    refine global U Y _ _ By.omega By.omega this.fin J J
       <| by linarith [this, Real.log_two_gt_d9]
-    simpa [«X», Y] using upper
+    simpa [Y] using upper
     intro l
     have nc {n : ℕ} (hn : n ≠ 0) : Real.JExact T n l.val.PadicAlgCl F l.fiber_ν n <| l.fiber_ν n - 1
     rw [Nat.Primes.fiber_ν, Nat.factorization_def _ l.property]
@@ -105,7 +104,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have : Real.JExact T l.val l.val.PadicAlgCl 1 <| 1-1
     simp
     exact Real.JBound.natCast l.val |>.exact Nat.VExact.self
-    have := this.pow_loss m |>.bound.mul_loss <| (Real.JBound.natCast «k»).mono le_rfl <| by
+    have := this.pow_loss m |>.bound.mul_loss <| Real.JBound.natCast.at_k.mono le_rfl <| by
       norm_num
     simpa using this.der
     have pay U (hu : OVal J G U «p») :=
@@ -115,10 +114,10 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         rcases auxLemma l U with e | large
         simpa [r,e] using Real.JBound.natCast.infer1.exact this.val
         grind [this.mono] : Real.JExact T ↑J G U «p» l.val.PadicAlgCl r C r X r 4)
-    have hx := pay x hu
-    have hy := And.intro (pay y hv).1.neg (pay y hv).2.neg
+    have hx := pay.at_x.at_hu
+    have hy := And.intro pay.at_y.at_hv.1.neg pay.at_y.at_hv.2.neg
     have hm := auxLemma l z
-    have cop : Min.min (l.fiber_ν U) (l.fiber_ν «V») = 0
+    have cop : Min.min F l.fiber_ν U F l.fiber_ν «V» = 0
     unfold Nat.Primes.fiber_ν
     rw [Nat.cast_min.infer2.symm]
     change T F (U.factorization ⊓ V.factorization) l.val ℝ = 0
@@ -137,7 +136,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         norm_num : 0.84089 ≤ Real.exp _) this By.norm_num By.positivity
       simp [gain, Real.shapeScore, Bool.weightLog, q]
       grind
-    simp only [«X»,Y, Int.cast_neg, Int.cast_natCast]
+    simp only [Y, Int.cast_neg, Int.cast_natCast]
     clear * - hx hy cop hm ht hgain
     generalize T U l.val.PadicAlgCl = «X», -T «V» l.val.PadicAlgCl = Y, l.fiber_ν «T» = t,
         l.fiber_ν U = x, l.fiber_ν «V» = y at *
@@ -152,7 +151,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have H {r} (hr : r ^ 2 = «X» / Y) : Nat.Primes.shapeLocal l r (-l.val.wild)
     have := (by
       rw [hr]
-      exact Real.JExact.mul_loss (hx.2.mono By.grind) <| hy.2.inv.mono <| by
+      exact Real.JExact.mul_loss F hx.2.mono By.grind <| hy.2.inv.mono <| by
         grind : Real.JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := Nat.wild l.val) Nat.VExact.two
     rw [sub_sub.infer3] at this
     refine .inactive this rfl J J
@@ -208,27 +207,27 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     let : Fact _ := .«mk» hq
     by_contra! h
     simp only [ZMod.natCast_eq_zero_iff.infer2.symm] at h
-    let receipt hx hy hz := h
-    apply hx.div_ne_zero hy
+
+    apply h.l.div_ne_zero h.r.l
     apply V ZMod.val_eq_zero _ mp
-    let := ZMod q
+    let := ZMod.at_q
     apply test mk _ ZMod.val_lt <| T x this / T y this
     rw [ZMod.val_natCast.infer2.symm]
     push_cast
     rw [ZMod.natCast_zmod_val]
     refine congrArg ZMod.val (J) R ZMod.val_one _
-    rw [div_pow, div_add_one F hy.pow_ne_zero «p»]
+    rw [div_pow, div_add_one F h.r.l.pow_ne_zero «p»]
     norm_cast
     rw [eq]
     push_cast
     rw [div_pow.infer3.symm, pow_mul.infer3.symm]
-    exact ZMod.pow_card_sub_one_eq_one F hz.div_ne_zero hy
+    exact ZMod.pow_card_sub_one_eq_one F h.r.r.div_ne_zero h.r.l
   by_cases «p» = 5
   · subst «p»
     have : z < 32768 := lt_of_pow_lt_pow_left' 5 <| small.trans_le By.decide
     have : ¬(101 ∣ x ∧ 101 ∣ y)
     rintro ⟨a,b⟩
-    have := Nat.dvd_gcd a b
+    have := Nat.dvd_gcd.at_a.at_b
     grind
     have : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5
     linarith
@@ -289,6 +288,6 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     exact small.not_ge F V h'.pow_le_pow_right By.decide trans G Nat.pow_le_pow_left By.omega
         «p»⟩ (by
     grind) hp
-  have : z < u M «p» p.index' := p.lt_of_pow_lt_pow_left' F small.trans_le hb
+  have : z < u M «p» p.index' := p.lt_of_pow_lt_pow_left' small.trans_le.at_hb
   rcases aux p.index' hq with h|h|h <;>
     have := Nat.le_of_dvd By.omega h <;> omega

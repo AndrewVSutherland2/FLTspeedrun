@@ -30,7 +30,7 @@ theorem _root_.Filter.Model.gaussPrice_limit [Nonempty B₁] {«u» : Ultrafilte
     «W».Price v, (Q x Filter.Tendsto (ν i «w» i <| φ i x) «u» w 𝓝 v x) ∧ Q.toFlexPrice.Converges «u»
     φ J V «P» toFlexPrice := by
   have ha x : E a Filter.Tendsto (ν i «w» i _) «u» _
-  let mk b hb := hbdd x
+  let mk b hb := hbdd.at_x
   let receipt a _ ha := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds F u.map J F «w» _ w
       Filter.le_principal_iff.mpr hb.mono μ i hi ⟨«w» i |>.nonneg _,hi⟩
   use a, ha
@@ -44,7 +44,7 @@ theorem _root_.RingHom.gaussDown [Finite A₁] i «T» :
     ∃ («E» : Type) (_ : Field «E») (_ : NumberField «E»)
       (j : «K» →+* «E») («k» : «E» →+* A₂) (U : A₁ → «E»), i = k.comp j ∧ «T» = «k» ∘ U := by
   let := i.toAlgebra
-  let «E» := IntermediateField.adjoin «K» <| Set.range «T»
+  let «E» := IntermediateField.adjoin «K» Set.range.at_T
   have : FiniteDimensional «K» «E» := IntermediateField.finiteDimensional_adjoin
     Local y Algebra.IsIntegral.isIntegral («R» := ℚ) y |>.tower_top
   exact L «E» inferInstance G NumberField.of_module_finite «K» _ L Algebra.algebraMap.infer2
@@ -254,7 +254,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply dense_iff_inter_open.mpr
   rintro _ hs ⟨x,hx⟩
   by_cases h : g t x = g s x
-  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage By.fun_prop).mem_nhds <| By.simpa
+  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := V hs.preimage By.fun_prop mem_nhds <| By.simpa
   let receipt b hn hts := (eventually_mem_nhdsWithin (s := Set.Ioi T 0 ℝ).and F
       eventually_nhdsWithin_of_eventually_nhds ht).exists
   use x + b • y, hts
@@ -472,7 +472,7 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
   refine Function.ne_iff.mpr (M ν i₁ fee w (T.listen ..).encode «w» i₁ «k»)
   rw [«w».total_batch_encode.infer1 Res T.listen_sep hw _, Finset.prod_eq_one cap hk _]
   simp
-  apply hs.polynomialFormulaTransfer F Nat.cast_pos.mpr hn (hs.pf_sign (sign := sign) (T.batchTape
+  apply hs.polynomialFormulaTransfer Nat.cast_pos.mpr.at_hn (hs.pf_sign (sign := sign) (T.batchTape
       ..).lay this (by
       intro i₁
       rw [Cone.Fam.total_apply]
@@ -515,7 +515,7 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
       rw [nsmul_eq_mul.infer2.symm]
       apply Finset.sum_le_card_nsmul
       intro a ha
-      obtain ⟨⟨⟨«w»,hw⟩,q⟩,_,rfl⟩ := Finset.mem_image.mp ha
+      obtain ⟨⟨⟨«w»,hw⟩,q⟩,_,rfl⟩ := Finset.mem_image.mp.at_ha
       simp only [Function.at_x]
       erw [«w».total_batch_encode T.gears G T.listen_sep «R» r hw q, map_prod, norm_prod]
       apply (L Finset.prod_le_prod₀ receipt norm_nonneg <| ν j T hb).trans
@@ -527,7 +527,8 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
       grw [hm]
       apply le_of_eq
       ring) hs.bounded_poly.infer1 (by
-          intro v t «w»
+          intro
+          intros
           simp [Gauss.Trial.stage, «T».tape_ord]
           exact hs.bdd_real .. K sub Real.bddConst _ : «S».gaussBounded W «T».stage «S».arena «R» r)
   intro «p» _ «w»
@@ -543,7 +544,9 @@ theorem _root_.RingHom.System.Core.empirical_pf [Cone.Costs] (hs : «S».Core) [
 variable [CharZero A₁] [Algebra.IsAlgebraic ℚ A₁] [Cone.Costs] in
 theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   hom := by
-    intro «ν» «X» _ _ _ «T» «w» g hg
+    intro
+    intros
+    rename_i «T» «w» g hg
     unfold RingHom.System.coldPrice
     rw [le_antisymm ((by
       intro _ _ «L» «T» hi
@@ -582,7 +585,9 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
     unfold RingHom.System.loss
     simpa [RingHom.System.PolynomialFormula, d, RingHom.System.coldPrice] using hs.empirical_pf hc
   pf := by
-    intro «ν» «X» _ _ _ «T» «w» «V» t ht «M» w₁ w₂ q hq «J» _ _ sign h
+    intro
+    intros
+    rename_i «w» «V» t ht «M» w₁ w₂ q hq «J» _ _ sign h
     exact hs.empirical_pf (d := .«mk» «V» _ ht «w» w₁ w₂ q hq) h
 theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Existence := by
   intro «K» A _ _ _ _ _ i

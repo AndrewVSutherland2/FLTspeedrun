@@ -182,7 +182,7 @@ structure _root_.Jets.Build.Tracks («P» : b.Strip → «L».BProbe I «X») wh
   curved : Jets.Curved «P»
 lemma _root_.Jets.Build.Tracks.pull (hp : Jets.Build.Tracks P₁) (f : Q i «X» i →+ _) :
     Jets.Build.Tracks ν g P₁ g |>.pull f where
-  ceil hc := hp.ceil hc |>.pull hc.nonneg f
+  ceil hc := hp.ceil.at_hc.pull hc.nonneg f
   sup hs := by rw [hp.sup hs, Ultrafilter.Series.BProbe.pull_sup]
   cool ht hc := by rw [Ultrafilter.Series.BProbe.cool_pull, hp.cool ht hc]
   curved := Jets.Curved.pull hp.curved f
@@ -224,7 +224,7 @@ lemma _root_.Jets.Build.tracks_finset_sup {D} (s : Finset D) {«F» : D → b.St
   exact h d |>.curved hc x |>.sup <| ih.curved hc x
 end
 variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ a₁} {«Z» : v.ScaledModel κ} {b₁ :
-    v.resPrime.Budget} [«Z».WindowLaws] {«J»}
+    v.resPrime.Budget} [«Z».WindowLaws] {«J» «S»}
 structure _root_.FinPlace.ScaledModel.Project («Z» : v.ScaledModel κ) (b : v.resPrime.Budget) (a :
     ℝ) («S» : Profile.Shape) {Y : TyOn Z.ι} [CommRing.Each Y] (q : Q j S.X F Z.R j →+ Y j) where
   pos : OVal a
@@ -235,7 +235,7 @@ structure _root_.FinPlace.ScaledModel.Project («Z» : v.ScaledModel κ) (b : v.
 lemma _root_.LT.lt.radial_strip (ha : OVal a₁) (g : b₁.Strip) : Real.Radial 0 (g <| ·/a₁) := by
   simpa [div_eq_inv_mul] using g.win.toRadial.dilate <| inv_pos.mpr ha
 section
-variable {«S»} {Y : TyOn «Z».ι} [CommRing.Each Y] [Finite.Each Y] {q : Q j «S».X F
+variable {Y : TyOn «Z».ι} [CommRing.Each Y] [Finite.Each Y] {q : Q j «S».X F
   «Z».R j →+ Y j} («P» : «Z».Project b₁ a₁ «S» q)
 lemma _root_.LT.lt.tracks_win (ha : OVal a₁) {«F» : b₁.Strip → _} (h : Q
     g V «F» g raw = Z.win «J» «S» 0 (g <| ·/a₁)) : Jets.Build.Tracks «F» where
@@ -250,12 +250,13 @@ lemma _root_.LT.lt.tracks_win (ha : OVal a₁) {«F» : b₁.Strip → _} (h : Q
     apply Eq.raw_injective
     have ht' : 0 -t ≤ 0
     simpa
-    have := ha.radial_strip f
+    have := ha.radial_strip.at_f
     rw [ht.raw_cool , h, h, Cone.up_neg.infer1.symm, Z.win_shift this,
       Cone.up_zero.symm, Z.win_raise this.shift.infer1 ht']
     exact Z.win_congr F this.shift.infer1.raise ht' F ha.radial_strip g μ _ hr hc _ F hr.div_pos ha
   curved := by
-    intro t f g «k» hc _ _ _ x
+    intro t f g «k» hc _
+    intros
     simp_all
     simpa [FinPlace.ScaledModel.view_full] using! Z.interp_view (c := «J».cutFull) F
         ha.radial_strip f
@@ -292,9 +293,9 @@ lemma _root_.FinPlace.ScaledModel.Project.has_mul (z : Q j Y j) {x} : W.Has X P.
   let mk β hβ := P.mul
   choose t ht using ν j P.surj j z.at_j
   obtain ⟨x,hx',rfl⟩ := Ultrafilter.Series.World.has_push P.surj hx
-  let mk _ hy := Ultrafilter.Series.World.has_pull.mp F hx'.mono W Z.win_pull_bilin_le F
+  have := Ultrafilter.Series.World.has_pull.mp F hx'.mono W Z.win_pull_bilin_le F
       P.pos.radial_strip g β t
-  exact V Ultrafilter.Series.World.has_push P.surj mpr receipt _ hy By.simp_all
+  exact V Ultrafilter.Series.World.has_push P.surj mpr receipt _ this.r By.simp_all
 end
 variable (hκ : OVal
   κ) (b : v.resPrime.Budget) {s I} {«Ω» : «Z».series.World}
@@ -345,7 +346,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
   rw [Cone.up_zero.symm] at hx
   obtain ⟨r,hv,hd⟩ : E y Z.Val y M κ (Real.log v.resPrime.val / v.resPrime.val^s) ∧
     tail j Z.U y j ^ v.resPrime.val ^ s ∣ v.resPrime.val
-  have hp := v.resPrime.prop.pos.pow_pos s
+  have hp := v.resPrime.prop.pos.pow_pos.at_s
   let mk x hx := IsAlgClosed.exists_pow_nat_eq T v.resPrime.val ℂ_[v.resPrime.val] hp
   have hx₀ : x ≠ 0
   grind [Nat.cast_ne_zero, Nat.Prime.ne_zero, zero_pow]
@@ -399,7 +400,7 @@ lemma _root_.FinPlace.ScaledModel.deep : s ≤ b.n → «Z».Project b J C κ (E
   have h i : r.at_j ^ v.resPrime.val^i.val ∣ TruncatedWittVector.coeff i G x j ω
   refine pow_dvd_pow.infer1 F i.isLt.le.pow_le_pow_right v.resPrime.prop.pos R hd.trans J
   rw [← Nat.Red.mk_eq_zero]
-  exact congrArg (TruncatedWittVector.coeff i) (hz j ω) R
+  exact congrArg F TruncatedWittVector.coeff i G hz j ω R
       TruncatedWittVector.coeff_zero.infer3.infer1
   choose y hy using h
   use TruncatedWittVector.mk v.resPrime.val y
@@ -420,17 +421,20 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   rw [Z.view_full.symm] at hy
   have : b.n ≤ u tail := By.omega
   obtain ⟨z,hz,rfl⟩ : E z Ω.Has (Z.view I.cutFull G Nat.wShape v.resPrime.val u B M 2 b.n s 0 (g J C
-      · J C κ E)) z ∧ (μ j ω this.wTrunc G z j ω) = y
+      · J C κ E)) z ∧ (μ j ω TruncatedWittVector.truncate this G z j ω) = y
   generalize u tail = n at this
   induction n, this using Nat.le_induction
-  tauto
+  use y, hy
+  ext
+  simp
   rename_i ih
   obtain ⟨z,hz,rfl⟩ := ih
   rw [← this.toRadial.view_push_trunc_succ this.logIntegrable, Ultrafilter.Series.World.has_push k
-      Nat.wittW.trunc_surjective
-      _] at hz
-  obtain ⟨y,hy,rfl⟩ := hz
-  tauto
+      TruncatedWittVector.truncate_surjective Nat.le_succ.infer1] at hz
+  obtain ⟨y₁,hy₁,rfl⟩ := hz
+  use y₁, hy₁
+  funext
+  simp
   let := «Z».buildHigh hκ b hs
   refine V Ultrafilter.Series.World.has_push this.surj mpr receipt _ J funext k funext k
       LE.le.late_trunc .. |>.symm
@@ -450,9 +454,9 @@ variable {y t} («Z»)
 lemma _root_.FinPlace.ScaledModel.digit (hD : v.resPrime.Period y) {g : b.Strip} (hg : g.Flat y t)
     {a} (ha : OVal a) (x : Ω.Val k ZMod v.resPrime.val) (hx : Ω.Has (Z.win I .id 0 (g <| ·/a)) μ j ω
     x j ω |>.val) : Ω.At t.coneUp x := by
-  have := y.isBand.dilate <| inv_pos.mpr ha
+  have := y.isBand.dilate inv_pos.mpr.at_ha
   refine Z.at_of_win this ⟨1, one_pos, pow_one.infer1⟩ μ r hr  y.covers Nat.prime_one_lt.infer1
-      hD.ge _ F V inv_pos.mpr ha mul_pos hr K imp by grind (μ _ c c.val)
+      hD.ge _ F inv_pos.mpr.at_ha.mul_pos hr K imp by grind (μ _ c c.val)
       (.of_forall ν i mk By.simp .of_forall ν j ⟨ZMod.castHom w ringChar.dvd
           map_natCast.infer2.symm.trans F (Ideal.Quotient.eq_zero_iff_dvd.infer2).mpr dvd_rfl _,
               ν c by

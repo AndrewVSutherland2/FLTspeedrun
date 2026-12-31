@@ -312,7 +312,7 @@ def _root_.List.Matching.weight  (κ : α → α → «k») :
   | _ :: _, _, .inl m => List.Matching.weight κ m
   | x :: l, r, .inr mk j m =>
     ν ^ l.length * (ν ^ j.val * κ x r[j.val]) * List.Matching.weight κ m
-variable (H₁ : List α → «E») (l r : List α)
+variable (H₁ : List α → «E») (l r : List α) {ι s N}
 def _root_.Function.wickSum := ∑ «p» : l.Matching.at_r, p.weight κ • H₁ p.residual
 theorem _root_.SpectralBooks.Fermion.wickSum_cons x l r : κ.wickSum H₁ (x :: l) r = κ.wickSum (H₁
     <| x
@@ -379,12 +379,12 @@ theorem _root_.SpectralBooks.Fermion.wickSum_reverse (hcc : R x y K «C» x * «
   simp [← mul_assoc (Q ^ l.length), pow_succ'.infer2.symm, List.length_eraseIdx_add_one, Fin.is_lt]
   abel
 end
-theorem _root_.SpectralBooks.Fermion.weighted_anticommutator {ι} [CommRing α]
+theorem _root_.SpectralBooks.Fermion.weighted_anticommutator [CommRing α]
     [Algebra α «E»] [Fintype ι] (a c : ι → «E») (v «w» : ι → α) : (S i v i • a i) * S j «w» j •
     c j + (S j «w» j • c j) * S i v i • a i = S i S j (v i * «w» j) • (a i * c j + c j * a i) := by
   simp [sum_mul, mul_sum, Finset.smul_sum, smul_smul, Finset.sum_add_distrib, mul_comm]
   exact Finset.sum_comm
-variable {s N} (r₁ : Fin N) («k»)
+variable (r₁ : Fin N) («k»)
 theorem _root_.Nat.wedgeSign_insert : N ∉ s → Finset.wedgeSign H G Insert.insert N s = (if N < H
     then ν else 1) * s.wedgeSign H :=
   by
@@ -591,7 +591,7 @@ theorem _root_.SpectralBooks.rates_bdd : SpectralBooks.rates.BddAbove := by
   rw [sum_range_sub']
   simpa [g, «u», hx.ne'] using Real.exp_pos.infer1.le
   let := ⌊μ x⌋.toNat
-  have hp := SpectralBooks.fermionCount_pos x
+  have hp := SpectralBooks.fermionCount_pos.at_x
   have := Real.log_le_log w hp.mul_pos Real.exp_pos _ (
     calc
       _ = ∑ _ ∈ Real.fermionStates μ x, Real.exp L x := by simp [Real.fermionCount]
@@ -600,7 +600,7 @@ theorem _root_.SpectralBooks.rates_bdd : SpectralBooks.rates.BddAbove := by
         intro s hs
         rw [Real.exp_sum.infer2.symm, ← mul_sum]
         refine Real.exp_le_exp.mpr <| le_trans J <| mul_le_mul_of_nonpos_left
-          (le_trans J (SpectralBooks.mem_fermionStates.mp hs)) <| By.linarith
+          (le_trans J SpectralBooks.mem_fermionStates.mp.at_hs) <| By.linarith
         · apply le_of_eq
           grind
         apply sum_le_sum
@@ -636,7 +636,7 @@ theorem _root_.SpectralBooks.Fermion.tendsto_states_log {«B» : FnZ ℕ} {«w»
   refine tendsto_order.mpr ⟨μ b hb J, μ b hb J⟩
   let G (receipt x hx rfl) hbx := exists_lt_of_lt_csSup T L _ 1 zero_lt_one rfl
       SpectralBooks.rates.Nonempty hb
-  have := V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w Real.log
+  have := V tendsto_nat_floor_mul_div_atTop inv_pos.mpr.at_hx.le mul_const w Real.log
       Real.fermionCount
       μ x K sub Filter.tendsto_id.const_div_atTop (Real.log 2)
   rw [sub_zero, inv_mul_eq_div] at this

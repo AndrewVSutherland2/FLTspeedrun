@@ -14,8 +14,8 @@ See §2 of *Robust Euclidean tensor costs...* for context about the
 ordinary and modular spectra.
 -/
 abbrev _root_.WireGeometry.Distance := I₁ → FnR I₁
-variable (d₁ : WireGeometry.Distance I₁) {I₁}
-def _root_.WireGeometry.Distance.pull {«J»} : WireGeometry.Distance «J» → R I₁ «J» →
+variable (d₁ : WireGeometry.Distance I₁) {I₁ «J»}
+def _root_.WireGeometry.Distance.pull : WireGeometry.Distance «J» → R I₁ «J» →
     WireGeometry.Distance I₁ := names d f x names y w d f x f
 structure _root_.WireGeometry.Distance.IsPseudo where
   self : Q x d₁ x x = 0
@@ -94,11 +94,11 @@ theorem _root_.CAT.cross_le : CAT.cross a b c d ≤ Dist.dist a b * Dist.dist c 
   have := dist_pos.mpr hcd
   let t : I := ⟨μ / (μ + Dist.dist c d), unitInterval.div_mem ha.le By.positivity By.linarith⟩
   have : Z μ B t.val * μ μ + μ t.val * Dist.dist c d ^ 2 - ν B t.val * t.val * CAT.cross a b c d
-  obtain ⟨x, _, hx⟩ := CAT.Space.segment a d t
-  apply le_trans <| sq_nonneg.infer1 R CAT.Space.segment b c t |>.choose_spec.2 x
+  have z := CAT.Space.segment a d t
+  apply le_trans <| sq_nonneg.infer1 R CAT.Space.segment b c t |>.choose_spec.2 z.l
   rw [dist_comm.infer1 b, dist_comm.infer1 c, CAT.cross, dist_comm a b, dist_comm a c]
-  linarith [mul_le_mul_of_nonneg_left F hx b F unitInterval.one_minus_nonneg t,
-      mul_le_mul_of_nonneg_left F hx c F unitInterval.nonneg t]
+  linarith [mul_le_mul_of_nonneg_left F z.r.r b F unitInterval.one_minus_nonneg t,
+      mul_le_mul_of_nonneg_left F z.r.r c F unitInterval.nonneg t]
   dsimp [t] at this
   field_simp at this
   apply le_of_mul_le_mul_left.infer1 <| show OVal μ *Dist.dist c d by positivity
@@ -294,7 +294,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   intro hx
   let «u» := v.cubePos Q <| x
   let a := Dist.dist «u» <| T r.n ℝ • v i
-  let d := Dist.dist F D.g x <| D.F i
+  let d := Dist.dist F D.g x D.F.at_i
   have diff := D.geo _ hx i
   have : ‖«u»‖ ≤ v.extent
   simpa [V r.N_pos b ne', «u»] using (Schanuel.Cube.mem_box.mpr ν j Schanuel.Cube.mem_box.mp hx j R
@@ -304,7 +304,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   have he := congrArg (· * ‖v i‖) r.n_mul_h
   have h := abs_le.mp diff
   have tol := D.tol
-  have hu := norm_nonneg «u»
+  have hu := norm_nonneg.at_u
   have hd' : r.h * d ≤ v.frameReach i t
   unfold Function.frameReach
   nlinarith
@@ -336,7 +336,8 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   grind [Schanuel.Cube.mem_grid]
   have reset := expect_nbij' (f := ν a δ (perm a).1)
       (g := ν a D.progress i j a.1 - ν ⟪v i, v j⟫) perm perm this this inv inv (by
-    intro a _
+    intro
+    intros
     unfold δ f Function.Frame.progress Function.trend
     rw [Schanuel.Cube.pos_add, Schanuel.Cube.pos_step, inner_add_left, real_inner_smul_left]
     have := r.N_pos b
@@ -388,10 +389,10 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   have := m i i
   grind [abs_le,real_inner_self_eq_norm_sq]
   simp [Function.Frame.bill, expect_add_distrib, expect_sum_comm,Function.billBound]
-  refine add_le_add F sum_le_sum By.tauto F sum_le_sum Local i sum_le_sum Local j J
+  refine add_le_add sum_le_sum.by_tauto F sum_le_sum Local i sum_le_sum Local j J
   let d := Dist.dist F v i F v j
   let Dd := d+t
-  have pt x (_ : x ∈ D.m.cubeGrid ι) : μ C W D.pair x i j d + (D.progress i i x +
+  have pt x (_ : x ∈ D.m.cubeGrid ι) : μ C D.pair.at_x.at_i.at_j d + (D.progress i i x +
       D.progress j j x - D.progress i j x - D.progress j i x) ≤ μ Dd + μ d + ν t * Dd +
       ν Dd * B G D.loss x i G D.loss x j
   have : D.pair x i j ≤ Dd
@@ -458,7 +459,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
         A G r.cubeMark b x ≤ l / r.cubeN b * M «C» r.h) : ∃ D : v.Frame r b G v.cubeTol «C» r.h I₁,
             D.m = m ∧
     D.F = A ∘ r.cubeFar ∧ l.Smooth f D.g := by
-  let localVal := r.cubeN b
+  let localVal := r.cubeN.at_b
   have hn : OVal T localVal ℝ
   exact_mod_cast Schanuel.Cube.Batch.N_pos ..
   have hr := r.hpos
@@ -480,11 +481,11 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
       h i * (‖v i‖ + v.cubeTol «C» r.h)) ∧ ∀ y ≤ h, l.Smooth f (g B · y)
   obtain ⟨g,hg,H⟩ : «P» 1
   have base : «P» k l
-  refine receipt f J fun y hy _ root _ => root y <| Schanuel.Cube.mem_box.mpr hy
+  refine receipt f J fun y hy _ root _ => root y Schanuel.Cube.mem_box.mpr.at_hy
   let mk d he := hd
   intro i x hx
   let y := x + l.cubeStep i
-  have hy := Schanuel.Cube.mem_box.mpr hx
+  have hy := Schanuel.Cube.mem_box.mpr.at_hx
   have hx0 := Schanuel.Cube.mem_box.mpr ν j Nat.le_add_right .. R hx j
   apply hn.le_div_iff₀'.mp
   have := h.bound r.cubeMark.at_b.at_x r.cubeMark.at_b.at_y
@@ -616,7 +617,7 @@ theorem _root_.SpectralBooks.ShiftedCrossingCost.innerProductSpace [NormedSpace 
   dsimp at *
   have smooth {a : «E»} (h : DifferentiableAt ℝ (‖·‖) a) := by
     have ha : tail a := (not_differentiableAt_norm_zero «E» <| · ▸ h)
-    have := norm_pos_iff.mpr ha
+    have := norm_pos_iff.mpr.at_ha
     exact And.intro this G And.intro ha w h.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this
   let receipt ht hx1 hf := smooth hx
   let receipt hu hy1 hg := smooth hy
@@ -678,7 +679,7 @@ variable («X»)
 def _root_.Set.sectorDomain : Set <| ℝ × ℝ :=
     {«p» | Z «p».1 ∧ Z «p».2 ∧ «p».1 + «p».2 ∈ fee}
 theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B «u» v ∈ fee :=
-  ν hu ν hv mk F hv.div_nonneg By.positivity
+  ν hu ν hv mk hv.div_nonneg.by_positivity
       div_le_one_of_le₀ hu.le_add_of_nonneg_left By.positivity
 theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSpace «X»]
     [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» } (H : «E» → «X») (hseg : J Local «p» «C» J
@@ -692,7 +693,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have hzero : Filter.Tendsto id this _ := nhdsWithin_le_nhds
   have hi : tail t this t ∈ Set.Ioo 0 1 := Ioo_mem_nhdsGT zero_lt_one
   have chord {«p» q r s} hp hq hr hs {c} (hc : OVal c) (he : q - «p» = c • C s
-      r) : Dist.dist F H «p» F H q ≤ c * Dist.dist H.at_r H.at_s
+      r) : Dist.dist H.at_p H.at_q ≤ c * Dist.dist H.at_r H.at_s
   have hh z hz := hcon z hz r F interior_subset hr s F interior_subset hs
   have hq := hseg «p» F interior_subset hp q F interior_subset hq
   let z (t : ℝ) := (B t)⁻¹ • C «p» (t • r)
@@ -713,7 +714,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   choose «k» hk hkU using ν v this.and F shrink v |>.exists
   let f v := Dist.dist F H o (H <| o + «k» v • v) / «k» v
   have rep {«p» q} hp hq
-      {c} (hc : OVal c) v (he : q-«p» = c • v) : Dist.dist F H «p» F H q = c * f v
+      {c} (hc : OVal c) v (he : q-«p» = c • v) : Dist.dist H.at_p H.at_q = c * f v
   unfold f
   rw [mul_div_assoc.infer3.symm, div_mul_eq_mul_div.infer3.symm]
   have : q-«p» = X c F «k» v • (o + «k» v • v-o)
@@ -721,7 +722,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have ht := div_pos hc <| hk v
   apply le_antisymm <| chord hp hq ho F hkU v ht this
   rw [← le_inv_mul_iff₀ ht]
-  apply chord ho F hkU v hp hq <| inv_pos.mpr ht
+  apply chord ho F hkU v hp hq inv_pos.mpr.at_ht
   rw [this, inv_smul_smul₀ ht.ne']
   use Seminorm.of f J J, J
   swap
@@ -729,7 +730,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   rw [div_eq_iff V hk _ ne', mul_comm.infer2, mul_assoc.infer3.symm]
   rcases lt_trichotomy a 0 with ha | rfl | ha
   rw [dist_comm, Real.norm_eq_abs, abs_of_neg ha]
-  apply rep eK hkU ho G mul_pos eK hk F neg_pos.mpr ha v
+  apply rep eK hkU ho G mul_pos eK hk neg_pos.mpr.at_ha v
   module
   simp
   rw [Real.norm_of_nonneg ha.le]
@@ -740,7 +741,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have := dist_triangle F H o (H <| o+t • v) p H o+t • B v «w»
   rw [rep ho hvw ht _ add_sub_cancel_left.infer2, rep ho hv ht _ add_sub_cancel_left.infer2,
     rep hv hvw ht «w» <| by module, mul_add.infer3.symm] at this
-  exact le_of_mul_le_mul_left this ht
+  exact le_of_mul_le_mul_left.at_this.at_ht
   intro «p» hp q hq
   have hlim x hx : Filter.Tendsto.infer2 p 𝓝 H x
   apply tendsto_iff_dist_tendsto_zero.mpr
@@ -756,7 +757,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have := sub_pos.mpr ht.2
   have hint {x} (hx : x ∈ «C») := hC.combo_self_interior_mem_interior hx ho this.le ht.1
     sub_add_cancel.infer2
-  exact (rep F hint hq F hint hp this _ <| by module).symm
+  exact (rep hint.at_hq hint.at_hp this _ <| by module).symm
 end
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -812,9 +813,9 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   funext i j
   by_contra hne
   apply not_lt_of_ge <| isMinOn_iff.mp hm b
-    ⟨mk V F₁.laws hb nonneg hle2.trans hle, hb, hbo.trans hor, hbxy.trans hxy⟩
+    ⟨mk F₁.laws.at_hb.nonneg hle2.trans hle, hb, hbo.trans hor, hbxy.trans hxy⟩
   exact Finset.sum_lt_sum By.tauto receipt fee i j Finset.mem_univ.infer1 hle2 .. |>.lt_of_ne hne
-  have hx := F₁.laws hd |>.comm .. |>.trans ho.1
+  have hx := F₁.laws.at_hd.comm .. |>.trans ho.1
   let receipt «X» _ mk «p» receipt hX hp seg := WireGeometry.Family.Realizable.embed he
   have hB : ∀ a b a' b' z «w» : «X», ∀ t ∈ fee, t.SectorFraction a b
       z → t.SectorFraction a' b' «w» → Dist.dist z «w» ≤ B t * Dist.dist a a' + t * Dist.dist b b'
@@ -895,7 +896,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   have bd {«p»} : «p» ∈ Set.sectorDomain → Dist.dist F a B «p».1 «p».2 F H «p» =
       Dist.dist x z*«p».2 ∧ Dist.dist F H «p» F b B «p».1 «p».2 = Dist.dist x z*«p».1
   intro receipt hu hv hD
-  obtain ⟨ha, hb⟩ := P hg _ F hu.sectorRatio_mem hv
+  obtain ⟨ha, hb⟩ := P hg _ hu.sectorRatio_mem.at_hv
   unfold H
   rw [ha, hb, hs _ hD, sub_mul, mul_left_comm, div_mul_cancel_of_imp]
   simp [mul_add]
@@ -936,7 +937,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
         dsimp [«k»]
         ring
     have hr := hk.1.sectorRatio_mem hk.2.1
-    apply interp (v := H «k») hr (P hg _ hr) F hf ha F hf hb
+    apply interp (v := H «k») hr (P hg _ hr) hf.at_ha hf.at_hb
     all_goals
       simp only [bd hp, bd hq, bd hk]
       dsimp [«k»]
@@ -954,8 +955,8 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   have ends {a : ℝ → «X»} {x} (ha : ∀ s ∈ fee, Real.SectorFraction o x F a s s) :
       a 0 = o ∧ a 1 = x := by
     simpa [eq_comm] using And.intro (ha 0 By.simp).1 (ha 1 By.simp).2
-  obtain ⟨ha0, ha1⟩ := ends ha
-  obtain ⟨hb0, hb1⟩ := ends hb
+  let mk ha0 ha1 := ends ha
+  let mk hb0 hb1 := ends hb
   have h1 := ha1 ▸ haxes 1 By.simp
   rw [(by
     rw [dist_comm]
@@ -1006,7 +1007,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
     nlinarith) ▸ ht0.ne'.mul_inv_cancel_left₀.infer1.symm
   have hxl := hx ▸ hlaws x
   have hyl := ho.2 ▸ hlaws y
-  have hL := F₁.laws hd |>.nonneg x y
+  have hL := F₁.laws.at_hd.nonneg x y
   let D i s := Dist.dist F «p» i W g F «p» o F «p» z s
   have hsum s : d₁ x y ≤ D x s + D y s
   rw [← hxy, ← hp]
@@ -1027,7 +1028,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   rw [hx, ho.2]
   constructor
   apply this.trans
-  gcongr <;> first | tauto | apply V F₁.laws he nonneg
+  gcongr <;> first | tauto | apply F₁.laws.at_he.nonneg
   intro hn
   by_contra! hh
   rcases h0.eq_or_lt with h | h <;> nlinarith [hxl.acute hn p hh.1.lt_of_le_of_lt hle x z,

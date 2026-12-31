@@ -14,7 +14,7 @@ section
 open BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {I : Type} [Fintype I] [DecidableEq I] {«X» : TyOn I} [Fintype.Each «X»] [Nonempty.Each
-    «X»] (i) (f : «X» i → ℝ)
+    «X»] (i) (f : «X» i → ℝ) {«K»}
 def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, _) : 𝔼 x : Q j _, f F x i * g
     (x ·) = (𝔼 y, f y) * 𝔼 z, g z := by
   apply (Fintype.expect_equiv Equiv.piSplitAt.infer2 _ (ν «p» f «p».1 * g «p».2) k rfl).trans
@@ -23,7 +23,7 @@ def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, _) : 𝔼 x : 
 theorem _root_.Degree.Segre.marginal : 𝔼 x : Q j _, f F x i = 𝔼 y, f y := by
   simpa using Degree.Segre.split i f 1
 abbrev _root_.Nat.segreInputs «K» := Bool × Fin «K»
-variable {«K»}
+
 def _root_.Nat.segreInputs.segreSign : Nat.segreInputs «K» → ℝ := ν i if i.1 then ν else 1
 def _root_.Real.segreBound e (x : ℝ × R F Nat.segreInputs «K» ℝ) := names e * (S i x.2 i - √B (μ S i
     i.segreSign * x.2 i) S i x.2 i * B F x.2 i x.1 - ν K.segreLoss * x.1)
@@ -43,7 +43,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
         ha j]
     linarith
     filter_upwards [rate.1.eventually mk Filter.eventually_gt_atTop] with ω hb j
-    have := he j
+    have := he.at_j
     constructor
     intro «k» l hkl
     simp [Function.degreeNet, Function.at_i, Function.at_j, Nat.Primes.Trial.scores, «T»,
@@ -76,7 +76,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           apply mul_le_mul_of_nonneg_left.infer1 By.positivity
           gcongr
           rename_i i _
-          exact (Degree.Segre.marginal («X» := ν i Nat.WeakComposition ..) .. R hy i).ge
+          exact (Degree.Segre.marginal («X» := ν i Nat.WeakComposition ..) .. R hy.at_i).ge
           let f i «w» := Nat.segreInputs.segreSign i * y i «w»
           have h i : 𝔼 «w», f i «w» = i.segreSign * «μ» i
           simp [f, Finset.mul_expect.infer3.symm, hy]
@@ -318,10 +318,10 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
   ring
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
+set_option maxHeartbeats 800000
 section
 variable {q} [Fintype ι] {«S» : s.State q ι} {z m H} [IsGalois
     ℚ «K»] [JetAPI «K»] [Profiles]
-set_option maxHeartbeats 500000 in
 theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     Spectral.Input.Scene.Prepared z) (hr : Spectral.Input.Scene.Ready z «S» m H) (rule :
         WindowPrice.System.neutralSubstitutionRule «P» s) :
@@ -532,7 +532,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
       · rw [Spectral.Input.State.oldMarks, Nat.Packet.sees_markers]
         use hy
         rintro ⟨a,i|i⟩ <;> tauto
-      have h := hf j
+      have h := hf.at_j
       let y := «W».evalZ j (μ n a (x n a).2)
       change «W».Has _ (μ n a m.spectralBoundResidue G y n a)
       rw [← add_sub_cancel_left («W».evalX j μ n a S.swapZ G x n a |>.1) y]
@@ -551,7 +551,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
           first | apply hf 0 |>.congr | apply hf 1 |>.congr
           exact .of_forall By.tauto
       · intro i
-        simpa [Pi.sub_def] using! V hb i sub (hz j i)
+        simpa [Pi.sub_def] using! V hb i sub G hz j i
       exact j.feeds_scaled (r := 1) By.simpa <| by simp; exact hr.top.infer1
       rw [Spectral.Input.State.flagTest, Spectral.Input.State.neutralTest, add_assoc,
           Spectral.Input.State.lockTest, add_right_comm.infer3,
@@ -571,7 +571,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
       refine receipt J (forall_and.mp ν j mk J mk Sum.forall.mp F h j J) «k».2.2
       swap
       intro i
-      have := J receipt Sum.forall.mp F h j i
+      have := J receipt Sum.forall.mp h.at_j i
       rw [Real.testTap, Cone.Env.Test.read_tap]
       refine V Cone.Env.Typed.sees_tapMod S.P.typed.infer1 mpr mk hx J
       fin_cases i <;> simpa [Spectral.Input.State.signals, Spectral.Input.flagH, add_assoc,
@@ -603,7 +603,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         rw [Sum.forall]
         simp only [Spectral.Input.State.resp, Nat.Act.idle, Matrix.one_mulVec]
         obtain ⟨a, b⟩ := Ultrafilter.Series.World.sees_sup.mp <|
-            Ultrafilter.Series.World.sees_finset_sup.mp hx |>.2 j <| Finset.mem_univ j
+            Ultrafilter.Series.World.sees_finset_sup.mp hx |>.2 j Finset.mem_univ.at_j
         exact mk F V h.sees_peek_tap F S.X j mp a V h.sees_peek_tap F S.Z j mp b) F
             Spectral.Input.Scene.Doors.archive_le_reserveReading «P» le_rfl
       intro j
@@ -630,7 +630,6 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     have := Ultrafilter.Series.Read.UB.cost hu
     grind⟩
 end
-set_option maxHeartbeats 500000 in
 open Classical in
 theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality := by
   intro hc «K» _ _ _ s
@@ -872,7 +871,9 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             have := g.omega_pos
             positivity : Z (6 * n + 6*√ M 2 n) * g.η * t * g.ω * Real.log localVal)) Res
                 Calibration.sweepUpper (by
-            intro q hq A _ _ «S» U t «T» m «M» H ht hU hH hM hm
+            intro q _
+            intros
+            rename_i «S» U t «T» m «M» H ht hU hH hM hm
             apply «P».C_transfer.le G .add G .const_mul 2 G .sub G .div_const eK .cost _ eK .const
                 eK .const G .add G .sub G .div_const eK .cost _ eK .const G .div_const eK .cost _
             intro «L»
@@ -895,12 +896,12 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                 Spectral.Input.State.ask, Cone.Env.Test.read_tap]
             rw [sup_assoc, Finset.sup_sup.symm]
             rfl
-            have price a n : S.denom * S.resCost a n H = S j V r j price a n
+            have price a n : S.denom * S.resCost a n H = S j r.at_j.price a n
             simp only [S.denom_mul_resCost, Spectral.Input.Row.price, r, Angle.cut_J,
                 Angle.mass_mid]
             have hn {x y z «p» q b : ℝ} : (x ≤ names 1 * y + names 1 * z + C M S.denom «p» names B M
                 S.denom q M S.denom b → ν C J C x S.denom «p» + b ≤ y / S.denom - q + z / S.denom)
-            intro h
+            intro
             have := S.denom_pos <| NeZero.pos.infer1
             field_simp
             linarith
@@ -910,9 +911,9 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             apply Ultrafilter.Asymptotic.const_le («u» := «L».U).mp
             simp only [map_add, Ultrafilter.Asymptotic.const_mul, «L».const_testPrice, endpt,
                 Cone.Env.Test.read_add, path]
-            choose «D» hI hu using (ν j (r j).polar («L» := «L».series))
+            choose «D» hI hu using (ν j r.at_j.polar («L» := «L».series))
             rw [map_sum]
-            apply (Ultrafilter.Series.Read.ub_finset_sup By.tauto).sup_left (S.oldMarks.read «L»)
+            apply Ultrafilter.Series.Read.ub_finset_sup.by_tauto.sup_left (S.oldMarks.read «L»)
                 |>.cost.trans
             apply add_le_add.infer1 le_rfl
             convert (Real.interp_refl.infer1 (S.oldMarks.read «L») K sup

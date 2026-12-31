@@ -256,12 +256,12 @@ theorem _root_.Spectral.Input.State.sees_taps {x a} : W.Sees (S.taps a |>.read �
     Ultrafilter.Series.World.sees_finset_sup, Spectral.Input.State.sees_ask]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-lemma _root_.Real.finite_log_le x : {«p» : Nat.Primes | Real.log p.val ≤ x}.Finite :=
+def _root_.Real.primeEstimatePrimes x := Set.Finite.toFinset
+    (s := {«p» : Nat.Primes | Real.log p.val ≤ x}) <|
     V Set.finite_Iic.infer1.preimage Nat.Primes.coe_nat_injective.injOn subset ν «p» names hp
         Nat.le_floor p Real.log_le_iff_le_exp by exact_mod_cast p.property.pos
-def _root_.Real.primeEstimatePrimes x := Real.finite_log_le.at_x.toFinset
 lemma _root_.PrimeEstimate.mem_primes {x «p»} : «p» ∈ x.primeEstimatePrimes ↔ Real.log p.val ≤ x :=
-    by simp [Real.primeEstimatePrimes]
+    Set.Finite.mem_toFinset ..
 structure _root_.PrimeEstimate.Result where
   theta : (J E c tail x Filter.atTop |L «p» x.primeEstimatePrimes F Real.log p.val - x.exp|
       ≤ p
@@ -297,7 +297,7 @@ theorem _root_.Real.cyclicFreq.le_depth : Real.cyclicFreq.echoProfile κ₁ «E�
   have := NumberTheory.prime_pos p₁
   rw [Real.cyclicFreq.echoDepth, div_mul_div_comm,
       div_le_div_iff₀ w zero_lt_two.le.pos_of_mul_pos_right
-      E.mem_pos h.1 F Real.cyclicFreq.pos.mul_pos this]
+      E.mem_pos h.1 Real.cyclicFreq.pos.mul_pos.at_this]
   linear_combination Real.log p₁.val * le_div_iff₀ By.positivity h.2.1
 theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Real.cyclicFreq.echoProfile κ₁ «E» p₁ := by
   have := E.isBand.dilate zero_lt_two
@@ -341,7 +341,7 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
       intro r
       simp [Set.indicator_apply]
       split_ifs with hr
-      have  := w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos hr
+      have  := F zero_lt_two.le.pos_of_mul_pos_right E.mem_pos.at_hr
       have hx : «u» ≤ Real.log (ν r / κ / Real.cyclicFreq.hi)
       grind [Real.log_div, hr.1.log_le_log E.pos, E.pos.ne']
       have hy : Real.log (ν r / κ / Real.cyclicFreq.lo) < «w»
@@ -360,7 +360,7 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear «u» ε) {κ} (hk : OVal �
         Finset.sum_le_sum_of_subset_of_nonneg hs k cap Real.cyclicFreq.profile_nonneg hk ..
       refine le_trans J <| Finset.sum_le_sum μ «p» hp (if_pos M hr).ge
       rw [Finset.sum_div.infer3.symm, Finset.mul_sum.infer3.symm, Finset.sum_sdiff_eq_sub μ «p» hp
-          PrimeEstimate.mem_primes.mpr <| (PrimeEstimate.mem_primes.mp hp).trans hxy,
+          PrimeEstimate.mem_primes.mpr <| PrimeEstimate.mem_primes.mp.at_hp.trans hxy,
               this.le_div_iff₀,
           hk.div_le_iff₀'.symm, Band.width]
       grind

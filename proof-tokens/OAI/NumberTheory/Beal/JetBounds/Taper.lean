@@ -11,7 +11,7 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) 
     i z = x) → ∃ «Q» : «L».BProbe I Y, Q.pull f = «P» ∧ Q.Ceil t :=
   by
   intros
-  have hF := P.floor.tap_le_push hf
+  have hF := P.floor.tap_le_push.at_hf
   have he := P.floor.pull_push_of_kernel f hf <| by
     intro «W» x hx hz
     let := J w Function.invFun d
@@ -23,7 +23,7 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) 
   simp  at this
   let _ := P.bd
   use receipt _ hF By.grind, he.raw_injective,
-  names «W» y hy V Ultrafilter.Series.World.has_push hf mpr receipt _ F V hy.post_tapSeq J w
+  names «W» y hy Ultrafilter.Series.World.has_push.at_hf.mpr receipt _ F V hy.post_tapSeq J w
       Function.surjInv hf mono hp funext k funext T Function.surjInv_eq
 def _root_.NumberField.RingOfIntegers.mulBy (a : 𝓞 «K») {n} : ι → n.ModO «K» →+ Nat.ModO «K» n :=
   .mulLeft F n.modO a
@@ -41,7 +41,8 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : «L».BProbe I «X�
     read g raise t = L t.coneUp.readTap id ⊔ P.read g := by
   intro ht
   apply Ultrafilter.Series.Read.ext
-  intro «W» y hy
+  intros
+  rename_i hy
   have := Ultrafilter.Series.World.assigns_atom.mp hy |>.1
   simp only [Ultrafilter.Series.BProbe.read]
   rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap,
@@ -50,7 +51,7 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : «L».BProbe I «X�
         Ultrafilter.Series.World.shift_at, ht.raw_cool , Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_shift, Ultrafilter.Series.World.has_tap,
         Ultrafilter.Series.World.shift_at, zero_sub, neg_neg]
-  use By.tauto, ν h L By.tauto h.2.2 this.map.infer1 F h.1.2.map g
+  use By.tauto, ν h L By.tauto h.2.2 this.map.infer1 h.1.2.map.at_g
 end
 open NumberField
 section
@@ -69,21 +70,21 @@ theorem _root_.Nat.Primes.Budget.Chart.rel_mono : Monotone C.rel := cap names h 
     C.mem.mp hr
 @[simp] theorem _root_.Nat.Primes.Budget.Chart.len : V C.rel D len = D.len := Band.len_scale ..
 def _root_.Nat.Primes.Budget.Chart.rect D t := b.stripRect F C.rel D t
-variable (hd : D ≤ B₁) (ht : Z t) (ht' : t ≤ H₁)
+variable (hd : D ≤ B₁) (ht : Z t) (ht' : t ≤ H₁) {D' d}
 def _root_.Nat.Primes.Budget.Chart.flat : C.rect D t |>.Flat F C.rel D t :=
   ht.rect_flat <| mul_le_mul w Band.le_iff.mp C.rel_mono hd ht' ht V C.rel B₁ hi_pos.le R C.room
 theorem _root_.Nat.Primes.Budget.Chart.full : C.rect B₁ H₁ |>.Simple := by
   apply (C.flat le_rfl C.height le_rfl).onBand.simple
   simp [Nat.Primes.Budget.Chart.rel, mul_left_comm]
   exact C.short.mul_le_mul_of_nonneg_left F inv_pos.mpr C.pos
-theorem _root_.Nat.Primes.Budget.Chart.mono {D'} : D ≤ D' → Z t → t ≤ «u» → C.rect
+theorem _root_.Nat.Primes.Budget.Chart.mono : D ≤ D' → Z t → t ≤ «u» → C.rect
     D t ≤ C.rect D' «u» := names h ht hle let .intro ho hc := ht.le_rect.mp le_refl.infer1
   V LE.le.le_rect F ht.trans hle mpr mk (by have := C.rel_mono h
                                             tauto) μ r hr hc r hr R hle
 theorem _root_.Nat.Primes.Budget.Chart.wants : Z t → X C.rect D t Wants κ₁ D t := ν ht
     let .intro ho hc := ht.le_rect.mp le_refl.infer1
   mk hc J P hn ho F hn.mt C.mem.mp
-def _root_.Nat.Primes.Budget.Chart.area_cool {d} : Z d → V X C.rect D t cool d area = D.len *
+def _root_.Nat.Primes.Budget.Chart.area_cool : Z d → V X C.rect D t cool d area = D.len *
     Max.max C t d 0 := by
   intro hd'
   have := C.flat hd ht ht'
@@ -169,7 +170,7 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] (h : «T».Ready) (hu :
         V T.block_mono W C.mono G inB i hi C.height le_rfl
 end
 variable {«L» : v.ScaledModel κ} {«W»} {«P» : v.resPrime.Prism
-  «K»} {«T» : «L».series.Frame «P» b} {x y}
+  «K»} {«T» : «L».series.Frame «P» b} {x y a D H N}
 structure _root_.Ultrafilter.Series.Frame.Taper («T» : «L».series.Frame «P» b) (a : Angle) D H N
     where
   ready : «T».Ready
@@ -177,7 +178,7 @@ structure _root_.Ultrafilter.Series.Frame.Taper («T» : «L».series.Frame «P�
   low : b.energy ≤ Real.log v.resPrime.val
   dvd : v.resPrime.val ^ b.n ∣ N
   good : G w v.abv discr «K»
-variable {a D H N} («S» : «T».Taper a D H N) (τ) {t «u»}
+variable («S» : «T».Taper a D H N) (τ) {t «u»}
 abbrev _root_.Real.taperFits (H : ℝ) t «u» := Z «u» ∧ «u» ≤ t ∧ t ≤ H
 local notation "μ" => fee 0 F v.jetsEmb τ
 def _root_.Ultrafilter.Series.Frame.Taper.layer j t := T.jet a.mid (μ) j G S.C.rect D t

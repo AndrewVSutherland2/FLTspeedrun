@@ -30,7 +30,7 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels «L» l₁) : tail i F Nat.Pr
   push_cast [m] at this
   have h1 : «L».av (1 + p.val * «L».lift i c) = 1
   grind [add_comm, «L».ultra.add_eq_right_of_lt «L».av.map_neg, (mul_le_of_le_one_right
-      By.positivity <| «L».lift_av c).trans_lt «L».av_p_lt]
+      By.positivity «L».lift_av.at_c).trans_lt «L».av_p_lt]
   have := «L».ultra.add_eq_right_of_lt «L».av.map_neg <| (this.trans_lt <|
       «L».threshold_lt.at_i).trans_eq h1.symm
   simp [h1] at this
@@ -90,10 +90,10 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   apply Ultrafilter.Series.Read.UB.weaken (d := J eK M C₀ t)
   swap
   · rw [map_add.infer3.symm, Ultrafilter.Asymptotic.const_le, add_mul]
-    exact add_le_add le_rfl <| le_div_iff₀ ht |>.mp hD'
+    exact add_le_add le_rfl <| le_div_iff₀.at_ht.mp hD'
   let mk n hn := exists_lt_nsmul hk M D t
   simp at hn
-  have hn0 := pos_of_mul_pos_left F V hD.mul_pos ht trans hn hk.le
+  have hn0 := pos_of_mul_pos_left F hD.mul_pos.at_ht.trans hn hk.le
   let z := t / n
   have : OVal z := ht.div_pos hn0
   have e : n * z = t := hn0.ne'.mul_div_cancel₀ _
@@ -108,7 +108,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   let b := (u m :) * z
   have hab : a < b
   grind
-  have := V ih F hab.le.trans hb sup_right J μ
+  have := V ih hab.le.trans.at_hb sup_right J μ
   rw [sup_idem] at this
   refine Ultrafilter.Series.Read.UB.trans (d := J eK (C₀ * C b a)) J this |>.weaken J
   swap
@@ -120,7 +120,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   unfold a b
   simpa [add_mul] using by nlinarith
   have hr := mul_pos F sub_pos.mpr hab hA
-  have : tail i F Nat.Primes.LocalModel.U «B» X Cone.Sector.atom I «F» Typed I <| (μ) i
+  have : tail i Nat.Primes.LocalModel.U.at_B Cone.Sector.atom.at_I.at_F.Typed I <| (μ) i
   simp
   rw [add_mul, map_add]
   refine (by
@@ -157,7 +157,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     intro n
     have hf : Real.Radial a G a.rise b F s' n := Set.IsBand.saturationRadial <| this.subset
         Set.inter_subset_left <| this.measurable.inter p hs.measurable.preimage By.fun_prop
-    have : a.hLow «k» G a.rise b F s' n
+    have : a.hLow «k» G a.rise b s'.at_n
     intro r hr
     simp [Real.rise, hab.le]
     split
@@ -194,10 +194,12 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       rename_i n ih
       obtain ⟨z, hz, rfl⟩ := ih
       have eq : («L».raster I G Nat.wShape «p» u (u n) a
-          f).push k LE.le.wTrunc n.succ.le_succ |>.toAddMonoidHom = «L».raster I Res Nat.wShape a f
+          f).push k TruncatedWittVector.truncate n.succ.le_succ |>.toAddMonoidHom = «L».raster I
+              Res Nat.wShape a f
       let n := n.succ
       apply LE.le.push_eq_of_exact.infer1
-        (k Nat.wittW.trunc_surjective _) J k Nat.wittW.exact_final hf.tap_le_raster
+        (k TruncatedWittVector.truncate_surjective n.le_succ) J k Nat.wittW.exact_final
+        hf.tap_le_raster
       simpa using LT.lt.raster_pull_unary_le one_pos one_pos hf <| Nat.wittW.trunc_op ..
       have : OVal (T «p» ℝ ^ n)⁻¹
       positivity
@@ -212,18 +214,22 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
             Nat.Primes.LocalModel.μShape_id, ← one_mul _⁻¹,
         «L».bose.μ_mul I 1 this, one_mul, MeasureTheory.integral_map By.fun_prop]
       exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
-      rw [eq.symm, Ultrafilter.Series.World.has_push k Nat.wittW.trunc_surjective _] at hz
-      bound
+      rw [eq.symm, Ultrafilter.Series.World.has_push k
+          TruncatedWittVector.truncate_surjective n.succ.le_succ] at hz
+      obtain ⟨y, hy, rfl⟩ := hz
+      use y, hy
+      funext
+      simp
       intro hx
       rw [hm, pow_mul.infer3.symm] at hx ⊢
       generalize m * n = n at hx ⊢
       have ht := Nat.cast_pos (α := ℝ) |>.mpr p.prop.pos.pow_pos.at_n
-      obtain ⟨y, hy, rfl⟩ := aux n F hf.dilate ht hx
+      obtain ⟨y, hy, rfl⟩ := aux n hf.dilate.at_ht hx
       have := one_pos.raster_pull_unary_le («L» := «L») (I₁ := I) p.prop.pos.pow_pos.at_n hf Res
           Nat.ghost_op
       simp only [Nat.cast_one, div_one] at this
       apply low hf he
-          J receipt Ultrafilter.Series.World.has_pull.mp F hy.mono this F V hx.mono w
+          J receipt Ultrafilter.Series.World.has_pull.mp hy.mono.at_this F V hx.mono w
               Real.Radial.tap_le_raster hf.dilate ht
           post_tapSeq μ _ x x ^ _
       simp
@@ -236,12 +242,13 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
     have := p.prop.pos
     have : OVal T q₁ ℝ ^ n
     bound
-    apply Real.Radial.raster_mono F hf.dilate this hs.saturationRadial
+    apply Real.Radial.raster_mono hf.dilate.at_this hs.saturationRadial
     intro r hr
     clear low
     simp [Real.rise]
     grind
-    intro r _ t hat ht
+    intro r _
+    intros
     have : r ∈ Set.Icc A D
     grind [Real.rise_of_notMem]
     let mk n hn := h r this.1

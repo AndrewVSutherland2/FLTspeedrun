@@ -8,10 +8,10 @@ theorem _root_.LE.le.pull_push_of_kernel : X i Function.Surjective f → a.probe
     «L».World) x, W.Has T a.probeTap W Cone.Sector.Probe «L» I «X» x → (R i «w» K f i G x i «w») →
         W.Has P₁ x) → V P₁.push f pull a f = P₁ := by
   intro hf hp hk
-  refine le_antisymm F V hp.pull_le_iff_le_push hf mpr le_rfl names «W» x hx J
+  refine le_antisymm F hp.pull_le_iff_le_push.at_hf.mpr le_rfl names «W» x hx J
   let mk ht hy := Ultrafilter.Series.World.has_pull.mp hx
   let receipt y hy he := Ultrafilter.Series.World.has_push hf hy
-  simpa using (hk.infer2 w ht.sub hy.mono hp μ j ω by
+  simpa using (hk.infer2 F ht.sub hy.mono.at_hp μ j ω by
     simpa [sub_eq_zero] using he.symm.congrFun j ω).add hy
 @[ext]
 structure _root_.Ultrafilter.Series.BProbe {ι «u»} «L» I («X» : TyOn ι)
@@ -44,11 +44,11 @@ theorem _root_.Ultrafilter.Series.BProbe.len_nonneg : Z P.raw.len := by
   simpa using P.floor.len_mono
 instance : Max μ where
   max «P» «Q» := receipt _ F P.floor.trans le_sup_left by
-    let mk a ha := P.bd
-    let mk b hb := Q.bd
-    use a+b
+    have := P.bd
+
+    use this.l+Q.bd.l
     apply (le_add_of_nonneg_right p Ultrafilter.Series.BProbe.len_nonneg «P» ⊓ «Q»).trans
-    exact Cone.Sector.Probe.len_sup_add_len_inf.infer2 R ha.add_le_add hb
+    exact Cone.Sector.Probe.len_sup_add_len_inf.infer2 R this.r.add_le_add Q.bd.r
 instance : Lattice μ :=
   names G eK Eq.raw_injective.lattice Ultrafilter.Series.BProbe.raw_le .rfl cap rfl
 variable {κ : Type*} {s : Finset κ} (u₁ : Ultrafilter ι) («Q»)
@@ -93,7 +93,7 @@ theorem _root_.LE.le.eq_of_cap_le : «P» ≤ «Q» → Q.cap ≤ P.cap → «P�
   intro h hc
   rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_cap,
       Ultrafilter.Series.BProbe.scale_cap] at hc
-  exact Eq.raw_injective F h.eq_of_len_le hc
+  exact Eq.raw_injective h.eq_of_len_le.at_hc
 theorem _root_.Ultrafilter.Series.BProbe.cap_le_zero : P.cap ≤ 0 ↔ «P» = ⊥ := by
   constructor
   exact ν h V bot_le.eq_of_cap_le By.simpa symm
@@ -121,8 +121,8 @@ theorem _root_.Ultrafilter.Series.BProbe.defect_triangle «R»: P.defect «R» �
       Ultrafilter.Series.BProbe.scale_defect,
       Ultrafilter.Series.BProbe.scale_defect, Ultrafilter.Series.BProbe.scale_defect]
   grind [Cone.Sector.Probe.defect_triangle]
-variable {«P» «Q»}
-theorem _root_.LE.le.bProbeDefect_mono {P' Q'} : «P» ≤ P' → Q' ≤ «Q» → P.defect «Q» ≤ P'.defect
+variable {«P» «Q» P' Q'}
+theorem _root_.LE.le.bProbeDefect_mono : «P» ≤ P' → Q' ≤ «Q» → P.defect «Q» ≤ P'.defect
     Q' := by
   intro hp hq
   rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm , Ultrafilter.Series.BProbe.scale_defect,
@@ -243,14 +243,16 @@ variable («P»)
 theorem _root_.Ultrafilter.Series.BProbe.pull_pull [Finite.Each a] [AddCommGroup.Each a] («F» :
     «L».BProbe I a) f (g : Q i «X» i →+ Y i) : V F.pull f pull g = F.pull ν i f i K comp g i := by
   apply Ultrafilter.Series.BProbe.eq_semantic
-  intro «W» x hx
+  intros
+  rename_i hx
   simp [Ultrafilter.Series.BProbe.has_pull, hx.tap_map]
 variable {g} («F»)
 theorem _root_.Ultrafilter.Series.BProbe.pull_congr (h : tail i «u» Q x f₁ i x = g i x) : F.pull f₁
     =
     F.pull g := by
   apply Ultrafilter.Series.BProbe.eq_semantic
-  intro «W» x hx
+  intros
+  rename_i hx
   simp [Ultrafilter.Series.BProbe.has_pull,hx]
   constructor <;> intro a <;> exact a.congr p h.mono By.grind
 theorem _root_.Ultrafilter.Series.BProbe.pull_zero : F.pull (0 : Q i «X» i →+ _) = ⊥ :=

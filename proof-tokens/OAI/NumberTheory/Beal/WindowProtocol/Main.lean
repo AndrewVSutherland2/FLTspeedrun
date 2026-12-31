@@ -73,7 +73,7 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   intro σ i
   rw [Fintype.sum_prod_type]
   refine le_trans (b :=
-      S j j.prob F P.base i * RingHom.muxMass F P.win i F σ.comp e) (Finset.sum_le_sum Local j J) J
+      S j j.prob F P.base i * RingHom.muxMass F P.win i σ.comp.at_e) (Finset.sum_le_sum Local j J) J
   have auxLemma' σ : Real.exp M 2 W P.rad σ i j * μ _ =
     _
   have : OVal ‖σ V P.win i d‖
@@ -93,11 +93,11 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
     Finset.mul_expect]
   simp [div_pow, mul_div_cancel₀, P.win i |>.ne]
   exact le_of_eq <| Beal.expect_pi_eval («X» := «X») _ ν x μ ‖σ <| P.win i |>.x x‖
-  let τ := σ.comp e
-  let «w» := P.win i
+  let τ := σ.comp.at_e
+  let «w» := P.win.at_i
   let d := ‖τ w.d‖
   let r := Real.exp <| 2*P.rad τ i j
-  let := Real.exp <| 2*B W P.rad τ i j w.tau
+  let := Real.exp <| 2*B P.rad.at_τ.at_i.at_j w.tau
   rw [Fintype.sum_option]
   refine le_trans (b := this * _ + w.cut.partsBound * M r μ d) G add_le_add G
       mul_le_mul_of_nonneg_left F auxLemma τ By.positivity ?_ ?_
@@ -114,7 +114,7 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   apply le_of_eq
   grind [Real.exp_add, mul_add, RingHom.muxMass]
   simp [Finset.sum_mul.infer3.symm, Sensor.sum_prob]
-  let «w» := P.win i
+  let «w» := P.win.at_i
   apply le_of_eq
   unfold RingHom.muxMass
   simp_rw [div_eq_mul_inv, Finset.expect_mul.infer3.symm, Finset.expect_add_distrib,

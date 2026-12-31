@@ -24,7 +24,7 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
   · rintro ⟨f, hf⟩ h
     let mk x hx := w eventually_countable_forall.mpr Filter.tendsto_atTop.mp hf|>.exists
     exact Nat.not_succ_le_self.infer1 By.tauto
-variable {«K» : Type}
+variable {«K» : Type} {K₁ «B»}
 section
 open NumberField Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -56,7 +56,8 @@ abbrev _root_.FinPlace.ScaledModel.U : Ultrafilter «L».ι := «L».u.bealTenso
     «L».B
 theorem _root_.FinPlace.ScaledModel.tendsto_fst : «L».U.toFilter.Tendsto Prod.fst «L».u.toFilter :=
     by
-  intro s hs
+  intro
+  intros
   change tail j «L».U.toFilter _
   simpa [Beal.eventually_tensor]
 instance _root_.FinPlace.ScaledModel.countablyIncomplete : Fact ¬ CountableInterFilter
@@ -78,7 +79,7 @@ section
 -- From OAI/NumberTheory/Beal/Profile/Definitions.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {K₁} [NFld K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
+variable [NFld K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
 abbrev _root_.FinPlace.ScaledModel.series : Z.U.Series := ⟨ν j Z.lab j.1 |>.toPriceAt.lab⟩
 def _root_.FinPlace.ScaledModel.win I («S» : Profile.Shape) : ℝ → W ℝ → Cone.Sector.Probe Z.series I
     J w S.X Z.R := μ a f Z.u.probePack ν i Z.lab i |>.raster I «S» a (f <| Z.b.at_i * ·)
@@ -88,7 +89,7 @@ end
 section
 open Polynomial
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«B»} [Field «B»] («p» : Nat.Primes) («P» : Cone.PriceAt «B») {«S»} (hS : «S» ≤ «P».int)
+variable [Field «B»] («p» : Nat.Primes) («P» : Cone.PriceAt «B») {«S»} (hS : «S» ≤ «P».int)
     (n : ℕ)
 def _root_.Nat.Primes.constructionBall : Ideal «S» where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
@@ -118,7 +119,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   obtain ⟨«k», hk⟩ := exists_pow_lt_of_lt_one w P.av.pos Nat.cast_ne_zero.mpr p.property.ne_zero hx
   refine ⟨⟨x, hx.le⟩, receipt _ By.simp az le_rfl 1 _ J G «X» «k» |>.mpr J, rfl⟩
   simpa using hk.le
-  let := p.scalars «P»
+  let := p.scalars.at_P
   let s (i : Nat.Primes.LocalModel.ι «B») := (T base F Set «B» ∪ (fun f : ℕ → «B» => f i.prec) ''
       i.2) ∩ this
   have hs i : s i |>.Finite := V base.finite_toSet.union i.2.finite_toSet.image.infer1 inter_of_left
@@ -130,7 +131,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
       Subalgebra.fg_def.mpr G By.tauto Algebra.adjoin_int.infer1
   have fin i : Finite W p.RingAt «P» F hS i i.prec
   let n := i.prec
-  have auxLemma x : IsIntegral ℤ <| p.construction_π «P» F hS i n x
+  have auxLemma x : IsIntegral ℤ <| p.construction_π «P» hS.at_i n x
   let receipt y hy he := hO i x.property
   let receipt f hf hy := hy
   have := Res az hy
@@ -152,7 +153,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   let := IsLocalization.isAlgebraic ℚ <| nonZeroDivisors ℤ
   let receipt f hn he := ha.restrictScalars ℤ
   rw [f.eq_C_content_mul_primPart, map_mul, aeval_C] at he
-  have := V mul_eq_zero.mp he resolve_left w Int.cast_ne_zero.mpr hn.mt content_eq_zero_iff.mp
+  have := mul_eq_zero.mp.at_he.resolve_left w Int.cast_ne_zero.mpr hn.mt content_eq_zero_iff.mp
   refine receipt (.«mk» x hx) J rfl
   let := X ZMod.castHom F ringChar.dvd (by simpa using p.cast_pow «P» le_rfl 1) W p.RingAt «P»
       le_rfl 1 toAlgebra
@@ -234,7 +235,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   have := mem_algebraicClosure_iff.mpr <| (Algebra.IsAlgebraic.isAlgebraic.at_x.algHom
       «L».emb.toRatAlgHom).tower_top (AlgebraicClosure ℚ)
   rwa [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic Res algebraicClosure] at this
-  have ht := inv_pos.mpr <| «L».t_pos i
+  have ht := inv_pos.mpr «L».t_pos.at_i
   let a := IsNonarchimedean.powAbs.infer1 localVal.ultra ht
   let := a.comp g.injective |>.toNormedField
   let A := AlgebraicClosure ℚ
@@ -267,7 +268,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   let «E» := S.topologicalClosure.toIntermediateField mem
   let := V WithAbs.equiv w.place.abv toRingHom
   let ii := (w.embedding.codRestrict «E» ν x S.le_topologicalClosure mk x rfl).comp this
-  let j := V g'.comp e comp this
+  let j := g'.comp.at_e.comp this
   have hi := AddMonoidHomClass.isometry_of_norm ii ν x w.norm_embedding x.ofAbs
   have hj := AddMonoidHomClass.isometry_of_norm j ν x By.tauto R By.tauto
   have hd : DenseRange ii
@@ -278,7 +279,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   use ii <| WithAbs.toAbs.infer1 a
   tauto
   let := IsDenseInducing.extendRingHom hi.isUniformInducing hd hj.uniformContinuous
-  have hgi x : this _ = j x := hi.isUniformInducing.isDenseInducing hd |>.extend_eq hj.continuous x
+  have hgi x : this _ = j x := hi.isUniformInducing.isDenseInducing.at_hd.extend_eq hj.continuous x
   have hg x := by
     have : Continuous this :=
       uniformContinuous_uniformly_extend hi.isUniformInducing hd hj.uniformContinuous |>.continuous
@@ -295,7 +296,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   have hii := AddMonoidHomClass.isometry_of_norm this.toRingHom hg
   let ι := UniformSpace.Completion.extensionHom this.toRingHom hii.continuous
   have hi := hii.completion_extension.norm_map_of_map_zero F map_zero ι
-  have aux x : E y ‖x - g' y‖ ≤ J G F localVal.av v.resPrime.val n ^ («L».t i)⁻¹ ∧ ‖g' y‖ = S x ∧ Q
+  have aux x : E y ‖x - g' y‖ ≤ J G F localVal.av v.resPrime.val n ^ «L».t.at_i⁻¹ ∧ ‖g' y‖ = S x ∧ Q
       z x = g' z → y = z := by
     rcases em <| x ∈ Set.range g' with ⟨y,rfl⟩|hx
     simp [hr.le, g'.injective.eq_iff]
@@ -382,8 +383,8 @@ lemma _root_.FinPlace.ScaledModel.val_glob {a} : tail a → «L».Val J F «L».
     v.abv a) := by
   intros
   refine L F «L».emb a (Filter.Eventually.of_forall E i) By.simp J
-  let mk «k» _ := Nat.Primes.LocalModel.U «L».B |>.toFilter.nonempty_of_mem Filter.univ_mem
-  use «L».lab.at_i.S_le_O «k» Res «L».emb_mem, By.simp_all
+  have := Nat.Primes.LocalModel.U «L».B |>.toFilter.nonempty_of_mem Filter.univ_mem
+  use «L».lab.at_i.S_le_O this.l Res «L».emb_mem, By.simp_all
   apply «L».tendsto_bt.mul_const.infer1 |>.congr
   intro
   rw [«L».av_emb, Real.log_rpow <| By.simp_all, mul_assoc, mul_neg]

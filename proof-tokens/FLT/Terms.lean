@@ -1,5 +1,19 @@
 import Mathlib
 
+-- For an existential, h.l chooses a witness and h.r proves that it works.
+-- For a conjunction, the same names give the left and right proofs.
+section
+variable {α : Sort*} {q : α → Prop} (h : ∃ a, q a)
+noncomputable abbrev Exists.l := h.choose
+abbrev Exists.r : q h.l := h.choose_spec
+end
+section
+variable {A D : Prop} (h : A ∧ D)
+abbrev And.l := h.left
+abbrev And.r := h.right
+end
+
+
 -- Apply a dependent function to arguments inferred from the surrounding expression.
 -- Named families distinguish the parameter types from the function in dot notation.
 namespace Function
@@ -23,6 +37,60 @@ abbrev at_y (value : α := by exact y) := fn value
 abbrev at_z (value : α := by exact z) := fn value
 abbrev at_r (value : α := by exact r) := fn value
 abbrev at_m (value : α := by exact m) := fn value
+-- The same convention applies to local hypotheses, e.g. f.at_h is f h.
+-- Methods beginning with by_ solve the argument using the named tactic.
+abbrev at_A (value : α := by exact A) := fn value
+abbrev at_B (value : α := by exact «B») := fn value
+abbrev at_D (value : α := by exact D) := fn value
+abbrev at_F (value : α := by exact «F») := fn value
+abbrev at_H (value : α := by exact H) := fn value
+abbrev at_I (value : α := by exact I) := fn value
+abbrev at_J (value : α := by exact «J») := fn value
+abbrev at_K (value : α := by exact «K») := fn value
+abbrev at_L (value : α := by exact «L») := fn value
+abbrev at_P (value : α := by exact «P») := fn value
+abbrev at_Q (value : α := by exact «Q») := fn value
+abbrev at_R (value : α := by exact «R») := fn value
+abbrev at_T (value : α := by exact «T») := fn value
+abbrev at_U (value : α := by exact U) := fn value
+abbrev at_X (value : α := by exact «X») := fn value
+abbrev at_c (value : α := by exact c) := fn value
+abbrev at_d (value : α := by exact d) := fn value
+abbrev at_e (value : α := by exact e) := fn value
+abbrev at_f (value : α := by exact f) := fn value
+abbrev at_g (value : α := by exact g) := fn value
+abbrev at_h (value : α := by exact h) := fn value
+abbrev at_ha (value : α := by exact ha) := fn value
+abbrev at_hb (value : α := by exact hb) := fn value
+abbrev at_hc (value : α := by exact hc) := fn value
+abbrev at_hd (value : α := by exact hd) := fn value
+abbrev at_he (value : α := by exact he) := fn value
+abbrev at_hf (value : α := by exact hf) := fn value
+abbrev at_hg (value : α := by exact hg) := fn value
+abbrev at_hi (value : α := by exact hi) := fn value
+abbrev at_hk (value : α := by exact hk) := fn value
+abbrev at_hm (value : α := by exact hm) := fn value
+abbrev at_hn (value : α := by exact hn) := fn value
+abbrev at_hp (value : α := by exact hp) := fn value
+abbrev at_hq (value : α := by exact hq) := fn value
+abbrev at_hr (value : α := by exact hr) := fn value
+abbrev at_hs (value : α := by exact hs) := fn value
+abbrev at_ht (value : α := by exact ht) := fn value
+abbrev at_hu (value : α := by exact hu) := fn value
+abbrev at_hv (value : α := by exact hv) := fn value
+abbrev at_hx (value : α := by exact hx) := fn value
+abbrev at_hy (value : α := by exact hy) := fn value
+abbrev at_hz (value : α := by exact hz) := fn value
+abbrev at_k (value : α := by exact «k») := fn value
+abbrev at_l (value : α := by exact l) := fn value
+abbrev at_p (value : α := by exact «p») := fn value
+abbrev at_q (value : α := by exact q) := fn value
+abbrev at_this (value : α := by exact this) := fn value
+abbrev at_u (value : α := by exact «u») := fn value
+abbrev at_w (value : α := by exact «w») := fn value
+abbrev at_τ (value : α := by exact τ) := fn value
+abbrev by_positivity (value : α := by positivity) := fn value
+abbrev by_tauto (value : α := by tauto) := fn value
 def ArgFamily2 (β : ArgFamily α) := ∀ x, β x → Sort _
 variable {γ : ArgFamily2 β}
 abbrev infer2 (f : ∀ x y, γ x y) {x y} := f x y

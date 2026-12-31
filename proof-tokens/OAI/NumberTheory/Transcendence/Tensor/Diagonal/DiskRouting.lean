@@ -20,7 +20,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   induction l
   rfl
   grind
-  have auxLemma (l : List (Dart I)) f : List.mapArea (l.map ν a if «p» a then f a else 0) =
+  have auxLemma (l : List Dart.at_I) f : List.mapArea (l.map ν a if «p» a then f a else 0) =
     List.mapArea F V l.filter («p» ·) map f
   induction l
   rfl
@@ -31,7 +31,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   exact ⟨[], By.simp, isEmptyElim, 0, By.simp, cap mk isEmptyElim isEmptyElim,
     by simp [Map.totalArea_eq]⟩
   let a : Dart I := (Classical.arbitrary I,0)
-  let  (σ : Equiv.Perm.infer1) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
+  let  (σ : Equiv.Perm.infer1) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot G.flip.at_d
   let orbit (σ : Equiv.Perm.infer1) := Finset.univ.filter <| σ.SameCycle a
   let receipt σ hσ hmax := Finset.univ.filter this |>.exists_max_image
     J V orbit card mk Map.Euler.rot By.grind
@@ -44,7 +44,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   grind
   have closed d (hd : σ.SameCycle a d) : σ.SameCycle a <| G.flip d
   by_contra he
-  let τ := σ * Equiv.swap d F G.flip d
+  let τ := σ * Equiv.swap d G.flip.at_d
   have wide x (hx : σ.SameCycle a x) : τ.SameCycle F G.flip d x
   obtain ⟨n,rfl⟩ := hd.symm.apply_left.trans hx |>.exists_nat_pow_eq
   clear hx
@@ -76,12 +76,12 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
         exact h.2 ▸ X closed _ hi apply_right) <| r - d.2
   have full d : σ.SameCycle a d := conn .. |>.induct («P» := ν v Q r σ.SameCycle ..)
     By.tauto (names «u» i hu vertex _ <| By.tauto) d.2
-  have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart I :=
+  have : σ.IsCycleOn ↑ T Finset.univ F Finset Dart.at_I :=
     ⟨By.simp, fun x _ y _ => full x K symm.trans By.tauto⟩
-  let f (i : Fin F Fintype.card F Dart I) := J G σ i.val a
-  let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr ⟨by
+  let f (i : Fin F Fintype.card Dart.at_I) := J G σ i.val a
+  let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card.at_f.mpr ⟨by
     intro b
-    let _ := this.exists_pow_eq F Finset.mem_univ a <| Finset.mem_univ b
+    let _ := this.exists_pow_eq F Finset.mem_univ a Finset.mem_univ.at_b
     tauto, By.simp⟩
   have next_eq i : e u i = σ F e i
   change (σ ^ (u i).val) a = σ F J G σ i.val a
@@ -92,7 +92,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
   have mem d : d ∈ l ↔ «p» d
   simp only [l,List.mem_filter,decide_eq_true_eq,List.mem_ofFn, e.surjective d,true_and]
-  let «Z» d : (Dart I → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj d else 0
+  let «Z» d : (Dart I → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj.at_d else 0
   have z d x : «Z» d x = if «p» d then x d else 0
   unfold «Z»; bound
   have sumZ x (hx : V l.map x sum = 0) : K S i «Z» F e i x
@@ -103,7 +103,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   simpa [c] using By.tauto
   have delta x hx d : c F σ d x - c d x = «Z» d x
   simpa [next_eq] using arc x hx <| e.symm d
-  let := LinearMap.pi ν d if «p» d then LinearMap.proj d else c F Map.Euler.rot d - c d
+  let := LinearMap.pi ν d if «p» d then LinearMap.proj.at_d else c F Map.Euler.rot d - c d
   have agree x d (hd : «p» d) : this x d = x d
   simp [this,hd]
   have grad x hx d : c F Map.Euler.rot d x - c d x = this x d
@@ -111,15 +111,15 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have := by simpa [fixed d hd] using hσ d
   simpa [this, z, hd, agree ] using delta x hx d
   simp [this,hd]
-  have edge d (hd : d ∉ l) x hx : c F σ d x = c d x ∧ c F σ F G.flip d x = c F G.flip d x
+  have edge d (hd : d ∉ l) x hx : c F σ d x = c d x ∧ c F σ G.flip.at_d x = c G.flip.at_d x
   have := delta x hx d
-  have := delta x hx F G.flip d
-  have := G.flip_flip d
+  have := delta x hx G.flip.at_d
+  have := G.flip_flip.at_d
   have := mem d
   grind only
   have flow x (hx) : G.Flow l <| this x
   constructor
-  intro v
+  intro
   simp [← grad x hx]
   exact sub_eq_zero.mpr <| Equiv.sum_comp.infer1 ν «p» c _ x
   intro d hd
@@ -130,7 +130,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   refine ⟨l,hl,mem,this, By.grind,flow,J⟩
   intro x y hx hy
   let g d := (2*c d x + this x d)*this y d
-  have neg d (hd) : g F G.flip d = -g d
+  have neg d (hd) : g G.flip.at_d = -g d
   have := edge d hd x hx
   have := edge d hd y hy
   have := choice d
@@ -198,7 +198,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       let := Fintype.ofFinite «V»
       have flip := G.flip_flip
       obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop, (J Q d use («p» d.1, «p» w G.flip d) ∈
-          G.arcs «p» s) ∧ (J Q d use use F G.flip d) ∧ R i j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧
+          G.arcs «p» s) ∧ (J Q d use use G.flip.at_d) ∧ R i j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧
               «p» d.1 = i ∧ «p» w G.flip d = j
       let := Fintype.equivFin I
       choose f src tgt using names i j h Map.mem_arcs .. |>.mp h |>.2.2.2
@@ -235,7 +235,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       constructor
       grind
       intro h
-      let receipt d ⟨hd, eq, eq'⟩ _ := he i j h
+      let receipt d ⟨hd, eq, eq'⟩ _ := he.at_i.at_j.at_h
       exact List.mem_map.mpr receipt (mk d.1 eq, d.2) (mem .. |>.mpr hd) eq'
       let r i := routing i |>.some
       let inpt i (x : I → I → ℚ) d := x i <| tgt i d
@@ -257,7 +257,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       exact ν v localFlow _ |>.sum _
       intro d _
       by_cases hd : use d
-      simpa [value.infer1 <| hflip d hd, value d hd] using sk ..
+      simpa [value.infer1 hflip.at_d.at_hd, value d hd] using sk ..
       by_cases cut : «p» J mk G.flip d ≠ «p» d.1
       grind
       rw [← (by
@@ -315,7 +315,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         intro c d h
         simp [f] at h
         funext j
-        have := h.2.congrFun j
+        have := h.2.congrFun.at_j
         grind
     unfold success at this
     linarith
@@ -343,7 +343,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           let mk r h := ih hn.2.2
           by_cases success : c i = 0 ∧ c a = 1 ∧ c b = 2
           rw [ite_eq_left success]
-          let «tail» : (Fin.infer1 → ℚ) →ₗ[ℚ] Fin G c.minorSlots i l → ℚ :=
+          let «tail» : (Fin.infer1 → ℚ) →ₗ[ℚ] Fin c.minorSlots.at_i.at_l → ℚ :=
             mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
           let := LinearMap.pi ν j if j = a then V LinearMap.proj 0 prod 0 else if j = b then (0 : _
               →ₗ[ℚ] ℚ).prod mk LinearMap.proj else V LinearMap.proj j comp F r.comp «tail»
@@ -375,7 +375,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
             LinearMap.proj j comp w V r i comp LinearMap.proj i
         let «X» := LinearMap.pi ν i LinearMap.pi ν j LinearMap.fst .. |>.comp <| «w» i j - «w» j i
         let Y := LinearMap.pi ν i LinearMap.pi ν j LinearMap.snd .. |>.comp <| «w» i j - «w» j i
-        suffices inj : Function.Injective w V V V s.checks l comp «X» prod F V s.checks l comp Y
+        suffices inj : Function.Injective w V V s.checks.at_l.comp «X» prod F s.checks.at_l.comp Y
             prod test.comp «X» by
           have := LinearMap.finrank_le_finrank_of_injective inj
           rw [Module.finrank_pi_fintype] at this

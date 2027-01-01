@@ -151,8 +151,10 @@ variable {f : ℕ → ℕ} (hf : Monotone f)
 include hf
 
 theorem R_change (h : change up a b = some g) (hx : R up x (f (v s a))) : R up x (f (v s g)) := by
-  obtain ⟨hl, rfl⟩ : _ ∧ b = g := by simpa [change] using h
-  exact R_trans _ _ _ _ hx (match up with | true => hf (v_le hl) | false => hf (v_le hl))
+  unfold change at h
+  split at h <;> [skip; contradiction]
+  obtain rfl := Option.some.inj h
+  exact R_trans _ _ _ _ hx (by cases up <;> exact hf (v_le ‹_›))
 
 theorem R_unitCoef (h : unitCoef up a = some g) (hx : R up x (f (v s a))) :
     R up x (f (v s g)) := by
@@ -184,7 +186,7 @@ theorem R_sum {op : ℕ → ℕ → ℕ} : (∀ {a b c d}, a ≤ b → c ≤ d �
     have key {a : G} {p q} (hx : R up x (f (v s (a.coef p)))) (hy : R up y (f (v s (a.coef q)))) :
         R up (op x y) (f (v s (a.coef (p + q)))) := by
       rw [v_add, hfo]
-      exact match up with | true => ho hx hy | false => ho hx hy
+      cases up <;> exact ho hx hy
     unfold add at h
     split at h
     · have e : a.coef b.c = b := by
@@ -295,7 +297,7 @@ instance [hx : Est s x e] [hy : Est s y f] : Est s (x ^ y) (.pow e f) where
   direct h := by
     obtain ⟨k, hk, h⟩ := Option.bind_eq_some_iff.mp h
     obtain rfl := hy.num hk
-    obtain ⟨_, h⟩ : ¬y > 6000 ∧ _ := by simpa using h
+    split at h <;> [contradiction; skip]
     refine (Option.bind_eq_some_iff.mp h).elim fun a ⟨ha, h⟩ =>
         (Option.bind_eq_some_iff.mp h).elim fun b ⟨hb, h⟩ => R_trim id_mono h
         (R_pow s _ _ _ _ ?_)
@@ -382,9 +384,6 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.diag_bound [hp : Ineq 
     [hx : Est s x e] [hy : Est s y f] (h : Exp.check strict e f = true) := hp.of (by
         rcases (Bool.or_eq_true ..).mp h with h | h
         · exact of_compare strictMono_id h hx.direct hy.direct
-        · exact of_compare (fun _ _ => Nat.pow_lt_pow_right Nat.one_lt_two) h hx.log hy.log)
-theorem _root_.LE.le.diag {a b : ℕ} (ha : a ≤ b) (s : Scale) {eb : Exp} [Est s b eb]
-    {p : Prop} (f : [Est s a (.bound eb)] → p) : p :=
-  @f (diag_hint s ha)
+        · exact of_compare (fun _ _ => Nat.pow_lt_pow_right (by decide)) h hx.log hy.log)
 end
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal.BoundCore

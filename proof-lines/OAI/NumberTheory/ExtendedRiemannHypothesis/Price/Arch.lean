@@ -1205,7 +1205,7 @@ structure _root_.Layout (S X : Type) where
   equivalence s : Equivalence <| rel s
   separate : ∀ {x y}, (∀ s, rel s x y) → x = y
   glue : ∀ (_ : X) (f : S → X), ∃ x, ∀ s, rel s x <| f s
-variable {S Y X I K : Type} (L₁ : Layout ..)
+variable {S Y X I K : Type} (L₁ : Layout ..) {A : TyOn I}
 @[ext]
 theorem _root_.Layout.ext {L M : Layout S X} : (∀ s x y, L.rel s x y ↔ M.rel s x y) → L = M :=
     fun h => by
@@ -1240,7 +1240,6 @@ def _root_.Layout.prod (M : Layout S Y) : Layout S <| X × Y
   separate h := Prod.ext (L₁.separate (by simp_all)) (M.separate (by simp_all))
   glue a f := (L₁.glue a.1 fun s => (f s).1).elim fun x hx => (M.glue a.2 fun s =>
       (f s).2).elim fun y hy => .intro (x, y) fun s => ⟨hx s, hy s⟩
-variable {A : TyOn I}
 def _root_.Layout.pi (L : ∀ i, Layout S <| A i) : Layout S (∀ i, A i)
     where
   rel s a b := ∀ i, (L i).rel s (a i) (b i)

@@ -1165,7 +1165,7 @@ lemma _root_.TensorPrice.Obj.Supplied.single :
   simpa
 end
 section
-variable {K S S'} [Field K] {x y : TensorPrice.Obj K S}
+variable {K S S'} [Field K] {x y : TensorPrice.Obj K S} (p : TensorPrice.Price K S)
 structure _root_.TensorPrice.Menu K S [Field K] where
   carrier : Set <| TensorPrice.Obj K S
   finite' : carrier.Finite
@@ -1258,7 +1258,6 @@ lemma _root_.TensorPrice.Menu.compatible :
     apply Set.Dominated.tx
     rintro _ rfl
     exact ⟨_, h, z.resPure Layout.pure_const.infer2⟩
-variable (p : TensorPrice.Price K S)
 def _root_.TensorPrice.Price.pay (m : TensorPrice.Menu K S) :=
   Finset.univ.sup' Finset.univ_nonempty fun x : m => p x
 lemma _root_.TensorPrice.Menu.pay_continuous m :

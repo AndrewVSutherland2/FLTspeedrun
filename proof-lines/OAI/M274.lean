@@ -642,8 +642,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
       (le_of_eq ?_) ?_
   rw [(by
       unfold Nat.SweepData.leafCost Nat.SweepData.leafTerm Nat.SweepData.vol
-      rw [Finset.mul_sum.infer3.symm, Finset.sum_comm]
-      simp [hs.total, Embeddings.card]
+      simp [Finset.mul_sum.infer3.symm, Finset.sum_comm, hs.total, Embeddings.card]
       have : 0 < Module.finrank ℚ K := Nat.cast_pos.mpr Module.finrank_pos
       simp only [Finset.mul_sum, Nat.Leaf.width]
       field_simp : s.leafCost = q * s.P.angle.ω * ∑ a, s.leafTerm a)]

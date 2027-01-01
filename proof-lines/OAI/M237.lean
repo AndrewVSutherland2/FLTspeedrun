@@ -602,8 +602,7 @@ lemma _root_.TensorPrice.Menu.Finance.credit s
               fun x hx => this.pow J |>.mul fund x hx |>.mono (by linarith) ?_, fun q =>
               ?_⟩
   grind
-  rw [q.pay_mul, q.pay_pow, q.pay_pull.infer2.symm]
-  grind
+  grind [q.pay_mul, q.pay_pow, q.pay_pull.infer2.symm]
 lemma _root_.TensorPrice.Menu.Finance.tx
     (h :
       ∀ {T} [Finite T] [Nonempty T] (f : S → T),

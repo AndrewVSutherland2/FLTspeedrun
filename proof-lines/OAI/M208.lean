@@ -582,7 +582,7 @@ theorem _root_.Nat.Primes.LocalModel.angular_pot : 0 < s → Function.Angular (L
     Nat.Primes.LocalModel.BoseImpl.len_radial _ _ _ hs]
 end
 section
-variable {B} [Field B] [CharZero B] {p} {L : Nat.Primes.LocalModel B p}
+variable {B} [Field B] [CharZero B] {p} {L : Nat.Primes.LocalModel B p} {m : ℕ}
 section
 variable {I : Cone.Sector} {h s t} {X Y : Nat.Primes.LocalModel.ι B → Type} [Finite.Each X]
   [Nonempty.Each X] [Finite.Each Y] [Nonempty.Each Y] {f r} [Cone.Costs]
@@ -656,7 +656,6 @@ theorem _root_.LT.lt.testPrice_noise (hs : 0 < s) (ht : 0 < t) (g : ∀ i, _ →
                 (le_rfl.add_le_add
                   (Trans.trans (L.pot_anti I h ht hs.le.le_add_of_nonneg_left) ht.pot_le.infer3))
 end
-variable {m : ℕ}
 section
 variable [Cone.Costs] {h s : ℝ} {G : Nat.Primes.LocalModel.ι B → Type} [Finite.Each G]
   [AddCommGroup.Each G]
@@ -718,7 +717,7 @@ theorem _root_.Nat.Primes.LocalModel.testPrice_lower (hm : 0 < m) (hh : 0 < h) (
                 (fun j v => y .. - x (lab j))
                 (fun j =>
                   BoseSlice.factor_mem (mem j.1) <|
-                    LE.le.int_mul hs.le hu <| by exact L.lift_av.infer1)
+                    LE.le.int_mul hs.le hu <| L.lift_av.infer1)
                 fun j => hi <| Fin.ne_of_gt j.2.isLt
             intro v hv
             obtain ⟨i, hi⟩ : ∃ i, v.val i < w.val i
@@ -832,8 +831,7 @@ theorem _root_.Cone.Sector.pot_scale I h (hs : 0 < s) {t} (ht : 0 < t) : L.pot I
       add_sub_add_comm]
   rcases le_total t 1 with ht1 | ht1
   tauto
-  have := aux (t * h) (ht.mul_pos hs) (inv_pos.mpr ht) ht1.inv_le_one_of_one_le₀
-  grind
+  grind [aux (t * h) (ht.mul_pos hs) (inv_pos.mpr ht) ht1.inv_le_one_of_one_le₀]
 theorem _root_.Nat.Primes.LocalModel.testPrice_gap I (f : ∀ i, G i →+ L.R i)
     {x : ∀ i, m.Fin → L.R i} :
     (∀ᶠ i in Nat.Primes.LocalModel.U B, ∀ j, x i j ∈ Set.range (f i)) →
@@ -1503,8 +1501,8 @@ theorem _root_.Nat.Primes.LocalModel.boseImplRatio_bound {t} (hh : 0 < h₃) (hs
           induction n, hn using Nat.le_induction
           simp
           rename_i ih
-          simp [pow_succ, add_mul]
-          exact Trans.trans (LE.le.request_mul _ g (by positivity) hs.le) (ih.sup_le le_rfl)
+          simpa [pow_succ, add_mul] using
+            Trans.trans (LE.le.request_mul _ g (by positivity) hs.le) (ih.sup_le le_rfl)
         simpa [Beal.etype.read_congr
               ((by  apply Filter.eventually_all.mpr
                     intro z

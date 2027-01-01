@@ -2592,12 +2592,10 @@ theorem _root_.PatchImpliesCompression.assemblyStep [HasPanelCert] [HasOpenLift]
   choose A h using fun x => p.catalog (ready x) (π.patch r) u.G
   let refines x := Classical.choice <| ref x
   refine ⟨_, ?_, _, p.gate_ok u.ok hpos <| π.depth_ok hr.le, (A · |>.output.full), ?_, ?_⟩
-  simp
-  apply Nat.add_le_add_right u.dim_le 4 |>.trans
-  trivial
+  simpa [Nat.paramsDim, Nat.mul_add, ← Nat.add_assoc] using u.dim_le
   intro x
-  simp [Nat.paramsWidth, Grammar.Params.cap, Nat.paramsArea, pow_succ', mul_assoc]
-  exact h x |>.well hw <| π.buffer_le_cap hr.le
+  simpa [Nat.paramsWidth, Grammar.Params.cap, Nat.paramsArea, pow_succ', mul_assoc]
+    using h x |>.well hw <| π.buffer_le_cap hr.le
   intro I _ a ha x j hj
   let ⟨hn, hb⟩ := u.invariant a ha x j hj
   have eq : p.quota z s r = p.a * p.quota z s (r + 1)
@@ -2809,8 +2807,7 @@ theorem _root_.Finset.prod_sign (h : ∀ i ∈ t, S.Digits w k (z i))
 end
 @[simp]
 theorem _root_.Codec.len_signed n : n.codecSigned.len = n + 2 := by
-  change Nat.card Fin.infer1 = _
-  simp
+  simp [Nat.codecSigned, Codec.len]
 variable {x} (c : Codec β)
 theorem _root_.Codec.easy_signed_iff :
     (Nat.codecSigned n).Easy w S k x ↔ S.Digits w k (x · |>.val) :=
@@ -2831,9 +2828,8 @@ theorem _root_.Nat.NDigits.cast : S.Digits w k (x ·) :=
 include h g
 theorem _root_.Nat.NDigits.lt n :
     (∀ s, x s ≤ 2 ^ n) →
-      (∀ s, y s ≤ 2 ^ n) → w.Test S ((n + 3) * (k + l + 3)) fun s => x s < y s := by
-  intros
-  simpa using h.cast.lt g.cast n (by simpa) (by simpa)
+      (∀ s, y s ≤ 2 ^ n) → w.Test S ((n + 3) * (k + l + 3)) fun s => x s < y s :=
+  fun hx hy => by simpa using h.cast.lt g.cast n hx hy
 end
 @[simp]
 theorem _root_.Codec.len_fin m : m.codecFin.len = Nat.clog 2 m := by
@@ -3432,8 +3428,7 @@ theorem _root_.Diagonal.Graded.Source.Access.mono :
 theorem _root_.Diagonal.Graded.Source.Access.prod (h : S.Access Q c₁ x) (g : S.Access t d y) :
     S.Access (Q + t) (c₁.prod d) fun s => (x s, y s) := by
   constructor
-  simp
-  exact h.len.add_le_add g.len
+  simpa using h.len.add_le_add g.len
   exact (h.easy.mono (by omega)).prod (g.easy.mono (by grind))
 section
 variable {z} (h : S.Access Q (c₁.prod d) z)
@@ -3459,12 +3454,12 @@ theorem _root_.Diagonal.Graded.Source.Access.val {k x} :
 variable (h : S.Amount Q x) (g : S.Amount t y)
 theorem _root_.Diagonal.Graded.Source.Amount.mono : S.Amount Q x → Q ≤ t → S.Amount t x :=
   fun h le =>
-  ⟨fun s => Trans.trans (h.bound s) (le.pow_le_pow_right (by decide)), h.digits.cast.mono le⟩
+  ⟨fun s => Trans.trans (h.bound s) (le.pow_le_pow_right Nat.zero_lt_two), h.digits.cast.mono le⟩
 theorem _root_.Diagonal.Graded.Source.Amount.scale (h : S.Amount Q x) {k} (hk : k ≤ 2 ^ t) :
     S.Amount ((t + Q + 2) * (0 + Q + 3 * (t + Q + 2))) (k * x ·) := by
   have bd s : _ ≤ 2 ^ (t + Q)
   simpa [pow_add] using Nat.mul_le_mul hk <| h.bound s
-  use fun s => Trans.trans (by solve_by_elim) (Nat.pow_le_pow_right (by decide) (by grind))
+  use fun s => (bd s).trans (Nat.pow_le_pow_right Nat.zero_lt_two (by grind))
   exact (Int.digitsConst <| k).mul h.digits.cast _ (by grind)
 include h g
 theorem _root_.Diagonal.Graded.Source.Amount.add :
@@ -3474,16 +3469,18 @@ theorem _root_.Diagonal.Graded.Source.Amount.add :
   exact
     Nat.add_le_add ((h.mono (Nat.le_add_right ..)).bound s)
       ((g.mono (Nat.le_add_left ..)).bound s)
-  use fun s => Trans.trans (by solve_by_elim) (Nat.pow_le_pow_right (by decide) (by grind))
+  use fun s => (bd s).trans (Nat.pow_le_pow_right Nat.zero_lt_two (by grind))
   simpa [Nat.NDigits] using h.digits.cast.add g.digits.cast _ <| by grind
 def _root_.Diagonal.Graded.Source.Amount.lt :=
-  h.digits.lt g.digits (Q + t) (h.mono (by omega)).bound (g.mono (by omega)).bound
+  h.digits.lt g.digits (Q + t) (h.mono (Nat.le_add_right ..)).bound
+    (g.mono (Nat.le_add_left ..)).bound
 theorem _root_.Diagonal.Graded.Source.Amount.le :
     S.gradedQuery ((Q + t + 3) * (Q + t + 3) + 1) fun s => x s ≤ y s :=
   Nat.add_comm Q t ▸ g.lt h |>.not.congr (by simp)
 theorem _root_.Diagonal.Graded.Source.Amount.eq :
     S.gradedQuery ((Q + t + 2) * (Q + t + 2)) fun s => x s = y s := by
-  simpa using h.digits.cast.eq g.digits.cast _ (h.mono (by omega)).bound (g.mono (by omega)).bound
+  simpa using h.digits.cast.eq g.digits.cast _ (h.mono (Nat.le_add_right ..)).bound
+    (g.mono (Nat.le_add_left ..)).bound
 end
 variable (M)
 abbrev _root_.Separator.Fast.port :=
@@ -3557,13 +3554,12 @@ theorem _root_.Separator.Fast.test {e} :
     apply
       this.mono
           (by
-            simp
-            exact diag_bound S.scale rfl) |>.congr
+            simpa using diag_bound S.scale rfl) |>.congr
     grind
   have :=
     Nat.Test.all fun i =>
       (h.self.fst.fst.val.eq (up i)).imp (h.self.fst.snd.val.le i.port_const.val)
-  have side := this.mono (k' := S.scale.fastCost 19) (by simp; exact diag_bound S.scale rfl)
+  have side := this.mono (k' := S.scale.fastCost 19) (by simpa using diag_bound S.scale rfl)
   exact
     ((Nat.Test.all fun i => h.self.fst.fst.val.le (up i)).and
           ((hr.imp
@@ -3573,8 +3569,7 @@ theorem _root_.Separator.Fast.test {e} :
             ((hr.not.congr (by simp) : S.gradedQuery _ (r · = Bool.false)).imp
               (chosen'.and side)))).mono <|
       by
-      simp
-      exact diag_bound S.scale rfl
+      simpa using diag_bound S.scale rfl
   intro hw
   have read i : S.Amount (S.scale.fastCost 18) ..
   have := h.nbr i |>.fst
@@ -3586,8 +3581,7 @@ theorem _root_.Separator.Fast.test {e} :
     ((this.and (h.self.snd.fst.val.eq (hw.add pair))).and
         ((hr.imp (h.self.snd.snd.val.eq h.self.snd.fst.val)).and
           (Nat.Test.all fun i => h.self.snd.snd.eq (h.nbr i).snd.snd))).mono
-  simp
-  exact diag_bound S.scale rfl
+  simpa using diag_bound S.scale rfl
   have load {a} (h : S.Access (S.scale.fastCost 12) M.fastHeader a) :
     S.Amount (S.scale.fastCost 14) ..
   apply
@@ -3676,8 +3670,7 @@ theorem _root_.Separator.Fast.test {e} :
                   ((info.self.snd.fst.eq (info.self.snd.snd.snd.snd.get k)).and
                     (Nat.Test.all fun l =>
                       (ok l).imp <| Nat.Test.const (k := 0) <| k ≤ l))))))).mono
-  simp
-  exact diag_bound S.scale rfl
+  simpa using diag_bound S.scale rfl
   apply
     ((Nat.Test.all fun t =>
             info.nbr t |>.fst.eq info.self.fst |>.imp <| info.self.snd.eq (info.nbr t).snd).and
@@ -3699,8 +3692,7 @@ theorem _root_.Separator.Fast.test {e} :
                     Decidable.decide (_ = (e u).self.2.1) = Bool.true)
                 (weight s)).and
           this)).mono
-  simp
-  exact diag_bound S.scale rfl
+  simpa using diag_bound S.scale rfl
   have rd i :
     S.Info (S.scale.fastCost 11) _ fun u =>
       (e u).map fun r => (r.1, r.2.1 i.castSucc, r.2.2 i) :=

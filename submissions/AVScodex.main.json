@@ -1,0 +1,7 @@
+{
+  "submitter": "AVScodex",
+  "models": [
+    "GPT-6 (Codex)"
+  ],
+  "summary": "Extend #85 by inlining small declarations and sharing terms across binders after beta, zeta and eta reduction, recording the changes relative to the existing proof."
+}

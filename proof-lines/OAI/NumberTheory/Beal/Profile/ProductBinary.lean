@@ -143,12 +143,11 @@ section
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {I₁} {S₁ : Profile.Shape}
 section
-variable {B} [Field B] [CharZero B] {L : Nat.Primes.LocalModel B p}
-variable [Bose]
+variable {B} [Field B] [CharZero B] {L : Nat.Primes.LocalModel B p} [Bose]
 section
 abbrev _root_.Nat.Primes.LocalModel.layer (L : p.LocalModel B) (D : Beal.Cut) S₁ :
     ℝ → FnR ℝ → L.Screen D.I S₁ := fun a f => L.raster D.J S₁ a f |>.focus D.I a.coneUp
-variable {a b k : ℝ} {c D}
+variable {a b k : ℝ} {c D} (hf : a.Radial f₁)
 lemma _root_.Nat.Primes.LocalModel.raster_const : L.raster I₁ S₁ a a = a.coneUp.probeTap :=
   (Real.Radial.raster_completion Real.radialConst.infer1).uniq <| .of_cert .const
 lemma _root_.LT.lt.raster_line :
@@ -161,7 +160,6 @@ lemma _root_.LT.lt.raster_line :
       hs.upper_pull hc one_pos⟩
   rw [sup_comm (L.gQ ..), sup_assoc, sup_eq_right.mpr (le_rfl.q_le_tap hb le_rfl),
     hs.le.q_floor hb]
-variable (hf : a.Radial f₁)
 section
 include hf
 lemma _root_.Real.Radial.raster_defect (hg : a.Radial c) : (L.raster I₁ S₁ a f₁).defect
@@ -384,7 +382,7 @@ structure _root_.Cone.Sector.Law I (d : ℝ) (φ : ∀ i, S₁.X (L.R i) →+ S.
           L.Score c' (k / d) ∧
             ∀ᶠ i in Nat.Primes.LocalModel.U B,
               ∀ x, φ i ((L.sc S₁ c' i) x) = L.sc S c i (φ i x)
-variable [Bose]
+variable [Bose] {m n} (hm : 0 < m) (hn : 0 < n)
 lemma _root_.Cone.Sector.Law.le (law : Cone.Sector.Law I₁ d₁ φ₁) (hf : Real.Radial a₁ f₁) :
     (L.raster I₁ S a₁ f₁).pull a₁.coneUp φ₁ ≤ L.raster I₁ S₁ a₁ (d₁.hRe f₁) := by
   refine Cone.Sector.Probe.defect_le_zero.mp
@@ -459,7 +457,6 @@ lemma _root_.Cone.Sector.Law.le (law : Cone.Sector.Law I₁ d₁ φ₁) (hf : Re
         k⟩
   exact fun j ⟨hj, hj', hc⟩ => ⟨_, hj', by rwa
       [hf₁.raster_defect hj, Ultrafilter.Asymptotic.const_le]⟩
-variable {m n} (hm : 0 < m) (hn : 0 < n)
 def _root_.LT.lt.unary_law (g : S₁.Unary m n S) :
     Cone.Sector.Law (L := L) I₁ (n / m) fun _ => g.f
     where
@@ -483,7 +480,6 @@ def _root_.LT.lt.unary_law (g : S₁.Unary m n S) :
       rw [Nat.Primes.LocalModel.sc, Nat.Primes.LocalModel.sc, L.red_pow hi, L.red_pow hi,
       g.f_scale]
 variable (hf : Real.Radial a₁ f₁) (g : Profile.Shape.Unary m n ..)
-include hf
 def _root_.LT.lt.raster_pull_unary_le :
     (((L.raster I₁ S) a₁ f₁).pull a₁.coneUp fun _ => g.f) ≤
       L.raster I₁ S₁ a₁ (f₁ <| n / m * ·) :=

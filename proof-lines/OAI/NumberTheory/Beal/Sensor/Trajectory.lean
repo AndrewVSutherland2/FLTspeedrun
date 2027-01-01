@@ -344,20 +344,6 @@ def _root_.Cone.Env.Mux.scale (hd : 0 < d) :=
     tap := fun s => P.tap s |>.scale g
     base := fun i => P.base i |>.scale d hd
     top := fun i j => g * P.top i j }
-theorem _root_.Cone.Env.Mux.off_scale : (P.scale g d hd).off = P.off :=
-  rfl
-theorem _root_.Cone.Env.Mux.tap_scale s : (P.scale g d hd).tap s = (P.tap s).scale g :=
-  rfl
-theorem _root_.Cone.Env.Mux.win_scale : (P.scale g d hd).win = P.win :=
-  rfl
-theorem _root_.Cone.Env.Mux.base_scale i : (P.scale g d hd).base i = (P.base i).scale d hd :=
-  rfl
-theorem _root_.Cone.Env.Mux.start_scale : (P.scale g d hd).start = P.start :=
-  rfl
-theorem _root_.Cone.Env.Mux.page_scale : (P.scale g d hd).page = P.page :=
-  rfl
-theorem _root_.Cone.Env.Mux.top_scale i j : (P.scale g d hd).top i j = g * P.top i j :=
-  rfl
     -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology
 def _root_.Band.sensorRate :=
@@ -375,9 +361,8 @@ theorem _root_.Sensor.lo_succ : (Nat.bandAt B₁ (n + 1)).lo = (n.bandAt B₁).h
 def _root_.Band.lo_mono :=
   monotone_nat_of_le_succ fun n => n.bandAt B₁ |>.lt.le.trans_eq Sensor.lo_succ.infer2.symm
 attribute [simp] Cone.Env.Test.all_sum Cone.Env.Test.all_scale Sensor.bandAt_zero
-  Sensor.ratio_scale WindowPrice.TapList.scale_ask Cone.Env.Mux.off_scale Cone.Env.Mux.tap_scale
-  Cone.Env.Mux.win_scale Cone.Env.Mux.base_scale Cone.Env.Mux.start_scale Cone.Env.Mux.page_scale
-  Cone.Env.Mux.top_scale
+  Sensor.ratio_scale WindowPrice.TapList.scale_ask
+attribute [simps -fullyApplied] Cone.Env.Mux.scale
 theorem _root_.Sensor.lo_base : B₁.lo ≤ (Nat.bandAt B₁ n).lo := by
   simpa using B₁.lo_mono n.zero_le
 theorem _root_.Sensor.lead_succ r : B₁.lead (n + 1) r - B₁.lead n r = (n.bandAt B₁).hi / r - 1 := by

@@ -16,8 +16,8 @@ instance : SetLike Cone.Sector ℝ
     where
   coe I := Set.Icc I.lo I.hi
   coe_injective := fun I J h => by
-    let ⟨hl, hh⟩ := Set.Icc_eq_Icc_iff I.lt.le h
-    exact Cone.Sector.ext hl hh
+    exact (Set.Icc_eq_Icc_iff I.lt.le h).elim fun hl hh =>
+      Cone.Sector.ext hl hh
 variable {I J : Cone.Sector}
 theorem _root_.Cone.Sector.mem_iff {s} : s ∈ I ↔ I.lo ≤ s ∧ s ≤ I.hi :=
   Iff.rfl
@@ -45,7 +45,8 @@ theorem _root_.Cone.Sector.lo_sup : (I ⊔ J).lo = Min.min I.lo J.lo :=
 theorem _root_.Cone.Sector.hi_sup : (I ⊔ J).hi = Max.max I.hi J.hi :=
   rfl
 def _root_.Real.coneUp : ℝ → Plane := fun h => PiLp.single 2 1 h
-def _root_.Real.temp : Plane → ℝ := fun a => a 0 * s + a 1
+def _root_.Real.temp : Plane →ₗ[ℝ] ℝ :=
+  (PiLp.projₗ 2 (fun _ : Fin 2 => ℝ) 0).smulRight s + PiLp.projₗ 2 _ 1
 variable (S : Finset Plane) (h c a b I)
 def _root_.Real.topTemp s :=
   if h : S.Nonempty then S.sup' h <| Real.temp s else 0
@@ -59,8 +60,6 @@ def _root_.Cone.Sector.width (f : FnR ℝ) :=
   ∫ s in I, f s ∂Cone.slopeVol
 def _root_.Cone.Sector.w :=
   I.width <| Real.topTemp S
-def _root_.Cone.Sector.dot :=
-  I.width fun xc => Real.temp xc a
 theorem _root_.Cone.temp_up : Real.temp s h.coneUp = h := by simp [Real.temp, Real.coneUp]
 theorem _root_.Cone.up_zero : Real.coneUp 0 = 0 := by simp [Real.coneUp]
 theorem _root_.Cone.up_add : Real.coneUp (h + c) = h.coneUp + c.coneUp :=
@@ -72,23 +71,11 @@ theorem _root_.Cone.up_sub : Real.coneUp (h - c) = h.coneUp - c.coneUp :=
 theorem _root_.Cone.up_mul : Real.coneUp (s * h) = s • h.coneUp := by
   ext
   simp [Real.coneUp]
-theorem _root_.Cone.temp_zero : Real.temp s 0 = 0 := by simp [Real.temp]
-theorem _root_.Cone.temp_add : s.temp (a + b) = s.temp a + Real.temp s b := by
-  simp [Real.temp]
-  ring
-theorem _root_.Cone.temp_neg : s.temp (-a) = -Real.temp s a := by
-  simp [Real.temp]
-  ring
 attribute [simp] Cone.Sector.lo_mem Cone.Sector.lo_sup Cone.Sector.hi_sup Cone.temp_up
-  Cone.up_zero Cone.temp_zero Cone.temp_add Cone.temp_neg
-theorem _root_.Cone.temp_sub : s.temp (a - b) = s.temp a - Real.temp s b := by
-  simp [sub_eq_add_neg]
-theorem _root_.Cone.temp_smul : s.temp (c • a) = c * Real.temp s a := by
-  simp [Real.temp]
-  ring
+  Cone.up_zero
 @[fun_prop]
 theorem _root_.Cone.continuous_temp : Continuous fun xc => Real.temp xc a := by
-  unfold Real.temp
+  change Continuous (fun s : ℝ => a 0 * s + a 1)
   fun_prop
 @[fun_prop]
 theorem _root_.Cone.continuous_topTemp : Continuous <| Real.topTemp S := by
@@ -156,7 +143,7 @@ theorem _root_.Cone.width_eq_integral_add :
   rcases hg.lt_or_gt_of_ne with hg | hg <;> simp_all [Finset.half, Set.indicator, hg.not_gt, T]
 lemma _root_.Plane.integrable_temp : Cone.slopeVol.Integrable fun xc => Real.temp xc a :=
   (Finset.integrable_topTemp _).congr (.of_forall a.topTemp_singleton)
-attribute [simp] Cone.temp_sub Cone.temp_smul Plane.topTemp_singleton Cone.topTemp_pair
+attribute [simp] Plane.topTemp_singleton Cone.topTemp_pair
 lemma _root_.Cone.integral_abs_temp : ∫ s, |s.temp a| ∂Cone.slopeVol = ‖a‖ := by
   rw [dist_zero_right.infer1.symm, Plane.width_pair.infer2.symm, Cone.width_eq_integral_add, ←
     MeasureTheory.integral_add Finset.integrable_topTemp.infer1 Finset.integrable_topTemp.infer1]
@@ -236,15 +223,14 @@ variable (I)
 @[simp]
 lemma _root_.Cone.Sector.width_const : (I.width fun _ => c) = I.mass * c := by
   simp [Cone.Sector.width, Cone.Sector.mass]
-lemma _root_.Cone.Sector.dot_add : I.dot (a + b) = I.dot a + I.dot b := by
-  simp [Cone.Sector.dot]
-  exact
-    MeasureTheory.integral_add
-      (ContinuousOn.integrableOn_compact CompactIccSpace.isCompact_Icc (by fun_prop))
-      (ContinuousOn.integrableOn_compact CompactIccSpace.isCompact_Icc (by fun_prop))
-lemma _root_.Cone.Sector.dot_zero : I.dot 0 = 0 := by simp [Cone.Sector.dot]
-lemma _root_.Cone.Sector.dot_smul : I.dot (c • a) = c * I.dot a := by
-  simp [Cone.Sector.dot, Cone.Sector.width, MeasureTheory.integral_const_mul]
+def _root_.Cone.Sector.dot : Plane →ₗ[ℝ] ℝ where
+  toFun a := I.width fun s => Real.temp s a
+  map_add' := @fun a b => by
+    simp
+    exact MeasureTheory.integral_add (ContinuousOn.integrableOn_Icc (by fun_prop))
+      (ContinuousOn.integrableOn_Icc (by fun_prop))
+  map_smul' := @fun c a => by
+    simp [Cone.Sector.width, MeasureTheory.integral_const_mul]
 lemma _root_.Cone.Sector.dot_up : I.dot c.coneUp = I.mass * c := by simp [Cone.Sector.dot]
 lemma _root_.Cone.Sector.w_singleton : I.w { a } = I.dot a :=
   rfl
@@ -705,7 +691,7 @@ theorem _root_.Cone.PriceModel.Body.view_sup :
 theorem _root_.Cone.PriceModel.Body.view_add_self :
     L.bodyView V + L.bodyView V = Cone.PriceModel.bodyView L V := by
   simp [← Cone.PriceModel.Body.view_sup]
-attribute [simp] Cone.Sector.dot_zero Cone.Sector.dot_up Cone.Sector.w_singleton
+attribute [simp] Cone.Sector.dot_up Cone.Sector.w_singleton
   Cone.PriceModel.Leg.space_zero Cone.PriceModel.Leg.space_add Cone.PriceModel.Leg.nonneg
   Cone.PriceModel.Body.nonneg Function.bodyComap_zero Cone.PriceModel.Body.comap_add
   Cone.PriceModel.Body.comap_id Cone.PriceModel.Body.comap_comap Cone.PriceModel.Body.add_map

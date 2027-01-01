@@ -194,7 +194,7 @@ end
 section
 abbrev _root_.Nat.roundHeader :=
   Q₁.Fin × Fin (Q₁ + 1) × Fin (4 * Q₁ + 1) × (Separator.Trial → Q₁.Fin)
-variable (a : Nat.roundHeader M₁)
+variable (a : Nat.roundHeader M₁) (i : M₁.Fin)
 def _root_.Nat.roundHeader.volOf :=
   a.2.1.val
 def _root_.Nat.roundHeader.degOf :=
@@ -216,7 +216,6 @@ abbrev _root_.Separator.Trial.roundMass : Separator.Round.DartStat :=
 abbrev _root_.Separator.Round.eligible : Separator.Round.DartStat :=
   Option.some (.inr (.inr k))
 end
-variable (i : M₁.Fin)
 def _root_.Fin.counts (a : M₁.roundHeader) (j : M₁.Fin) (b : M₁.roundHeader) :
     FnP Separator.Round.DartStat
   | Option.none => True

@@ -152,7 +152,7 @@ def _root_.Nat.cubeStep : I₁ → ℕ → FnN I₁ := fun i k j => if j = i the
 @[simp]
 lemma _root_.Schanuel.Cube.step_self k : Nat.cubeStep i k i = k :=
   ite_eq_left rfl
-variable [Fintype E'] {m : ℕ} {x}
+variable [Fintype E'] {m : ℕ} {x} (v : E' → Schanuel.Cube.Vec)
 lemma _root_.Schanuel.Cube.mem_grid : x ∈ m.cubeGrid E' ↔ ∀ i, x i < m := by simp [Nat.cubeGrid]
 lemma _root_.Schanuel.Cube.mem_box : x ∈ m.cubeBox E' ↔ ∀ i, x i ≤ m := by
   simp [Nat.cubeBox, Schanuel.Cube.mem_grid]
@@ -165,7 +165,6 @@ lemma _root_.Membership.mem.grid_unit_step (hx : x ∈ m.cubeGrid E') i :
   Schanuel.Cube.mem_box.mpr fun j =>
     Trans.trans (Nat.add_le_add_left (by grind [Nat.cubeStep] : _ ≤ 1) _)
       (Schanuel.Cube.mem_grid.mp hx j)
-variable (v : E' → Schanuel.Cube.Vec)
 def _root_.Function.cubePos (n : ℕ) (x : FnN E') :=
   ∑ i, ((x i : ℝ) / n) • v i
 def _root_.Function.extent :=
@@ -452,8 +451,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   refine Real.le_sqrt_of_sq_le (this.trans ?_)
   have :=
     nn.expect_le fun x =>
-      (by
-        intro hx
+      (@fun hx => by
         have ha := pow_le_pow_left₀ (by positivity) (D.axis _ hx i) 2
         rw [dist_comm] at ha
         have hr := reach i (Schanuel.Cube.mem_box.mpr (Schanuel.Cube.mem_grid.mp hx · |>.le)) |>.1
@@ -1107,8 +1105,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
       ring
   let ⟨N, hN⟩ :=
     H.convex_seminorm_of_affine (fun _ hp _ hq _ ht ↦ hfrac hp hq ht |>.1)
-      (by
-        intro z hz p hp q hq t ht
+      (@fun z hz p hp q hq t ht => by
         simpa using (hB.infer2 _ _) _ _ t ht (hfrac hz hp ht) <| hfrac hz hq ht)
       hc hpos
   have haxes s (hs' : s ∈ Set.Icc 0 1) t (ht : t ∈ Set.Icc 0 1) :
@@ -1132,8 +1129,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
         AddGroupSeminormClass.map_neg_eq_map] using haxes 0 (by simp) 1 (by simp) :),
     hb1.symm, h1 1 (by simp)]
   apply
-    auxLemma N <| by
-      intro I₁ _ _ p
+    auxLemma N <| @fun I₁ _ _ p => by
       let ⟨z, hz⟩ := hpos
       obtain ⟨r, hpos, hr⟩ :=
         eventually_mem_nhdsWithin.and

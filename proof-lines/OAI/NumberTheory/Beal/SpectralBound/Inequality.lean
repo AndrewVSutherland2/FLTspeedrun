@@ -152,8 +152,7 @@ end
   Released under Apache 2.0 license as described in the file LICENSE.
   Authors: Michael Stoll
   -/
-variable {K ι}
-variable [Field K] [NumberField K] {s : Spectral.Input K}
+variable {K ι} [Field K] [NumberField K] {s : Spectral.Input K}
 section
 open Matrix NumberField
   -- Revised for ShortFLT9, adapted from OpenAI.
@@ -776,8 +775,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
         Calibration.Tree.calibration_of_selection
           (s.treeSelection
             (P.of_saturated
-              (by
-                intro Z h g n F _ _ t ht
+              (@fun Z h g n F _ _ t ht => by
                 have : Fact _ := ⟨CharP.char_is_prime F _⟩
                 let p : Nat.PPlace K (ringChar F) := Classical.ofNonempty
                 let w := p.1
@@ -1028,8 +1026,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                     have := g.omega_pos
                     positivity : 0 ≤ (6 * n + 6 * √(2 * n)) * g.η * t * g.ω * Real.log localVal)))
             (Calibration.sweepUpper ..))
-          (by
-            intro q hq A _ _ S U t T m M H ht hU hH hM hm
+          (@fun q hq A _ _ S U t T m M H ht hU hH hM hm => by
             apply
               P.C_transfer.le
                 (.add (.const_mul 2 (.sub (.div_const (.cost _) _) (.const _))) (.const _))

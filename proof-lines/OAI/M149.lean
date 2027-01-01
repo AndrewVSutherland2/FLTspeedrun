@@ -278,7 +278,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
   simp only [Cone.Env.Signals.star, map_sum, Cone.Env.Test.fee_run, Cone.Env.Cmd.fee,
     Finset.mul_sum]
   gcongr with i _ k _ j _ σ _
-  rw [Band.width_scale, Band.lo_scale, Band.hi_scale, mul_div_mul_left _ _ hk.ne', hz]
+  rw [Band.width_scale, Band.scale_lo, Band.scale_hi, mul_div_mul_left _ _ hk.ne', hz]
   have := Y.cut.I.mass_pos.le
   have : (Y.auxWin a hd'.le i k j σ).rms ≤ C₂
   let χ := a.χ i k
@@ -503,7 +503,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
       Cone.Env.Test.read_win, Cone.Env.Win.sees_read, Cone.Env.Signals.auxWin,
       Cone.Env.Signals.rowWin] at hx ⊢
     intro i k j σ
-  rw [Band.hi_scale, mul_div_assoc.infer3.symm, mul_div_mul_left _ _ hk.ne']
+  rw [Band.scale_hi, mul_div_assoc.infer3.symm, mul_div_mul_left _ _ hk.ne']
   exact mul_div_cancel_left₀ _ Band.hi_pos.infer1.ne' ▸ σ.of_taps (hx j) (.inl rfl)
   let := a.D i
   let ⟨a, ha, h⟩ := a.admits i k |>.fin v |>.flag hv

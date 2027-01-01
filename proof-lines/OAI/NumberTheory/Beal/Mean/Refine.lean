@@ -42,7 +42,6 @@ lemma _root_.Mean.mono {f g} : f.Bdd → g.Bdd → (∀ x, f x ≤ g x) → m₁
     fun hf hg => by simpa using m₁.nonneg (hg.sub hf)
 section
 variable {f c} (hf : Function.Bdd f)
-include hf
 def _root_.Mean.le_const (h : ∀ x, f x ≤ c) := Trans.trans (m₁.mono hf c.bddConst h) (m₁.const c)
 def _root_.Mean.const_le h :=
   m₁.const c |>.ge.trans (m₁.mono c.bddConst hf h)

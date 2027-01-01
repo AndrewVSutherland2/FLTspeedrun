@@ -403,11 +403,9 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.shift α : 
           simp_all [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Shift.source_test]
   succ x t
     i := by grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Shift.source_succ]
-variable {p₁} (hp : s.pidCodec.Easy w S k p₁)
-include hp
 end
-section
 set_option exponentiation.threshold 6000
+section
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostSpan :=
   s.B <| 10 ^ 610
 instance (s : Scale) : BoundCore.Unfold s.hostSpan (s.B (10^610)) := ⟨rfl⟩
@@ -503,10 +501,6 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.AccBlock :=
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cargoCert :=
   s₁.sortNet.Trace ×
     s₁.AccBlock × (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.shiftNet s₁).Trace
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.certCodec :
-    Codec <| OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cargoCert s₁ :=
-  (s₁.sortNet.traceCodec s₁.letterCodec).prod
-    ((Nat.blockCodec _ s₁.accCodec).prod (s₁.shiftNet.traceCodec s₁.bundleCodec))
 def _root_.Fin.bundle : s.sortNet.Trace → s.AccBlock → s.ch.Block s.Bundle := fun t z i =>
   (s.sortNet.last t i, z i)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.pid.cargoCheck p
@@ -694,7 +688,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.sort_depth :
   OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.sorter_depth ..
 end
 section
-set_option exponentiation.threshold 6000
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Weight :=
   Nat.Signed 0
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostArity :=
@@ -728,9 +721,6 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.arityGate :=
   s.B 30000
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostScript :=
   s.testBudget.jointPairsScript s.arityGate
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostScriptCodec :
-    Codec s.hostScript :=
-  Nat.jointPairsScriptCodec.infer2
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Packet :=
   s.Payload × s.hostScript
 variable (u : s.Packet) {s}
@@ -741,7 +731,7 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Packet.script
 variable (s)
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPacketCodec :
     Codec s.Packet :=
-  s.payloadCodec.prod s.hostScriptCodec
+  s.payloadCodec.prod (Function.Each.codecPi fun _ => Codec.word _)
 instance : Finite s.Packet :=
   s.hostPacketCodec.finite_dom
 instance : LinearOrder s.Packet :=
@@ -762,8 +752,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_packet 
         (Codec.Fast.pi fun _ =>
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.fast_word_fin ..) |>.mono <|
     by
-    simp
-    exact diag_bound s rfl
+    simpa using!
+      diag_bound s rfl
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_data w :
     s.dataCodec.Fast w (s.B (10 ^ 620)) := by
   apply
@@ -809,8 +799,6 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPlan :=
   s.Seat → s.Packet
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans :=
   s.pid → s.hostPlan
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.planCodec : Codec s.hostPlan :=
-  Function.Each.codecPi s.hostPacketCodec
 variable (v₁ : s.Plans) (x₂ : s.Input) (h : s.Header) (u₁ : s.hostPlan) {s}
 def _root_.Fin.hostRequest : Option s.Header → s.Packet → s.hostRequests.Fin → s.pid :=
   fun h u => s.hostWidth_le.jointPairsRequest (h, u.body) u.script
@@ -831,8 +819,6 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans.queue :=
   s.hostFlatten _ <| OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.ordinary ∘ v₁
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPlan.hostWeight :=
   ∏ a, (u₁ a).body.wt.val
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Plans.hostWeights :=
-  ∏ p, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPlan.hostWeight (v₁ p)
 section
 variable (x₁) (i₁ : s.Pin)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Permitted (v₁ : s.Plans) :=
@@ -852,12 +838,10 @@ structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Admi
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostScore :=
   ∑ᶠ v₁ :
     { v₁ // OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.Admissible x₁ i₁ v₁ },
-    v₁.val.hostWeights
+    ∏ p, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPlan.hostWeight (v₁.val p)
 end
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.zeroAmt : s.Amt :=
   .mk 0 Nat.zero_le.infer1
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.oneAmt : s.Amt :=
-  .mk 1 Nat.one_le_two_pow
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.credit : s.Amt :=
     ⟨-(2 ^ s.hostSpan :), by simp⟩
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts :=
@@ -866,7 +850,7 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostPosts.hostPo
     (t : Option s.Header) (u : s.Packet) : s.hostPosts → s.Letter
   | .inl j => ⟨.inl (u.body.notes j).1, u.body.notes j |>.2⟩
   | .inr j =>
-    ⟨.inr (j.hostRequest t u), OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.oneAmt⟩
+    ⟨.inr (j.hostRequest t u), .mk 1 Nat.one_le_two_pow⟩
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Header.give :
     s.Header → s.Letter := fun h =>
   ⟨.inr h.1,
@@ -902,9 +886,8 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostBalanc
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Addr.hostCharge (x₂.cargo i v p k)
         d
 variable (x i) (v : s.Plans)
-abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Reqs :=
-  x.pid × x.Seat × Fin (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostRequests x)
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req (r : s.Reqs) :=
+def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req
+    (r : s.pid × s.Seat × s.hostRequests.Fin) :=
   r.2.2.hostRequest
     (r.2.1.hostTag
       (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHeader x i r.1))
@@ -912,14 +895,16 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req (r : s
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.hostHits q :=
   Finset.univ.filter (q = OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Input.req x i v ·)
 end
-set_option exponentiation.threshold 6000
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.queueNet :=
   Nat.sorter (s.L + s.qh) <| s.Packet
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostState :=
   s.hostPlan × s.queueNet.Trace × s.cargoCert
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.stateCodec :
     Codec s.hostState :=
-  s.planCodec.prod ((s.queueNet.traceCodec s.hostPacketCodec).prod s.certCodec)
+  (Function.Each.codecPi s.hostPacketCodec).prod
+    ((s.queueNet.traceCodec s.hostPacketCodec).prod
+      ((s.sortNet.traceCodec s.letterCodec).prod
+        ((Nat.blockCodec _ s.accCodec).prod (s.shiftNet.traceCodec s.bundleCodec))))
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Star :=
   s.Dir → s.hostState
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Site :=
@@ -1382,8 +1367,8 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.extEm :
     Classical.choice
       ((ext.sumElim this).mono
           (by
-            simp
-            exact diag_bound s rfl)).pad
+            simpa using!
+              diag_bound s rfl)).pad
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.unit :
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.Weight :=
   .mk 1 le_rfl

@@ -162,8 +162,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m}
           (1 + q + ∑ v ∈ V, v.place.weight) * R₂.drop P _ _)
     by
     refine le_trans (?_) ((Ultrafilter.Asymptotic.monotone_mk emp).trans ?_)
-    unfold Function.Rig.debit
-    simp [Ultrafilter.Asymptotic.mk_sum]
+    simp [Function.Rig.debit, Ultrafilter.Asymptotic.mk_sum]
     refine Finset.sum_le_sum fun v hv => ?_
     rw [Ultrafilter.Asymptotic.const_mul, Ultrafilter.Asymptotic.mk_const_mul]
     apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le

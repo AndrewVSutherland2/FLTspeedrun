@@ -614,8 +614,8 @@ lemma _root_.Segre.labels {B} [Field B] [CharZero B] {p} (L : Nat.Primes.LocalMo
   rw [hs, Polynomial.aeval_map_algebraMap] at this
   exact Trans.trans (eval G ..) this.symm
   refine .intro l <| (L.eventually_mem_S this).mono fun i hi => ?_
-  let ⟨r, φ, hr, hφ⟩ := special _ hi (L.π i)
-  exact ⟨φ, by simp_all⟩
+  exact (special _ hi (L.π i)).elim fun r ⟨φ, hr, hφ⟩ =>
+    ⟨φ, by simp_all⟩
 section
 variable {S K X₁ I₁ : Type} [Field K] {W : Finset S → ℝ} {v₁ : AbsoluteValue K ℝ}
   [Finite X₁] [Fintype I₁] (P : W.Price v₁) {L : Layout S X₁} {s : Finset S}
@@ -687,7 +687,6 @@ lemma _root_.Function.Price.val_wire a b X [FiniteNE X] :
   simpa [ExtendedRiemannHypothesis.soft_const] using
     P.val_diag a b (fun _ => 1 : X → K)
 end
-include hL in
 def _root_.Function.Price.val_sum_le {T : I₁ → X₁ → K} {b} (h : ∀ i, P.val L _ ≤ b) :=
   Trans.trans (P.val_sum_le_soft hs hL T)
     (LE.le.soft_le_add_log_card (P.width_nonneg _ hs) h)

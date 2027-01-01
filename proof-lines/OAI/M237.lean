@@ -351,8 +351,8 @@ theorem _root_.Set.Finite.tensorHeightStock {b} {δ} [Finite S] {A : TensorPrice
     ∀ᶠ s : Finset (TensorHeight.GradedTensor K S) in Filter.atTop,
       x.HasSpanBound (n * a₁ + e) e (n.issues (P.tensorHeightReserve b s))
     by
-    let ⟨s, hs⟩ := key.exists
-    exact ⟨s, s.finite_toSet, hs.mono le.add_le_add_right.infer1 le fun _ _ => id⟩
+    exact key.exists.elim fun s hs =>
+      ⟨s, s.finite_toSet, hs.mono le.add_le_add_right.infer1 le fun _ _ => id⟩
   obtain ⟨r, rfl⟩ := x.exists_rep
   let ⟨J, tJ, ⟨hi, c, ⟨y, e, g⟩⟩⟩ := h r.lay r.val rfl
   refine
@@ -574,8 +574,8 @@ lemma _root_.TensorPrice.Menu.Finance.credit s
   have h : Function.IntegralEntries <| z • r.val
   intro x
   rw [Pi.smul_apply, smul_eq_mul, Algebra.smul_def.infer2.symm]
-  let ⟨y, hy⟩ := h x
-  exact hy ▸ y.property
+  exact (h x).elim fun y hy =>
+    hy ▸ y.property
   let ⟨a, ha⟩ := h.fits
   use a, fun P f => ?_
   let := r.lay.map f

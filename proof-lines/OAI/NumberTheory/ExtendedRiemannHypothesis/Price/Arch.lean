@@ -31,9 +31,7 @@ theorem hq : 1 < q :=
   one_lt_two
 def _root_.Real.cyclicBudget :=
   6 * q.log - 4.65
-abbrev _root_.Cyclic.LocalPred :=
-  (p : Nat.Primes) → p.val.PadicAlgCl → FnP ℝ
-def _root_.Function.Global («Local» : Cyclic.LocalPred) :=
+def _root_.Function.Global («Local» : (p : Nat.Primes) → p.val.PadicAlgCl → FnP ℝ) :=
   ∀ (X Y : ℤ) A g,
     Y ≠ 0 →
       X ≠ Y →
@@ -144,10 +142,8 @@ lemma _root_.FinPlace.resPrime_comap : (w.comap g).resPrime = w.resPrime := Subt
 variable (K)
 abbrev _root_.Nat.PPlace :=
   { v : FinPlace K // v.resPrime.val = n }
-variable {K n}
+variable {K n} (v₁ : Place K) (w₁ : InfinitePlace K) (z : FinPlace K) (f : K →+* L) (w₂ : Place L)
 def _root_.Nat.PPlace.place : Nat.PPlace K n → Place K := fun v => .fin v.val
-variable (v₁ : Place K) (w₁ : InfinitePlace K) (z : FinPlace K) (f : K →+* L)
-  (w₂ : Place L)
 def _root_.Place.abv :=
   match v₁ with
   | .inf w => w.val
@@ -164,16 +160,6 @@ def _root_.Place.IsInf :=
   v₁.base = Option.none
 def _root_.Place.weight :=
   v₁.deg / (Module.finrank ℚ K : ℝ)
-lemma _root_.Place.abv_fin : (Place.fin z).abv = z.abv :=
-  rfl
-omit [NumberField K] in
-@[simp]
-lemma _root_.Place.deg_fin : (Place.fin z).deg = z.deg :=
-  rfl
-lemma _root_.Place.base_inf : (Place.inf w₁).base = Option.none :=
-  rfl
-lemma _root_.Place.base_fin : (Place.fin z).base = z.resPrime :=
-  rfl
 lemma _root_.Place.isInf_inf : Place.inf w₁ |>.IsInf :=
   rfl
 lemma _root_.Place.IsInf.not_isInf_fin : ¬(Place.fin z).IsInf :=
@@ -189,7 +175,8 @@ def _root_.Place.comap : Place K :=
   match w₂ with
   | .inf z => .inf <| z.comap f
   | .fin z => .fin <| z.comap f
-attribute [simp] FinPlace.resPrime_comap Place.abv_fin Place.base_inf Place.base_fin
+attribute [simp] FinPlace.resPrime_comap Place.abv.eq_2 Place.deg.eq_2 Place.base.eq_1
+  Place.base.eq_2
   Place.isInf_inf Place.IsInf.not_isInf_fin
 @[simp]
 lemma _root_.Place.base_comap : (w₂.comap f).base = w₂.base := by cases w₂ <;> simp [Place.comap]
@@ -338,7 +325,7 @@ lemma _root_.Not.eventually_one {x} : x ≠ 0 → ∀ᶠ v : Place K in Filter.c
     (FinitePlace.hasFiniteMulSupport hx).preimage
       FinitePlace.equivHeightOneSpectrum.symm.injective.injOn
   refine h.mono fun w hw => (w.deg_pos.ne'.pow_left_inj₀ (by simp) zero_le_one).mp ?_
-  rwa [Place.abv_fin, w.abv_pow_deg, one_pow]
+  rwa [Place.abv.eq_2, w.abv_pow_deg, one_pow]
 lemma _root_.Place.eventually_log : ∀ᶠ v : Place K in Filter.cofinite, Real.log (v.abv x) = 0 := by
   by_cases hx : x = 0
   simp_all
@@ -387,14 +374,14 @@ lemma _root_.Nat.exists_place : ∃ v : p.PPlace K, v.val.abv = NumberField.plac
   change ‖σ p‖ = _
   rw [map_natCast, ← map_natCast <| Algebra.algebraMap ℚ_[p] <| F, norm_algebraMap',
     Padic.norm_p]
-  let u := hw.valuationOf
+
   let I :=
     Ideal.comap
-      ((Algebra.algebraMap (𝓞 K) K).codRestrict u.valuationSubring fun x =>
+      ((Algebra.algebraMap (𝓞 K) K).codRestrict hw.valuationOf.valuationSubring fun x =>
         NNReal.coe_le_coe.mp (hw.abv_le_one_of_isIntegral x.property))
-      (IsLocalRing.maximalIdeal u.valuationSubring)
+      (IsLocalRing.maximalIdeal hw.valuationOf.valuationSubring)
   have hj (x : 𝓞 K) : x ∈ I ↔ this x < 1 :=
-    u.mem_maximalIdeal_iff.trans NNReal.coe_lt_coe.symm
+    hw.valuationOf.mem_maximalIdeal_iff.trans NNReal.coe_lt_coe.symm
   have : (p : 𝓞 K) ∈ I
   apply hj.infer1.mpr
   simpa [hp] using inv_lt_one_of_one_lt₀ p.prime_one_lt
@@ -487,8 +474,8 @@ instance : Inhabited Band :=
 instance : SetLike Band ℝ where
   coe I := Set.Ico I.lo I.hi
   coe_injective := fun I J h => by
-    let ⟨h1, h2⟩ := Set.Ico_eq_Ico_iff I.lt h
-    exact Band.ext h1 h2
+    exact (Set.Ico_eq_Ico_iff I.lt h).elim fun h1 h2 =>
+      Band.ext h1 h2
 instance : PartialOrder Band :=
   PartialOrder.lift.infer1 SetLike.coe_injective
 variable {I : Band} {r}
@@ -518,16 +505,13 @@ theorem _root_.Band.width_pos : 0 < I.width :=
   sub_pos.mpr (I.pos.one_div_lt_one_div_of_lt I.lt)
 def _root_.Band.scale : Band :=
   ⟨c₁ * I.lo, _, mul_pos hc I.pos, I.lt.mul_lt_mul_of_pos_left hc⟩
-theorem _root_.Band.lo_scale : (I.scale c₁ hc).lo = c₁ * I.lo :=
-  rfl
-theorem _root_.Band.hi_scale : (I.scale c₁ hc).hi = c₁ * I.hi :=
-  rfl
-attribute [simp] FinPlace.norm_embedding Band.exp_len Band.lo_scale Band.hi_scale
+attribute [simps] Band.scale
+attribute [simp] FinPlace.norm_embedding Band.exp_len
 theorem _root_.Band.mem_scale : r ∈ I.scale c₁ hc ↔ r / c₁ ∈ I := by
   simp [Band.mem_iff, hc.le_div_iff₀', hc.div_lt_iff₀']
 theorem _root_.Band.mul_mem_scale : c₁ * r ∈ I.scale c₁ hc ↔ r ∈ I := by grind [Band.mem_scale]
 theorem _root_.Band.len_scale : (I.scale c₁ hc).len = I.len := by
-  grind [Band.len, Band.hi_scale, Band.lo_scale]
+  grind [Band.len, Band.scale_hi, Band.scale_lo]
 theorem _root_.Band.width_scale : (I.scale c₁ hc).width = I.width / c₁ := by
   simp [Band.width, div_eq_mul_inv, sub_mul]
 theorem _root_.Band.scale_one : I.scale 1 zero_lt_one = I := by ext <;> simp
@@ -663,10 +647,8 @@ end
 variable (hx : p.VExact x a) {x₁ : p.PadicAlgCl}
 def _root_.Nat.VExact.bound_iff : p.VBound x b ↔ b ≤ a := by
   rw [Nat.VBound, hx, Real.rpow_le_rpow_left_iff Nat.prime_one_lt.infer1, neg_le_neg_iff]
-include hx in
 def _root_.Nat.VExact.unique (hx' : p.VExact x b) :=
   le_antisymm (hx'.bound_iff.mp hx.bound) <| hx.bound_iff.mp hx'.bound
-include hx in
 def _root_.Nat.VExact.norm_lt (hy : p.VBound y b) (h : a < b) :=
   hx ▸ lt_of_le_of_lt hy ((Real.rpow_lt_rpow_left_iff Nat.prime_one_lt.infer1).mpr h.neg_lt_neg)
 theorem _root_.Nat.VExact.add_of_lt [IsUltrametricDist K] :
@@ -685,8 +667,7 @@ def _root_.Nat.VExact.mul (hy : p.VExact y b) : p.VExact (x * y) (a + b) := by
 def _root_.Nat.VExact.inv : Nat.VExact p x⁻¹ (-a) := by
   rw [Nat.VExact, norm_inv, hx, ← Real.rpow_neg NumberTheory.prime_pos.infer1.le]
 theorem _root_.Nat.VExact.cancel_left :
-    p.VExact x a → p.VBound (x * y) (a + b) → p.VBound y b := by
-  intro hx h
+    p.VExact x a → p.VBound (x * y) (a + b) → p.VBound y b := @fun hx h => by
   simpa [div_eq_mul_inv.infer2.symm, hx.ne.mul_div_cancel_left₀] using h.mul hx.inv.bound
 def _root_.Nat.VExact.pow (n : ℕ) : p.VExact (x ^ n) (n * a) := by
   induction n
@@ -981,8 +962,8 @@ def _root_.Real.Radial.of_le : Measurable g → (∀ r, 0 < r → q ≤ g r) →
     constructor
     assumption
     assumption
-    let ⟨M, h⟩ := hf.bdd
-    exact .intro _ fun r hr => Trans.trans (hu r hr) (h r hr)
+    exact hf.bdd.elim fun M h =>
+      .intro _ fun r hr => Trans.trans (hu r hr) (h r hr)
     filter_upwards [hf.near, self_mem_nhdsWithin] with r he hr
     grind
 lemma _root_.Function.Window.of_le :
@@ -1008,17 +989,13 @@ lemma _root_.Function.Window.map₂ (hf : f.Window q) (hg : Function.Window t g)
           use hf.toRadial.map₂ hg.toRadial hm h
           filter_upwards [hf.far, hg.far]
           simp_all
-include hf in
 def _root_.Real.Radial.sup₂ :=
   hf.map₂ hg (measurable_fst.max measurable_snd) max_le_max
 variable (hg : q.Radial g)
-include hf in
 def _root_.Real.Radial.sup :=
   max_self q ▸ hf.sup₂ hg
-include hf in
 def _root_.Real.Radial.inf₂ (hg : Real.Radial t g) :=
   hf.map₂ hg (measurable_fst.min measurable_snd) min_le_min
-include hf in
 def _root_.Real.Radial.inf :=
   min_self q ▸ hf.inf₂ hg
 lemma _root_.Function.Window.sup :
@@ -1234,14 +1211,13 @@ structure _root_.Layout (S X : Type) where
   equivalence s : Equivalence <| rel s
   separate : ∀ {x y}, (∀ s, rel s x y) → x = y
   glue : ∀ (_ : X) (f : S → X), ∃ x, ∀ s, rel s x <| f s
-variable {S Y X I K : Type}
+variable {S Y X I K : Type} (L₁ : Layout ..)
 @[ext]
 theorem _root_.Layout.ext {L M : Layout S X} : (∀ s x y, L.rel s x y ↔ M.rel s x y) → L = M :=
     fun h => by
   have : L.rel = M.rel := by grind
   cases L
   simp_all
-variable (L₁ : Layout ..)
 @[simp, refl]
 theorem _root_.Layout.refl (s : S) (x : X) : L₁.rel s x x :=
   L₁.equivalence.infer1.refl x
@@ -1257,8 +1233,6 @@ def _root_.Layout.atom X : Layout S X
   equivalence _ := ⟨fun _ _ => rfl, fun h e => (h e).symm, fun h k e => (h e).trans (k e)⟩
   separate h := h s rfl
   glue _ f := ⟨f s, by rintro _ rfl; rfl⟩
-theorem _root_.Layout.rel_atom t x y : (Layout.atom s X).rel t x y ↔ t = s → x = y :=
-  Iff.rfl
 def _root_.Layout.subsingle S : Layout S Unit :=
   ⟨True, fun _ => ⟨by simp, id, by simp⟩, fun _ => Subsingleton.elim .., by simp⟩
 def _root_.Layout.prod (M : Layout S Y) : Layout S <| X × Y
@@ -1307,17 +1281,6 @@ abbrev _root_.Layout.triple t u X :=
 abbrev _root_.Function.layoutShared (f : I → S) X :=
   Layout.pi fun i => Layout.atom (f i) X
 variable (L : Layout S X) (M : Layout S Y)
-theorem _root_.Layout.rel_prod s a b :
-    (L.prod M).rel s a b ↔ L.rel s a.1 b.1 ∧ M.rel s a.2 b.2 :=
-  Iff.rfl
-theorem _root_.Layout.rel_pi Ls (s : S) (a : ∀ i, A i) b :
-    (Layout.pi Ls).rel s a b ↔ ∀ i, (Ls i).rel s (a i) <| b i :=
-  Iff.rfl
-theorem _root_.Layout.rel_comap e s (a : Y) b : (L.comap e).rel s a b ↔ L.rel s (e a) (e b) :=
-  Iff.rfl
-theorem _root_.Layout.rel_map f (t : Y) x y :
-    (L.map f).rel t x y ↔ ∀ s, f s = t → L.rel s x y :=
-  Iff.rfl
 def _root_.Layout.supp :=
   {s | ∃ x y, ¬L.rel s x y}
 def _root_.Layout.rel_of_notMem {s} (h : s ∉ L.supp) x y :=
@@ -1492,8 +1455,9 @@ section
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {S S' X X₁} {A : TyOn X} (L : Layout S X₁) (M : Layout S X)
   {N : Layout S S'} (D : ∀ i, Layout S <| A i) (f₁ : S → S') (s₁ : S)
-attribute [simp] Band.mul_mem_scale Band.len_scale Band.width_scale Band.scale_one Layout.rel_atom
-  Layout.rel_prod Layout.rel_pi Layout.rel_comap Layout.rel_map Tensor.tmul_apply Tensor.tpi_apply
+attribute [simp] Band.mul_mem_scale Band.len_scale Band.width_scale Band.scale_one
+  Tensor.tmul_apply Tensor.tpi_apply
+attribute [simps] Layout.atom Layout.prod Layout.pi Layout.comap Layout.map
 theorem _root_.Layout.supp_atom X : (Layout.atom s₁ X).supp ⊆ { s₁ } := by
   rintro t ⟨⟩
   simp_all
@@ -1613,8 +1577,8 @@ def _root_.Layout.legEquivOn B : L.supp ⊆ B → X₁ ≃ ∀ s : B, L.Leg s :=
   Equiv.ofBijective (fun x s => L.coord ..) <|
     by
     constructor
-    intro x y e
-    exact L.separate fun s => by_contra fun h => (h ((L.coord_eq_iff ..)
+    exact @fun x y e =>
+      L.separate fun s => by_contra fun h => (h ((L.coord_eq_iff ..)
         (e.congrFun ⟨s, hB ⟨x, y, h⟩⟩)))
     intro f
     let g s := if hs : _ then f ⟨s, hs⟩ else Classical.arbitrary.infer1
@@ -1622,10 +1586,9 @@ def _root_.Layout.legEquivOn B : L.supp ⊆ B → X₁ ≃ ∀ s : B, L.Leg s :=
     use x, funext fun s => by simpa [g] using e.congrFun s.val
 variable {Z K} {L₁ : Layout S X} {N₁ : Layout S Z} {T T' : X → K} {f V}
 section
-variable [CommMonoid K]
+variable [CommMonoid K] {s}
 theorem _root_.Layout.pure_const (L : Layout S X) (c : K) : L.Pure fun _ => c :=
     ⟨∅, c, 1, fun _ _ _ _ => rfl, by simp⟩
-variable {s}
 theorem _root_.Layout.At.pure : L₁.At s T → L₁.Pure T := fun _ => .intro { s }
     <| .intro 1 ⟨fun i x => if i
     = s then T x else 1, by grind [Layout.At]⟩
@@ -1735,12 +1698,11 @@ end
 section
 variable [Finite X]
 theorem _root_.Layout.Res.trans [Finite S'] :
-    L₁.Res T N f → N.Res f N₁ V → L₁.Res T N₁ V := by
-  intro h k
+    L₁.Res T N f → N.Res f N₁ V → L₁.Res T N₁ V := @fun h k => by
   rw [Layout.res_iff] at h k ⊢
   let ⟨Y, hf, e⟩ := h
-  let ⟨g, hg, e'⟩ := k
-  refine ⟨_, hf.chain hg, fun z => ?_⟩
+  refine k.elim fun g ⟨hg, e'⟩ =>
+    ⟨_, hf.chain hg, fun z => ?_⟩
   simp [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   apply Finset.sum_comm
 theorem _root_.Function.res_pull_mul T {f} {g : S' → K} (hf : N.Local L₁ f) (hg : N.Pure g) :
@@ -1807,7 +1769,7 @@ structure _root_.ExtendedRiemannHypothesis.ColdPrice K [Field K] extends
     Finset.flatWidth.Price (ExtendedRiemannHypothesis.trivAV K) where
   hom {X} [Finite X] (L : Layout Plane X) T {a} :
     0 < a → val (L.map (a • ·)) T = Real.scaleBot a (val L T)
-variable {S K X Y x} [Field K] {v : AbsoluteValue K ℝ}
+variable {S K X Y x} [Field K] {v : AbsoluteValue K ℝ} (P : v.FlexPrice S)
 lemma _root_.Not.trivAV_eq_one : x ≠ 0 → ExtendedRiemannHypothesis.trivAV K x = 1 := fun hx =>
   hx.ite_eq_right
 lemma _root_.ExtendedRiemannHypothesis.trivAV_le_one x :
@@ -1821,7 +1783,6 @@ lemma _root_.ExtendedRiemannHypothesis.trivAV_ultra K [Field K] :
       exact
         Trans.trans ExtendedRiemannHypothesis.trivAV_le_one.infer1
           (hx.trivAV_eq_one.symm.le.trans (by simp))
-variable (P : v.FlexPrice S)
 section
 variable [Finite X]
 section
@@ -1929,8 +1890,8 @@ lemma _root_.AbsoluteValue.FlexPrice.val_tpow [Finite X] (L : Layout S X) T n :
 variable {T : X → K}
 lemma _root_.Ne.tmul_ne_zero {U : Y → K} (hT : T ≠ 0) (hU : U ≠ 0) : T.tensorTmul U ≠ 0 := by
   let ⟨x, hx⟩ := Function.ne_iff.mp hT
-  let ⟨y, hy⟩ := Function.ne_iff.mp hU
-  exact Function.ne_iff.mpr ⟨(x, y), by simp_all⟩
+  exact (Function.ne_iff.mp hU).elim fun y hy =>
+    Function.ne_iff.mpr ⟨(x, y), by simp_all⟩
 lemma _root_.Not.tpow_ne_zero (hT : T ≠ 0) n : Nat.tpow T n ≠ 0 :=
     (Function.ne_iff.mp hT).elim fun x hx => Function.ne_iff.mpr ⟨x, by simp_all⟩
 lemma _root_.AbsoluteValue.FlexPrice.real_tmul [Finite X] [Finite Y] (L : Layout S X)
@@ -1986,7 +1947,7 @@ lemma _root_.Function.Price.archEu_tpi [Fintype Y] {A : TyOn Y} [Finite.Each A]
 variable [NumberField K]
 def _root_.Function.priceArch (T : Y → K) :=
   ∑ v, (Place.inf v).weight * Real.log (v.archEu T)
-open BigOperators in
+open BigOperators
 lemma _root_.Function.Price.expect_mk (f : FnR <| NumberField.InfinitePlace K) :
     𝔼 σ, f (.mk σ) = ∑ v, (Place.inf v).weight * f v := by
   rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
@@ -2116,11 +2077,8 @@ def _root_.ExtendedRiemannHypothesis.View.join
       V i |>.trans (h i) <| k i,
     (Set.finite_iUnion (V · |>.fin)).subset
       (fun s ⟨x, y, h⟩ => by
-        let ⟨i, hi⟩ := Classical.not_forall.mp h
-        exact Set.mem_iUnion.mpr ⟨i, x, y, hi⟩)⟩
-theorem _root_.ExtendedRiemannHypothesis.View.rel_join (V : I → _) (s : S) (x : X) y :
-    (ExtendedRiemannHypothesis.View.join V).rel s x y ↔ ∀ i, V i |>.rel s x y :=
-  Iff.rfl
+        exact (Classical.not_forall.mp h).elim fun i hi =>
+          Set.mem_iUnion.mpr ⟨i, x, y, hi⟩)⟩
 def _root_.Function.viewSignal {s : Set S} :
     s.Finite → (X → A) → ExtendedRiemannHypothesis.View S X := fun h f =>
   ⟨fun t x y => t ∈ s → f x = f y, fun _ =>
@@ -2131,29 +2089,17 @@ def _root_.ExtendedRiemannHypothesis.View.copy :=
   f₁.viewSignal (Set.finite_singleton s)
 def _root_.Function.viewCopies (s : Finset S) (f : X → A) :=
   f.viewSignal s.finite_toSet
-theorem _root_.ExtendedRiemannHypothesis.View.rel_copy t x y :
-    (ExtendedRiemannHypothesis.View.copy s f₁).rel t x y ↔ t = s → f₁ x = f₁ y :=
-  Iff.rfl
-theorem _root_.ExtendedRiemannHypothesis.View.rel_copies s (f : X → A) (t : S) x y :
-    (f.viewCopies s).rel t x y ↔ t ∈ s → f x = f y :=
-  Iff.rfl
 def _root_.ExtendedRiemannHypothesis.View.comap : ExtendedRiemannHypothesis.View S Y :=
   ⟨fun s x y => V.rel s (f x) (f y), fun _ => .mk (by simp) V.symm V.trans,
     V.fin.subset fun _ ⟨_, _, h⟩ => ⟨_, _, h⟩⟩
-theorem _root_.ExtendedRiemannHypothesis.View.rel_comap s x y :
-    (V.comap f).rel s x y ↔ V.rel s (f x) (f y) :=
-  Iff.rfl
 def _root_.ExtendedRiemannHypothesis.View.map : ExtendedRiemannHypothesis.View Y X :=
   ⟨fun t x y => ∀ s, f₂ s = t → V.rel s x y, fun _ =>
     .mk (by simp) (fun h s e => V.symm (h s e)) fun h k s e => V.trans (h s e) (k s e),
     (V.fin.image f₂).subset
       (fun t ⟨x, y, h⟩ => by
         simp at h
-        let ⟨s, e, n⟩ := h
-        exact ⟨s, ⟨x, y, n⟩, e⟩)⟩
-theorem _root_.ExtendedRiemannHypothesis.View.rel_map t x y :
-    (V.map f₂).rel t x y ↔ ∀ s, f₂ s = t → V.rel s x y :=
-  Iff.rfl
+        exact h.elim fun s ⟨e, n⟩ =>
+          ⟨s, ⟨x, y, n⟩, e⟩)⟩
 def _root_.ExtendedRiemannHypothesis.View.prod (W : ExtendedRiemannHypothesis.View S Y) :=
   V.comap Prod.fst ⊔ W.comap Prod.snd
 def _root_.ExtendedRiemannHypothesis.View.Pure {K : Type} [CommMonoid K] (T : X → K) :=
@@ -2161,17 +2107,15 @@ def _root_.ExtendedRiemannHypothesis.View.Pure {K : Type} [CommMonoid K] (T : X 
 variable [Finite X]
 def _root_.Layout.view : Layout S X → ExtendedRiemannHypothesis.View S X := fun L =>
   .mk L.rel L.equivalence L.finite_supp
-theorem _root_.Layout.rel_view (L : Layout ..) (s : S) (x : X) y :
-    L.view.rel s x y ↔ L.rel s x y :=
-  Iff.rfl
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {S S' X A} {V : ExtendedRiemannHypothesis.View S X} (s : S) {f : X → A}
 attribute [simp] Function.Price.archEu_neg ExtendedRiemannHypothesis.View.rel_bot
-  ExtendedRiemannHypothesis.View.rel_sup ExtendedRiemannHypothesis.View.rel_join
-  ExtendedRiemannHypothesis.View.rel_copy ExtendedRiemannHypothesis.View.rel_copies
-  ExtendedRiemannHypothesis.View.rel_comap ExtendedRiemannHypothesis.View.rel_map Layout.rel_view
+  ExtendedRiemannHypothesis.View.rel_sup
+attribute [simps] ExtendedRiemannHypothesis.View.join ExtendedRiemannHypothesis.View.comap
+  ExtendedRiemannHypothesis.View.map Layout.view
+attribute [simps!] ExtendedRiemannHypothesis.View.copy Function.viewCopies
 theorem _root_.ExtendedRiemannHypothesis.View.rel_finset_sup (t : Finset S')
     (V : S' → ExtendedRiemannHypothesis.View ..) (s : S) (x : X) y :
     (t.sup V).rel s x y ↔ ∀ j ∈ t, (V j).rel s x y := by
@@ -2182,7 +2126,7 @@ theorem _root_.ExtendedRiemannHypothesis.View.has_const : V.Has s fun _ => a :=
 variable {V s}
 theorem _root_.ExtendedRiemannHypothesis.View.Has.copy_le :
     V.Has s f → ExtendedRiemannHypothesis.View.copy s f ≤ V := fun h _ _ _ a e => h (by grind)
-variable (V s f)
+variable (V s f) (p : S → S')
 theorem _root_.ExtendedRiemannHypothesis.View.copies_empty : f.viewCopies (∅ : Finset S) = ⊥ :=
   by ext; simp
 theorem _root_.ExtendedRiemannHypothesis.View.copies_singleton :
@@ -2194,14 +2138,13 @@ theorem _root_.ExtendedRiemannHypothesis.View.copy_const :
 theorem _root_.ExtendedRiemannHypothesis.View.map_id : V.map id = V := by
   ext
   simp
-variable (p : S → S')
 theorem _root_.ExtendedRiemannHypothesis.View.map_bot :
     (⊥ : ExtendedRiemannHypothesis.View S X).map p = ⊥ := by ext; simp
 theorem _root_.ExtendedRiemannHypothesis.View.map_copy :
     (ExtendedRiemannHypothesis.View.copy s f).map p =
       ExtendedRiemannHypothesis.View.copy (p s) f := by
   ext
-  grind [ExtendedRiemannHypothesis.View.rel_map, ExtendedRiemannHypothesis.View.rel_copy]
+  grind [ExtendedRiemannHypothesis.View.map_rel, ExtendedRiemannHypothesis.View.copy_rel]
 end
 section
 variable {S X}
@@ -2462,8 +2405,8 @@ instance : NoZeroDivisors (TensorPrice.Obj K S) where
     have := TensorPrice.Raw.obj_zero.mp h
     by_contra! g
     let ⟨i, hi⟩ := TensorPrice.Raw.exists_ne g.1
-    let ⟨j, hj⟩ := TensorPrice.Raw.exists_ne g.2
-    exact hi.mul_ne_zero hj (this.congrFun (i, j))
+    exact (TensorPrice.Raw.exists_ne g.2).elim fun j hj =>
+      hi.mul_ne_zero hj (this.congrFun (i, j))
 lemma _root_.TensorPrice.Obj.map_eq_zero : f.objMap x = 0 ↔ x = 0 := by
   induction x using TensorPrice.Obj.induct
   simp [← TensorPrice.Raw.map_obj, TensorPrice.Raw.obj_zero]
@@ -2517,8 +2460,8 @@ lemma _root_.TensorPrice.Obj.Res.mul (h : x.Res y) (g : a₁.Res b₁) : (x * a�
 lemma _root_.TensorPrice.Obj.Res.ne : x.Res y → y ≠ 0 → x ≠ 0 := by
   rintro h hy rfl
   induction y using TensorPrice.Obj.induct
-  let ⟨_, _, e⟩ := h
-  exact hy (TensorPrice.Raw.obj_zero.mpr (funext (by simp_all)))
+  exact h.elim fun _ ⟨_, e⟩ =>
+    hy (TensorPrice.Raw.obj_zero.mpr (funext (by simp_all)))
 lemma _root_.Ne.resPure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := fun hx h => by
   induction x using TensorPrice.Obj.induct
   rename_i s
@@ -2531,8 +2474,8 @@ include h
 lemma _root_.TensorPrice.Obj.Res.map (f : S → S') : (f.objMap x).Res (f.objMap y) := by
   induction x using TensorPrice.Obj.induct
   induction y using TensorPrice.Obj.induct
-  let ⟨g, hg, e⟩ := h
-  exact ⟨g, by simpa using hg.map f, e⟩
+  exact h.elim fun g ⟨hg, e⟩ =>
+    ⟨g, by simpa using hg.map f, e⟩
 lemma _root_.TensorPrice.Obj.Res.pow n : (x ^ n).Res (y ^ n) := by
   induction n
   rfl

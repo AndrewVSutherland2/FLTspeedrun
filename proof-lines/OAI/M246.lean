@@ -627,8 +627,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     (Function.Price.Tower.grows_project.pf fun _ =>
         ExtendedRiemannHypothesis.Envelope.localProductFormula_of_height
           (Function.Price.Height.exists_of_heightObstruction
-            ((by
-                intro cube K _ _
+            ((@fun cube K _ _ => by
                 let ⟨H, metric, hom, square⟩ := cube K
                 use H, metric, hom
                 intro _
@@ -678,8 +677,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
                             fun p hp a b =>
                               Trans.trans (TensorPrice.Price.d_width ..) hp.le_of_eq).diff
                         opn)
-                      (by
-                        intro _ h
+                      (@fun _ h => by
                         simp [TensorHeight.ruler]
                         exact h.1)
                       (fun h => h.2 pin)
@@ -714,8 +712,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
                   grind
                   refine
                     gap.not_ge <| TensorPrice.Price.pay_tx.infer1 <| TensorPrice.Menu.Finance.tx ?_
-                  intro B _ _ f
-                  refine TensorPrice.Menu.Finance.credit (f.menuMap C) fun a => ?_
+                  refine @fun B _ _ f =>
+                    TensorPrice.Menu.Finance.credit (f.menuMap C) fun a => ?_
                   let ⟨n, hn⟩ := exists_nat_gt (w.C - a)
                   obtain ⟨d, nd, h⟩ := supply n
                   let F := Sum.map f (id : d.X → d.X)
@@ -790,12 +788,12 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
                   rename_i j _ hj ih
                   simp only [hj.prod_insert, hj.sum_insert]
                   exact (tiles j).mul ih
-                  let r := d.scaffold.map F
-                  have : this.PowerBound r.obj (w.C * d.J : ℕ) ..
+
+                  have : this.PowerBound (d.scaffold.map F).obj (w.C * d.J : ℕ) ..
                   have ind := d.indicator
                   have sp := h.sparse
-                  have : d.scaffold.val.IntegralEntries
-                  exact fun _ => by grind [isIntegral_zero, isIntegral_one]
+                  have : d.scaffold.val.IntegralEntries :=
+                    fun _ => by grind [isIntegral_zero, isIntegral_one]
                   apply this.of_fits
                   rintro (w | σ)
                   exact fun x =>
@@ -1090,8 +1088,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
   constructor
   exact C₀.good s
   exact fun {v t} => b.infer2 |>.good
-  intro v t s X _ L T hT
-  exact b.infer2 |>.upper s L hT |>.trans (eq L hT).ge
+  exact @fun v t s X _ L T hT =>
+    b.infer2 |>.upper s L hT |>.trans (eq L hT).ge
   intro X _ L T hT g hg
   rw [Cone.PriceAt.scale_real, eq _ hT, eq _ hT]
   rcases eq_or_ne T 0 with rfl | hn

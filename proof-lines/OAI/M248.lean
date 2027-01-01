@@ -271,8 +271,8 @@ theorem _root_.PrimeEstimate.disk_free (hR : 0 < r) (hL : 0 < x)
         have : ‖w - s‖ < r / 2
         rw [dist_eq_norm_sub.infer2.symm]
         linarith [Metric.mem_ball.mp hw, dist_triangle w z s]
-        have : Set.MapsTo (· + s) (r.ball 0) (r.ball s)
-        exact fun _ => by simpa
+        have : Set.MapsTo (· + s) (r.ball 0) (r.ball s) :=
+          fun _ => by simpa
         have :=
           Complex.borelCaratheodory_zero hL (by fun_prop) (fun u hu => hre.infer1 <| this hu) hR
             (mem_ball_zero_iff.mpr (by linarith)) (by simpa)

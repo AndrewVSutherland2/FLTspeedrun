@@ -9,8 +9,7 @@ def _root_.Filter.germIdeal : Ideal (∀ i, X i)
     where
   carrier := {x | ∀ᶠ i in u, x i = 0}
   zero_mem' := Filter.Eventually.of_forall fun _ => rfl
-  add_mem' := by
-    intro x y hx hy
+  add_mem' := @fun x y hx hy => by
     exact hx.and hy |>.mono <| by simp_all
   smul_mem' := fun c x hx => hx.mono (by simp_all)
 def _root_.Filter.GermRing :=
@@ -247,14 +246,13 @@ lemma _root_.Jets.Build.tracks_of_pull {f : ∀ i, X i →+ _}
 lemma _root_.Jets.Build.tracks_finset_sup {D} (s : Finset D)
     {F : D → b.Strip → L.BProbe I X} : (∀ d, Jets.Build.Tracks <| F d) →
         Jets.Build.Tracks fun g => s.sup fun xc => F xc g :=
-  by
-  intro h
+  @fun h => by
   classical
   induction s using Finset.induction_on
   use fun hc => hc.nonneg.ceil_bot, fun _ => sup_idem.infer1.symm, fun _ _ =>
     Ultrafilter.Series.BProbe.cool_bot.infer1
-  intro _ _ _ _ _ _ _ _ _
-  exact Real.interp_refl.infer2
+  exact @fun _ _ _ _ _ _ _ _ _ =>
+    Real.interp_refl.infer2
   rename_i d _ _ ih
   simp
   constructor
@@ -310,7 +308,6 @@ lemma _root_.LT.lt.tracks_win (ha : 0 < a₁) {F : b₁.Strip → _}
       Z.interp_view (c := J.cutFull) (ha.radial_strip f) (ha.radial_strip g)
         (ha.radial_strip k) hc.1 (fun _ hr => hc.2.infer1 (hr.div_pos ha))
         (Filter.Eventually.of_forall fun _ => Cone.Env.typed_atom)
-include P in
 def _root_.FinPlace.ScaledModel.Project.pull_push J g :=
   LE.le.pull_push_of_kernel q P.surj (Z.tap_le_win_zero (P.pos.radial_strip g))
     (P.kills J g)

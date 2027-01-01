@@ -342,7 +342,7 @@ theorem _root_.WindowPrice.System.C_scale_nonneg (ha : 0 ≤ κ) (x : A.Test K) 
       by simp, Cone.Env.Test.read_zero]
   exact P.C_scale h x
 include hκ
-open Topology in
+open Topology
 theorem _root_.WindowPrice.System.recession {x y z : A.Test K} (h : x.Mix 1 1 y z) :
     (P.W v κ).cost z ≤ (P.W v κ).cost x + P.C.cost y := by
   obtain ⟨m, hm⟩ :
@@ -474,11 +474,10 @@ lemma _root_.LE.le.windowPriceFresh (h : T ≤ I) {P Q : Cone.Sector.Probe L I _
                           (Filter.Eventually.sees_comap hfst this.2).2).2).congr
                   (.of_forall fun _ => funext fun _ => by simp [g])
 end
-variable [Field K] [NumberField K] {A : Cone.Env D} {J' T : Cone.Sector} (a : A.Tap K)
-  (s : J'.Bisect a.cut.J T) (hi)
+variable [Field K] [NumberField K] {A : Cone.Env D} {J' T : Cone.Sector} (a : A.Tap K) (s :
+  J'.Bisect a.cut.J T) (hi) (t : A.Test K)
 def _root_.Cone.Env.Tap.Literal :=
   a.m ≠ 0 ∧ a.cut.J = a.cut.I
-variable (t : A.Test K)
 def _root_.Cone.Env.Test.Literal :=
   ∀ a h, (.tap a, h) ∈ t → a.Literal
 def _root_.Cone.Env.Tap.grow : Cone.Env.Tap K (A.prod (T.atom (a.m.ModO K))) :=

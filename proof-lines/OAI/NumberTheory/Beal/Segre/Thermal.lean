@@ -479,8 +479,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {M : Segre.Mesh} [B
           replace hd := hd.ge
           unfold Function.segreCount Nat.segreLoss at hd
           induction d generalizing k
-          simp
-          exact D.prod_mem fun i _ => D.pow_mem (hx i) _
+          simpa using D.prod_mem fun i _ => D.pow_mem (hx i) _
           rename_i d ih
           let w (z : ℕ) := 3 ^ (2 * n + 1 - z)
           let pen (u : Bool × n.Fin → ℕ) := ∑ b, ∑ i, w (u (b, i))

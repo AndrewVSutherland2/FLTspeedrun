@@ -90,8 +90,7 @@ theorem _root_.Map.Rule.step : G.Step p Q f := by
   let k := this / d
   use ⟨k, hd.div_lt_iff_lt_mul.mpr (by omega)⟩, (Separator.hit_iff ..) ⟨by omega, ?_⟩
   have : k * d ≤ this := Nat.div_mul_le_self.infer2
-  have := hd.div_lt_iff_lt_mul.mp k.lt_succ_self
-  grind
+  grind [hd.div_lt_iff_lt_mul.mp k.lt_succ_self]
   rcases h i with ⟨no, _⟩ | ⟨l, ok, e⟩
   exact no k ⟨first, hj, gt⟩
   have := ok.1
@@ -324,8 +323,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) Q b {a K} :
   refine and_congr_right fun hv => and_congr_right fun hd => ?_
   simp only [hd, Function.separatorBelow.eq_def.infer2.symm, Separator.hit_iff, funext_iff.symm]
   refine and_congr_right fun ht => ?_
-  have e (x y : ℕ) c [Decidable c] : x < (if c then y else 0) ↔ c ∧ x < y
-  grind
+  have e (x y : ℕ) c [Decidable c] : x < (if c then y else 0) ↔ c ∧ x < y := by grind
   simp only [ht.congrFun, Map.Rule, Map.separatorOk, Nat.roundHeader.loadOf, hv, hd, mul_ite,
     MulZeroClass.mul_zero, e]
   rfl
@@ -486,8 +484,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) Q b {a K} :
   have auxLemma (x : FnN ℕ) F (h : ∀ i < 4096 * b, x i + 4096 * x (i + 1) ≤ 4096 * x i + F) :
     2 ^ b * (x (4096 * b) - F) ≤ x 0
   let := (x · - F)
-  have hy i (hi : i < 4096 * b) : this i + 4096 * this (i + 1) ≤ 4096 * this i
-  grind
+  have hy i (hi : i < 4096 * b) : this i + 4096 * this (i + 1) ≤ 4096 * this i := by grind
   have iter j i (hij : j + i ≤ 4096 * b) : i * this (j + i) + 4096 * this (j + i) ≤ 4096 * this j
   induction i
   simp
@@ -553,8 +550,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) Q b {a K} :
   exact this.part
   exact this.leader
   intro i
-  rw [← vc]
-  exact le_trans Nat.le_add_left.infer2 <| reach _ le_rfl i
+  simpa only [← vc] using le_trans Nat.le_add_left.infer2 <| reach _ le_rfl i
   intro k hk
   let := Nat.card V + K * k
   let x t := Q * G.cross (p t)

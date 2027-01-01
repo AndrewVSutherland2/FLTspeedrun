@@ -1,7 +1,7 @@
 -- Adapted from the FLTspeedrun source-token proof for Lean 4.38 and the Lines rules.
 import FLT.Terms
 noncomputable section
-variable (I₁ : Type)
+variable (I₁ : Type) {E' : Type}
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
 /-!# Geometry interface for finite wire metrics
@@ -75,7 +75,6 @@ structure _root_.WireGeometry.Family where
                     d'.wireGeometryBetween (Option.some a) (Option.some b) Option.none t
   laws : ∀ {I} [Fintype I] [Nonempty I] {d : WireGeometry.Distance I}, good d → d.WireLaws
 end
-variable {E' : Type}
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
 open unitInterval
@@ -123,7 +122,7 @@ theorem _root_.CAT.cross_le : CAT.cross a b c d ≤ Dist.dist a b * Dist.dist c 
   have := dist_pos.mpr hcd
   let t : I :=
     ⟨Dist.dist a b / (Dist.dist a b + Dist.dist c d),
-      unitInterval.div_mem ha.le (by positivity) (by linarith)⟩
+      unitInterval.div_mem ha.le (add_nonneg ha.le this.le) (le_add_of_nonneg_right this.le)⟩
   have :
     0 ≤
       (1 - t.val) ^ 2 * Dist.dist a b ^ 2 + t.val ^ 2 * Dist.dist c d ^ 2 -
@@ -147,7 +146,7 @@ def _root_.Nat.cubeGrid [Fintype I₁] (n : ℕ) : Finset <| FnN I₁ :=
   Fintype.piFinset n.range
 def _root_.Nat.cubeBox ι [Fintype ι] n :=
   Nat.cubeGrid ι (n + 1)
-variable (i : E') {I₁}
+variable (i : E') {I₁} (v : E' → Schanuel.Cube.Vec)
 def _root_.Nat.cubeStep : I₁ → ℕ → FnN I₁ := fun i k j => if j = i then k else 0
 @[simp]
 lemma _root_.Schanuel.Cube.step_self k : Nat.cubeStep i k i = k :=
@@ -247,7 +246,7 @@ lemma _root_.Schanuel.Cube.L_div_N : r.cubeL b / r.cubeN b = r.h := by
 lemma _root_.Schanuel.Cube.cell_div_N : b.n / r.cubeN b = r.h ^ 2 := by
   simp [Schanuel.Cube.Batch.cubeN, div_mul_eq_div_div_swap, b.pos_real.ne'.div_self, r.inv_side]
 def _root_.Nat.batchOf : ℕ → Schanuel.Cube.Batch := fun k =>
-  ⟨2 ^ (k + 1), by simp, by grind⟩
+  ⟨2 ^ (k + 1), ⟨k + 1, rfl⟩, by grind⟩
 abbrev _root_.Nat.BP E' [Fintype E'] m :=
   ↥(Nat.cubeBox E' m)
 def _root_.Schanuel.Cube.boxZero : m.BP E' :=
@@ -400,12 +399,11 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   unfold Function.frameReach at *
   nlinarith
   apply
-    le_trans _ (D.tol.mul_le_mul (pow_le_pow_left₀ (by positivity) this 2) (by positivity) ht.le)
+    le_trans _ (D.tol.mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) this 2) (sq_nonneg _) ht.le)
   unfold a Function.trend
   rw [dist_eq_norm, norm_sub_sq_real, real_inner_smul_right, ←
     abs_of_nonneg <| show 0 ≤ r.h * ‖u‖ ^ 2 by positivity]
-  have := r.n_mul_h
-  grind
+  grind [r.n_mul_h]
   have nn := D.m_pos.grid_nonempty (E' := ι)
   have m i j : |𝔼 x ∈ D.m.cubeGrid ι, D.progress i j x - 2 * ⟪v i, v j⟫| ≤ 4 * v.frameErr j t
   let f x := D.pot j x - v.trend r b j x
@@ -470,8 +468,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
         x ∈ Nat.cubeGrid.infer3 →
           D.loss .. ^ 2 + D.progress i i x ≤ (‖v i‖ + t) ^ 2 + Function.frameReach .. ^ 2)
   rw [expect_add_distrib] at this
-  have := m i i
-  grind [abs_le, real_inner_self_eq_norm_sq]
+  grind [abs_le, real_inner_self_eq_norm_sq, m i i]
   simp [Function.Frame.bill, expect_add_distrib, expect_sum_comm, Function.billBound]
   refine add_le_add (sum_le_sum fun i _ => avg i) (sum_le_sum fun i _ => sum_le_sum fun j _ => ?_)
   let d := Dist.dist (v i) (v j)
@@ -755,7 +752,7 @@ theorem _root_.SpectralBooks.ShiftedCrossingCost.innerProductSpace [NormedSpace 
   let g := fderiv ℝ (‖·‖) y
   let S := t ^ 2 + u ^ 2
   let gain (v : E →L[ℝ] ℝ) z := 2 * (t * f z + u * v z) - ‖z‖ ^ 2
-  have hg' := by simpa using hg.hasFDerivAt_norm_smul_neg <| show -1 < 0 by norm_num
+  have hg' := by simpa using hg.hasFDerivAt_norm_smul_neg neg_one_lt_zero
   have bound {a} {v : E →L[ℝ] ℝ} (h : HasFDerivAt.infer1 v a) z := by
     simpa using
       Trans.trans le_abs_self.infer1
@@ -1117,7 +1114,9 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
   simp at hA hB
   simpa [*] using hN _ hu _ hv
   have ends {a : ℝ → X} {x} (ha : ∀ s ∈ Set.Icc 0 1, Real.SectorFraction o x (a s) s) :
-    a 0 = o ∧ a 1 = x := by simpa [eq_comm] using And.intro (ha 0 (by simp)).1 (ha 1 (by simp)).2
+    a 0 = o ∧ a 1 = x := by
+      simpa [eq_comm] using
+        And.intro (ha 0 ⟨le_rfl, zero_le_one⟩).1 (ha 1 ⟨zero_le_one, le_rfl⟩).2
   refine (ends ha).elim fun ha0 ha1 => (ends hb).elim fun hb0 hb1 => ?_
   have h1 := haxes 1 (by simp)
   rw [ha1] at h1
@@ -1126,7 +1125,8 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
       simpa [hb0] using h1 0 (by simp) : dist .. = N _),
     (by
       simpa only [ha0, hb1, Prod.zero_eq_mk.symm, zero_sub,
-        AddGroupSeminormClass.map_neg_eq_map] using haxes 0 (by simp) 1 (by simp) :),
+        AddGroupSeminormClass.map_neg_eq_map] using
+          haxes 0 ⟨le_rfl, zero_le_one⟩ 1 ⟨zero_le_one, le_rfl⟩ :),
     hb1.symm, h1 1 (by simp)]
   apply
     auxLemma N <| @fun I₁ _ _ p => by

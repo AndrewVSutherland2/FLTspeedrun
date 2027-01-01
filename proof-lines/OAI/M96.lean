@@ -411,13 +411,6 @@ end
 variable (Q₂ : L.Raw Y) (f : ∀ i, X i →+ Y i)
 theorem _root_.Ultrafilter.Series.Raw.seed_ask : (P₂.ask Q₂ f).seed = (P₂.prod Q₂).seed :=
     Ultrafilter.Series.Ctx.ext rfl <| funext (by simp [Function.comp_def])
-def _root_.Ultrafilter.Series.Raw.trEquiv i :
-    Y i × X i × P₂.Y i × Q₂.Y i ≃ (X i × P₂.Y i) × Y i × Q₂.Y i
-    where
-  toFun z := ((z.2.1, z.2.2.1), (z.1 + f i z.2.1, z.2.2.2))
-  invFun z := (z.2.1 - f i z.1.1, (z.1.1, (z.1.2, z.2.2)))
-  left_inv _ := by simp
-  right_inv _ := by simp
 def _root_.Cone.Sector.Probe.cap a :=
   P.len - (Plane.probeTap a : Cone.Sector.Probe L I X).len
 variable (Q₁) {P₁ Q : Cone.Sector.Probe L I X}
@@ -445,7 +438,11 @@ theorem _root_.Cone.Sector.Probe.len_ask_add_tr (Q : a.Probe L Y) f (h : I ≤ a
           <| .of_forall fun i => by
             simp
             rfl) :
-        ((P.port I).prod (Q.port a)).Iso ((P.tr ..).port a) (P.trEquiv Q f)) |>.price,
+        ((P.port I).prod (Q.port a)).Iso ((P.tr ..).port a) fun i =>
+          ⟨fun z => ((z.2.1, z.2.2.1), (z.1 + f i z.2.1, z.2.2.2)),
+            fun z => (z.2.1 - f i z.1.1, (z.1.1, (z.1.2, z.2.2))),
+            fun _ => by simp,
+            fun _ => by simp⟩) |>.price,
     Ultrafilter.Series.Ctx.price_prod, Ultrafilter.Series.Raw.seed_ask,
     Ultrafilter.Series.Raw.seed_price_prod]
   abel

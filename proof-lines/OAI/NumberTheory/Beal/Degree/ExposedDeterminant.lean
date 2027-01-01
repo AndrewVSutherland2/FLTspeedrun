@@ -44,7 +44,6 @@ def _root_.Nat.Primes.Trial.diff (M : T.L.Legs J I) z :=
   ((T.scene z).body (M z.1)).ord - ((T.scene z).body (T.raw z.1)).ord
 abbrev _root_.Nat.Primes.Trial.logp :=
   Real.log <| T.L z.1.1 |>.av p.val
-variable [Cone.Costs]
 theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] M g (G : J → ℝ × _ → ℝ) :
     (∀ j, ContinuousAt (G j) (0, fun i => T.a i j)) →
       T.u.Bonus T.L T.b T.s M g →

@@ -482,8 +482,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
   exact σ.of_taps hy (this.integral hv hi)
   apply P.C_transfer.cost_le
   intro
-  simp
-  exact le_sup_left.trans le_sup_left
+  simpa using le_sup_left.trans le_sup_left
   all_goals
     first
     | intro v hv

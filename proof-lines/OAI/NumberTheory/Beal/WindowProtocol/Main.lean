@@ -260,7 +260,7 @@ end
 open BigOperators
 variable {K} [Field K] [NumberField K] {F} [Field F] [CharZero F] [IsAlgClosed F] {e : K →+* F}
   {S₁ : e.System} (Z : S₁.Zoom) {X} [FiniteNE X] {A : Cone.Env X} {J D} [Fintype J]
-  [Fintype D] {N} (P : A.Mux K J D N) {v κ h} [Cone.Costs] [Bose] [Profiles] (hs : S₁.Valid)
+  [Fintype D] {N} (P : A.Mux K J D N) {v κ h} [Bose] [Profiles] (hs : S₁.Valid)
 lemma _root_.RingHom.zoomNet e (L : FinPlace.ScaledModel v κ) (a : Gauss.Arena F L.B)
     (he : a.emb.comp e = L.emb) (ha : ∀ k, a.Generic (L.lab k).toPriceAt) b
     (hb : ∃ g > 0, ∀ k, L.b k = g * b k) (hh : 0 < h) δ :
@@ -396,8 +396,7 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {V} (hc : P.Covered V) hk :
           simp only [mul_add, mul_sub, mul_div_assoc.infer3.symm, Finset.sum_add_distrib,
             Finset.sum_sub_distrib, Finset.sum_mul.infer3.symm, Finset.sum_div.infer3.symm,
             Sensor.sum_prob]
-          unfold Real.windowPricePsi Real.powerPriceRate
-          rw [neg_mul]
+          rw [Real.windowPricePsi, Real.powerPriceRate, neg_mul]
           linear_combination P.weight i * κ * h.infer1 N / 2 :
         κ * ∑ i, P.weight i * Real.powerPriceRate 400 - P.offset κ 400 σ ≤
           κ * P.fee + P.duesInf κ σ)

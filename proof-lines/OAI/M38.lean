@@ -51,7 +51,7 @@ structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.St
   S : (n : s.Index') → Nat.Slab _
   spec j : (S j.index).value (A.bits j) = A.factor j
   C : s.Compression Recut.recutIndex 10000 S
-variable (E : A.Stage) (p : A.Profile)
+variable (E : A.Stage) (p : A.Profile) {M : Type}
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.kit n :=
   E.C.kit n
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.gate :=
@@ -550,10 +550,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
   simp_rw [Multiset.coe_mapAddMonoidHom,
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.emit, Multiset.map_map]
   rfl
-variable (s)
+variable (s) in
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.stageW :=
   s.B 30000
-variable {s}
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage.rawCodec :
     Codec E.Raw :=
   (A.data.key.prod (Codec.tiny E.Tile)).prod A.packetCodec
@@ -721,7 +720,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
               (Nat.Bit.sumElim Bool.bitConst.infer1 Bool.bitConst.infer1)))
       all_goals try exact 0
       exact diag_bound s rfl, (amt E.score).mono s.B_pos.infer1, fun r =>
-      e.2 r |>.trans <| diag_bound s rfl, e.1.mono <| by exact diag_bound s rfl,
+      e.2 r |>.trans <| diag_bound s rfl, e.1.mono <| diag_bound s rfl,
       (post.sumElim
             (((by refine .dense ?_ ?_ ?_
                   rintro (_ | d)
@@ -738,7 +737,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
                       grind [Scale.Starter.Stage.root])
                     le_rfl).sumElim
                 this))).mono <|
-        by exact diag_bound s rfl,
+        diag_bound s rfl,
       by
       refine
         (Codec.Emits.mono
@@ -997,16 +996,14 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
                                       B'.data.exp_small).comp
                                 Diagonal.get_present).mono <|
                             by
-                            simp
-                            exact diag_bound s rfl).congr
+                            simpa using diag_bound s rfl).congr
                       rintro ⟨_ | x, h⟩ _
                       tauto
                       rfl
                       apply Codec.Emits.zero.congr
                       simp
                       apply (Codec.Emits.sum fun i => hb.comp <| hr n i).mono
-                      simp
-                      exact diag_bound s rfl
+                      simpa using diag_bound s rfl
                       have hLocal''' :
                         Nat.Test s.recutWidth localVal'.src this fun g => B'.Ordered g.2
                       apply
@@ -1059,8 +1056,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
           cases g.2 i with
           | none
           | some r => simpa [← Int.ofNat_le] using B'.weight_bound r
-          simp
-          exact diag_bound s rfl) <|
+          simpa using diag_bound s rfl) <|
       B'.wt_bound n
   obtain ⟨C⟩ :=
     hT s hs S Recut.terminals_pos
@@ -1084,8 +1080,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
         simpa [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.bits,
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.word] using
           e.congrFun (j.index.recutTerminal (i, b)))
-  have := read 0
-  exact h <| Prod.ext (by grind) (by grind)
+  exact h <| Prod.ext (Prod.mk.inj (read 0)).1 (funext fun i => (Prod.mk.inj (read i)).2)
   let E : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stage B' :=
     .mk S spec C
   refine ⟨E.output, (diag_bound s rfl : s.recutVolume * s.B 1 ≤ _), E.fast, fun x => ?_⟩
@@ -1102,7 +1097,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
             Nat.card C ≤ 2 ^ k
           have := c.encNat.injective.card_le_card_of_injective _
           simp at this
-          exact this.trans <| h.len_le.pow_le_pow_right (by decide)
+          exact this.trans <| h.len_le.pow_le_pow_right Nat.zero_lt_two
           let R := B'.Key × s.packetLimit.Fin × s.packetLimit.Fin × B'.Packet
           let code (p : B'.Profile) : Multiset R :=
             ∑ j : p, ∑ i, {(j.val.key, j.val.index, i.castLE j.val.index.isLt, j.val.packets i)}
@@ -1111,8 +1106,7 @@ theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
           rintro ⟨k, n, v⟩ hp
           have mem i : (k, n, i.castLE n.isLt, v i) ∈ code q
           rw [he.symm]
-          simp [code, -Subtype.exists, -Prod.mk.injEq]
-          exact ⟨.mk _ hp, i, rfl⟩
+          simpa [code, -Subtype.exists, -Prod.mk.injEq] using ⟨.mk _ hp, i, rfl⟩
           simp [code, -Subtype.exists] at mem
           let ⟨⟨⟨l, m, w⟩, hq⟩, d, e⟩ := mem 0
           cases d

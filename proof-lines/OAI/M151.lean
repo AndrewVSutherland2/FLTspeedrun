@@ -207,12 +207,11 @@ structure _root_.Spectral.Input.Trans where
     ∀ i,
       mat (.inr i) =
         (N : 𝓞 K) • s.calibrationCipher (.inr i) + ∑ j, A i j • s.calibrationCipher (.inl j)
-variable (U t : ℝ) (T : s.Trans)
+variable (U t : ℝ) (T : s.Trans) (v) {m₁}
 def _root_.Spectral.Input.actNeg :=
   T.mat.xOnly (s.pureH (-U) (-t))
 lemma _root_.Spectral.Input.cipher_det : s.calibrationCipher.det = 1 := by
   simp [Spectral.Input.calibrationCipher]
-variable (v) {m₁}
 lemma _root_.Calibration.cipherFlag_det : (s.cipherFlag v).det = 1 := by
   simp [Spectral.Input.cipherFlag]
   change (Int.castRingHom.infer1.mapMatrix _).det = 1
@@ -242,10 +241,9 @@ def _root_.Real.idleVol : (Nat.Act.idle : Nat.Act K m₁).Vol H :=
   .mk _ (fun _ => 1) (fun _ => 0) (fun _ _ => Matrix.one_apply_eq.infer1) (by simpa
       [Matrix.one_apply])
     (by simp [Nat.Act.idle, Matrix.one_apply, apply_ite]) fun _ => rfl
-variable {s}
+variable {s} in
 def _root_.Spectral.Input.State.resNet a q H :=
   S₁.cost v (S₁.oldMarks + S₁.taps a + S₁.reserve a q H) - S₁.resCost a q H
-variable (s)
 def _root_.Spectral.Input.Polar :=
   ∀ {q} [NeZero q] {A} [Fintype A] [Nonempty A] (S : s.State q A) U t T m M H,
     0 ≤ t →
@@ -430,12 +428,12 @@ theorem _root_.Real.Clear.sum_amount (h : Real.Clear u ε) {κ} (hk : 0 < κ) E 
       rw [hr.indicator_of_mem]
       have := zero_lt_two.le.pos_of_mul_pos_right (E.mem_pos hr)
       have hx : u ≤ Real.log (2 * r / κ / Real.cyclicFreq.hi)
-      rw [Real.log_div (by positivity) (by positivity),
-        Real.log_div (by positivity) (by positivity)]
+      rw [Real.log_div (by positivity) (Real.cyclicFreq.pos.trans Real.cyclicFreq.lt).ne',
+        Real.log_div (by positivity) hk.ne']
       linarith [hr.1.log_le_log E.pos, E.pos.ne'.log_div hk.ne']
       have hy : Real.log (2 * r / κ / Real.cyclicFreq.lo) < w
-      rw [Real.log_div (by positivity) (by positivity),
-        Real.log_div (by positivity) (by positivity)]
+      rw [Real.log_div (by positivity) Real.cyclicFreq.pos.ne',
+        Real.log_div (by positivity) hk.ne']
       linarith [Real.log_lt_log (by positivity) hr.2, E.pos.ne'.log_div hk.ne', E.len_eq]
       have hxy : _ ≤ Real.log (2 * r / κ / Real.cyclicFreq.lo) :=
         Real.log_le_log (by positivity) <|

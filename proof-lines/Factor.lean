@@ -37,8 +37,7 @@ private theorem small_gap {a b : ℤ} {c d p : ℕ} (hp : p.Prime) (ho : Odd p)
     ∃ k : Fin (limit p), d = gap p k.val := by
   let r := if p ∣ d then p else 1
   have hr : 0 < r ∧ r ≤ p ∧ r ∣ d := by
-    unfold r
-    split <;> simp_all [hp.pos, hp.one_le]
+    by_cases hpd : p ∣ d <;> simp [r, hpd, hp.pos, hp.one_le]
   let k := ∏ q ∈ (d*r).primeFactors, q ^ c.factorization q
   have power : d*r = k^p := by
     rw [← Finset.prod_pow]
@@ -63,16 +62,15 @@ private theorem small_gap {a b : ℤ} {c d p : ℕ} (hp : p.Prime) (ho : Odd p)
     · subst q
       simp [emultiplicity_pow_prime_sub_pow_prime h ho hab ha, r, hqd, hp.factorization_self]
     · have hn := mt (Nat.prime_dvd_prime_iff_eq hq hp).mp eq
-      have hnr : ¬ q ∣ r := by unfold r; split <;> simp [hn, hq.not_dvd_one]
+      have hnr : ¬ q ∣ r := by grind [hq.not_dvd_one]
       rw [emultiplicity_pow_sub_pow_of_prime h hab ha (mt Int.ofNat_dvd.mp hn),
         Nat.factorization_eq_zero_of_not_dvd hnr, Nat.cast_zero, add_zero]
   have hk := (Nat.pow_lt_pow_iff_left hp.ne_zero).mp
     (power ▸ (Nat.mul_le_mul_left d hr.2.1).trans_lt small)
-  refine .intro ⟨k,hk⟩ ?_
   have hpdiv : p ∣ k ↔ p ∣ d := by
     have kpow : p ∣ k^p ↔ p ∣ k := .intro hp.dvd_of_dvd_pow fun t => dvd_pow t hp.ne_zero
     simpa only [kpow.symm, power.symm, hp.dvd_mul] using ⟨fun t => t.elim id (·.trans hr.2.2), .inl⟩
-  exact by rw [gap, ← power, if_congr hpdiv rfl rfl, Nat.mul_div_cancel _ hr.1]
+  exact ⟨⟨k, hk⟩, by rw [gap, ← power, if_congr hpdiv rfl rfl, Nat.mul_div_cancel _ hr.1]⟩
 
 /-- One bounded check for every remaining odd prime exponent. -/
 theorem no_small_fermat {x y z p : ℕ} : 0 < x → 0 < y → p.Prime → 5 ≤ p → x^p + y^p = z^p → z^p
@@ -82,29 +80,27 @@ theorem no_small_fermat {x y z p : ℕ} : 0 < x → 0 < y → p.Prime → 5 ≤ 
     have yz : y < z := lt_of_pow_lt_pow_left p (by grind)
     have lim : p < 75 := by
       by_contra! h'
-      exact small.not_ge ((Nat.pow_le_pow_right (by decide) h').trans
+      exact small.not_ge ((Nat.pow_le_pow_right Nat.zero_lt_two h').trans
         (Nat.pow_le_pow_left (by omega) p))
     obtain ⟨hr, test⟩ := table ⟨p,lim⟩ h5 hp
     have lt (d) (hd : d < 2*z) : d * p < limit p ^ p := by
       refine (Nat.pow_lt_pow_iff_left hp.ne_zero).mp <| lt_of_lt_of_le ?_ hr
       rw [mul_pow]
       gcongr
-      exact (Nat.pow_lt_pow_left hd hp.ne_zero).trans_le (by rw [mul_pow]; gcongr)
+      exact (Nat.pow_lt_pow_left hd hp.ne_zero).trans_le
+        (mul_pow 2 z p ▸ Nat.mul_le_mul_left _ small.le)
     have ho := hp.odd_of_ne_two (by omega)
     have e : x^p + y^p = (z:ℤ)^p := mod_cast eq
     have cz : (z^p).Coprime (x^p) ∧ (z^p).Coprime (y^p) := by
       rw [eq.symm, Nat.coprime_self_add_left, Nat.coprime_add_self_left]
       exact .intro cop.symm cop
     simp only [Nat.coprime_pow_left_iff hp.pos, Nat.coprime_pow_right_iff hp.pos] at cop cz
-    refine (small_gap hp ho (show 0 < z by omega) (add_pos hx hy)
-      (by push_cast; ring) (by rw [ho.neg_pow, sub_neg_eq_add,e])
-      cop.isCoprime.neg_right (lt _ (by omega))).elim fun a ha => (small_gap hp ho hy
-          (Nat.sub_pos_of_lt xz) (Int.ofNat_sub xz.le).symm
-      (by rw [e.symm, add_sub_cancel_left]) cz.1.isCoprime (lt _ (by omega))).elim fun b hb =>
-          (small_gap hp ho hx (Nat.sub_pos_of_lt yz) (Int.ofNat_sub yz.le).symm
-      (by rw [e.symm, add_sub_cancel_right]) cz.2.isCoprime (lt _ (by omega))).elim fun c hc => ?_
-    specialize test a b c
-    rw [ha.symm, hb.symm, hc.symm] at test
-    apply test (by omega) (by omega)
-    rw [show x+y+(z-y)-(z-x) = 2*x by omega, show x+y+(z-x)-(z-y) = 2*y by omega,
-      show x+y+(z-x)+(z-y) = 2*z by omega, mul_pow, mul_pow, mul_pow, ← mul_add, eq]
+    obtain ⟨a, ha⟩ := small_gap hp ho (hx.trans xz) (add_pos hx hy)
+      (by grind) (by rw [ho.neg_pow, sub_neg_eq_add, e]) cop.isCoprime.neg_right (lt _ (by omega))
+    obtain ⟨b, hb⟩ := small_gap hp ho hy (Nat.sub_pos_of_lt xz) (Int.ofNat_sub xz.le).symm
+      (e ▸ add_sub_cancel_left ..) cz.1.isCoprime (lt _ (by omega))
+    obtain ⟨c, hc⟩ := small_gap hp ho hx (Nat.sub_pos_of_lt yz) (Int.ofNat_sub yz.le).symm
+      (e ▸ add_sub_cancel_right ..) cz.2.isCoprime (lt _ (by omega))
+    exact (ha.symm ▸ hb.symm ▸ hc.symm ▸ test a b c) (by omega) (by omega) <| by
+      rw [show x+y+(z-y)-(z-x) = 2*x by omega, show x+y+(z-x)-(z-y) = 2*y by omega,
+        show x+y+(z-x)+(z-y) = 2*z by omega, mul_pow, mul_pow, mul_pow, ← mul_add, eq]

@@ -278,10 +278,9 @@ def _root_.WindowPrice.TestPrice.At.cost_le_of_ub {c}
 theorem _root_.WindowPrice.TestPrice.At.cost_zero : b₁.cost (0 : A.Test K) = 0 := (hb.eq
     (.cost _) <| .const 0) fun L => by simp [← Ultrafilter.Asymptotic.const_inj (u :=
     L.U), L.const_testPrice]
-variable (t)
+variable (t) in
 theorem _root_.WindowPrice.TestPrice.At.cost_nonneg : 0 ≤ b₁.cost t :=
   hb.cost_zero (A := A) ▸ hb.cost_le (by simp)
-variable {t}
 theorem _root_.WindowPrice.TestPrice.At.cost_interp {b s} :
     s ∈ Set.Icc 0 1 →
       (∀ L : v.ScaledModel κ,

@@ -55,7 +55,7 @@ def _root_.Mean.map (g : X → Y₁) : Mean Y₁ :=
   ⟨{  toFun := (m₁ <| · ∘ g)
       map_add' := fun f h => map_add ..
       map_smul' := fun c f => map_smul m₁ .. }, m₁.const', fun h _ hc =>
-    m₁.nonneg' (by grind) fun x => by solve_by_elim⟩
+    m₁.nonneg' (fun x => h (g x)) fun x => hc (g x)⟩
 lemma _root_.Mean.add f g : m₁ (fun x => f x + g x) = m₁ f + m₁ g :=
   map_add.infer3
 lemma _root_.Mean.sub f g : m₁ (fun x => f x - g x) = m₁ f - m₁ g :=
@@ -94,7 +94,7 @@ theorem _root_.Set.meanSolve (S : Set _) :
         grind only
       smul_mem' := by
         intro ⟨r, hr⟩ g ⟨d, hd⟩
-        exact ⟨d, fun t ht => by simpa [mul_assoc] using hd (t * r) (by positivity)⟩ }
+        exact ⟨d, fun t ht => by simpa [mul_assoc] using hd (t * r) (mul_nonneg ht hr)⟩ }
   have : ∀ g : this, (∀ y, 0 ≤ g.val y) → g ∈ C := fun g hg =>
     ⟨0, fun t ht => ⟨0, hz, fun y => add_nonneg (ht.mul_nonneg (hg y)) le_rfl⟩⟩
   let ⟨L, hL, hC⟩ :=
@@ -162,8 +162,8 @@ theorem _root_.Mean.exists_regular : ∃ n : Mean X, n.Regular ∧ ∀ f, Contin
           (∀ t, Continuous <| g t) ∧
             Antitone g ∧ (∀ x, Filter.atTop.Tendsto (g · x) (𝓝 (f x))) ∧ ∀ t, 0 ≤ m₁ (g t)}
   have single f hf (h : 0 ≤ m₁ f) : f ∈ this :=
-    ⟨Continuous.bdd_of_continuous hf, fun _ => f, by solve_by_elim, antitone_const, by simp,
-      by solve_by_elim⟩
+    ⟨Continuous.bdd_of_continuous hf, fun _ => f, fun _ => hf, antitone_const,
+      fun _ => tendsto_const_nhds, fun _ => h⟩
   let ⟨n, hn⟩ :=
     this.meanSolve (single 0 continuous_const (by simp))
       (by
@@ -197,9 +197,9 @@ theorem _root_.Mean.exists_regular : ∃ n : Mean X, n.Regular ∧ ∀ f, Contin
   have bg t := (c t).bdd_of_continuous
   refine
     tendsto_atTop_isGLB (fun _ _ h =>
-      n.mono (by solve_by_elim) (by solve_by_elim) (by solve_by_elim)) <| .intro ?_ ?_
+      n.mono (bg _) (bg _) (a h)) <| .intro ?_ ?_
   · rintro _ ⟨t, rfl⟩
-    exact n.mono b (by solve_by_elim) (a.le_of_tendsto (tendsto_pi_nhds.mpr l) t)
+    exact n.mono b (bg t) (a.le_of_tendsto (tendsto_pi_nhds.mpr l) t)
   simp [upperBounds, lowerBounds, eq _ c.infer1]
   intro r h
   simpa using
@@ -235,9 +235,9 @@ theorem _root_.Filter.exists_refinement (m : ∀ p j, Mean <| Y p j) :
   have qne p : Nonempty <| Q p := ⟨0, fun j => Real.bddConst.infer1, by simp⟩
   have qdir p : IsDirectedOrder <| Q p
   exact ⟨fun ⟨f, b, n, h⟩ ⟨g, c, n', k⟩ => by
-    use ⟨_, fun j => (b j).add (by solve_by_elim),
-      fun j y => add_nonneg (by solve_by_elim) n'.infer2, ?_⟩, fun j y =>
-      le_add_of_nonneg_right (by solve_by_elim), fun j y => le_add_of_nonneg_left (by solve_by_elim)
+    use ⟨_, fun j => (b j).add (c j),
+      fun j y => add_nonneg (n j y) (n' j y), ?_⟩, fun j y =>
+      le_add_of_nonneg_right (n' j y), fun j y => le_add_of_nonneg_left (n j y)
     simpa using h.add k⟩
   let I := (∀ p, Q p) × J
   let G : Filter I := (Filter.pi fun _ => Filter.atTop).curry F₁
@@ -259,14 +259,14 @@ theorem _root_.Filter.exists_refinement (m : ∀ p j, Mean <| Y p j) :
               (∀ᶠ i in U, m p i.2 (f i) ≤ c) ∧ ∀ z, ∀ᶠ i in U, c ≤ h z + f i (z.val i)}
   have aux p := by
     apply (R₀ p).meanSolve
-    exact ⟨Real.bddConst.infer1, 0, 0, fun i => Real.bddConst.infer1, by simp, by simp⟩
+    exact ⟨Real.bddConst.infer1, 0, 0, fun i => Real.bddConst.infer1, fun _ _ => le_rfl, by simp⟩
     intro h ⟨bh, f, c, b, n, l, r⟩ h' ⟨bh', f', .intro c' <| .intro b' ⟨n', l', r'⟩⟩
     refine ⟨_, ?_, fun _ => le_rfl⟩
     refine
       ⟨bh.add bh', _, c + c', fun i => (b i).add <| b' i, fun i x =>
-        add_nonneg (by solve_by_elim) (by solve_by_elim), ?_, ?_⟩
+        add_nonneg (n i x) (n' i x), ?_, ?_⟩
     filter_upwards [l, l'] with i hi hi'
-    simpa using by linarith
+    exact (m p i.2).add (f i) (f' i) ▸ add_le_add hi hi'
     intro z
     filter_upwards [r z, r' z] with i hi hi'
     exact Trans.trans (hi.add_le_add hi') (add_add_add_comm ..)

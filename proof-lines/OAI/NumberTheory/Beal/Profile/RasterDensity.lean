@@ -536,7 +536,7 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.tends_fee S a c :
             (tendsto_nhdsWithin_iff.mpr
               ⟨L.tendsto_threshold, .of_forall L.threshold_pos⟩)))).const_mul.infer1
 end
-theorem _root_.LE.le.change_lift [Cone.Costs] (hu : L.av u ≤ 1) {x y}
+theorem _root_.LE.le.change_lift (hu : L.av u ≤ 1) {x y}
     (h : ∀ e, S.map (L.π i) (x e) = S.map (L.π i) (y e)) {v : E → F}
     (hx : ∀ e e', v e = v e' → x e = x e') (hy : ∀ e e', v e = v e' → y e = y e') a c :
     L.lab.bodyTap a v + (S.weighted u x).atSite c |>.FrameLE
@@ -663,8 +663,7 @@ theorem _root_.Filter.Eventually.realizes_weighted :
                 filter_upwards [hx,
                   Nat.Primes.LocalModel.BoseImpl.tends_fee .. |>.eventually he.gt_mem_nhds] with i
                       hi hfee
-                have hvf z w (h : x i z = x i w) : f i z = f i w
-                grind
+                have hvf z w (h : x i z = x i w) : f i z = f i w := by grind
                 let localVal := L.int_scl hs
                 have : L.av _ = _ := Trans.trans (Nat.Primes.LocalModel.BoseImpl.av_scl ..) hu.symm
                 rw [hs.comap_queryBody, add_assoc.infer3.symm,
@@ -805,7 +804,7 @@ def _root_.Function.boseSliceDegree {m n} (w : n.Fin → m.Fin) : Fin (n * m + 1
 abbrev _root_.Nat.boseSliceSlice m n D :=
   { w : Fin n → Fin m // w.boseSliceDegree = D }
 variable {L} {X D : Type} {M : Cone.PriceModel.Leg L X} {s u z}
-theorem _root_.BoseSlice.rescue_of_spikes [Cone.Costs] [Finite X] c : (∀ w, ∃ g ∈ M.space, L.av
+theorem _root_.BoseSlice.rescue_of_spikes [Finite X] c : (∀ w, ∃ g ∈ M.space, L.av
     (g w) = Real.exp (-s) ∧ ∀ v ≠ w, g v = 0) → (L.bodyTap c id).FrameLE (M.atSite c) s :=
   fun h => by
     choose g hg hnorm hzero using h
@@ -838,8 +837,7 @@ theorem _root_.BoseSlice.factor_mem {y} (hy : u • y ∈ M.space) :
       exact M.space.sub_mem hy <| M.const_mem.infer1 hz
 theorem _root_.LE.le.int_mul (hs : 0 ≤ s) (hu : L.av u = Real.exp (-s)) :
     L.av z ≤ 1 → L.av (u * z) ≤ 1 := fun hz => by
-      simp
-      exact Trans.trans (mul_le_of_le_one_left (by positivity) (by simp_all)) hz
+      simpa using Trans.trans (mul_le_of_le_one_left (L.av.nonneg z) (by simp_all)) hz
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
@@ -870,8 +868,9 @@ theorem _root_.Nat.Primes.LocalModel.Good.sep : Pairwise fun i j => L.av (x i - 
   have le k := L.av_le_one (L.O.sub_mem (h.mem i) (h.mem k))
   apply le_antisymm (by solve_by_elim)
   rw [this.symm, ← Finset.mul_prod_erase.infer2 <|
-    Finset.mem_erase.mpr ⟨by solve_by_elim, by simp⟩]
-  exact mul_le_of_le_one_right (by positivity) <| Finset.prod_le_one₀ (by simp) (by solve_by_elim)
+    Finset.mem_erase.mpr ⟨by solve_by_elim, Finset.mem_univ _⟩]
+  exact mul_le_of_le_one_right (L.av.nonneg _) <|
+    Finset.prod_le_one₀ (fun _ _ => L.av.nonneg _) (by solve_by_elim)
 theorem _root_.Nat.Primes.LocalModel.Good.close {z} :
     L.av (P.eval z) < 1 → ∃ i, L.av (z - x i) = L.av (P.eval z) := fun hz => by
       simp_all [h.split, Polynomial.eval_prod]
@@ -882,7 +881,7 @@ theorem _root_.Nat.Primes.LocalModel.Good.close {z} :
       rw [Fintype.prod_eq_single]
       intro j hji
       have := h.sep hji.symm
-      rwa [sub_add_sub_cancel.infer3.symm, L.ultra.add_eq_right_of_lt (by simp) (by linarith)]
+      rwa [sub_add_sub_cancel.infer3.symm, L.ultra.add_eq_right_of_lt L.av.map_neg (by linarith)]
 end
 variable {A} [Field A] [CharZero A] [IsAlgClosed A] (emb : A →+* B) (n) (i : Fin (p.seedQ n))
 def _root_.Nat.Primes.LocalModel.teich_integral' :=
@@ -1585,10 +1584,9 @@ lemma _root_.Real.Span.cap_le :
       simp [← Cone.up_mul, ← Cone.up_add]
       grind
     _ ≤ _ := by
-      rw [le_rfl.q_eq_tap le_rfl]
-      exact this.le.tap_le_q.sup_le le_rfl
+      simpa only [le_rfl.q_eq_tap le_rfl] using this.le.tap_le_q.sup_le le_rfl
   rename_i x y
-  filter_upwards [x (by simp_all), y (by simp_all)] using by simp_all
+  filter_upwards [x (le_sup_left.trans hu), y (le_sup_right.trans hu)] using by simp_all
   rename_i x y
   rcases min_le_iff.mp hu with h | h
   exact x h |>.mono fun _ => inf_le_left.trans
@@ -1677,8 +1675,7 @@ end
 def _root_.Real.Rep a (f : FnR ℝ) (P : L.Screen I S) :=
   ∃ e, Real.Span a e P ∧ ∀ r, 0 < r → a.gClip e r = f r
 lemma _root_.Real.Rep.congr : a.Rep f P → (∀ r, 0 < r → f r = g r) → a.Rep g P := by
-  unfold Real.Rep
-  grind
+  grind [Real.Rep]
 lemma _root_.LT.lt.repAtom :
     0 < s → a.Rep (a.gLine b s) ((Nat.Primes.LocalModel.gQ L I S) a b s) := fun hs =>
   ⟨_, by solve_by_elim, by solve_by_elim⟩
@@ -1909,10 +1906,10 @@ lemma _root_.Real.Cert.common :
   refine ⟨Max.max h h', _, .intro _ <| .intro _ ⟨this, hc.mul hd, by positivity, ?_⟩⟩
   filter_upwards [hf, hg] with b ⟨X, xl, ⟨xu, xa, xp⟩⟩ ⟨Y, yl, ⟨yu, ya, yp⟩⟩
   constructor
-  use X, xl, xu.trans (le_rfl.sup_le_sup (LE.le.gQ_mono (by simp) this.le (by simp))), xa
+  use X, xl, xu.trans (le_rfl.sup_le_sup (LE.le.gQ_mono (by simp) this.le (min_le_left _ _))), xa
   simpa [← hc.pull_sc_mul hd] using (xp.pull le_rfl hd).congr fun r hr => by grind
       [Real.bend, hd.nonneg.div_nonneg hr.le]
-  use Y, yl, yu.trans (le_rfl.sup_le_sup (LE.le.gQ_mono (by simp) this.le (by simp))), ya
+  use Y, yl, yu.trans (le_rfl.sup_le_sup (LE.le.gQ_mono (by simp) this.le (min_le_right _ _))), ya
   rw [mul_comm, ← hd.pull_sc_mul hc]
   exact (yp.pull le_rfl hc).congr fun r hr => by grind [hc.nonneg.div_nonneg hr.le, Real.bend]
 lemma _root_.Real.Cert.defect :
@@ -2016,15 +2013,15 @@ lemma _root_.Real.Radial.exists_lsc (hf : a.Radial f) (hε : 0 < ε) : ∃ g, a.
   have hbot r := Trans.trans EReal.bot_lt_coe.infer1 (hF r)
   have ge {r} hr : g r = Min.min (F r) M
   rw [show g r = _ from ite_eq_left hr]
-  exact EReal.coe_toReal (by simp) (lt_min (by solve_by_elim) EReal.bot_lt_coe.infer1).ne'
+  exact EReal.coe_toReal (by simp) (lt_min (hbot r) EReal.bot_lt_coe.infer1).ne'
   have hgf r hr : f r ≤ _
   by_cases h : l < r
   rw [EReal.coe_le_coe_iff.symm, ge h]
   exact le_min (hF r) (EReal.coe_le_coe_iff.mpr (hM r hr))
   grind
   have ga r := by
-    by_cases l < r
-    exact Trans.trans (hf.le (by linarith)) (hgf _ (by linarith))
+    by_cases h : l < r
+    exact (hf.le (hl.trans h)).trans (hgf _ (hl.trans h))
     grind
   have hgl : LowerSemicontinuous g := fun r t ht => by
     change t < _ at ht
@@ -2043,7 +2040,7 @@ lemma _root_.Real.Radial.exists_lsc (hf : a.Radial f) (hε : 0 < ε) : ∃ g, a.
   grind
   use g, this, hgl, hgf
   rw [μ.cost_of_ge hgf, MeasureTheory.setIntegral_eq_integral_of_ae_compl_eq_zero.infer1.symm,
-    MeasureTheory.integral_sub (by solve_by_elim) (by solve_by_elim), sub_le_iff_le_add']
+    MeasureTheory.integral_sub (int _ this) (int _ hf), sub_le_iff_le_add']
   apply le_trans _ hFε.le
   apply MeasureTheory.integral_mono_ae (by solve_by_elim) hFi
   filter_upwards [hFt, measurableSet_Ioi.ae_restrict_mem] with r hr h
@@ -2093,7 +2090,7 @@ lemma _root_.LT.lt.cert_tent (hs : 0 < s) : ∃ P : L.Screen I S, a.Cert (a.gLin
   let ⟨X, xl, ⟨xu, xa, xp⟩⟩ := hr
   use X ⊔ d.coneUp.probeTap
   rw [← le_rfl.q_floor hb', ← hs.le.q_floor hb']
-  refine ⟨by gcongr, ⟨by order, ?_⟩⟩
+  refine ⟨sup_le_sup_right xl _, ⟨by order, ?_⟩⟩
   simp_all [sup_assoc, Cone.Sector.Probe.tap_mono]
   rw [le_rfl.pull_sc_sup_tap, Cone.Sector.Probe.pull_raise.infer2 hb'.up_le,
       Nat.Primes.LocalModel.G.pull_one.infer2.symm]
@@ -2124,7 +2121,7 @@ def _root_.Real.Radial.local_tent (hf' : LowerSemicontinuous f) {r} (hr : 0 < r)
   rcases lt_or_ge.infer1 δ with hd' | hd'
   exact
     (sub_le_self _ (hs.le.mul_nonneg (abs_nonneg _))).trans
-      (by simpa using hf' (y := x⁻¹) <| by trivial :)
+      (by simpa using hf' (y := x⁻¹) hd' :)
   exact
     Trans.trans
       (sub_le_comm.mpr
@@ -2283,8 +2280,7 @@ theorem _root_.Nat.Twin.compare : (g.outputs n P).cost ≤ (g.outputs n Q).cost 
       h.descend W _ k hy.assigns <| Segre.sees_outputs.mp hy |>.2 k
   apply Segre.has_coeff_diff
   intro i j
-  have hid (a b c d : W.Val R) : a * b - c * d = (a - c) * b + (b - d) * c
-  ring
+  have hid (a b c d : W.Val R) : a * b - c * d = (a - c) * b + (b - d) * c := by ring
   rw [hid]
   exact
     (h.mul W Bool.false _ _ (H (Bool.false, i))

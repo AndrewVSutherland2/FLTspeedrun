@@ -35,7 +35,7 @@ instance : SemilatticeSup Cone.Sector
   sup I
     J :=
     ⟨Min.min I.lo J.lo, Max.max I.hi J.hi,
-      lt_of_le_of_lt (by simp) (I.lt.lt_of_lt_of_le (by norm_num))⟩
+      lt_of_le_of_lt (min_le_left _ _) (I.lt.lt_of_lt_of_le (le_max_left _ _))⟩
   le_sup_left _ _ := Cone.Sector.le_iff.mpr (by simp)
   le_sup_right _ _ := Cone.Sector.le_iff.mpr (by simp)
   sup_le := by simp_all [Cone.Sector.le_iff]
@@ -211,7 +211,7 @@ lemma _root_.Cone.Sector.mass_le_one : I.mass ≤ 1 :=
   MeasureTheory.measureReal_le_one
 lemma _root_.Cone.Sector.measurableSet : MeasurableSet (I : Set ℝ) :=
   measurableSet_Icc
-variable {I}
+variable {I} in
 lemma _root_.Eq.mass_add : I.hi = J.lo → (I ⊔ J).mass = I.mass + J.mass := by
   have := I.lt
   have := J.lt
@@ -219,7 +219,6 @@ lemma _root_.Eq.mass_add : I.hi = J.lo → (I ⊔ J).mass = I.mass + J.mass := b
   erw [I ⊔ J |>.lt.le.slopeVol_Icc, I.lt.le.slopeVol_Icc, J.lt.le.slopeVol_Icc,
     Cone.Sector.lo_sup, Cone.Sector.hi_sup]
   grind
-variable (I)
 @[simp]
 lemma _root_.Cone.Sector.width_const : (I.width fun _ => c) = I.mass * c := by
   simp [Cone.Sector.width, Cone.Sector.mass]
@@ -527,10 +526,10 @@ instance : AddCommMonoid (L.Body X)
     where
   zero_add
     b := (Cone.PriceModel.Body.zero_gen.add b.out_gen).eq_of_sim b.out_gen <| Equiv.sim_equiv
-        (Equiv.uniqueProd ..) (by simp) (by simp)
+        (Equiv.uniqueProd ..) (by simp) fun _ _ => one_mul _
   add_zero
     b := (b.out_gen.add Cone.PriceModel.Body.zero_gen).eq_of_sim b.out_gen <| Equiv.sim_equiv
-        (Equiv.prodUnique ..) (by simp) (by simp)
+        (Equiv.prodUnique ..) (by simp) fun _ _ => mul_one _
   add_assoc b c
     d :=
     ((b.out_gen.add c.out_gen).add d.out_gen).eq_of_sim (b.out_gen.add (c.out_gen.add d.out_gen))

@@ -8,19 +8,31 @@ variable {g : Rate} {i j : ℤ} {x y : ℝ}
 theorem OAI.NumberTheory.Beal.Rate.rc (g : Rate) x (h : x ≤ 10 ^ 30) :
     x ≤ g.r 1 :=
   h.trans g.big.le
+theorem OAI.NumberTheory.Beal.Rate.rc' (g : Rate) (c : ℕ) (h : decide (c ≤ 10 ^ 30) = true) :
+    (c : ℝ) ≤ g.r 1 :=
+  g.rc c (mod_cast of_decide_eq_true h)
+theorem OAI.NumberTheory.Beal.Rate.rle (g : Rate) (h : decide (i ≤ j) = true) : g.r i ≤ g.r j :=
+  g.r_strictMono.monotone (of_decide_eq_true h)
 theorem LE.le.rn {m n} (h : m ≤ g.n n) : m ≤ g.r n :=
   Trans.trans (Nat.cast_le.mpr h) g.cast_n.infer1
 theorem LE.le.rf : x ≤ g.r i → i ≤ j → x ≤ g.r j :=
   fun a h => Trans.trans a (g.r_strictMono.monotone h)
+theorem LE.le.rf' (a : x ≤ g.r i) (h : decide (i ≤ j) = true) : x ≤ g.r j :=
+  a.rf (of_decide_eq_true h)
 theorem LE.le.ra : x ≤ g.r i → y ≤ g.r j → x + y ≤ g.r (1 + max i j) := by
   intro a b
   rw [g.r_add]
-  apply le_trans.infer1 <| mul_le_mul_of_nonneg_right (g.rc 2 (by norm_num)) g.r_pos.infer1.le
+  apply le_trans.infer1 <| mul_le_mul_of_nonneg_right (g.rc' 2 rfl) g.r_pos.infer1.le
   simpa [two_mul] using add_le_add (a.rf le_max_left.infer2) (b.rf le_max_right.infer2)
 theorem LE.le.rm (a : x ≤ g.r i) (h : 0 ≤ x) (b : y ≤ g.r j) :
     x * y ≤ g.r (i + j) := by
   simpa [g.r_add] using Trans.trans (mul_le_mul_of_nonneg_left b h)
       (mul_le_mul_of_nonneg_right a g.r_pos.infer1.le)
+theorem LE.le.rcm (b : y ≤ g.r j) (c : ℕ) (h : decide (c ≤ 10 ^ 30) = true) :
+    c * y ≤ g.r (1 + j) :=
+  (g.rc' c h).rm (Nat.cast_nonneg c) b
+theorem LE.le.rnm {m n} (a : m ≤ g.n n) (b : y ≤ g.r j) : m * y ≤ g.r (n + j) :=
+  a.rn.rm (Nat.cast_nonneg m) b
 theorem LE.le.ri (a : g.r i ≤ x) : x⁻¹ ≤ g.r (-i) := by
   simpa [g.r_neg] using inv_anti₀ g.r_pos.infer1 a
 end
@@ -31,11 +43,8 @@ section
 variable (g : Rate) {x : ℝ}
 theorem r_le_exp (hx : g.r 2 ≤ x) : g.r 10000000000 ≤ exp x := by
   rw [← log_le_log_iff g.r_pos.infer1 exp_pos.infer1, log_exp, g.log_r]
-  apply le_trans.infer1 hx
-  exact
-    ((g.rc 10000000000 (by norm_num)).rm (by positivity)
-        (Trans.trans (log_le_sub_one_of_pos (g.r_pos 1))
-          (sub_le_self.infer1 zero_le_one))).rf (by decide)
+  exact (((log_le_sub_one_of_pos (g.r_pos 1)).trans (sub_le_self _ zero_le_one)).rcm
+    10000000000 rfl).rf' rfl |>.trans hx
 theorem exp_le_r (hx : x ≤ -g.r 2) : exp x ≤ g.r (-10000000000) := by
   rw [g.r_neg, ← inv_inv (exp x), exp_neg.infer1.symm]
   exact inv_anti₀ g.r_pos.infer1 <| g.r_le_exp (le_neg.mpr hx)
@@ -149,8 +158,9 @@ lemma _root_.FinPlace.boxTriangle (hd : B.UnitDet v) {E} (he : E = v.step.log �
   by_cases hs : E = 0 ∧ B = NeutralSubstitution.Box.std
   obtain ⟨rfl, rfl⟩ := hs
   refine
-    .intro 0 <| .intro 0 ⟨0, by simp, ⟨by simp, ⟨1, by simp⟩, ⟨1, by simp⟩, fun x hx hy => ⟨x, ?_,
-        ?_⟩⟩⟩
+    .intro 0 <| .intro 0 ⟨0, fun _ _ => ⟨rfl, rfl, rfl⟩,
+      ⟨by simp, ⟨1, (map_one _).trans Real.exp_zero.symm⟩,
+        ⟨1, (map_one _).trans Real.exp_zero.symm⟩, fun x hx hy => ⟨x, ?_, ?_⟩⟩⟩
   simp_all [NeutralSubstitution.Box.std]
   simpa [NeutralSubstitution.Box.std] using Pi.basisFun.infer2 |>.sum_repr x |>.symm
   have round i : ∃ a, v.abv a ≤ Real.exp (B.w i) ∧ Real.exp (B.w i - E) ≤ v.abv a
@@ -734,8 +744,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary (hpnt : PrimeEstimate
       obtain ⟨u, t, ne, e⟩ :=
         Fintype.exists_ne_map_eq_of_card_lt bin <|
           by
-          simp
-          exact Nat.pow_lt_pow_left this.lt_succ_self Fintype.card_pos.ne'
+          simpa using Nat.pow_lt_pow_left this.lt_succ_self Fintype.card_pos.ne'
       refine
         ⟨z (v u) - z (v t), z fun i => ⌊f u i⌋ - ⌊f t i⌋, ?_, (int _).sub (int _), int _,
           norm ?_, norm ?_⟩
@@ -782,8 +791,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary (hpnt : PrimeEstimate
   refine fun v => hlocal _ _ ?_
   have hx := FinPlace.isIntegral_iff.infer1 hx v
   apply hbox
-  simp
-  exact Trans.trans (mul_le_of_le_one_right (v.abv.nonneg _) hx) (ha v)
+  simpa using Trans.trans (mul_le_of_le_one_right (v.abv.nonneg _) hx) (ha v)
   let := b * this - z v * (a * x)
   change v.abv this ≤ _
   rw [show this = b * ((c - z v * a / b) * x - y)
@@ -1568,13 +1576,11 @@ theorem _root_.Spectral.Input.eventually_old_fee :
       _ = _ := by
         simp
         ring
-  have ha := g.r_le_exp (show g.r 2 ≤ g.r 49000 from g.r_strictMono.monotone (by decide))
-  have hb := (le_refl (g.r 510000)).ra ((le_refl (g.r 1)).ra
-    (Trans.trans hε (g.rc 1 (by norm_num))))
+  have ha := g.r_le_exp (show g.r 2 ≤ g.r 49000 from g.rle rfl)
+  have hb := (le_refl (g.r 510000)).ra ((le_refl (g.r 1)).ra (Trans.trans hε (g.rc' 1 rfl)))
   have := S.h_nonneg
-  exact (hr.h_le.rm (by positivity) (hcard.rn.rm (by positivity)
-    (((g.rc 2 (by norm_num)).rm (by positivity) ((g.rc 3 (by norm_num)).rm (by positivity)
-      ha.ri)).rm (by positivity) (max_le g.r_pos.infer1.le hb)))).rf (by decide)
+  exact (hr.h_le.rm (by positivity) (hcard.rnm
+    (((ha.ri.rcm 3 rfl).rcm 2 rfl).rm (by positivity) (max_le g.r_pos.infer1.le hb)))).rf' rfl
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
@@ -1959,8 +1965,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
   have hw' := Real.cyclicFreq.width_pos
   have hold := hold S hr this
   have hmarg : S.margin g ∈ Set.Icc 0 (g.r (-150000))
-  unfold Spectral.Input.State.margin
-  rw [hr.top, hr.eta, div_eq_mul_inv]
+  rw [Spectral.Input.State.margin, hr.top, hr.eta, div_eq_mul_inv]
   have := S.h_nonneg
   have hη := g.r_pos (-1000000000)
   have ht := g.r_pos 200000
@@ -1981,7 +1986,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
           (((hmarg.2.rm hmarg.1 hlow.2).ra
               ((hlow.2.rm hl.le le_rfl.ri).rm (mul_nonneg hl.le (inv_nonneg.mpr g.r_pos.infer1.le))
                 ((neg_le.mp (abs_le.mp (hchange v hv)).1).ra
-                  ((neg_nonpos.mpr r.r_pos.infer1.le).trans (g.r_pos 1).le)))).rf (by decide))
+                  ((neg_nonpos.mpr r.r_pos.infer1.le).trans (g.r_pos 1).le)))).rf' rfl)
           hε,
       SpectralBound.rangeOf g, ?_, ?_⟩
   · rw [Spectral.Input.State.marks, map_add, mul_add, add_div]
@@ -2022,8 +2027,8 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
         exact
           Trans.trans
             ((le_rfl.ra
-                (((hrank.rn.rm (by positivity) (g.rc 2 (by norm_num))).rm (by positivity)
-                  (hb.trans (((g.rc 6 (by norm_num)).rm (by positivity) le_rfl).rm
+                (((hrank.rnm (g.rc' 2 rfl)).rm (by positivity)
+                  (hb.trans ((le_rfl.rcm 6 rfl).rm
                     (mul_nonneg (by norm_num) g.r_pos.infer1.le) hlo.1.ri))).rm (by positivity)
                   (hr.avg_width_le.ra ((hd.ra htheta).ra he)))).rf (of_decide_eq_true rfl))
             hε :
@@ -2103,10 +2108,9 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
       have h71 := g.r_pos 71000
       exact
         Trans.trans
-          ((((((g.rc 4 (by norm_num)).rm (by positivity) hw.2).rm (by positivity) le_rfl).rm
-             (by positivity) hr.h_le).ra
+          (((((hw.2.rcm 4 rfl).rm (by positivity) le_rfl).rm (by positivity) hr.h_le).ra
             (hmarg.2.rm hmarg.1 (hfar.rm (by positivity)
-              (hm.trans (le_rfl.rm h71.le ((g.rc 1 (by norm_num)).ra le_rfl)))))).rf (by decide))
+              (hm.trans (le_rfl.rm h71.le ((g.rc' 1 rfl).ra le_rfl)))))).rf' rfl)
           hε :
       4 * Real.cyclicFreq.width * g.r (-1000000) * S.h +
           Spectral.Input.State.margin S g *
@@ -2253,10 +2257,9 @@ def _root_.SpectralBound.Cell.full :=
   (Finset.univ.sup fun o : S.old j.1 =>
       Finset.univ.sup (FinPlace.ScaledModel.cellWin L l j b₁ · o)) ⊔
     L.cellLive l j b₁
-variable (S)
+variable (S) in
 def _root_.Spectral.Input.State.cellLimit :=
   (Real.cyclicFreq.len + 3 * S.P.angle.η) * l
-variable {S}
 structure _root_.FinPlace.ScaledModel.Plan d (coupon : Slot K₂ → ℝ) where
   live_cost j b :
     Ultrafilter.Series.Read.Afford (L.cellLive l j b) ⊥

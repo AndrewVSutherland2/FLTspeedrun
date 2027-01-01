@@ -311,7 +311,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite ν] [Nonempty J] {S : i₁.Sy
               have hg j : ‖g j‖ = 1 := by simp [g, apply_ite Norm.norm, z, Complex.div_re,
                   Complex.norm_exp]
               have val m : Finsupp.gaussMon m g = z ^ m j
-              · simp [Finsupp.gaussMon] <;> simp_all [g]
+              · simp_all [Finsupp.gaussMon, g]
               have hge : e.gaussMon g = -d.gaussMon g
               rw [val, val, neg_one_mul.infer1.symm, Complex.exp_pi_mul_I.symm,
                 Complex.exp_nat_mul.infer2.symm, Complex.exp_nat_mul.infer2.symm,

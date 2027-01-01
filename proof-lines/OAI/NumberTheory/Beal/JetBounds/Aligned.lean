@@ -311,7 +311,7 @@ theorem _root_.Ultrafilter.Series.Frame.cap_two (hs : s.1 ≤ b.shifts) g :
 theorem _root_.Ultrafilter.Series.Frame.cap_jet (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) g :
     (T.jet I s j g).cap = j * g.area := by
   interval_cases j
-  simp [by simpa using T.kill_jet I hs ((by positivity) : 0 ≤ 2)]
+  simp [by simpa using T.kill_jet I hs zero_le_two]
   simp [T.cap_one I hs]
   exact T.cap_two I hs g
 theorem _root_.Ultrafilter.Series.Frame.one_scalar (hs : s.1 ≤ b.shifts) {a} (ha : P.ev s a ≠ 0)
@@ -1074,8 +1074,8 @@ lemma _root_.Nat.Primes.Fontaine.norm_ev_le x : ‖F.ev s σ₁ x‖ ≤ 1 := by
   induction x using TensorProduct.inductionOn
   rename_i a b
   change ‖_ * σ₁ b‖ ≤ 1
-  simp
-  exact mul_le_one₀ F.norm_atShift_le.infer2 norm_nonneg.infer1 Nat.Primes.Branch.branch_norm.infer2
+  simpa using mul_le_one₀ F.norm_atShift_le.infer2 norm_nonneg.infer1
+    Nat.Primes.Branch.branch_norm.infer2
   rename_i hx hy
   simpa using Trans.trans IsUltrametricDist.norm_add_le_max.infer2 (hx.max_le hy)
 lemma _root_.Nat.Primes.Fontaine.norm_ev_le_of_dvd {x y} :
@@ -1211,8 +1211,7 @@ lemma _root_.Nat.Primes.Fontaine.factor s :
   have hyt : F.ev (s + 1) τ (this ^ n) = 1
   rw [map_pow, map_mul, Nat.Primes.Fontaine.ev_incl,
     F.br_spec.infer1 <| by
-      rw [norm_inv]
-      exact inv_le_one_of_one_le₀ hy,
+      simpa only [norm_inv] using inv_le_one_of_one_le₀ hy,
     mul_inv_cancel₀ (norm_pos_iff.mp (zero_lt_one.trans_le hy)), one_pow]
   refine ⟨x - (x - 1) * this ^ n, by simp [hx, this, Nat.Primes.Fontaine.ev_test, hn.ne'], ?_, ?_⟩
   simp_all

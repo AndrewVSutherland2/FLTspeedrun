@@ -410,7 +410,7 @@ def _root_.Cone.Env.Mux.Schedule.path i : P.Piece i → N.Trajectory := fun a =>
 variable [Fintype D]
 def _root_.Cone.Env.Mux.Schedule.adjustment T :=
   ∑ i, ∑ a, a.val.mass * ∫ r, (S.path i a).reduction (S.γ i) T r ∂Profile.logHaar
-variable [FiniteNE X] (v₁ : FinPlace K₁) (κ₁ δ P) [Profiles] [Cone.Costs]
+variable [FiniteNE X] (v₁ : FinPlace K₁) (κ₁ δ P) [Profiles]
 theorem _root_.Cone.Env.Mux.read_bounded s :
     ∃ M,
       ∀ L : FinPlace.ScaledModel v₁ κ₁,
@@ -481,8 +481,7 @@ theorem _root_.WindowPrice.TapList.realizes :
   simpa using Ultrafilter.Series.Read.realizes_bot
   simpa [WindowPrice.TapList.body_ask] using Plane.realizes_tap.infer2
   rename_i ih kh
-  simp
-  exact ih.sup kh
+  simpa using ih.sup kh
 variable [Fintype J] [Fintype D] in
 abbrev _root_.Cone.Env.Mux.Schedule.Run.hardware k :=
   P.rig R.e S.h T R.live <| R.b k
@@ -760,7 +759,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.cost_lower :
   apply Ultrafilter.Asymptotic.monotone_pack
   intro i
   simpa using L.lab i |>.bose.ask_seed a.val h _ R.σ (this.div_pos (L.b_pos i))
-theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracket := by
+theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost : R.Bracket := by
   have hprot : ∑ s, (R.pageRead S.target s).cost = L.U.asymptoticConst R.protocol
   unfold Cone.Env.Mux.Schedule.Run.pageRead Cone.Env.Mux.Schedule.Run.bare
     Cone.Env.Mux.Schedule.Run.protocol
@@ -845,7 +844,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracke
   refine LE.le.trans_eq (L.slot_defect _ (P.band.infer2 |>.window_lid ..) R.ok.window.infer3) ?_
   simp [Cone.Env.Mux.Schedule.slotErr, abs_sub_comm.infer1]
 open Topology
-theorem _root_.Cone.Env.Mux.near_bid {F} [Field F] [CharZero F] [IsAlgClosed F] [Cone.Costs]
+theorem _root_.Cone.Env.Mux.near_bid {F} [Field F] [CharZero F] [IsAlgClosed F]
     (P : Cone.Env.Mux K A J ..) e v κ {h} (hh : 0 < h) δ (β : D → Fin (N + 1) → ℝ) {ε} (hε : 0
         < ε) : ∀ᶠ T in Filter.atTop,
         ∀ live (L : FinPlace.ScaledModel v κ) b,
@@ -885,8 +884,7 @@ theorem _root_.Cone.Env.Mux.near_bid {F} [Field F] [CharZero F] [IsAlgClosed F] 
   have aux : ∀ᶠ T in Filter.atTop, S.OK T := by
     have hcurve (f : D → Fin _ → ℝ) :
       ∀ᶠ T in Filter.atTop, ∀ i a, P.curve S.h T (f i) i a |>.Valid
-    simp only [pc, Filter.eventually_all]
-    exact fun _ _ => Nat.Trajectory.eventually_curve.infer2
+    simpa only [pc, Filter.eventually_all] using fun _ _ => Nat.Trajectory.eventually_curve.infer2
     have hw : ∀ᶠ T in Filter.atTop, ∀ l i j, Function.Window 0 <| S.depth T l i j
     simp only [Filter.eventually_all, sent]
     intro l i j

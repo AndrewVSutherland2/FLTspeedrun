@@ -216,33 +216,6 @@ lemma _root_.Jets.Build.Tracks.pull (hp : Jets.Build.Tracks P₁) (f : ∀ i, X 
   sup hs := by rw [hp.sup hs, Ultrafilter.Series.BProbe.pull_sup]
   cool ht hc := by rw [Ultrafilter.Series.BProbe.cool_pull, hp.cool ht hc]
   curved := Jets.Curved.pull hp.curved f
-lemma _root_.Jets.Build.tracks_of_pull {f : ∀ i, X i →+ _}
-    (hf : ∀ i, Function.Surjective <| f i) (hp : Jets.Build.Tracks fun g => P₁ g |>.pull f) :
-    Jets.Build.Tracks P₁
-    where
-  ceil
-    hc := fun W _ hy => by
-    simpa [Function.surjInv_eq] using
-      (Ultrafilter.Series.BProbe.has_pull.mp
-          ((hy.tap_map fun xc => Function.surjInv (hf xc)).mono (hp.ceil hc))).2
-  sup
-    hs :=
-    Ultrafilter.Series.BProbe.pull_inj f hf <|
-      by
-      simpa [Ultrafilter.Series.BProbe.pull_sup] using hp.sup hs
-  cool ht
-    hc :=
-    Ultrafilter.Series.BProbe.pull_inj f hf <|
-      by
-      simpa [Ultrafilter.Series.BProbe.cool_pull.infer3.symm] using hp.cool ht hc
-  curved := by
-    intro t g h k hc A _ _ x
-    let z := fun i a => Function.surjInv hf.infer1 <| x i a
-    have :
-      Ultrafilter.Series.Read.Interp t ((P₁.infer1.pull f).read z) (((P₁ h).pull f).read z)
-        ((P₁.infer1.pull f).read z) :=
-      hp.curved hc z
-    simpa [Ultrafilter.Series.BProbe.read_pull, z, Function.surjInv_eq]
 lemma _root_.Jets.Build.tracks_finset_sup {D} (s : Finset D)
     {F : D → b.Strip → L.BProbe I X} : (∀ d, Jets.Build.Tracks <| F d) →
         Jets.Build.Tracks fun g => s.sup fun xc => F xc g :=
@@ -281,33 +254,6 @@ lemma _root_.LT.lt.radial_strip (ha : 0 < a₁) (g : b₁.Strip) : Real.Radial 0
 section
 variable {S} {Y : TyOn Z.ι} [CommRing.Each Y] [Finite.Each Y]
   {q : ∀ j, S.X (Z.R j) →+ Y j} (P : Z.Project b₁ a₁ S q)
-lemma _root_.LT.lt.tracks_win (ha : 0 < a₁) {F : b₁.Strip → _}
-    (h : ∀ g, (F g).raw = Z.win J S 0 (g <| · / a₁)) : Jets.Build.Tracks F
-    where
-  ceil {t g}
-    hc := by
-    grind [Ultrafilter.Series.BProbe.Ceil,
-      Z.win_le_tap (ha.radial_strip g) fun _ hr => hc _ (hr.div_pos ha)]
-  sup {f g k}
-    hs := Eq.raw_injective <| by simp [h, Z.win_sup (ha.radial_strip f) (ha.radial_strip g),
-      show k = f ⊔ g from hs.ext_pos]
-  cool {f g t} ht
-    hc := by
-    apply Eq.raw_injective
-    have ht' : 0 - t ≤ 0 := by simpa
-    have := ha.radial_strip f
-    rw [ht.raw_cool, h, h, Cone.up_neg.infer1.symm, Z.win_shift this, Cone.up_zero.symm,
-      Z.win_raise this.shift.infer1 ht']
-    exact
-      Z.win_congr (this.shift.infer1.raise ht') (ha.radial_strip g) fun _ hr =>
-        hc _ (hr.div_pos ha)
-  curved := by
-    intro t f g k hc _ _ _ x
-    simp_all
-    simpa [FinPlace.ScaledModel.view_full] using!
-      Z.interp_view (c := J.cutFull) (ha.radial_strip f) (ha.radial_strip g)
-        (ha.radial_strip k) hc.1 (fun _ hr => hc.2.infer1 (hr.div_pos ha))
-        (Filter.Eventually.of_forall fun _ => Cone.Env.typed_atom)
 def _root_.FinPlace.ScaledModel.Project.pull_push J g :=
   LE.le.pull_push_of_kernel q P.surj (Z.tap_le_win_zero (P.pos.radial_strip g))
     (P.kills J g)
@@ -334,8 +280,35 @@ lemma _root_.FinPlace.ScaledModel.Project.cap I g :
 lemma _root_.FinPlace.ScaledModel.Project.pull I g :
     ((P.heights I g).pull q).raw = Z.win I S 0 (g <| · / a₁) :=
   P.pull_push ..
-def _root_.FinPlace.ScaledModel.Project.tracks I :=
-  Jets.Build.tracks_of_pull P.surj (P.pos.tracks_win (P.pull I))
+def _root_.FinPlace.ScaledModel.Project.tracks I : Jets.Build.Tracks (P.heights I) where
+  ceil {t g} hc := fun W _ hy => by
+    have h1 : Ultrafilter.Series.BProbe.Ceil ((P.heights I g).pull q) t := by
+      grind [Ultrafilter.Series.BProbe.Ceil, P.pull,
+        Z.win_le_tap (P.pos.radial_strip g) fun _ hr => hc _ (hr.div_pos P.pos)]
+    simpa [Function.surjInv_eq] using
+      (Ultrafilter.Series.BProbe.has_pull.mp
+        ((hy.tap_map fun xc => Function.surjInv (P.surj xc)).mono h1)).2
+  sup {f g k} hs := Ultrafilter.Series.BProbe.pull_inj q P.surj <| Eq.raw_injective <| by
+    simp [Ultrafilter.Series.BProbe.pull_sup, P.pull,
+      Z.win_sup (P.pos.radial_strip f) (P.pos.radial_strip g), show k = f ⊔ g from hs.ext_pos]
+  cool {f g t} ht hc := Ultrafilter.Series.BProbe.pull_inj q P.surj <| Eq.raw_injective <| by
+    have ht' : 0 - t ≤ 0 := by simpa
+    have := P.pos.radial_strip f
+    rw [← Ultrafilter.Series.BProbe.cool_pull, ht.raw_cool, P.pull, P.pull,
+      Cone.up_neg.infer1.symm, Z.win_shift this, Cone.up_zero.symm,
+      Z.win_raise this.shift.infer1 ht']
+    exact Z.win_congr (this.shift.infer1.raise ht') (P.pos.radial_strip g)
+      fun _ hr => hc _ (hr.div_pos P.pos)
+  curved := by
+    intro t f g k hc A _ _ x
+    let z := fun i a => Function.surjInv P.surj.infer1 <| x i a
+    have : Ultrafilter.Series.Read.Interp t (((P.heights I f).pull q).read z)
+        (((P.heights I g).pull q).read z) (((P.heights I k).pull q).read z) := by
+      simpa [FinPlace.ScaledModel.view_full, Ultrafilter.Series.BProbe.read, P.pull] using!
+        Z.interp_view (c := I.cutFull) (P.pos.radial_strip f) (P.pos.radial_strip g)
+          (P.pos.radial_strip k) hc.1 (fun _ hr => hc.2.infer1 (hr.div_pos P.pos))
+          (Filter.Eventually.of_forall fun _ => Cone.Env.typed_atom)
+    simpa [Ultrafilter.Series.BProbe.read_pull, z, Function.surjInv_eq]
 variable {W : Z.series.World} {g}
 lemma _root_.FinPlace.ScaledModel.Project.has_mul (z : ∀ j, Y j) {x} (hx : W.Has
     (P.heights J g).raw x) : W.Has (P.heights J g).raw fun j ω => z j * x j ω := by

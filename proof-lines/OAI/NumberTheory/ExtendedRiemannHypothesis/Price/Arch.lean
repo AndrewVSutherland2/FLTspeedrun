@@ -60,8 +60,9 @@ lemma _root_.Nat.hasPrimeSumFactorization (n : ℕ) :
       (finsum_subtype_eq_finsum_cond (f := fun p => n.factorization p * Real.log p)
         Nat.Prime)
       (finsum_cond_eq_sum_of_cond_iff ..)
-  intros
-  by_contra; simp_all
+  intro _ h
+  exact ⟨fun _ => Finsupp.mem_support_iff.mpr fun e => h (by simp [e]),
+    Nat.prime_of_mem_primeFactors⟩
 lemma _root_.Cyclic.HasPrimeSum.two :
     Cyclic.HasPrimeSum (if ·.val = 2 then 1 else 0) <| Real.log 2 := by
   simpa [Nat.prime_two.factorization, Finsupp.single_apply] using
@@ -138,7 +139,8 @@ lemma _root_.FinPlace.mem_comap_asIdeal x :
     x ∈ (w.comap g).asIdeal ↔ RingOfIntegers.mapRingHom g x ∈ w.asIdeal :=
   Iff.rfl
 lemma _root_.FinPlace.resPrime_comap : (w.comap g).resPrime = w.resPrime := Subtype.ext
-    (w.prime_mem_iff.infer1 (by grind) (by simpa using w.comap.infer1.resPrime_mem)).symm
+    (w.prime_mem_iff.infer1 (w.comap g).resPrime.prop
+      (by simpa using w.comap.infer1.resPrime_mem)).symm
 variable (K)
 abbrev _root_.Nat.PPlace :=
   { v : FinPlace K // v.resPrime.val = n }
@@ -671,8 +673,7 @@ theorem _root_.Nat.VExact.cancel_left :
   simpa [div_eq_mul_inv.infer2.symm, hx.ne.mul_div_cancel_left₀] using h.mul hx.inv.bound
 def _root_.Nat.VExact.pow (n : ℕ) : p.VExact (x ^ n) (n * a) := by
   induction n
-  simp
-  exact Nat.VExact.one
+  simpa using Nat.VExact.one
   rename_i ih
   simpa [pow_succ, add_mul] using ih.mul hx
 theorem _root_.Ne.vExactExists : x ≠ 0 → ∃ a, p.VExact x a :=
@@ -711,8 +712,7 @@ theorem _root_.Nat.Jet.D_one : p₁.VBound (j₁.D 1) 0 := by
   simpa [Nat.VBound, PadicComplex.coe_eq] using j₁.mul 1 1
 theorem _root_.Nat.Jet.proxy : p₁.VBound x a₁ → j₁.Proxy x (j₁.D x) a₁ := fun hx => by
   use hx
-  simp
-  exact Nat.VBound.zero
+  simpa using Nat.VBound.zero
 section
 variable {j : p₁.Jet} {dx dy} (hx : j.Proxy x dx a₁)
 theorem _root_.Nat.Jet.Proxy.mono : j.Proxy x dx a₁ → b ≤ a₁ → j.Proxy x dx b := fun hx h =>
@@ -815,8 +815,7 @@ end
 variable {p : ℕ} [Fact p.Prime] {x y : PadicAlgCl p} {m w}
 theorem _root_.Real.JBound.natCast (n : ℕ) : Real.JBound (n : p.PadicAlgCl) 0 0 := by
   induction n
-  simp
-  exact .mk Nat.VBound.zero fun j => j.D_zero ▸ Nat.VBound.zero
+  simpa using .mk Nat.VBound.zero fun j => j.D_zero ▸ Nat.VBound.zero
   rename_i ih
   simpa using ih.add Real.JExact.one.bound
 theorem _root_.Int.intCast (n : ℤ) : Real.JBound (n : p.PadicAlgCl) 0 0 := by
@@ -952,7 +951,7 @@ structure _root_.Set.IsBand (s : Set ℝ) where
   upper : ∃ b, s ⊆ Set.Iic b
 variable {f g : ℝ → ℝ} {s : Set ℝ} (hf : Real.Radial q f)
 lemma _root_.Real.radialConst a : Real.Radial a a :=
-  ⟨measurable_const, by simp, ⟨a, by simp⟩, by simp⟩
+  ⟨measurable_const, fun _ _ => le_rfl, ⟨a, fun _ _ => le_rfl⟩, by simp⟩
 def _root_.Real.Radial.lower : ∃ l, 0 < l ∧ ∀ r, 0 < r → r < l → f r = q := by
   let ⟨l, hl, h⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hf.near
   exact ⟨l, hl, fun _ h₁ h₂ => h <| .intro h₁ h₂⟩
@@ -975,13 +974,10 @@ lemma _root_.Function.Window.of_le :
 variable (hg : Real.Radial t g)
 def _root_.Real.Radial.map₂ {φ} (hm : Measurable <| Function.uncurry φ)
     (h : ∀ {x x' y y'}, x ≤ x' → y ≤ y' → φ x y ≤ φ x' y') :
-    Real.Radial (φ q t) fun r => φ (f r) <| g r := by
-  constructor
-  exact hm.comp <| hf.measurable.prodMk hg.measurable
-  exact fun _ hr => h (hf.le hr) <| hg.le hr
-  exact hf.bdd.elim fun M hM => hg.bdd.elim fun N hN => ⟨φ M N, fun r hr => h (hM r hr) (hN r hr)⟩
-  filter_upwards [hf.near, hg.near] with r he he'
-  simp_all
+    Real.Radial (φ q t) fun r => φ (f r) <| g r :=
+  ⟨hm.comp <| hf.measurable.prodMk hg.measurable, fun _ hr => h (hf.le hr) <| hg.le hr,
+    hf.bdd.elim fun M hM => hg.bdd.elim fun N hN => ⟨φ M N, fun r hr => h (hM r hr) (hN r hr)⟩,
+    (hf.near.and hg.near).mono fun _ ⟨e1, e2⟩ => by simp [e1, e2]⟩
 lemma _root_.Function.Window.map₂ (hf : f.Window q) (hg : Function.Window t g) {φ} :
     Measurable (Function.uncurry φ) →
       (∀ {x x' y y'}, x ≤ x' → y ≤ y' → φ x y ≤ φ x' y') →
@@ -1027,21 +1023,19 @@ def _root_.Real.Radial.dilate (ht : 0 < t) : q.Radial (f ∘ (t * ·)) := by
           Filter.Tendsto (t * ·) (𝓝[>] 0) (𝓝[>] 0)).eventually hf.near
 lemma _root_.Function.Window.dilate : f.Window q → 0 < t → Function.Window q (f ∘ (t * ·)) :=
   fun hf ht => ⟨hf.toRadial.dilate ht, Filter.tendsto_id.const_mul_atTop ht hf.far⟩
-lemma _root_.LT.lt.hinge a b : 0 < t → Real.Radial a fun r => Max.max a (b - t / r) := by
-  refine fun ht => ⟨by fun_prop, by simp, ⟨Max.max a b, ?_⟩, ?_⟩
-  exact fun r hr => max_le_max le_rfl (sub_le_self _ (ht.le.div_nonneg hr.le))
-  filter_upwards [tendsto_inv_nhdsGT_zero.const_mul_atTop ht (Filter.eventually_ge_atTop _)] with
-    r hr
-  exact max_eq_left <| sub_le_comm.mpr hr
+lemma _root_.LT.lt.hinge a b : 0 < t → Real.Radial a fun r => Max.max a (b - t / r) := fun ht =>
+  ⟨by fun_prop, fun _ _ => le_max_left ..,
+    ⟨Max.max a b, fun r hr => max_le_max le_rfl (sub_le_self _ (ht.le.div_nonneg hr.le))⟩,
+    Filter.Eventually.mono
+      (tendsto_inv_nhdsGT_zero.const_mul_atTop ht (Filter.eventually_ge_atTop (b - a))) fun _ hr =>
+      max_eq_left <| sub_le_comm.mpr hr⟩
 def _root_.Real.rise (a : ℝ) t (s : Set ℝ) r :=
   if r ∈ s then Max.max a t else a
 lemma _root_.Real.radial_rise a t :
     s.MeasurableSet → (∀ᶠ r in 𝓝[>] 0, r ∉ s) → Real.Radial a (a.rise t s) := by
   refine fun hs h => .mk (measurable_const.ite hs measurable_const) ?_ ⟨Max.max a t, ?_⟩ ?_
-  unfold Real.rise
-  grind
-  unfold Real.rise
-  grind
+  grind [Real.rise]
+  grind [Real.rise]
   filter_upwards [h] with r hr using hr.ite_eq_right
 lemma _root_.Real.rise_of_mem a t {r} : r ∈ s → Real.rise a t s r = Max.max a t := fun h =>
   ite_eq_left h
@@ -1191,12 +1185,12 @@ def _root_.Real.Covers q (s : Set ℝ) :=
   ∀ r, 0 < r → ∃ k : ℤ, q ^ k * r ∈ s
 lemma _root_.Band.covers : 1 < q → q * I.lo ≤ I.hi → q.Covers I := fun hq h r hr => by
   let ⟨k, h₁, h₂⟩ := exists_mem_Ico_zpow (hr.div_pos I.pos) hq
-  have := zero_lt_one.trans hq
+  have hp := zpow_pos (zero_lt_one.trans hq) k
   use -k
   simp [div_eq_inv_mul.infer2.symm]
   rw [I.pos.le_div_iff₀] at h₁
-  rw [I.pos.div_lt_iff₀, this.ne'.zpow_add_one₀, mul_assoc] at h₂
-  use (le_div_iff₀' (by positivity)).mpr h₁, Trans.trans ((div_lt_iff₀' (by positivity)).mpr h₂) h
+  rw [I.pos.div_lt_iff₀, (zero_lt_one.trans hq).ne'.zpow_add_one₀, mul_assoc] at h₂
+  exact ⟨(le_div_iff₀' hp).mpr h₁, ((div_lt_iff₀' hp).mpr h₂).trans_le h⟩
 end
   -- Revised for ShortFLT9, adapted from OpenAI.
 /-!# Absolute first moment of the standard Gaussian
@@ -1232,9 +1226,10 @@ def _root_.Layout.atom X : Layout S X
   rel t x y := t = s → x = y
   equivalence _ := ⟨fun _ _ => rfl, fun h e => (h e).symm, fun h k e => (h e).trans (k e)⟩
   separate h := h s rfl
-  glue _ f := ⟨f s, by rintro _ rfl; rfl⟩
+  glue _ f := ⟨f s, fun _ h => h ▸ rfl⟩
 def _root_.Layout.subsingle S : Layout S Unit :=
-  ⟨True, fun _ => ⟨by simp, id, by simp⟩, fun _ => Subsingleton.elim .., by simp⟩
+  ⟨True, fun _ => ⟨fun _ => trivial, id, fun _ _ => trivial⟩, fun _ => Subsingleton.elim ..,
+    fun _ _ => ⟨(), fun _ => trivial⟩⟩
 def _root_.Layout.prod (M : Layout S Y) : Layout S <| X × Y
     where
   rel s a b := L₁.rel s a.1 b.1 ∧ M.rel s a.2 b.2
@@ -2050,7 +2045,8 @@ instance : PartialOrder (ExtendedRiemannHypothesis.View S X)
     ⟨fun e => k e, fun e => h e⟩
 instance : OrderBot (ExtendedRiemannHypothesis.View S X)
     where
-  bot := ⟨fun _ _ _ => True, fun _ => ⟨by simp, by simp, by simp⟩, by simp⟩
+  bot := ⟨fun _ _ _ => True, fun _ => ⟨fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩,
+    by simp⟩
   bot_le _ _ _ _ _ := trivial
 theorem _root_.ExtendedRiemannHypothesis.View.rel_bot s x y :
     (⊥ : ExtendedRiemannHypothesis.View S X) |>.rel s x y :=
@@ -2120,7 +2116,7 @@ theorem _root_.ExtendedRiemannHypothesis.View.rel_finset_sup (t : Finset S')
     (V : S' → ExtendedRiemannHypothesis.View ..) (s : S) (x : X) y :
     (t.sup V).rel s x y ↔ ∀ j ∈ t, (V j).rel s x y := by
   induction t using Finset.induction_on <;> simp_all
-variable (a : A) (V)
+variable (a : A) (V) (p : S → S')
 theorem _root_.ExtendedRiemannHypothesis.View.has_const : V.Has s fun _ => a :=
   fun _ _ _ => rfl
 variable {V s}
@@ -2128,18 +2124,18 @@ theorem _root_.ExtendedRiemannHypothesis.View.Has.copy_le :
     V.Has s f → ExtendedRiemannHypothesis.View.copy s f ≤ V := fun h _ _ _ a e => h (by grind)
 variable (V s f) (p : S → S')
 theorem _root_.ExtendedRiemannHypothesis.View.copies_empty : f.viewCopies (∅ : Finset S) = ⊥ :=
-  by ext; simp
+  ExtendedRiemannHypothesis.View.ext fun _ _ _ => by simp
 theorem _root_.ExtendedRiemannHypothesis.View.copies_singleton :
-    Function.viewCopies { s } f = ExtendedRiemannHypothesis.View.copy s f := by
-  ext
-  simp
+    Function.viewCopies { s } f = ExtendedRiemannHypothesis.View.copy s f :=
+  ExtendedRiemannHypothesis.View.ext fun _ _ _ => by simp
 theorem _root_.ExtendedRiemannHypothesis.View.copy_const :
     (ExtendedRiemannHypothesis.View.copy s fun _ : X => a) = ⊥ := by ext; simp
 theorem _root_.ExtendedRiemannHypothesis.View.map_id : V.map id = V := by
   ext
   simp
 theorem _root_.ExtendedRiemannHypothesis.View.map_bot :
-    (⊥ : ExtendedRiemannHypothesis.View S X).map p = ⊥ := by ext; simp
+    (⊥ : ExtendedRiemannHypothesis.View S X).map p = ⊥ :=
+  ExtendedRiemannHypothesis.View.ext fun _ _ _ => by simp
 theorem _root_.ExtendedRiemannHypothesis.View.map_copy :
     (ExtendedRiemannHypothesis.View.copy s f).map p =
       ExtendedRiemannHypothesis.View.copy (p s) f := by
@@ -2194,9 +2190,8 @@ attribute [simp] ExtendedRiemannHypothesis.View.rel_finset_sup
   ExtendedRiemannHypothesis.View.map_id ExtendedRiemannHypothesis.View.map_bot
   ExtendedRiemannHypothesis.View.rel_layout_encode
 theorem _root_.ExtendedRiemannHypothesis.View.comap_encode [Finite X] :
-    V.layout.view.comap V.encode = V := by
-  ext
-  simp
+    V.layout.view.comap V.encode = V :=
+  ExtendedRiemannHypothesis.View.ext fun _ _ _ => by simp
 end
 open BigOperators
   -- Revised for ShortFLT6, adapted from OpenAI.
@@ -2239,10 +2234,9 @@ lemma _root_.TensorPrice.Raw.Iso.symm (h : r.Iso s) : s.Iso r := let ⟨e, he, h
 lemma _root_.TensorPrice.Raw.Iso.zero : r.Iso s → s.val = 0 → r.val = 0 := fun h z =>
   let ⟨_, _, hv⟩ := h
   funext (by simp_all)
-variable (r s)
+variable (r s) in
 def _root_.TensorPrice.Raw.Rel :=
   r.Iso s ∨ r.val = 0 ∧ s.val = 0
-variable {r s}
 lemma _root_.TensorPrice.Raw.Rel.symm : r.Rel s → s.Rel r := fun h =>
   h.imp TensorPrice.Raw.Iso.symm And.symm
 variable (K S)
@@ -2297,7 +2291,7 @@ instance : CommMonoid (TensorPrice.Obj K S)
   one_mul
     x := by
     induction x using TensorPrice.Obj.induct
-    exact Quotient.sound <| .inl ⟨Equiv.uniqueProd.infer2, fun _ => by simp, by simp⟩
+    exact Quotient.sound <| .inl ⟨Equiv.uniqueProd.infer2, fun _ => by simp, fun _ => one_mul _⟩
   mul_one
     x := by
     induction x using TensorPrice.Obj.induct

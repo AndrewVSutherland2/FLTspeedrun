@@ -152,8 +152,7 @@ variable (hw : 0 ≤ a)
 include hw
 lemma _root_.LE.le.soft_mono {c d : I → WithBot ℝ} (h : ∀ i, c i ≤ d i) : a.soft c ≤ a.soft d := by
   rcases hw.eq_or_lt with hz | hp
-  rw [hz.symm, ExtendedRiemannHypothesis.soft_zero, ExtendedRiemannHypothesis.soft_zero]
-  grind
+  grind [hz.symm, ExtendedRiemannHypothesis.soft_zero, ExtendedRiemannHypothesis.soft_zero]
   rw [← inv_pos.mpr hp |>.scaleBot_strictMono.le_iff_le,
       ExtendedRiemannHypothesis.expBot_le_expBot.symm, hp.ne'.expBot_soft, hp.ne'.expBot_soft]
   exact Finset.sum_le_sum <| by simp [LE.le.scaleBot_mono (inv_nonneg.mpr hw) h.infer1]
@@ -667,8 +666,7 @@ lemma _root_.Function.Price.val_shared f X [FiniteNE X] :
     rw [Finset.sum_apply]
     let := Classical.arbitrary I₁
     rw [Finset.sum_eq_single <| y this]
-    unfold Function.tensorShared
-    grind
+    grind [Function.tensorShared]
     grind
     simp : Function.tensorShared I₁ X K = ∑ x, (if · = g x then 1 else 0)),
     P.direct (Finset.univ_nonempty.image f)]

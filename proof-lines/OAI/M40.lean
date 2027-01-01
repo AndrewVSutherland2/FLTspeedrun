@@ -1052,8 +1052,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
   rw [this.property] at hq
   have : .mk _ hq = S.panel.infer1.root _ := S.panel.infer1 |>.eq_root hs.1
   constructor
-  unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.line
-  grind
+  grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.line]
   grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.head_eq]
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.call : s₁.Call :=
   ⟨S.pin s₁.origin, S.line, fun p i j => S.pair .. |>.1⟩
@@ -1121,9 +1120,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Deal.Run
                   <| r₁.fits.infer2,
                 rfl⟩⟩
   inj := by
-    intro ⟨p, v⟩
-    intro ⟨q, w⟩
-    intro h
+    intro ⟨p, v⟩ ⟨q, w⟩ h
     cases show p = q from congrArg (·.1.1) h
     exact congrArg.infer1 <| t₁.2 p |>.valid.inj (r₁.tab p) <| congrArg Prod.snd h
   unique H
@@ -1261,8 +1258,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.correct 
           change
             Function.multisetTab.infer1.map (Prod.mk (s₁.header x S.call p)) =
               Function.multisetTab fun v : S.Local p => S.f v
-          simp
-          exact congrArg.infer1 <| funext fun _ => by rw [S.head_call.infer2.symm]
+          simpa using congrArg.infer1 <| funext fun _ => by rw [S.head_call.infer2.symm]
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.loomBudget :=
   s₂.B <| 10 ^ 20
 section
@@ -1403,8 +1399,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
       ((r.fst.fst.prod r.fst.snd.fst).mono Nat.zero_le.infer1)
       ((r.snd.gate_digits nar B.kit.wt).mono
         (by
-          simp
-          exact diag_bound s₁ rfl))
+          simpa using diag_bound s₁ rfl))
       (Nat.Test.digitsIte anchor shift (c 0) |>.add (tile B.gate.τ) (s₁.B (10 ^ 9)) he |>.mono <|
         by simp; exact diag_bound s₁ rfl)
       (by grind) (fun d => ?_) fun t d => Trans.trans hc.infer2 this
@@ -1415,8 +1410,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
             simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.bonus]
             split <;> rfl)
         (s₁.B (10 ^ 9)) (by solve_by_elim)).mono
-  simp
-  exact diag_bound s₁ rfl
+  simpa using diag_bound s₁ rfl
 abbrev _root_.PhaseA.p :=
   10 ^ 1300
 abbrev _root_.PhaseA.z :=
@@ -1439,7 +1433,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
   use T
   intro s hs F hf
   let ⟨a, hs₁, hv⟩ :=
-    (s.fast_invocCodec.mono (by exact diag_bound s rfl)).slab (lab := s.ask)
+    (s.fast_invocCodec.mono (diag_bound s rfl)).slab (lab := s.ask)
       (by
         refine fun t => (?_ : (Nat.Bit _ _) _ fun u => s.ask ..)
         rcases s.terminal_cases t with ⟨a, rfl⟩ | ⟨i, j, rfl⟩
@@ -1459,8 +1453,9 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
       exact h.neat .. : c.bus.Correct → c.bus.loom.Regular) c.bus.correct
   obtain ⟨sep⟩ := HasMeso.scheme s
   let P : c.bus.loom.CutParams :=
-    .mk sep
-      <| c.bus.recordCodec.encNat.trans (h.row_fast.len_le.pow_le_pow_right (by decide)).castLEEmb
+    .mk sep <|
+      c.bus.recordCodec.encNat.trans
+        (h.row_fast.len_le.pow_le_pow_right Nat.zero_lt_two).castLEEmb
   use P.soup, P.smallA hr h.dim,
     by
     let row := c.bus.recordCodec.prod P.sep.codec
@@ -1492,14 +1487,12 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
                           (self.nbr i).snd) :
                     (Nat.codecFin s.mesoNames).prod P.sep.codec |>.env.Easy s.mesoWidth
                       row.env.src 0 fun e => e.map fun p => (P.name p.1, p.2))))).mono
-        simp
-        exact diag_bound s rfl, ?_, ?_,
+        simpa using diag_bound s rfl, ?_, ?_,
         (P.sep.key_easy.comp self.self.snd).mono
           (by
-            simp
-            exact diag_bound s rfl),
+            simpa using diag_bound s rfl),
         Bool.false.bitConst, (h.weight.comp self.self.fst).mono (by simpa), fun r =>
-        Trans.trans (h.exp_small _) (this.pow_le_pow_right (by decide)),
+        Trans.trans (h.exp_small _) (this.pow_le_pow_right Nat.zero_lt_two),
         (h.exp.comp self.self.fst).mono (by simpa), ?_, ?_⟩
     apply Codec.fast_fin.infer1 |>.mono
     haveI := diag_hint s (show Nat.clog 2 s.mesoNames ≤ s.loomBudget by
@@ -1507,7 +1500,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.loomBudget]); exact diag_bound s rfl
     have d := h.row_fast.prod P.sep.fast |>.prod Codec.fast_port
     have : (Codec.tiny c.bus.loom.D).len ≤ s.B 1
-    rw [Codec.len_tiny, Nat.clog_le_iff_le_pow (by decide)]
+    rw [Codec.len_tiny, Nat.clog_le_iff_le_pow Nat.one_lt_two]
     exact h.dim.trans Nat.lt_two_pow_self.le
     apply
       ((Codec.fast_bool.prod ((Codec.fast_word _).prod Codec.fast_bool)).sum
@@ -1660,7 +1653,7 @@ def _root_.Function.jobsFiber (tag : Row → Key) : Multiset Row →+ Key → Mu
     simp
 variable {A}
 section
-variable [AddCommMonoid A]
+variable [AddCommMonoid A] (State : Job → Type*)
 section
 variable (f : Row → A)
 def _root_.Function.jobsTotal : Multiset Row →+ A
@@ -1673,7 +1666,6 @@ theorem _root_.Jobs.total_apply s : f.jobsTotal s = (s.map f).sum :=
 end
 def _root_.Function.Distinct (key : Job → Key) (p : Finset Job) :=
   Function.Injective fun i : p => key i.val
-variable (State : Job → Type*)
 abbrev _root_.Function.jobsChoices (p : Finset Job) :=
   (j : p) → State j.val
 variable {State}
@@ -1775,7 +1767,7 @@ structure _root_.Nat.Capsule (Key Packet : Type*) bound where
   key : Key
   index : Fin bound
   packets : Fin (index.val + 1) → Packet
-variable {b} {I α : Type*} [Fintype I]
+variable {b} {I α : Type*} [Fintype I] (f : α → A)
 abbrev _root_.Nat.Capsule.length (C : Nat.Capsule Key A b) :=
   C.index.val + 1
 abbrev _root_.Finset.capsuleVolume (p : Finset <| Nat.Capsule Key A b) :=
@@ -1786,7 +1778,6 @@ instance [Finite Key] [Finite A] : Finite <| Nat.Capsule Key A b := by
       (C.key, .mk C.index C.packets)
   rintro ⟨⟩ ⟨⟩
   simp_all
-variable (f : α → A)
 theorem _root_.Recut.total_contents [AddCommMonoid A] (v : I → Option α) :
     f.jobsTotal v.contents = ∑ i, (v i).elim 0 f := by
   simp [Function.contents]

@@ -40,7 +40,7 @@ def _root_.RingHom.System.Zoom.poolThermal v (hk : 0 < κ) g :=
   Mean.testPriceMean (Z.mean ..) (RingHom.System.Zoom.scaledWarm Z v hk g · |>.testPrice)
 variable {X} [FiniteNE X] {A : Cone.Env X}
 section
-variable [pr : Profiles]
+variable [pr : Profiles] (t : A.Test K)
 def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame K := by
   use WindowPrice.factorMean.testPriceMean (RingHom.System.Zoom.poolFrozen Z v₀ · |>.testPrice),
     fun v k =>
@@ -53,14 +53,13 @@ def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame K := by
     dite_eq_left hk ▸
       WindowPrice.TestPrice.mean_at.infer1 fun _ =>
         WindowPrice.TestPrice.mean_at _ fun _ => FinPlace.ScaledModel.testPrice_at.infer1
-variable (t : A.Test K)
 def _root_.RingHom.System.Zoom.poolGap s (hk : 0 < κ) g :=
   ∑ v ∈ s,
       v.place.weight *
         ((Z.poolFrozen v₀ g).testPrice.cost t - (Z.poolThermal v hk g).cost t) -
     ((Z.poolFrozen v₀ g).testPrice.cost (t.discount κ) - (Z.poolFrozen v₀ g).testPrice.cost t)
 end
-variable {D} [Fintype D] (P : A.Mux K Unit D 1) [Cone.Costs] [Bose] [Profiles]
+variable {D} [Fintype D] (P : A.Mux K Unit D 1) [Bose] [Profiles]
   (hs : S.Valid) {t} (m : P.Match t)
 lemma _root_.WindowPrice.Pool.stretch g δ :
     (P.stretch g).cost (Z.coldLab v₀) δ = g.val * P.cost (Z.poolFrozen v₀ g) δ := by
@@ -74,7 +73,7 @@ lemma _root_.WindowPrice.Pool.stretch_v g v hk (z : Z.Z v κ) :
     g.property.ne'.mul_inv_cancel_left₀]
   rfl
 end
-theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
+theorem _root_.WindowPrice.from_inputs [Degree.PenaltyTheory] [UnivBose] [Profiles]
     [Bose] (g : Gauss.Existence) K [Field K] [NumberField K] :
       Nonempty <| WindowPrice.System K := by
   have := Algebra.IsAlgebraic.trans ℚ K
@@ -128,8 +127,8 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       simp [← hP.fee, ← hQ.fee]
       rfl
       intros
-      simp [Cone.Env.Mux.windows, Function.muxSolo, this, hP.read, hQ.read]
-      exact sup_sup_sup_comm ..
+      simpa [Cone.Env.Mux.windows, Function.muxSolo, this, hP.read, hQ.read]
+        using sup_sup_sup_comm ..
     let ⟨D, _, P, m⟩ := hmatch
     let hb := fun g => RingHom.System.Zoom.poolFrozen Z v₀ g |>.testPrice_at
     constructor
@@ -140,8 +139,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     simp [← m.cost₀, ← WindowPrice.Pool.stretch.infer1, Cone.Env.Mux.stretch,
       P.solo_scale_empty <| m.win _ ht]
     exact Z.homogeneous P hs v₀ g.property
-    simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, hsame]
-    exact hsame g
+    simpa [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, hsame] using hsame g
     intro a ha
     simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, ← Mean.mul]
     congr with g
@@ -323,8 +321,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       simp only [Cone.Env.Test.read_add, Cone.Env.Test.read_tap, Cone.Env.Tap.read, ha]
       apply sup_le_sup_left
       intro W x
-      simp [a.typed.sees_tapMod]
-      exact fun a h => .intro a <| h.dvd dvd_zero.infer1
+      simpa [a.typed.sees_tapMod] using fun a h => .intro a <| h.dvd dvd_zero.infer1
     have : NeZero a.m := .mk ha
     have aux :
       ∃ J' T, J'.Bisect a.cut.J T ∧ J' ≤ a.cut.I ∧ a.cut.I.gaps J' < a.cut.I.gaps a.cut.J

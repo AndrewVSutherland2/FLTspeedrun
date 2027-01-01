@@ -128,8 +128,7 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel B p} {I S 
     hf
   intro ε this
   let ⟨j, hj⟩ := (hδt.2.eventually (ge_mem_nhds (this.div_pos three_pos))).exists
-  have : t j ≤ ε
-  linarith
+  have : t j ≤ ε := by linarith
   refine ⟨_, _, hc j, by grind, by grind, ?_⟩
   rw [← Cone.Sector.Probe.mk_rep (R j), Cone.Sector.Probe.Close, Cone.Sector.Probe.defect_eq_mk,
     Cone.Sector.Probe.defect_eq_mk]
@@ -503,8 +502,7 @@ def _root_.Real.Radial.raster_pull_unary (reflg : g.Reflects) :
           (j xc)) ?_ ?_) ?_
   intro _ _ hi hj pi pj
   unfold p
-  rw [← hi.raster_sup hj]
-  exact pi.sup_le pj
+  simpa only [← hi.raster_sup hj] using pi.sup_le pj
   intro b
   let s := s b
   let f₁ := line' b
@@ -666,8 +664,8 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I J} [Bose] {V D a u v f g}
   unfold p
   rwa [Nat.Primes.LocalModel.layer_const]
   intro _ _ hi hj
-  unfold p Nat.Primes.LocalModel.layer
-  simp [← hi.raster_sup hj, Cone.Sector.Probe.focus_sup.infer2 _ D.le]
+  simp [p, Nat.Primes.LocalModel.layer, ← hi.raster_sup hj,
+    Cone.Sector.Probe.focus_sup.infer2 _ D.le]
   tauto
   intro r hr t _ ht
   let opens (p : Cone.Sector.Pair I J D.J) :=
@@ -819,8 +817,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I J} [Bose] {V D a u v f g}
     test 0 le_rfl 1 0 Nat.Primes.LocalModel.G.score_one _
       fun j e => by
         simp [Nat.Primes.LocalModel.H.Demand.eligible] at e
-        rw [add_zero]
-        exact .intro e <| hy'.mono (LE.le.gQ_mono (hh _) hs.le (hs' _ e))
+        simpa only [add_zero] using .intro e <| hy'.mono (LE.le.gQ_mono (hh _) hs.le (hs' _ e))
         -- For y itself, use the lattice rule and the tests at all positive radii.
 
   let good g := ∀ z, (W.Has ((L.raster I S b) g)) z → p (scale z)

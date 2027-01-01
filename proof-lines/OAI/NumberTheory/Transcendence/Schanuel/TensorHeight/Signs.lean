@@ -54,7 +54,8 @@ theorem _root_.Cyclic.psi_freq (F : Spectral.Flag) :
         Min.min F.w
           (Min.min ((2 * F.c * Real.exp (-t)) - F.w) (F.d * (Real.exp <| -t))) := by
   rw [Spectral.Flag.psi,
-    MeasureTheory.setIntegral_map (by exact measurableSet_Ico) (by fun_prop) (by fun_prop),
+    MeasureTheory.setIntegral_map (s := ↑Real.cyclicFreq) measurableSet_Ico
+      (by fun_prop) Real.continuous_exp.aemeasurable,
     (by
       ext
       simp [Real.cyclicFreq, Band.mem_iff]
@@ -168,11 +169,10 @@ lemma _root_.RingHom.sum_weight_comap [DecidableEq (Place K)] i (v : Place K) :
         Function.HasFiniteSupport fun u => if u = v then (1 : ℝ) else 0)
   rw [finsum_eq_single.infer1 v (by simp_all)] at this
   simp_all
-variable (K)
+variable (K) in
 lemma _root_.Option.sum_weight_base b :
     (∑ᶠ v : Place K, if v.base = b then v.weight else 0) = 1 := by
   simpa using (Option.expect_place b fun _ : Place K => 1).symm
-variable {K}
 lemma _root_.Place.base_surjective : Function.Surjective <| Place.base (K := K) := fun b => by
   by_contra! h
   simpa [h] using b.sum_weight_base K
@@ -422,7 +422,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.prod :
   intro
   simp
   rw [TensorHeight.two_add]
-  apply mul_le_mul h.infer1 h'.infer1 (by simp) (by positivity)
+  apply mul_le_mul h.infer1 h'.infer1 (by simp) (Real.rpow_nonneg zero_le_two _)
   rw [TensorHeight.LocalIndex.LocalBound, Function.Price.archEu_tmul, TensorHeight.two_add]
   apply h.mul_le_mul h' Function.Price.archEu_nonneg.infer2 (by positivity)
   intro hn
@@ -498,7 +498,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit :
   left
   by_cases hne : (L.rawOf (w t i)).obj = 0
   simp [show w t i = 0 from TensorPrice.Raw.obj_zero.mp hne]
-  apply hz; grind
+  exact hz _ (by grind)
   apply
     TensorHeight.exit_zero (u · + (b + a')) _ <| IsIntegral.sum _ fun x _ => (this x).mul (hv x)
   rw [TensorHeight.tax_add, Real.tax_const]
@@ -510,7 +510,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit :
     t.tensorHeightPlace.abv.sum_le.infer2.trans <|
       (Finset.sum_le_card_nsmul.infer2 (2 ^ (u t + a')) fun i _ => ?_).trans ?_
   rcases hterm t i with h | h
-  simp [h]; positivity
+  simp [h, Real.rpow_nonneg]
   cases t with
   | inl
     w' =>
@@ -845,11 +845,10 @@ theorem _root_.Finset.finite_preimage : {v : FinPlace K | v.resPrime ∈ s}.Fini
 variable (K)
 def _root_.Finset.overPrimes : Finset <| FinPlace K :=
   s.finite_preimage.toFinset
-variable {K}
+variable {K} in
 @[simp]
 theorem _root_.Weighted.mem_overPrimes {v} : v ∈ Finset.overPrimes K b ↔ v.resPrime ∈ b :=
   Set.Finite.mem_toFinset.infer1
-variable (K)
 theorem _root_.Weighted.sum_overPrimes (f : FnR Nat.Primes) :
     ∑ v ∈ s.overPrimes K, v.place.weight * f v.resPrime = ∑ p ∈ s, f p := by
   have hg := Set.support_indicator_subset (s := s) (f := f)
@@ -907,12 +906,11 @@ structure _root_.Real.Admissible y (F : FinPlace K → Spectral.Flag)
   finite : ∀ᶠ v in Filter.cofinite, (F v).Null
 def _root_.FinPlace.bridgeLp (v : FinPlace K) :=
   Real.log v.resPrime.val
-variable (K)
+variable (K) in
 lemma _root_.Function.HasFiniteSupport.total_primes {g} :
     g.HasFiniteSupport →
       Real.Total (fun v : FinPlace K => g v.resPrime * v.bridgeLp) (Function.primeSum g) :=
   fun hg => Weighted.total_resPrime K <| hg.mul_left fun p => Real.log p.val
-variable {K}
 def _root_.FinPlace.bridgeCorr w z (v : FinPlace K) :=
   PadicAlgCl.shapeCorr (v.embedding w) <| v.embedding z
 end
@@ -1250,10 +1248,9 @@ structure _root_.Real.HasMean m where
 variable (hf : f.Light) {f}
 def _root_.Function.Light.hasFiniteSupport : f.HasFiniteSupport :=
   hf
-include hf
+include hf in
 theorem _root_.Function.Light.hasMean : f.gaugeMean.HasMean f :=
   by solve_by_elim
-omit hf
 variable {g : Place K → ℝ} {a b} (hf₁ : Real.HasMean f a) (hg : Real.HasMean g b)
 def _root_.Real.HasMean.le (h : ∀ v, f v ≤ g v) : a ≤ b := by
   rw [hf₁.eq.symm, hg.eq.symm]
@@ -1381,8 +1378,7 @@ theorem _root_.Filter.Eventually.gaugeScaled (hl : ∀ᶠ v in Filter.cofinite, 
             IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_if_neg ha,
             FinPlace.valToReal_exp]
           let ⟨a, b, hb, e⟩ := IsFractionRing.div_surjective (𝓞 K) x
-          have : Algebra.algebraMap _ K b ≠ 0
-          grind
+          have : Algebra.algebraMap _ K b ≠ 0 := by grind
           rw [div_eq_iff this] at e
           apply mul_right_cancel₀ (v.abv.pos this).ne'
           rw [map_mul.infer3.symm, e.symm, aux a (by grind), aux b (by grind), e, ←
@@ -1416,7 +1412,7 @@ end
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] (i : K →+* L)
 abbrev _root_.RingHom.placeAbove v :=
   { w // Place.comap i w = v }
-variable (v₁)
+variable (v₁) {v : FinPlace K}
 instance : Fintype (i.placeAbove v₁) :=
   RingHom.finite_comap.infer2.fintype
 instance : Nonempty (i.placeAbove v₁) := by
@@ -1429,7 +1425,6 @@ instance : Nonempty (i.placeAbove v₁) := by
 lemma _root_.RingHom.sum_weight_above : ∑ w : i.placeAbove v₁, w.val.weight = v₁.weight := by
   simp_all [finsum_eq_sum_of_fintype.infer1.symm, finsum_subtype_eq_finsum_cond, finsum_eq_if,
     RingHom.sum_weight_comap]
-variable {v : FinPlace K}
 def _root_.Eq.over' {w : FinPlace L} {i} :
     w.comap i = v → (Place.fin w).comap i = Place.fin v := fun h => congrArg Place.fin h
 abbrev _root_.RingHom.finPlaceAbove v :=

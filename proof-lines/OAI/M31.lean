@@ -234,7 +234,7 @@ variable {α₁}
 abbrev _root_.Nat.blockCodec h (c : Codec α₁) : Codec <| Nat.Block h α₁ :=
   Function.Each.codecPi c
 def _root_.LE.le.hostTestBit_hi (i : Nat.Pos h₁) {j} (hj : h₁ ≤ j) :=
-  Nat.testBit_lt_two_pow (i.isLt.trans_le (hj.pow_le_pow_right (by decide)))
+  Nat.testBit_lt_two_pow (i.isLt.trans_le (hj.pow_le_pow_right Nat.zero_lt_two))
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pos_ext
     {i i' : Nat.Pos h₁} (e : ∀ j < h₁, i.val.testBit j = i'.val.testBit j) : i = i' :=
   Fin.ext
@@ -1064,8 +1064,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.verifier_fas
     (a₁.fast_headerCodec.prod
         (Codec.Fast.pi fun _ =>
           OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_state.infer2)).mono
-  simp
-  exact diag_bound a₁ rfl
+  simpa using diag_bound a₁ rfl
   have hb := a₁.easy_decode w
   have hsign :
     Signals.Digits w a₁.siteCodec.src (a₁.B (10 ^ 1100))
@@ -1084,8 +1083,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.verifier_fas
             simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.slot_val,
               mul_comm.infer2, Nat.testBit_two_pow_mul_add.infer1]
             by_cases hj : j < h
-            simp [hj]
-            exact Bool.bitConst.infer1
+            simpa [hj] using Bool.bitConst.infer1
             simp [hj]
             by_cases hj' : j - h < a₁.L
             simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.site_testBit _ _
@@ -1269,8 +1267,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.verifier_fas
             Nat.Test w a₁.siteCodec.src (a₁.B <| 10 ^ 1030) ..)
           (Finset.univ.prod_sign (by solve_by_elim) (by grind)) <|
         Int.digitsConst (k := 0) 0).mono
-  simp
-  exact diag_bound a₁ rfl
+  simpa using diag_bound a₁ rfl
   have he :
     Signals.Digits w a₁.invocCodec.src _
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.normal
@@ -1323,7 +1320,7 @@ variable {σ D} {q : σ → FnZ A.Public}
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes : σ → s.Notes :=
   fun a j =>
   (S.box (r.dst j a),
-    ⟨_, Trans.trans (r.small j a) (Nat.pow_le_pow_right (by decide) <| diag_bound s rfl)⟩)
+    ⟨_, Trans.trans (r.small j a) (Nat.pow_le_pow_right Nat.zero_lt_two <| diag_bound s rfl)⟩)
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes_box a c :
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.hostBox.notesAmt (S.notes r a)
         (S.box c) =

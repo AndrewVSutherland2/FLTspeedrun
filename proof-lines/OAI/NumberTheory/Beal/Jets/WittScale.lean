@@ -360,14 +360,14 @@ structure _root_.Nat.Primes.Budget where
       p.val ^ shifts * energy ≤ d * Real.log p.val ∧ p.val ^ (d - 1) * d.factorial ∣ n
 def _root_.Nat.Primes.Period (D : Band) :=
   D.hi = p.val * D.lo
-variable {p} (b : Nat.Primes.Budget p)
+variable {p} (b : Nat.Primes.Budget p) (D : Band)
 @[ext]
 structure _root_.Nat.Primes.Budget.Strip where
   val : ℝ → ℝ
   win : val.Window 0
   low {r} : 0 < r → r * val r ≤ b.energy
   off {r} : r ≤ 0 → val r = 0
-variable {b}
+variable {b} (g : b.Strip)
 instance : CoeFun b.Strip (ℝ → ℝ) :=
   .mk Nat.Primes.Budget.Strip.val
 variable (g : b.Strip) (D : Band)
@@ -495,7 +495,8 @@ theorem _root_.Nat.Primes.Budget.Strip.On.of_le : g.On D → f ≤ g → f.On D 
   (Trans.trans (hle r) (h hr)).antisymm f.nonneg.infer1
 instance : OrderBot b.Strip
     where
-  bot := ⟨_, ⟨Real.radialConst.infer1, by simp⟩, by simpa using b.pos.le, by simp⟩
+  bot := ⟨_, ⟨Real.radialConst.infer1, .of_forall fun _ => rfl⟩, by simpa using b.pos.le,
+    fun _ => rfl⟩
   bot_le g := g.nonneg
 theorem _root_.Nat.Primes.Budget.Strip.bot_apply r : (⊥ : b.Strip) r = 0 :=
   rfl
@@ -510,7 +511,7 @@ instance : Min b.Strip where
   min f
     g :=
     .mk _ (f.win.inf g.win)
-      (fun hr => Trans.trans (mul_le_mul_of_nonneg_left (by simp) hr.le) (f.low hr)) fun hr => by
+      (fun hr => (mul_le_mul_of_nonneg_left (min_le_left _ _) hr.le).trans (f.low hr)) fun hr => by
       simp_all [f.off, g.off]
 instance : Lattice b.Strip :=
   (Function.Injective.lattice Nat.Primes.Budget.Strip.val fun _ _ => Nat.Primes.Budget.Strip.ext)
@@ -775,8 +776,7 @@ def _root_.Ultrafilter.sectorTapSeq (u : Ultrafilter ι) i := by
     if h : ¬_ then (u.not_countableInterFilter_iff_exists_tendsto_atTop h).choose i + 1 else 1
 instance (i) : NeZero (u.sectorTapSeq i) := by
   constructor
-  unfold Ultrafilter.sectorTapSeq
-  grind
+  grind [Ultrafilter.sectorTapSeq]
 variable [NumberField K] {X} [FiniteNE X] {A : Cone.Env X}
 def _root_.Beal.Cut.tapMod : Beal.Cut → ℝ → ℕ → (X → 𝓞 K) → L.Read fun _ => A :=
   fun c d m x =>
@@ -852,7 +852,7 @@ theorem _root_.Ultrafilter.Series.World.hasTapMod_pointwise_sum {κ}
   exact Ultrafilter.Series.World.hasTapMod_const ..
   rename_i j s hj hs
   simp [hj.sum_insert]
-  exact (h j (by simp)).add (by simp_all)
+  exact (h j (Finset.mem_insert_self j _)).add (by simp_all)
 theorem _root_.LE.le.has_mask_of_ker_le {X G H} [AddGroup.Each X] [FiniteGroups G]
     [FiniteGroups H] {I J} (hle : J ≤ I) {b} {x : W.Val X} (p : ∀ i, _ →+ G i)
     (q : ∀ i, _ →+ H i) (h : ∀ i z, p i z = 0 → q i z = 0)
@@ -1385,7 +1385,7 @@ theorem _root_.Jets.Curved.cost_sat {Z : TyOn ι} [FiniteFamily Z] (h : Jets.Cur
   have hu :=
     mul_le_mul_of_nonneg_left (hv.le.div_le_self ha.le.le_add_of_nonneg_right) D.hi_pos.le
   have hk : Nat.Primes.Budget.stripRect .. |>.Flat D this :=
-    LE.le.rect_flat (by positivity) (by linarith)
+    LE.le.rect_flat (div_nonneg hv.le ha1.le) (by linarith)
   let t := a / (1 + a)
   have ht := ha.div_pos ha1
   let f :=
@@ -1486,7 +1486,7 @@ theorem _root_.Ultrafilter.Series.Frame.cap_ghost {s} (hs : s.1 ≤ b.shifts) g 
     (T.ghost s I g).cap = g.area :=
   one_mul g.area ▸
     T.saturation I (T.interp_ghost hs I) (T.ghost_le hs I)
-      (fun _ _ => T.sup_ghost hs I (by simp)) 1 b.pos (by grind [T.cap_ghost_le])
+      (fun _ _ => T.sup_ghost hs I fun _ _ => rfl) 1 b.pos (by grind [T.cap_ghost_le])
       (fun g _ _ hd hf => Trans.trans one_mul.infer1 (T.le_cap_ghost hs I g hd hf)) g
 def _root_.Ultrafilter.Series.Frame.lit i : Nat.ModO K (p.val ^ b.n) →+ T.X i :=
   T.literal i |>.toAddMonoidHom
@@ -1534,23 +1534,20 @@ lemma _root_.Eq.slot_p_pow (hp : (p : R) = 0) i j :
   rename_i h
   exact WittVector.coeff_p_pow_eq_zero.infer2 h
 variable (h : n ≤ m + 1)
-lemma _root_.LE.le.ker_late :
-    RingHom.ker ((Nat.wittW.map p.redMk).comp h.wTrunc) ≤
-      RingHom.ker ((Nat.redMk (p ^ n)).comp (Nat.wittW.ghost (p := p) (R := R))) := fun x hx => by
-        simp
-        refine (Finset.dvd_sum fun i _ => ?_ : _ ∣ x.ghostFun)
-        by_cases hi : i.val < n
-        have hh := congrArg (·.coeff <| .mk _ hi) hx
-        simp at hh
-        let localVal := m - i.val
-        have : localVal < _ := Nat.lt_pow_self (Fact.out : p.Prime).one_lt
-        apply pow_dvd_pow (n := i.val + p ^ localVal) _ (by omega) |>.trans
-        simpa [pow_add] using mul_dvd_mul_left.infer1 hh.pow_dvd_pow_of_dvd.infer1
-        exact dvd_mul_of_dvd_left (pow_dvd_pow.infer1 (le_of_not_gt hi)) _
 def _root_.LE.le.wLate : p.wittW n (p.Red R) →+* Nat.Red (p ^ n) R :=
-  RingHom.liftOfSurjective ((Nat.wittW.map _).comp _)
-    ((Nat.wittW.map_surj.infer1 Nat.redSurj.infer1).comp (Nat.wittW.trunc_surjective h))
-        <| .mk _ h.ker_late
+  RingHom.liftOfSurjective ((Nat.wittW.map p.redMk).comp h.wTrunc)
+    ((Nat.wittW.map_surj.infer1 Nat.redSurj.infer1).comp (Nat.wittW.trunc_surjective h)) <|
+    .mk ((Nat.redMk (p ^ n)).comp (Nat.wittW.ghost (p := p) (R := R))) fun x hx => by
+      simp
+      refine (Finset.dvd_sum fun i _ => ?_ : _ ∣ x.ghostFun)
+      by_cases hi : i.val < n
+      have hh := congrArg (·.coeff <| .mk _ hi) hx
+      simp at hh
+      let localVal := m - i.val
+      have : localVal < _ := Nat.lt_pow_self (Fact.out : p.Prime).one_lt
+      apply pow_dvd_pow (n := i.val + p ^ localVal) _ (by omega) |>.trans
+      simpa [pow_add] using mul_dvd_mul_left.infer1 hh.pow_dvd_pow_of_dvd.infer1
+      exact dvd_mul_of_dvd_left (pow_dvd_pow.infer1 (le_of_not_gt hi)) _
 lemma _root_.LE.le.late_trunc (x : p.wittW _ R) :
     LE.le.wLate h (Nat.wittW.map p.redMk (h.wTrunc x)) = Nat.redMk _ (Nat.wittW.ghost x) :=
   RingHom.liftOfSurjective_comp_apply ..
@@ -2112,8 +2109,8 @@ lemma _root_.FinPlace.ScaledModel.view_pull_scale :
   have hk : ∀ᶠ i in Z.u, (Z.lab i).Score (x i) (k i)
   exact hx.mono fun i hi => ⟨hi.1, by simp [k, Real.exp_log ((Z.lab i).av.pos hi.2)]⟩
   have := hk.mono fun i hi => mul_nonneg (Z.b_pos i).le hi.nonneg
-  unfold FinPlace.ScaledModel.view
-  rw [Cone.Sector.Probe.pull_focus.infer2 _ c.le, FinPlace.ScaledModel.Zooming.pull]
+  rw [FinPlace.ScaledModel.view, Cone.Sector.Probe.pull_focus.infer2 _ c.le,
+    FinPlace.ScaledModel.Zooming.pull]
   congr 1
   apply
     Eq.trans.infer1 <|

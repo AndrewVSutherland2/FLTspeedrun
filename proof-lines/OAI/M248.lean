@@ -19,9 +19,8 @@ variable {a C f} (h : Function.Growth f a C)
 include h
 lemma _root_.Function.Growth.bound_mul s x (hx : 0 ≤ x) : ‖f x * Complex.exp (-s * x)‖ ≤ C
     * Real.exp ((a - s.re) * x) := by
-  simp [Complex.norm_exp, sub_eq_add_neg, add_mul, Real.exp_add, mul_assoc.infer3.symm]
-  apply mul_le_mul_of_nonneg_right <| h.bound x hx
-  positivity
+  simpa [Complex.norm_exp, sub_eq_add_neg, add_mul, Real.exp_add, mul_assoc.infer3.symm] using
+    mul_le_mul_of_nonneg_right (h.bound x hx) (Real.exp_nonneg _)
 lemma _root_.Function.Growth.integrable (hs : a < s.re) : MeasureTheory.Integrable (fun x => f x
     * Complex.exp (-s * x))
         (MeasureTheory.MeasureSpace.volume.restrict (Set.Ioi 0)) := by
@@ -73,12 +72,9 @@ lemma _root_.Function.Growth.lseries_lap {f C s} (c : FnR ℕ) :
               simp_all
 open ArithmeticFunction Chebyshev
 def _root_.Real.primeEstimateA : ℝ → ℝ := fun x => ⌊x.exp⌋₊
-lemma _root_.PrimeEstimate.growth_A : Real.primeEstimateA.Growth 1 1 := by
-  unfold Real.primeEstimateA
-  refine ⟨by fun_prop, ?_⟩
-  intros
-  simp
-  exact Nat.floor_le <| by positivity
+lemma _root_.PrimeEstimate.growth_A : Real.primeEstimateA.Growth 1 1 :=
+  ⟨measurable_from_top.comp (Nat.measurable_floor.comp Real.measurable_exp), fun x _ => by
+    simpa [Real.primeEstimateA] using Nat.floor_le x.exp_pos.le⟩
 lemma _root_.PrimeEstimate.growth_floorErr :
     Function.Growth (fun x => x.primeEstimateA - x.exp) 0 1 :=
         ⟨PrimeEstimate.growth_A.meas.sub Real.measurable_exp, fun x => by grind
@@ -108,8 +104,7 @@ lemma _root_.PrimeEstimate.F_diff : 0 < s.re → DifferentiableAt ℂ Complex.pr
   refine
     mul_le_mul (by simp [abs_of_pos hx.out])
       (PrimeEstimate.growth_floorErr.bound_mul z x hx.le |>.trans ?_) norm_nonneg.infer1 hx.le
-  simp
-  exact mul_le_mul_of_nonneg_right (show s.re / 2 < z.re from hz).le hx.le
+  simpa using mul_le_mul_of_nonneg_right (show s.re / 2 < z.re from hz).le hx.le
 variable (hs : 1 < s.re) (hs₂ : s.re ≤ 2)
 include hs
 lemma _root_.LT.lt.sub_one_ne : s - 1 ≠ 0 := by grind [Complex.one_re]
@@ -131,10 +126,7 @@ def _root_.LT.lt.W_eq : s.primeEstimateW = 1 / (s - 1) - logDeriv Complex.primeE
     logDeriv_apply, this.deriv_eq, hs.F_eq,
     deriv_fun_mul (by fun_prop) (differentiableAt_riemannZeta (sub_ne_zero.mp hs.sub_one_ne)),
     deriv_sub_const, deriv_id'']
-  have := hs.sub_one_ne
-  have := hs.riemannZeta_ne_zero_of_one_lt_re
-  field_simp
-  ring
+  grind [hs.sub_one_ne, hs.riemannZeta_ne_zero_of_one_lt_re]
 def _root_.PrimeEstimate.growth_psi :
     Function.Growth (fun xc => ψ (Real.exp xc)) 1 <| Real.log 4 + 4 :=
         ⟨psi_mono.measurable.comp Real.measurable_exp, by grind
@@ -165,8 +157,8 @@ def _root_.PrimeEstimate.term_re s n :
   rw [LSeries.term_def]
   split
   rfl
-  rw [Complex.cpow_def_of_ne_zero (by positivity), div_eq_mul_inv, Complex.exp_neg.infer1.symm,
-    Real.rpow_def_of_pos (by positivity)]
+  rw [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr ‹_›), div_eq_mul_inv,
+    Complex.exp_neg.infer1.symm, Real.rpow_def_of_pos (by positivity)]
   simp [Complex.exp_re, Complex.log_re, Complex.log_im, Real.exp_neg]
   ring
 include hs₂
@@ -180,10 +172,11 @@ lemma _root_.LT.lt.norm_series_le {f} (hfg : ∀ n, ‖f n‖ ≤ g n) (hg : LSe
         simp [PrimeEstimate.term_re, LSeries.norm_term_eq]
         split <;> gcongr
         exact hfg n
-        rw [he, mul_div_assoc]
-        apply norm_mul_le_of_le.infer1 <| hG.norm_lap (s := s.re) hs
-        simp
-        grind
+        simpa [he, mul_div_assoc] using
+          norm_mul_le_of_le
+            ((Complex.norm_real s.re).trans_le <|
+              (Real.norm_of_nonneg (zero_lt_one.trans hs).le).trans_le hs₂)
+            (hG.norm_lap (s := s.re) hs)
 lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / (s.re - 1) := by
   rw [show s.primeEstimateD = s.primeEstimateW - (s - 1)⁻¹ - 1 by
       grind [hs.W_eq, Complex.primeEstimateD]]
@@ -312,7 +305,8 @@ lemma _root_.Real.Large.exp : 10 ^ 24 ≤ r.exp :=
 lemma _root_.Real.Large.width_pos : 0 < r.primeEstimateWidth := by
   simp_all [h.pos, Real.primeEstimateWidth]
 lemma _root_.Real.Large.width_le : r.primeEstimateWidth ≤ 1 / 10 ^ 9 :=
-  one_div_le_one_div_of_le (by norm_num) <| le_mul_of_one_le_right (by norm_num) h.one
+  one_div_le_one_div_of_le (by positivity) <|
+    le_mul_of_one_le_right (pow_nonneg (Nat.cast_nonneg 10) 9) h.one
 lemma _root_.Real.Large.height : 1 ≤ r.primeEstimateHeight := Real.one_le_exp <| by linarith [h.one]
 lemma _root_.Real.Large.primeEstimateRatio_bound :
     1 + r.primeEstimateWidth ≤ s.re →
@@ -325,8 +319,7 @@ lemma _root_.Real.Large.primeEstimateRatio_bound :
   have := h.height
   have hzsmall : ‖z‖ ≤ 7 * r.primeEstimateHeight
   have := s.norm_le_abs_re_add_abs_im
-  have := dist_triangle z s 0
-  grind [Metric.mem_ball, dist_zero_right]
+  grind [Metric.mem_ball, dist_zero_right, dist_triangle z s 0]
   have hL : s.re - 1 ≤ ‖s.primeEstimateF‖ * (2 * 1 / (s.re - 1))
   apply (Complex.re_le_norm (s - 1)).trans
   rw [←
@@ -355,7 +348,7 @@ lemma _root_.Real.Large.primeEstimateRatio_bound :
             (h.width_pos.le.pow_le_pow_left₀ (show r.primeEstimateWidth ≤ s.re - 1 by linarith)
                 2).trans
           simpa [sq] using hL : r.primeEstimateWidth ^ 2 / 2 ≤ ‖s.primeEstimateF‖)
-        (by positivity) (by positivity)
+        (div_nonneg (sq_nonneg _) zero_le_two) (Real.exp_pos _).le
   have := h.pos
   unfold Real.primeEstimateWidth
   field_simp
@@ -363,8 +356,8 @@ lemma _root_.Real.Large.primeEstimateRatio_bound :
   refine le_trans (b := ‖z‖ * (1 + (‖z‖ + 1) * 2)) ?_ ?_
   swap
   calc
-    _ ≤ 7 * r.primeEstimateHeight * (20 * r.primeEstimateHeight) :=
-      hzsmall.mul_le_mul (by linarith) (by positivity) <| by linarith
+    _ ≤ 7 * r.primeEstimateHeight * (20 * r.primeEstimateHeight) := by
+      nlinarith [hzsmall, h.height, norm_nonneg z]
     _ = r.primeEstimateHeight ^ 2 * 140 := by ring
     _ ≤ r.primeEstimateHeight ^ 2 * localVal := by gcongr
     _ = _ := by
@@ -435,8 +428,8 @@ theorem _root_.Real.Large.smooth_bound :
                         f ρ = 0 → (1 / (c - ρ)).re - 64 * r / R ≤ (logDeriv f c).re := by
         intro hR hL hf hc hl hb
         let ⟨n, hn⟩ := pow_unbounded_of_one_lt r.exp ((by norm_num) : (1 : ℝ) < 2)
-        have := r.exp_pos
-        generalize he : r.exp = m at hn hb this
+        have hm := r.exp_pos
+        generalize he : r.exp = m at hn hb hm
         replace he := he.symm.le
         have hsub : Metric.ball c (R / 4) ⊆ R.ball c := Metric.ball_subset_ball (by linarith)
         induction n generalizing f m
@@ -459,7 +452,8 @@ theorem _root_.Real.Large.smooth_bound :
         rw [this, logDeriv_apply, deriv_sub_const, deriv_id'']
         refine
           le_rfl.add_le_add <|
-            ih hg hc₂ (by grind) (m / 2) (by linarith) ?_ (by positivity) <| (by linarith)
+            ih hg hc₂ (by grind) (m / 2) ((div_lt_iff₀ zero_lt_two).mpr hn) ?_ (half_pos hm) <|
+              (half_le_self hm.le).trans he
         intro z hz
         have hn w : ‖f w‖ = Dist.dist w ρ * ‖dslope f ..‖
         rw [← hprod, norm_mul, dist_eq_norm_sub]
@@ -491,10 +485,10 @@ theorem _root_.Real.Large.smooth_bound :
         push Not at hnz
         let ⟨ρ, this, h0⟩ := hnz
         apply (bonus ρ this h0).trans'
-        simp
-        exact div_nonneg (sub_nonneg.mpr (hl ρ (hsub this) h0)) <| Complex.normSq_nonneg.infer1
+        simpa using
+          div_nonneg (sub_nonneg.mpr (hl ρ (hsub this) h0)) <| Complex.normSq_nonneg.infer1
       let ⟨h₁, h₂⟩ :=
-        auxLemma (by norm_num) (by positivity)
+        auxLemma one_half_pos (by positivity)
           (fun _ hz => (PrimeEstimate.F_diff (by linarith [hz.disk_re])).differentiableWithinAt)
           hc'.F_ne (fun z _ he => le_of_not_gt fun hg => LT.lt.F_ne (hc'.trans hg) he)
           (h.primeEstimateRatio_bound (by linarith) (by linarith) hi)
@@ -503,7 +497,7 @@ theorem _root_.Real.Large.smooth_bound :
       rw [hc'.W_eq, Complex.sub_re]
       grind [Metric.mem_ball]
     have h₂ := (strip t (by grind)).2 w
-    have : .mk σ t - w = (σ - w.re :) := by apply Complex.ext <;> simp [t]
+    have : .mk σ t - w = (σ - w.re :) := Complex.ext rfl (by simp [t])
     specialize h₂ (by
       rw [dist_comm, Complex.dist_eq, this, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
       linarith) he
@@ -528,7 +522,8 @@ theorem _root_.Real.Large.smooth_bound :
         0 ≤
           3 * (Complex.primeEstimateW ..).re + 4 * (Complex.primeEstimateW ..).re +
             (Complex.primeEstimateW ⟨σ, 2 * t⟩).re),
-      (strip 0 (by grind)).1, (strip (2 * t) (by grind)).1,
+      (strip 0 (abs_zero.trans_le (mul_nonneg zero_le_four (zero_le_one.trans h.height)))).1,
+      (strip (2 * t) (by grind)).1,
       (by
         change ‖(σ : ℂ) - 1‖⁻¹ = _
         rw [Complex.ofReal_one.symm, Complex.ofReal_sub.infer2.symm, Complex.norm_real,
@@ -577,9 +572,7 @@ theorem _root_.Real.Large.smooth_bound :
   nlinarith [h.one]
   intro hx hx'
   let b := 1 + r.exp⁻¹
-  have hb : 1 < b
-  simp [b]
-  positivity
+  have hb : 1 < b := lt_add_of_pos_right 1 (inv_pos.mpr r.exp_pos)
   have := h.one
   have := h.big
   have hb' : b ≤ 1 + r.primeEstimateWidth
@@ -628,8 +621,7 @@ theorem _root_.Real.Large.smooth_bound :
   simp [f, Complex.norm_exp]
   apply
     (mul_le_mul ((Real.exp_le_exp.mpr hr).trans Real.exp_one_lt_three.le) (hk v)
-          norm_nonneg.infer1 <|
-        (by norm_num)).trans
+          norm_nonneg.infer1 zero_le_three).trans
   simp [b]
   grind
   have : (Real.exp (-x) * x.smooth :) = |(2 * π)⁻¹| • ∫ v, f ⟨b, v⟩
@@ -639,7 +631,7 @@ theorem _root_.Real.Large.smooth_bound :
   congr
   funext x
   simp [weight, smul_eq_mul, Set.indicator]
-  split_ifs <;> try simp_all
+  split_ifs <;> simp_all
   rw [mul_left_comm, Complex.exp_add.infer2.symm, Complex.mk_eq_add_mul_I]
   push_cast
   ring
@@ -666,11 +658,13 @@ theorem _root_.Real.Large.smooth_bound :
       push_cast
       ring_nf : (Real.exp _ * Real.smooth x :) = Complex.exp ((b - 1) * x) * conv x),
     ←
-    hU.fourierInv_fourier_eq (by simpa [funext auxLemma] using hK.comp_mul_left' <| by positivity)
+    hU.fourierInv_fourier_eq
+      (by simpa [funext auxLemma] using hK.comp_mul_left' (mul_ne_zero two_ne_zero Real.pi_ne_zero))
       (((Complex.continuous_ofReal.comp
                 (intervalIntegral.continuous_primitive
                   (fun a b =>
-                    (Chebyshev.psi_mono.comp Real.exp_monotone).intervalIntegrable.sub (by simp))
+                    (Chebyshev.psi_mono.comp Real.exp_monotone).intervalIntegrable.sub
+                      (Real.continuous_exp.intervalIntegrable _ _))
                   0)).continuousAt.mul
             (by fun_prop)).congr
         (this.eventually_ge_nhds.mp (Filter.Eventually.of_forall fun _ h => (hu h).symm))),
@@ -709,10 +703,8 @@ theorem _root_.Real.Large.smooth_bound :
   let a := 1 - r.primeEstimateWidth
   let T := r.primeEstimateHeight
   let M := Real.exp <| -18 * r
-  have hab : a ≤ b
-  linarith
-  have : b - a ≤ T
-  linarith
+  have hab : a ≤ b := by linarith
+  have : b - a ≤ T := by linarith
   have hd :
     ∀ s,
       s.re ∈ Set.Icc a b →
@@ -730,16 +722,15 @@ theorem _root_.Real.Large.smooth_bound :
   apply (hb.mul_le_mul_of_nonneg_left (Real.exp_pos _).le).trans
   rw [Real.exp_add.infer2.symm, ← div_le_iff₀' Real.exp_pos.infer1, Real.exp_sub.infer2.symm]
   rcases he with he | he
-  apply le_trans _ <| show Real.exp (-r) ≤ _ by rw [Real.exp_neg]; field_simp; nlinarith [h.exp]
-  rw [Real.exp_le_exp, he]
-  linarith
+  refine (Real.exp_le_exp.mpr (by nlinarith [he] : _ ≤ -r)).trans ?_
+  rw [Real.exp_neg]
+  nlinarith [h.exp, Real.exp_pos r, inv_mul_cancel₀ (Real.exp_pos r).ne']
   apply le_trans _ (pow_le_pow_left₀ abs_nonneg.infer1 s.abs_im_le_norm 2)
   rw [he]
   unfold T
   rw [Real.primeEstimateHeight, sq, Real.exp_add.infer2.symm, Real.exp_le_exp]
   nlinarith [hs.2]
-  have ht : -T ≤ T
-  linarith
+  have ht : -T ≤ T := by linarith
   let h y := ∫ x in a..b, f ⟨x, y⟩
   let v x := ∫ y in -T..T, f ⟨x, y⟩
   have hh y (hy : |y| = T) : ‖h y‖ ≤ M * T
@@ -780,7 +771,7 @@ theorem _root_.Real.Large.smooth_bound :
   rw [Real.primeEstimateHeight, mul_assoc, Real.exp_add.infer2.symm, mul_div_assoc, mul_div_assoc,
     Real.exp_sub.infer2.symm]
   let := 10 * r + -18 * r
-  apply le_trans _ <| show r.exp * this.exp ≤ _ by rw [← Real.exp_add, Real.exp_le_exp]; linarith
+  apply le_trans _ <| (Real.exp_add r this).symm.le.trans (Real.exp_le_exp.mpr (by linarith))
   nlinarith [h.exp, this.exp_pos, Real.exp_le_exp.mpr (by linarith : r - 10 * r ≤ this)]
 end
 open Real
@@ -826,9 +817,7 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
       add_le_add (by grind) <| by
         let d := exp <| -3 * L
         have hd : 0 < d := exp_pos.infer1
-        have : d ≤ 1
-        apply exp_le_one_iff.mpr
-        linarith
+        have : d ≤ 1 := exp_le_one_iff.mpr (by linarith)
         have aux {s t} (h : s ≤ t) (ht : t ≤ x + d) (hst : t - s ≤ d) :
           s.primeEstimateError ≤ t.primeEstimateError + localVal.exp
         have : d * exp (x + d) ≤ localVal.exp
@@ -838,17 +827,16 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
         unfold Real.primeEstimateError
         nlinarith [add_one_le_exp (s - t), exp_pos t, exp_le_exp.mpr ht,
           Chebyshev.psi_mono <| exp_le_exp.mpr h]
-        have hi a b : IntervalIntegrable Real.primeEstimateError MeasureTheory.volume a b
-        apply Chebyshev.psi_mono.comp Real.exp_monotone |>.intervalIntegrable.sub
-        simp
+        have hi a b : IntervalIntegrable Real.primeEstimateError MeasureTheory.volume a b :=
+          (Chebyshev.psi_mono.comp Real.exp_monotone).intervalIntegrable.sub
+            (Real.continuous_exp.intervalIntegrable _ _)
         have e a b : ∫ t in a..b, t.primeEstimateError = b.smooth - a.smooth :=
           eq_sub_iff_add_eq'.mpr
             (intervalIntegral.integral_add_adjacent_intervals hi.infer2 hi.infer2)
         have hb t (ht : t ∈ Set.Icc (x - d) (x + d)) : |t.smooth| ≤ d * localVal.exp
-        let ⟨_, _⟩ := ht
-        apply (h.smooth_bound (by nlinarith) (by nlinarith)).trans
+        apply (h.smooth_bound (by nlinarith [ht.1]) (by nlinarith [ht.2])).trans
         rw [exp_add.infer2.symm, exp_le_exp]
-        linarith
+        linarith [ht.2]
         have : x ≤ x + d := by linarith
         apply abs_le.mpr
         clear hx he hz
@@ -866,6 +854,4 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
         simp [e] at this
         grind
     _ ≤ L.exp * localVal.exp := by nlinarith [h.exp, localVal.exp_pos]
-    _ = _ := by
-      rw [exp_add.infer2.symm]
-      grind
+    _ = _ := (exp_add L localVal).symm.trans (congrArg exp (by ring))

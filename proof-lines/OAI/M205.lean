@@ -190,7 +190,7 @@ def _root_.Nat.Primes.wittBuildModel : p.Fontaine :=
           map_pow.infer3)
     fun hp f g h => WittVector.eq_of_apply_teichmuller_eq f g hp (by solve_by_elim)
 end
-variable {ι K : Type}
+variable {ι K : Type} {κ : ℝ}
 section
 open DualNumber
 variable [Field ι] [CharZero ι] [CommRing K] {p₁} (F : Nat.Primes.Fontaine p₁) (x₁)
@@ -387,7 +387,6 @@ lemma _root_.Nat.Primes.Fontaine.D_mul y :
   simp at this
   rwa [sub_sub, mul_comm y]
 end
-variable {κ : ℝ}
 section
 def _root_.Spectral.Flag.density (f : Spectral.Flag) u :=
   Min.min f.w (Min.min (2 * f.c / u - f.w) (f.d / u))
@@ -415,11 +414,9 @@ structure _root_.Nat.Primes.Budget.Design (b : Nat.Primes.Budget p₁) D (f : Sp
     2 * g.area - (h₁.area + h₂.area) + (extra.area - free.area) =
       2 * (U - A) * D.len + 2 * Z * D.width - f.psi D
 section
-variable {b : Nat.Primes.Budget p₁} {g h : b.Strip}
-variable (hg : g.On D₁)
+variable {b : Nat.Primes.Budget p₁} {g h : b.Strip} (hg : g.On D₁) (ht : 0 ≤ κ)
 def _root_.Nat.Primes.Budget.Strip.On.le (hle : ∀ r ∈ D₁, _ ≤ h r) := fun r =>
   if hr : r ∈ D₁ then hle r hr else Trans.trans (hg hr) h.nonneg.infer1
-variable (ht : 0 ≤ κ)
 include hg ht
 def _root_.Nat.Primes.Budget.Strip.On.tilt_le (hle : ∀ r ∈ D₁, _ ≤ _ + κ / r) :=
   (hg.of_le (g.tilt_le κ)).le fun r hr =>
@@ -501,8 +498,8 @@ theorem _root_.Nat.Primes.designEventually p₁ D₁ f {A Z} (hA : f.w / 2 ≤ A
     0 ≤ last r ∧
       last r ≤ first r ∧ last r ≤ lo + (Z + f.c) / r ∧ last r ≤ ask r + (Z + f.d) / r
   simp [last, Spectral.Flag.density, mul_div_assoc, add_div]
-  have := D₁.mem_pos hr
-  have := hz.div_nonneg this.le
+
+  have := hz.div_nonneg (D₁.mem_pos hr).le
   have := hd.div_nonneg (D₁.mem_pos hr).le
   rw [add_div] at this
   grind
@@ -555,9 +552,8 @@ theorem _root_.Nat.Primes.designEventually p₁ D₁ f {A Z} (hA : f.w / 2 ≤ A
   rfl
 end
 open NumberField
-variable {u : Ultrafilter ι} [Field K] [NumberField K] {v : FinPlace K} (s : Spectral.Input K)
-  (v₁ : FinPlace K)
-variable {L : u.Series}
+variable {u : Ultrafilter ι} [Field K] [NumberField K] {v : FinPlace K} (s : Spectral.Input K) (v₁ :
+  FinPlace K) {L : u.Series}
 section
 variable {P : v.resPrime.Prism K} {b : v.resPrime.Budget} (τ)
 def _root_.Spectral.Input.jetsHot :=
@@ -696,8 +692,8 @@ theorem _root_.Spectral.Input.exists_clearing s v (P : v.resPrime.Prism K) :
 instance _root_.Jets.ample_neBot : Nat.Primes.ample p |>.NeBot :=
   Filter.comap_neBot fun _ h =>
     by
-    let ⟨_, h⟩ := Filter.mem_atTop_sets.mp h
-    exact (Jets.exists_budget ..).elim fun b hb => by use b, h.infer1 hb
+    exact (Filter.mem_atTop_sets.mp h).elim fun _ h =>
+      (Jets.exists_budget ..).elim fun b hb => by use b, h.infer1 hb
 abbrev _root_.Nat.Primes.Budget.alphabet {p} (b : Nat.Primes.Budget p) (K : Type)
     [Field K] :=
   Nat.ModO K <| p.val ^ b.n
@@ -966,7 +962,6 @@ lemma _root_.Nat.Primes.Fontaine.contact_unram (hd : ‖(discr K₁ : ℂ_[p])�
       (hd.unram_ext fun x => ?_)
   rw [← F.ev_test]
   exact h.lt_of_le_of_lt (F.norm_ev_le_of_dvd.infer2 (F.test_dvd ..))
-omit [_] in
 def _root_.Nat.Primes.Fontaine.dualEv : ℕ → p.Branch K₁ → F.R K₁ →+* DualNumber ℂ_[p] :=
   fun s σ =>
   RingHom.overPair (F.dual.comp (F.frob s).toRingHom) <|
@@ -1453,7 +1448,7 @@ end
 variable (K)
 theorem _root_.Jets.jets [Profiles] [IsGalois ℚ K] : JetAPI K := by
   have hzero {n} : 0 ≤ n := Nat.zero_le.infer1
-  have hj2 : 1 ≤ 2 := by decide
+  have hj2 : 1 ≤ 2 := of_decide_eq_true rfl
   have lo : Jets.Lower K
   refine fun v => ⟨v.resPrime.wittBuildModel.prism K, ?_⟩
   intro κ Z hκ b
@@ -1551,8 +1546,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ K] : JetAPI K := by
                       (LE.le.bProbePull_mono _
                         (by
                           rw [T.jet_teich I _ _ (c.teich.pow_mem _) <|
-                              by
-                              intro he
+                              @fun he => by
                               simpa [P.teich_ne c.teich c.ne] using
                                 congrArg (P.ev (v.jetsBranch 0 τ)) he,
                             Nat.Primes.Prism.w_pow, c.w]
@@ -1928,10 +1922,9 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ K] : JetAPI K := by
   obtain ⟨b, T, h, he, _, hb⟩ := L.jetsAvailable av hk _ 0 1
   let R := D.scale.infer1 <| inv_pos.mpr hk
   have hr : Nat.Primes.Period v.resPrime R := by rw
-      [Nat.Primes.Period, Band.hi_scale, Band.lo_scale, hd, mul_left_comm]
+      [Nat.Primes.Period, Band.scale_hi, Band.scale_lo, hd, mul_left_comm]
   have : R.hi * t ≤ Real.log v.resPrime.val
-  rw [Band.hi_scale, mul_assoc, mul_comm D.hi, hk.inv_mul_le_iff₀]
-  assumption
+  rwa [Band.scale_hi, mul_assoc, mul_comm D.hi, hk.inv_mul_le_iff₀]
   have hf := ht.rect_flat (this.trans he)
   have hw r hr : b.stripRect R t r ≤ D.up 0 t (v.jetsFreq κ 0 * r)
   rw [Jets.freq_zero, hf.2 r hr]
@@ -1942,7 +1935,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ K] : JetAPI K := by
     Ultrafilter.Series.World.supplies_full.mp <|
       this.typed.supply_lit this.floor <|
         by
-        rw [← T.joint_unram (v.discr_norm.trans hu) hzero le_rfl <| by decide]
+        rw [← T.joint_unram (v.discr_norm.trans hu) hzero le_rfl <| of_decide_eq_true rfl]
         apply
           (Ultrafilter.Series.World.SuppliesAtCut.supplies_finset_sup ((one 1).mono bot_le)).mpr
         intro σ _

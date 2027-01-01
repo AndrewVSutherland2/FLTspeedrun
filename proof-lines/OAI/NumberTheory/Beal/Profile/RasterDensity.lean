@@ -14,8 +14,7 @@ section
   -- Copyright (c) 2026 The Tau Ceti contributors. Apache 2.0. Modified for FLT.
 abbrev _root_.Nat.wittW :=
   TruncatedWittVector
-variable {p s : ℕ} {R S : Type*}
-variable [Fact p.Prime] [CommRing R] [CommRing S]
+variable {p s : ℕ} {R S : Type*} [Fact p.Prime] [CommRing R] [CommRing S]
 def _root_.Nat.wittW.ofFull : p.WittVector R →+* p.wittW s R :=
   WittVector.truncate s
 @[simp]
@@ -150,12 +149,10 @@ def _root_.Profile.Shape.Unary.Reflects {m n S T} (g : Profile.Shape.Unary m n S
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
-variable {R T : Type} [CommRing R] [CommRing T] {p : ℕ} [Fact p.Prime] {m n : ℕ}
-  (h : m ≤ n)
+variable {R T : Type} [CommRing R] [CommRing T] {p : ℕ} [Fact p.Prime] {m n : ℕ} (h : m ≤ n) (x : R)
 lemma _root_.Nat.wittW.trunc_surjective :
     Function.Surjective (h.wTrunc : p.wittW n R →+* _) :=
   Nat.wittW.ofFull_surjective.of_comp (g := Nat.wittW.ofFull)
-variable (x : R)
 lemma _root_.Nat.wittW.trunc_teich :
     h.wTrunc (p := p) (Nat.wittW.teich x) = Nat.wittW.teich x :=
   rfl
@@ -427,10 +424,9 @@ section
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {B} [Field B] [CharZero B] {p}
 section
-variable (L : Nat.Primes.LocalModel B p)
+variable (L : Nat.Primes.LocalModel B p) (S : Profile.Shape)
 abbrev _root_.Nat.Primes.LocalModel.series : Ultrafilter.Series <| Nat.Primes.LocalModel.U B :=
   ⟨L.lab⟩
-variable (S : Profile.Shape)
 def _root_.Nat.Primes.LocalModel.powerLeg {X} [Finite X] (u : B)
     (x : S.D → X → B) :=
   letI := Fintype.ofFinite
@@ -514,11 +510,10 @@ theorem _root_.Profile.Shape.weighted_sub_le (hu : L.av u ≤ 1) (x y : E → S.
     S.weighted u (fun e => x e - y e) ≤ S.weighted u x + S.weighted u y := by
   have := (S.closed_weighted u x).add (S.closed_weighted u y)
   let ⟨x', hx⟩ := S.presents_of_le this hu Cone.PriceModel.Leg.le_add_left.infer2
-  let ⟨y', hy⟩ := S.presents_of_le this hu Membership.mem.le_add_right.infer2
-  exact S.le_of_presents this (x' - y') <| by simp_all [Profile.Shape.Presents]
-variable {m n}
+  exact (S.presents_of_le this hu Membership.mem.le_add_right.infer2).elim fun y' hy =>
+    S.le_of_presents this (x' - y') <| by simp_all [Profile.Shape.Presents]
 end
-variable {i u s a c} {S : Profile.Shape} {I}
+variable {i u s a c} {S : Profile.Shape} {I E F} [Finite E]
 section
 variable (L : p.LocalModel B)
 theorem _root_.Nat.Primes.LocalModel.int_scl : 0 ≤ s → L.av (L.lab.scl s) ≤ 1 :=
@@ -527,7 +522,6 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.av_scl s : L.av (L.lab.scl s) = Re
   L.lab.av_scl s
 end
 open Topology
-variable {E F} [Finite E]
 section
 variable (L)
 def _root_.Nat.Primes.LocalModel.boseImplFee (S : Profile.Shape) (a c : Plane) i :=
@@ -597,7 +591,8 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.queryBody_le_taps :
               simp_all⟩
           simp)
         _)
-variable [Cone.Costs]
+variable [Cone.Costs] {X : Nat.Primes.LocalModel.ι B → Type} [FiniteNE.Each X] {A : Cone.Env.Each X}
+  {f}
 attribute [simp] Angle.mass_side Real.Seed.teich_zero Nat.Primes.LocalModel.BoseImpl.π_select
 theorem _root_.LE.le.valid_query :
     0 ≤ s → L.series.probeCalculusValid (L.queryBody S a c s) := fun hs ε he => by
@@ -646,15 +641,13 @@ theorem _root_.LE.le.boseImplRes_query {J} :
     0 ≤ s → J ≤ I → (L.query I S a c s).res J = L.query J S a c s := by
   exact fun hs hji => by simp [Nat.Primes.LocalModel.query_def, hs.valid_query.mk_ofBody.symm,
       hji.mk_res]
-variable {X : Nat.Primes.LocalModel.ι B → Type} [FiniteNE.Each X] {A : Cone.Env.Each X}
-  {f}
 theorem _root_.LE.le.realizes_query_body (hs : 0 ≤ s) (hf : (∀ᶠ i in Nat.Primes.LocalModel.U B,
     (A i).Typed I <| f i)) : (L.query I S a c s |>.read f :
     Ultrafilter.Series.Read L.series A).Realizes fun i =>
           (L.queryBody S a c s i).comap (f i) := by
   simpa [Nat.Primes.LocalModel.query_def, hs.valid_query.mk_ofBody.symm, hf.read_mk] using
   Ultrafilter.Series.Read.realizes_mk_ofBody.infer2
-variable {x : ∀ i, X i → S.X (L.S i)}
+variable {x : ∀ i, X i → S.X (L.S i)} {y} (hy : y ∈ L.S i)
 theorem _root_.Filter.Eventually.realizes_weighted :
     0 ≤ s →
       L.av u = Real.exp (-s) →
@@ -690,8 +683,6 @@ theorem _root_.Filter.Eventually.realizes_weighted :
                   localVal.change_lift (by grind) (by simp) hs' .. |>.mono hfee.le
 noncomputable def _root_.Nat.Primes.LocalModel.approxStage (L : p.LocalModel B) i :
     B → L.S i := fun x => if h : x ∈ _ then .mk x h else 0
-variable {y} (hy : y ∈ L.S i)
-include hy
 def _root_.Membership.mem.approxStage_val : L.approxStage i y = y := by
   simp_all [Nat.Primes.LocalModel.approxStage]
 def _root_.Membership.mem.π_approxStage : L.π i (L.approxStage i y) = L.red i y := by
@@ -813,7 +804,7 @@ def _root_.Function.boseSliceDegree {m n} (w : n.Fin → m.Fin) : Fin (n * m + 1
   ⟨_, by simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ => w i |>.isLt.le⟩
 abbrev _root_.Nat.boseSliceSlice m n D :=
   { w : Fin n → Fin m // w.boseSliceDegree = D }
-variable {L} {X D : Type} {M : Cone.PriceModel.Leg L X} {s}
+variable {L} {X D : Type} {M : Cone.PriceModel.Leg L X} {s u z}
 theorem _root_.BoseSlice.rescue_of_spikes [Cone.Costs] [Finite X] c : (∀ w, ∃ g ∈ M.space, L.av
     (g w) = Real.exp (-s) ∧ ∀ v ≠ w, g v = 0) → (L.bodyTap c id).FrameLE (M.atSite c) s :=
   fun h => by
@@ -833,7 +824,6 @@ theorem _root_.BoseSlice.rescue_of_spikes [Cone.Costs] [Finite X] c : (∀ w, �
           M.space.smul_mem
             ⟨_, L.core.mem_int.mpr (by simpa [hnorm] using L.core.mem_int.mp <| hf.1 w)⟩
             (by solve_by_elim)
-variable {u}
 theorem _root_.Eq.boseSliceSpike (hM : M.Closed) w [Fintype D]
     (hu : L.av u = Real.exp (-s)) (t : D → X → L.K) (ht : ∀ d, u • t d ∈ M.space)
     (hnorm : ∀ d, L.av (t d w) = 1) (hk : ∀ v ≠ w, ∃ d, t d v = 0) :
@@ -841,7 +831,6 @@ theorem _root_.Eq.boseSliceSpike (hM : M.Closed) w [Fintype D]
   use ∏ d, u • t d, hM.subring.prod_mem (by solve_by_elim)
   simpa [hnorm, hu, Real.exp_nat_mul.infer2.symm, Finset.prod_eq_zero_iff] using fun v hv => by
       grind [hk v hv]
-variable {z}
 theorem _root_.BoseSlice.factor_mem {y} (hy : u • y ∈ M.space) :
     L.av (u * z) ≤ 1 → u • (y · - z) ∈ M.space := fun hz => by
       change u • (y - z) ∈ _
@@ -972,6 +961,7 @@ section
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField Matrix BigOperators
+@[simps]
 def _root_.Angle.leaf : Angle → Band → Band := fun g D => by
   use (1 - g.η) / 2 * D.lo, (1 + g.η) / 2 * D.hi, mul_pos (by linarith [g.small]) D.pos
   have := g.pos
@@ -982,10 +972,6 @@ variable (g : Angle)
 @[simps]
 def _root_.Angle.cut : Beal.Cut :=
   .mk g.all g.mid g.mid_le
-theorem _root_.Angle.leaf_lo D : (g.leaf D).lo = (1 - g.η) / 2 * D.lo :=
-  rfl
-theorem _root_.Angle.leaf_hi D : (g.leaf D).hi = (1 + g.η) / 2 * D.hi :=
-  rfl
 variable (K : Type) [Field K] (q) (A : Type)
 structure _root_.Nat.Leaf where
   α : Type
@@ -1013,7 +999,7 @@ def _root_.Nat.Leaf.Shaped ε :=
   Real.log (1 + (𝔼 i, 𝔼 σ : K →+* ℂ, 𝔼 x, ‖σ (R.sig x i)‖ ^ 2)) / 2 ≤
     R.width + ABC.logRootDiscriminant K / 2 - Real.log (2 * Real.pi * Real.exp 1) / 2 + ε
 end
-variable (S : Nat.Stage K q) (x y : q.Fin → 𝓞 K)
+variable (S : Nat.Stage K q) (x y : q.Fin → 𝓞 K) (P : Nat.Packet K q A)
 def _root_.Nat.Stage.mul (k : q.Fin) :=
   ∑ i,
     ∑ j,
@@ -1024,7 +1010,6 @@ def _root_.Nat.Stage.gate :=
 structure _root_.Nat.Stage.Tame [NumberField K] (R : q.Leaf K) c where
   output (σ : K →+* ℂ) x y i :
     ‖σ (((S.gate (R.sig x)) (R.sig y)) i)‖ ≤ Real.exp (2 * R.width + c)
-variable (P : Nat.Packet K q A)
 abbrev _root_.Nat.Packet.Assign :=
   ∀ a, Bool → (P.leaf a).α
 def _root_.Nat.Packet.env [Finite A] : Cone.Env P.Assign :=
@@ -1052,14 +1037,13 @@ end
 theorem _root_.Nat.Packet.typed_row [Fintype A] u i :
     P.env.Typed P.angle.all <| P.row u i :=
   P.typed.infer1
-variable [NumberField K] [Fintype A] (a) (s : Slot K)
+variable [NumberField K] [Fintype A] (a) (s : Slot K) (u)
 def _root_.Nat.Packet.markerWin b i :=
   Cone.Env.Win.marker.infer1 (fun x => s.σ⁻¹ • _) <| P.typed_sig a b i |>.post _
 def _root_.Nat.Packet.marker h :=
   ∑ b, ∑ i, Real.testWin (P.markerWin a s b i) (P.angle.leaf s.band) h
 def _root_.Nat.Packet.markers (s : A → Multiset ..) h :=
   ∑ a, (s a |>.map (P.marker a · h)).sum
-variable (u)
 def _root_.Nat.Packet.rowTap : q.Fin → ℕ → P.env.Tap K := fun i m =>
   .mk P.angle.cut _ (P.typed_row u i) m
 def _root_.Nat.Packet.tap h (m := 0) :=
@@ -1069,14 +1053,12 @@ def _root_.Nat.Packet.taps (B : Matrix A A <| _) (h : FnR A) (m := 0) :=
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι u} {L : Ultrafilter.Series u} {W : L.World} {X Y : TyOn ι}
-  {A : Cone.Env.Each X} {B : Cone.Env.Each Y} [FiniteNE.Each X] [FiniteFamily Y] {z}
-  {R : L.Read A}
+variable {ι u} {L : Ultrafilter.Series u} {W : L.World} {X Y : TyOn ι} {A : Cone.Env.Each X} {B :
+  Cone.Env.Each Y} [FiniteNE.Each X] [FiniteFamily Y] {z} {R : L.Read A} {S : L.Read B}
 theorem _root_.Ultrafilter.Series.World.sees_left :
     W.Sees (R.left B) z ↔
       W.Assigns (fun i => (A i).prod (B i)) z ∧ W.Sees R fun i w => z i w |>.1 :=
   Filter.Eventually.sees_comap (by simp)
-variable {S : L.Read B}
 theorem _root_.Ultrafilter.Series.World.sees_right :
     W.Sees (S.right A) z ↔
       W.Assigns (fun i => (A i).prod (B i)) z ∧ W.Sees S fun i w => z i w |>.2 :=
@@ -1166,7 +1148,7 @@ lemma _root_.Nat.Packet.markers_zero h : P.markers 0 h = 0 := by simp [Nat.Packe
 variable (a s)
 lemma _root_.Nat.Packet.scale_marker h g : (P.marker a s h).scale g = P.marker a s (g * h) :=
   by simp [Nat.Packet.marker]
-attribute [simp] Angle.leaf_lo Angle.leaf_hi Nat.Packet.markers_zero Nat.Packet.scale_marker
+attribute [simp] Nat.Packet.markers_zero Nat.Packet.scale_marker
 lemma _root_.Nat.Packet.fee_marker_le h {ε} (_ : (P.leaf a).Shaped ε) : let := P.angle.leaf s.band
       (P.marker a s h).fee ≤
         2 * P.angle.ω * q * this.width *
@@ -1228,7 +1210,7 @@ def _root_.Cone.Sector.Probe.push (P : I.Probe L X) (f : ∀ i, X i →+ Y i) :=
   (Cone.Sector.Probe.tapSeq fun xc => Real.coneUp (P.exists_le_tapSeq.choose xc)) |>.transfer f
     P
 section
-variable (hf : ∀ i, Function.Surjective <| f i)
+variable (hf : ∀ i, Function.Surjective <| f i) (hp : Plane.probeTap a ≤ P)
 include hf
 lemma _root_.Ultrafilter.Series.World.has_push :
     W.Has (P.push f) y ↔ ∃ x, W.Has P x ∧ (fun i ω => f i <| x i ω) = y := by
@@ -1245,7 +1227,6 @@ lemma _root_.Ultrafilter.Series.World.has_push :
   use x
   simp_all
   exact W.has_zero
-variable (hp : Plane.probeTap a ≤ P)
 include hp
 lemma _root_.LE.le.pull_le_iff_le_push : Q.pull a f ≤ P ↔ Q ≤ P.push f := by
   simp_all [LE.le, Ultrafilter.Series.World.has_pull, Ultrafilter.Series.World.has_push hf]
@@ -1704,7 +1685,7 @@ lemma _root_.LT.lt.repAtom :
 lemma _root_.Real.Rep.sup : a.Rep f P → a.Rep g R → a.Rep (f ⊔ g) (P ⊔ R) := fun
     ⟨_, he, he'⟩ ⟨_, hj, hj'⟩ => ⟨_, by solve_by_elim, by simp_all
     [Nat.Primes.LocalModel.G.clip_hi]⟩
-variable [Bose]
+variable [Bose] (hf : a.Rep f P)
 lemma _root_.Real.Rep.defect :
     a.Rep f P →
       a.Rep g R →
@@ -1713,7 +1694,6 @@ lemma _root_.Real.Rep.defect :
             (f.gCost (L.μShape I S 1) <| g) := by
   exact fun ⟨_, he, he'⟩ ⟨_, hj, hj'⟩ => by grind
       [he.defect hj, Nat.Primes.LocalModel.G.cost_congr]
-variable (hf : a.Rep f P)
 include hf
 lemma _root_.Real.Rep.shift t : Real.Rep (a + t) (f · + t) (P.shift t.coneUp) := by
   let ⟨g, he, he'⟩ := hf
@@ -1951,10 +1931,8 @@ lemma _root_.Real.Cert.const : a.Cert a (a.coneUp.probeTap : L.Screen I S) := by
   exact
     .intro _ <| .intro le_rfl
       ⟨le_sup_left, sup_eq_right.mpr (le_rfl.q_le_tap hb le_rfl), hc.lower_pull one_pos⟩
-include hf
 end
-variable (μ) [MeasureTheory.Measure.Spectrum μ] {ε}
-variable (hf : a.Radial f)
+variable (μ) [MeasureTheory.Measure.Spectrum μ] {ε} (hf : a.Radial f)
 section
 variable (p : (FnR ℝ) → Prop)
 include hf
@@ -2122,7 +2100,6 @@ lemma _root_.LT.lt.cert_tent (hs : 0 < s) : ∃ P : L.Screen I S, a.Cert (a.gLin
   apply xp.pull hb' Nat.Primes.LocalModel.G.score_one |>.congr
   grind [Real.bend]
   rwa [(le_antisymm (by simpa using huniq.right hp this) (by simp_all) :)]
-include hf
 def _root_.Real.Radial.local_tent (hf' : LowerSemicontinuous f) {r} (hr : 0 < r) (ha : a < t) (ht :
     t < f r) : ∃ j,
             (∃ b h s, 0 < s ∧ j = a.gLine b s ⊓ a.gLine h (-s)) ∧
@@ -2427,11 +2404,11 @@ abbrev _root_.Cone.Env.Mux.Assign b :=
 section
 variable (h T : ℝ)
 def _root_.Cone.Env.Mux.level (u : P.Noise) :=
-  let i := u.1
+
   let j := u.2.1
-  let := u.2.2
-  if this.val = (P.win i).cut.J then
-    (P.start i - j.val) * (h * T) + j.lastCases 0 (P.top i)
+
+  if u.2.2.val = (P.win u.1).cut.J then
+    (P.start u.1 - j.val) * (h * T) + j.lastCases 0 (P.top u.1)
   else (N - j.val) * (h * T)
 def _root_.Real.muxHeight :=
   h * T ^ 2
@@ -2451,10 +2428,9 @@ def _root_.Cone.Env.Mux.coefficient live b i (t : P.Term i) (x : P.Assign b) :=
   | Option.none => e <| P.carrier live i t.1 x.1
   | Option.some a => e (P.win i).d * Real.Seed.value F (x.2 ⟨i, t.1, a⟩)
 section
-variable [Fintype J] [Fintype D]
+variable [Fintype J] [Fintype D] (h T) (live : Bool)
 def _root_.Cone.Env.Mux.rigEnv b : Cone.Env <| P.Assign b :=
   (Function.Each.envPi A).prod (Function.Each.envPi fun u => u.2.2.val.atom _)
-variable (h T) (live : Bool)
 def _root_.Cone.Env.Mux.rigTap b : WindowPrice.TapList <| P.Assign b :=
   id.tapListAsk 0 +
     ((∑ s, ((if live then P.tap s else 0) |>.raise (P.off s * (h * T))).pull (·.1 s)) +

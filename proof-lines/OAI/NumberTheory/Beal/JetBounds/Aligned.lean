@@ -48,7 +48,7 @@ theorem _root_.Ultrafilter.Series.Frame.kill_teich_p_pow (hl : g.Low <| d * p.je
   have := congrArg (P.ev this) h0
   rw [map_zero, map_pow, he] at this
   simp_all [p.prop.ne_zero]
-variable {m}
+variable {m D t}
 section
 variable (hl : g.Low (p.jetsThreshold m))
 include hl
@@ -94,7 +94,6 @@ theorem _root_.Ultrafilter.Series.Frame.nilp (hm : m ≤ b.shifts) g :
   norm_cast
   rw [← pow_sub_mul_pow.infer1 <| hi.le.trans hd]
   gcongr
-variable {D t}
 theorem _root_.Ultrafilter.Series.Frame.lit_xi_pow (hd : p.Period D) (hf : g.Flat D t)
     (hl : g.Low (p.jetsThreshold m)) i j (h : b.n = i + j) :
     (T.C.star (P.xi m ^ i) (T.F I g)).pull T.lit =
@@ -145,7 +144,7 @@ theorem _root_.Ultrafilter.Series.Frame.loss_xi g :
 theorem _root_.Ultrafilter.Series.Frame.full g : T.C.Full (P.xi m) b.n <| T.F I g :=
     ⟨T.stable_F.infer2, T.nilp.infer1 hm g, by rw [T.loss_xi I hm, Ultrafilter.Series.Frame.cap_F]⟩
 end
-variable [NumberField K] {b} {P : p.Prism K} (T : L.Frame P b) (I m j) {s t g p}
+variable [NumberField K] {b} {P : p.Prism K} (T : L.Frame P b) (I m j) {s t g p} (j₁)
 def _root_.Ultrafilter.Series.Frame.block g :=
   T.C.star (P.xi m ^ (b.n - j)) <| T.F I g
 section
@@ -222,7 +221,6 @@ theorem _root_.Ultrafilter.Series.Frame.cap_lit :
 end
 def _root_.Ultrafilter.Series.Frame.jet s j g :=
   T.C.star (P.coeta s ^ j) <| T.block I s.1 j g
-variable (j₁)
 theorem _root_.Ultrafilter.Series.Frame.stable_jet g : T.jet I j j₁ g |>.Stable :=
   T.C.stable_star T.stable_block.infer2.infer2 _
 theorem _root_.Ultrafilter.Series.Frame.jet_le_block g :
@@ -321,7 +319,7 @@ theorem _root_.Ultrafilter.Series.Frame.one_scalar (hs : s.1 ≤ b.shifts) {a} (
   let := P.teich s.1 <| P.ev s a
   have : P.ev s this = _ := P.ev_teich.infer1 s.2 _ P.norm_ev_le_one.infer2
   rw [T.C.star_congr <|
-      T.C.kill_dvd (T.kill_jet I hs (by decide) g) <| by
+      T.C.kill_dvd (T.kill_jet I hs (of_decide_eq_true rfl) g) <| by
         rw [pow_one, ← P.ker, map_sub, this, sub_self],
     T.jet_teich.infer3 P.isTeich_teich.infer2 (by grind)]
   unfold Nat.Primes.Prism.w
@@ -341,7 +339,7 @@ theorem _root_.Ultrafilter.Series.Frame.le_cap_star_jet (hs : s.1 ≤ b.shifts) 
     le_rfl.add_le_add
       (LE.le.cap_mono (T.C.le_ker.mpr ⟨T.C.star_mono _ T.one_le_two.infer3, ?_⟩))
   simp [Ultrafilter.Coeff.star_swap, T.kill_one I hs]
-variable {j : ℕ} {f g : b.Strip} {D α}
+variable {j : ℕ} {f g : b.Strip} {D α} {S : Finset α} {σ a}
 def _root_.Nat.Primes.Budget.Strip.High (g : b.Strip) D t :=
   g.On D ∧ ∀ r ∈ D, t ≤ r * g r
 theorem _root_.Nat.Primes.Budget.Strip.High.mono (h : g.High D t) {v} : v ≤ t → g.High D v :=
@@ -349,7 +347,6 @@ theorem _root_.Nat.Primes.Budget.Strip.High.mono (h : g.High D t) {v} : v ≤ t 
 theorem _root_.Nat.Primes.Budget.Strip.On.area_eq (h : g.On D) :
     g.area = ∫ r in D, g r ∂Profile.logHaar :=
   MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero h |>.symm
-variable {S : Finset α} {σ a}
 section
 variable (P)
 def _root_.Nat.Primes.Prism.charge (j : ℕ) S (σ : α → _) a :=
@@ -495,8 +492,7 @@ theorem _root_.Ultrafilter.Series.Frame.cap_joint :
   grind
 end
 section
-variable {ι} {u : Ultrafilter ι} {L : u.Series} {p K} [Field K]
-variable [NumberField K]
+variable {ι} {u : Ultrafilter ι} {L : u.Series} {p K} [Field K] [NumberField K]
 section
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {c : Beal.Cut} {W : L.World} {X Y} [FiniteGroups X] [FiniteGroups Y] {P₁ Q}
@@ -552,8 +548,8 @@ theorem _root_.Ultrafilter.Series.Frame.correct (hs : s.1 ≤ b.shifts) (hx : W�
           W₁.Has (T.F g f).raw x' ∧
             W₁.Has (Plane.probeTap 0 : g.Probe L _) e ∧ x₁ = x' + T.etaVal W₁ s * e := by
   rw [T.one_eq_ker.infer1 hs] at hx
-  let ⟨e, h, hx⟩ := Ultrafilter.Series.World.has_transfer.mp hx
-  exact .intro _ <| .intro e ⟨hx, h, sub_add_cancel.infer2 |>.symm⟩
+  exact (Ultrafilter.Series.World.has_transfer.mp hx).elim fun e ⟨h, hx⟩ =>
+    .intro _ <| .intro e ⟨hx, h, sub_add_cancel.infer2 |>.symm⟩
 theorem _root_.Ultrafilter.Series.Frame.gate_F :
     a.Gate f g k →
       W₁.Has (T.F a.left f).raw x₁ →
@@ -678,9 +674,9 @@ def _root_.Jets.Lower K [Field K] [NumberField K] :=
 theorem _root_.Jets.exists_budget p E s n :
     ∃ b : Nat.Primes.Budget p, E ≤ b.energy ∧ s ≤ b.shifts ∧ n ≤ b.n := by
   obtain ⟨d, hd⟩ := exists_nat_gt <| _ * Max.max .. / Real.log p.val
-  let := 2 + n + d
+
   rw [div_lt_iff₀ <| Nat.prime_log_pos p] at hd
-  use ⟨_, one_pos.lt_max_of_lt_right, s, _, ?_, d, ?_, hd.le, dvd_mul_right.infer1 this⟩,
+  use ⟨_, one_pos.lt_max_of_lt_right, s, _, ?_, d, ?_, hd.le, dvd_mul_right.infer1 (2 + n + d)⟩,
     le_max_left.infer2, le_rfl
   all_goals
     apply
@@ -941,7 +937,7 @@ theorem _root_.Jets.Lower.realizesProfile_frob_iff (lower : Jets.Lower K) (hk : 
   let ⟨P, av⟩ := lower v
   let ⟨b, T, ⟨g, ⟨h, hs, hg⟩⟩⟩ := FinPlace.ScaledModel.frame_one av L hk hf
   have twist :=
-    T.jet_twist hu hs c.J 1 (j := 1) (by decide) <|
+    T.jet_twist hu hs c.J 1 (j := 1) (of_decide_eq_true rfl) <|
       fun r hr => by
         rw [hg.infer1 hr, Nat.cast_one, one_mul, Nat.Primes.jetsThreshold, pow_one]
         exact hk.step_threshold <| low.infer1 <| mul_pos hk.freq_pos hr
@@ -952,8 +948,6 @@ theorem _root_.Jets.Lower.realizesProfile_frob_iff (lower : Jets.Lower K) (hk : 
   rw [← twist.eq_of_cap_le (by rw [T.cap_one c.J Nat.zero_le.infer1, T.cap_one c.J hs]), ←
     h.realizesProfile_iff hs _ hf hg] at this
   simpa [FinPlace.jetsTwist, Function.comp_def, one_smul Gal(K/ℚ) x] using! this
-variable (lower : Jets.Lower K) (hk : 0 < κ) (hu : v.abv (discr K) = 1)
-include lower hk hu
 end
   -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -1158,10 +1152,9 @@ def _root_.Nat.Primes.Branch.Match.overlap {σ τ υ : Nat.Primes.Branch p K} (h
     (hu : σ.Match υ) x :=
   Trans.trans (sub_add_sub_cancel.infer2 (υ x) ▸ IsUltrametricDist.norm_add_le_max ..)
     (max_lt (ht x) <| Trans.trans norm_sub_rev.infer2 (hu x))
-variable (σ : Nat.Primes.Branch p K)
+variable (σ : Nat.Primes.Branch p K) (F : p.Fontaine) (s : ℕ) (σ₁ τ : p.Branch K)
 abbrev _root_.Nat.Primes.Branch.fontaineV :=
   (σ.ofHom p).val
-variable (F : p.Fontaine) (s : ℕ) (σ₁ τ : p.Branch K)
 def _root_.Nat.Primes.Fontaine.test x :=
   F.const K x - F.incl K (F.br s (σ₁ x))
 lemma _root_.Nat.Primes.Fontaine.ev_test x : F.ev s τ (F.test s σ₁ x) = τ x - σ₁ x := by

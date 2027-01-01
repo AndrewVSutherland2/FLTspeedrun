@@ -110,8 +110,6 @@ theorem _root_.LE.le.helpers {D} (hq : Max.max 4 w ≤ q) (h : w.Makes p k D) (I
   exact Fin.cons_self_tail y
 def _root_.Codec.jointPairsView : σ → k.jointPairsScript q → c₁.idx ⊕ Fin k → FnB q.Fin :=
   fun x => Sum.elim fun i _ => c₁.val x i
-abbrev _root_.Nat.jointPairsScriptCodec k q : Codec <| Nat.jointPairsScript k q :=
-  Function.Each.codecPi fun _ => Codec.word _
 def _root_.Codec.jointPairsCount k :=
   Nat.card <| (c₁.idx ⊕ k.Fin) × (c₁.idx ⊕ Fin k)
 def _root_.Codec.jointPairsWidth k q :=
@@ -296,8 +294,8 @@ theorem _root_.Codec.Fast.slab {α} {c : Codec α} {w k b} (h : c.Fast w k) {lab
   intro u v huv
   have :=
     funext fun i => by
-      let ⟨a, x, y⟩ := huv i i
-      exact x.symm.trans y
+      exact (huv i i).elim fun a ⟨x, y⟩ =>
+        x.symm.trans y
   subst v
   let E i := {x | ∃ a, c.val a = x ∧ r a i = u i}
   have inter i j : E i ∩ E j |>.Nonempty
@@ -313,8 +311,7 @@ theorem _root_.Codec.Fast.slab {α} {c : Codec α} {w k b} (h : c.Fast w k) {lab
           exact input.infer2.symm.trans (by solve_by_elim)
           tauto)
         _ <|
-      by
-      intro i
+      @fun i => by
       use i
       rintro _ ⟨a, rfl, ha⟩
       exact congrArg Prod.fst ha
@@ -354,8 +351,8 @@ theorem _root_.Codec.Fast.slab {α} {c : Codec α} {w k b} (h : c.Fast w k) {lab
   funext i
   let ⟨t, ht, hout⟩ := agrees j <| .inl i
   exact ht ▸ hout.symm
-  let ⟨L, hL⟩ := this
-  refine ⟨L.loomGridSlab, .mk ?_ fun (v : Nat.loomGridV ..) => ?_, ?_⟩
+  refine this.elim fun L hL =>
+    ⟨L.loomGridSlab, .mk ?_ fun (v : Nat.loomGridV ..) => ?_, ?_⟩
   change Nat.card (Nat.loomGridV ..) ≤ _
   simp
   erw [sq.infer1.symm, pow_mul.infer1 2 2]
@@ -366,7 +363,7 @@ theorem _root_.Codec.Fast.slab {α} {c : Codec α} {w k b} (h : c.Fast w k) {lab
   split <;>
     exact
       Finite.equivFin _ _ |>.isLt.trans_le
-        (hL.trans (Nat.pow_le_pow_right (by decide) (by omega)))
+        (hL.trans (Nat.pow_le_pow_right (of_decide_eq_true rfl) (by omega)))
   refine .mk ?_ hl hl ?_
   apply (Subtype.val_injective.card_le_card_of_injective _).trans
   grw [Nat.card_prod, hL, pow_add.infer3.symm]
@@ -865,7 +862,7 @@ structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus
   kit : s.arity.Kit D
   gate : CostGate D
 attribute [instance] OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.finite
-variable (B₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus s₁)
+variable (B₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus s₁) (d₁ d' : Dart B₁.kit.R)
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Record :=
   s₁.Header × B₁.kit.R
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.root : s₁.arity.Fin :=
@@ -882,7 +879,6 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Preamble (r 
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Slot (d : Dart B₁.kit.R) i
     j :=
   B₁.kit.terminal d.1 = s₁.cable i j ∧ d.2 = 0
-variable (d₁ d' : Dart B₁.kit.R)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Fits :=
   B₁.kit.sock d'.1 d'.2 = (B₁.kit.sock d₁.1 d₁.2).swap
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Internal :=
@@ -982,7 +978,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
       B₁.Fits ((Function.onDart (S.tile p)) d) (Function.onDart (S.tile p) <| d') := by
   unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.inner
   have := S.woven d.1 |>.2 d.2
-  dsimp at this
+  dsimp [Map.env, Function.onDart] at this
   rcases this with ⟨hfit, hh⟩ | ⟨i, hbridge, hpid, _⟩
   exact S.G.induce_flip_of_pos.infer1 d (by grind) ▸ ⟨hh, hfit.2⟩
   rw [S.G.induce_flip_of_neg.infer1 d <|
@@ -1024,8 +1020,8 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
   exact ⟨⟨fun a b => Subtype.ext <| Trans.trans (h.infer1 a.2) (h.infer1 b.2)⟩, by tauto⟩
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.panel :
     (S.inner p).Panel (S.terminal p) := by
-  let ⟨v, _⟩ := S.rooted p
-  exact B₁.kit.toKnit.sound ⟨v⟩ _ _ S.inner_match.infer1 S.roots.infer1.le |>.2
+  exact (S.rooted p).elim fun v _ =>
+    B₁.kit.toKnit.sound ⟨v⟩ _ _ S.inner_match.infer1 S.roots.infer1.le |>.2
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.pin :=
   S.head p ((S.panel p).root B₁.root) |>.2.2
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.head_eq :
@@ -1052,7 +1048,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
   let := (S.panel p).root (s₁.cable i j)
   let ⟨hq, hs, hpin, hbit⟩ :=
     auxLemma ((S.woven this).2 0) <| .intro S.panel.infer1.terminal_root.infer1 rfl
-  dsimp at *
+  dsimp [Map.env, Function.onDart] at *
   rw [this.property] at hq
   have : .mk _ hq = S.panel.infer1.root _ := S.panel.infer1 |>.eq_root hs.1
   constructor
@@ -1319,7 +1315,7 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Pin.pin_bound (i
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fast (h : B.Small) :
     B.loom.Fast B.recordCodec := by
   have tn : (Codec.tiny B.kit.R).len ≤ _
-  rw [Codec.len_tiny, Nat.clog_le_iff_le_pow (by decide)]
+  rw [Codec.len_tiny, Nat.clog_le_iff_le_pow (of_decide_eq_true rfl)]
   exact h.rows
   have st i d : (B.gate.slope d * s₁.shift i).natAbs ≤ s₁.D
   simp [Int.natAbs_mul, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.shift]
@@ -1388,8 +1384,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
       have outer i :=
         (gate fun a => B.Bridge a.1 a.2 i).and
           ((this.fst.fst.fst.eq
-                (by
-                  intro j
+                (@fun j => by
                   change s₁.L.Fin at j
                   exact hd.fst.fst.fst j |>.map fun b => if j = i then !b else b)).and
             (this.fst.fst.snd.snd.eq hd.fst.fst.snd.snd))
@@ -1438,7 +1433,7 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Compression.b
   .mk c.D (c.kit ()) c.costGate
 theorem _root_.Nat.diagonalErr_two : 1 / 4 = Nat.diagonalErr 2 := by norm_num [Nat.diagonalErr]
 theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
-    CompressionImpliesPhaseA := by
+    Diagonal.HasCompression → PhaseA := by
   intro compress
   let ⟨T, h⟩ := compress PhaseA.p PhaseA.z 100 le_rfl
   use T
@@ -1915,7 +1910,7 @@ theorem _root_.LE.le.emits_extra {D} {f : FnZ C} u :
   rintro a (_ | _ | _) <;>
     apply
       le_trans.infer1 <|
-        Nat.pow_le_pow_right (by decide) <|
+        Nat.pow_le_pow_right (of_decide_eq_true rfl) <|
           Trans.trans Nat.le_add_right.infer2 (Nat.le_mul_of_pos_right.infer1 (by omega))
   assumption
   simp [Int.recutExtra]
@@ -1925,7 +1920,8 @@ theorem _root_.LE.le.emits_extra {D} {f : FnZ C} u :
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.once {C : Type} (v : FnZ C)
     (p : s.pid) :=
   if p = Function.const _ Bool.false then v else 0
-variable (A₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup s) {s}
+variable (A₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup s) {s} (A :
+  OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s)
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Public :=
   A₁.Coord ⊕ Recut.Extra
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicRow :
@@ -1946,7 +1942,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicS
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.publicRow,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.charges, Int.recutExtra,
       OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.exponent]
-variable (A : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter s)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.offsets :=
   Int.recutExtra (-A.cap) 0 (-s.D)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.publicExt :

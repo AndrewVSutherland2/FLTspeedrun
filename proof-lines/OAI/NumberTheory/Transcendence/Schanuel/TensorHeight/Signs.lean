@@ -99,7 +99,7 @@ lemma _root_.Place.product_formula x : ∑ᶠ v : Place K, v.weight * Real.log (
       (by
         rw [Place.finprod_split <|
             (Filter.eventually_cofinite.mp hx.eventually_one).subset fun v hv _ => by simp_all]
-        simp_rw [Place.abv_fin, Place.deg_fin, FinPlace.abv_pow_deg]
+        simp_rw [Place.abv.eq_2, Place.deg.eq_2, FinPlace.abv_pow_deg]
         exact
           finprod_comp_equiv NumberField.FinitePlace.equivHeightOneSpectrum.symm (f := (· x)) ▸
             NumberField.prod_abs_eq_one hx :
@@ -112,8 +112,7 @@ lemma _root_.Place.product_formula x : ∑ᶠ v : Place K, v.weight * Real.log (
     _ = 0 := by simp_all
 lemma _root_.Arith.finsum_fiber {α β M : Type*} [DecidableEq β] [AddCommMonoid M]
     (p : α → β) {f : α → M} :
-    f.HasFiniteSupport → (∑ᶠ b, ∑ᶠ a, if p a = b then f a else 0) = ∑ᶠ a, f a := by
-  intro hf
+    f.HasFiniteSupport → (∑ᶠ b, ∑ᶠ a, if p a = b then f a else 0) = ∑ᶠ a, f a := @fun hf => by
   rw [finsum_eq_sum.infer1 hf, ← finsum_sum_filter p]
   exact finsum_congr fun _ => by
     rw [Finset.sum_filter]
@@ -131,9 +130,9 @@ lemma _root_.Option.expect_place b (f : Place K → ℝ) :
     subst b
     have : Finset.card {σ | v.base.embPlace σ = v} = v.deg
     cases v <;> rename_i w
-    simpa [Option.embPlace] using! w.card_filter_mk_eq
-    simpa [Option.embPlace, Nat.PPlace.place, Subtype.ext_iff, Fintype.card_subtype] using!
-      Nat.PPlace.card_fiber ⟨w, rfl⟩ w.resPrime.val.PadicAlgCl
+    simpa [Place.base, Place.deg, Option.embPlace] using! w.card_filter_mk_eq
+    simpa [Place.base, Option.embPlace, Nat.PPlace.place, Subtype.ext_iff, Fintype.card_subtype]
+      using! Nat.PPlace.card_fiber ⟨w, rfl⟩ w.resPrime.val.PadicAlgCl
     rw [rfl.sum_congr (g := f v), Finset.sum_const, this, Place.weight]
     ring
     grind
@@ -297,7 +296,6 @@ theorem _root_.TensorHeight.LocalIndex.LocalBound.arch_iff σ :
     NumberField.InfinitePlace.norm_embedding_eq, finsum_eq_sum_of_fintype]
 section
 variable (h : TensorHeight.LocalIndex.LocalBound t v a)
-include h
 def _root_.TensorHeight.LocalIndex.LocalBound.neg : t.LocalBound (-v) a := by
   cases t with
   | inl
@@ -337,7 +335,6 @@ theorem _root_.TensorHeight.LocalIndex.LocalBound.pi [DecidableEq Y] {u : Y → 
     Real.rpow_sum_of_pos <| by simp_all]
   exact (Finset.prod_le_prod₀ fun _ _ => Function.Price.archEu_nonneg ..) <| by solve_by_elim
 end
-omit [_] in
 def _root_.Function.IntegralEntries (v : X → K) :=
   ∀ x, IsIntegral ℤ <| v x
 def _root_.Function.IntegralEntries.fits {v : X → K} (h : v.IntegralEntries) :
@@ -623,8 +620,8 @@ section
 variable {K : Type} [Field K] [NumberField K] (F : Spectral.Flag) {R} [CommRing R] (a : R)
   (v : FinPlace K) (z)
 theorem _root_.Spectral.Flag.det_cast : (F.α 0 : R) * F.β 1 - F.α 1 * F.β 0 = 1 := by
-  have := F.det
-  simpa [Matrix.det_fin_two] using congrArg (fun z : ℤ => (z : R)) this
+
+  simpa [Matrix.det_fin_two] using congrArg (fun z : ℤ => (z : R)) F.det
 theorem _root_.Spectral.Flag.α_ne_zero [Nontrivial R] : (fun i => (F.α i : R)) ≠ 0 := fun h => by
   have := F.det_cast (R := R)
   simp_all [h.congrFun]
@@ -872,8 +869,8 @@ def _root_.RingHom.bridgeSize :=
 variable {y₁}
 def _root_.RingHom.size_pos (hy : y₁ ≠ 0) : 0 < RingHom.bridgeSize σ y₁ := by
   apply Ne.Q_pos
-  let ⟨i, hi⟩ := Function.ne_iff.mp hy
-  exact Function.ne_iff.mpr ⟨i, map_ne_zero.infer1 |>.mpr hi⟩
+  exact (Function.ne_iff.mp hy).elim fun i hi =>
+    Function.ne_iff.mpr ⟨i, map_ne_zero.infer1 |>.mpr hi⟩
 variable [NumberField K] {ι : Type} (y₁)
 def _root_.Function.bridgeHt :=
   𝔼 σ, Real.log (RingHom.bridgeSize σ y₁) -
@@ -1412,8 +1409,8 @@ lemma _root_.Place.le_abvMax (hx : Set.range x |>.Finite) i : v.abv (x i) ≤ v.
 def _root_.Place.abvMax_le {r} hr (h : ∀ i, v.abv (x i) ≤ r) :=
   Real.iSup_le h hr
 lemma _root_.Place.abvMax_pos (hx : (Set.range x).Finite) (hx0 : x ≠ 0) : 0 < v.abvMax x := by
-  let ⟨i, hi⟩ := Function.ne_iff.mp hx0
-  exact Trans.trans (v.abv.pos hi) (v.le_abvMax hx i)
+  exact (Function.ne_iff.mp hx0).elim fun i hi =>
+    Trans.trans (v.abv.pos hi) (v.le_abvMax hx i)
 end
   -- Revised for ShortFLT9, adapted from OpenAI.
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] (i : K →+* L)

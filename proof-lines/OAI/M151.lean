@@ -217,8 +217,6 @@ lemma _root_.Calibration.cipherFlag_det : (s.cipherFlag v).det = 1 := by
   simp [Spectral.Input.cipherFlag]
   change (Int.castRingHom.infer1.mapMatrix _).det = 1
   grind [RingHom.map_det.infer2.symm, s.flag.infer1.det]
-def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act K m₁).mat :=
-  isUnit_one
 def _root_.IsUnit.xOnly_unit {M : Matrix _ _ (𝓞 K)} (hM : IsUnit M)
     (h : FnR m₁.calibrationCoord) : IsUnit (M.xOnly h).mat := by simpa [Matrix.xOnly]
 lemma _root_.Spectral.Input.pure_unit : IsUnit (s.actPure U t).mat :=

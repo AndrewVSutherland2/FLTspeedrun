@@ -100,18 +100,10 @@ lemma _root_.PrimeEstimate.Result.exists_prime {η} (hη : 0 < η) : ∀ᶠ x in
   grind
   simp_all [Real.exp_add, mul_div_assoc', mul_div_mul_left]
 omit h in
+@[simps]
 def _root_.LT.lt.logBand {g : ℝ} : 0 < g → ℝ → Band := fun hg t =>
   .mk _ (g.exp * t.exp) Real.exp_pos.infer1
     <| lt_mul_of_one_lt_left Real.exp_pos.infer1 (Real.one_lt_exp_iff.mpr hg)
-variable {g}
-omit h in
-@[simp]
-lemma _root_.NeutralSubstitution.logBand_lo (hg : 0 < g) t : (hg.logBand t).lo = t.exp :=
-  rfl
-omit h in
-@[simp]
-lemma _root_.NeutralSubstitution.logBand_hi (hg : 0 < g) t : (hg.logBand t).hi = g.exp * t.exp :=
-  rfl
 end
 def _root_.Real.neutralSubstitutionClose δ (L : ℝ) x y :=
   ∃ n : ℤ, |x - y - n * L| ≤ δ
@@ -130,7 +122,6 @@ def _root_.NeutralSubstitution.Box.std : NeutralSubstitution.Box ι :=
 variable (B : NeutralSubstitution.Box ι) (v : FinPlace ι)
 def _root_.NeutralSubstitution.Box.det :=
   B.b 0 0 * B.b 1 1 - B.b 0 1 * B.b 1 0
-omit [_] in
 def _root_.NeutralSubstitution.Box.vol :=
   ∑ i, B.w i
 def _root_.NeutralSubstitution.Box.UnitDet :=
@@ -1214,7 +1205,6 @@ def _root_.Cone.Env.Signals.star hd (hκ : 0 < κ) :=
   ∑ i, ∑ k, ∑ j, ∑ σ, Real.testWin (Y.auxWin a hd i k j σ) ((a.D i).scale κ hκ) (Y.t j)
 def _root_.Function.neutralSubstitutionCharge S H C :=
   2 + ∑ v ∈ S, n v + ∑ v ∈ H, n v + C
-include hn
 end
 variable {q : ℕ}
 section
@@ -1903,7 +1893,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
     ge_of_tendsto <| by
       simpa using
         tendsto_const_nhds.add
-          ((OAI.NumberTheory.Beal.Rate.tendsto_zero (k := -500) (by decide)).const_mul
+          ((OAI.NumberTheory.Beal.Rate.tendsto_zero (k := -500) (of_decide_eq_true rfl)).const_mul
             z.penalty)
   filter_upwards [hcold z.U z.t z.width_lt z.t_lt z.flag_lt z.flag_add_lt z.small z.M
       z.M_pos] with
@@ -1931,7 +1921,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
       have : g.r 24000 ≤ √(g.r 48000)
       apply Real.le_sqrt_of_sq_le
       rw [g.r_pow]
-      exact g.r_strictMono.monotone (by decide)
+      exact g.r_strictMono.monotone (of_decide_eq_true rfl)
       apply (hg v hv).trans
       rw [sub_eq_add_neg, Real.exp_add, mul_comm]
       exact
@@ -1941,7 +1931,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
                 apply
                   le_trans _ (mul_le_mul hc' (this.trans hv.sqrt_le_sqrt) g.r_pos.infer1.le hc.le)
                 exact g.r_add.infer2.symm ▸ g.r_strictMono.monotone (by decide)).trans <|
-            g.r_strictMono.monotone (by decide))
+            g.r_strictMono.monotone (of_decide_eq_true rfl))
           Real.exp_pos.infer1.le :
       ∀ᶠ g : OAI.NumberTheory.Beal.Rate in Filter.atTop,
         Real.Clear (g.r 48000) (g.r <| -2000000)),
@@ -1956,13 +1946,13 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
   · refine .mk hr.q_pos hm hM (hr.d_bounds · |>.1) (fun x => ?_) (fun x => ?_) hr.len ?_ ?_
     · rw [hr.top]
       exact ((g.rc 4 (by norm_num)).rm (by positivity) ((hr.d_bounds x).2.ra hU)).rf (by decide)
-    · exact ((hr.d_bounds x).2.ra hU).rf (by decide)
-    · exact Trans.trans (hlow.2.rf (by decide)) hr.top.symm
-    · exact Trans.trans (hfar.rf (by decide)) hr.top.symm
+    · exact ((hr.d_bounds x).2.ra hU).rf (of_decide_eq_true rfl)
+    · exact Trans.trans (hlow.2.rf (of_decide_eq_true rfl)) hr.top.symm
+    · exact Trans.trans (hfar.rf (of_decide_eq_true rfl)) hr.top.symm
   let ⟨W, hrecord⟩ := hz S m _ this
   refine Spectral.Input.Scene.Settled.bound <| .mk this hrecord hgood ?_
   change g.r (-1) ≤ ε at hε
-  have : ε ≤ 1 := Trans.trans (r.r_strictMono.monotone (by decide)) r.r_zero
+  have : ε ≤ 1 := Trans.trans (r.r_strictMono.monotone (of_decide_eq_true rfl)) r.r_zero
   have he := this.trans (g.rc 1 (by norm_num))
   have hp₀ := Real.cyclicFreq.pos
   have hl := z.low_pos
@@ -1980,9 +1970,9 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
     exact
       (((g.rc 6 (by norm_num)).rm (by positivity) le_rfl).rm (by positivity)
         ((hcard.rn.rm (by positivity) hr.h_le).ra hrank.rn) |>.ra
-          (le_rfl.rm h40.le le_rfl.ri)).rf (by decide)
+          (le_rfl.rm h40.le le_rfl.ri)).rf (of_decide_eq_true rfl)
   refine
-    ⟨hold.trans (Trans.trans (g.r_strictMono.monotone (by decide)) hε), ?_, fun v hv =>
+    ⟨hold.trans (Trans.trans (g.r_strictMono.monotone (of_decide_eq_true rfl)) hε), ?_, fun v hv =>
       by
       rw [hr.top, sub_eq_add_neg, mul_neg.infer2.symm, neg_add, div_eq_mul_inv]
       have hm := hmarg.1
@@ -2035,7 +2025,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
                 (((hrank.rn.rm (by positivity) (g.rc 2 (by norm_num))).rm (by positivity)
                   (hb.trans (((g.rc 6 (by norm_num)).rm (by positivity) le_rfl).rm
                     (mul_nonneg (by norm_num) g.r_pos.infer1.le) hlo.1.ri))).rm (by positivity)
-                  (hr.avg_width_le.ra ((hd.ra htheta).ra he)))).rf (by decide))
+                  (hr.avg_width_le.ra ((hd.ra htheta).ra he)))).rf (of_decide_eq_true rfl))
             hε :
         g.r (-10000000) +
             Module.finrank ℚ K₂ * 2 *
@@ -2043,7 +2033,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
               (S.width + this) ≤
           ε)
   · exact Finset.disjoint_left.mpr fun v hv h => (not_lt.mpr <| (Echo.mem_primes.mp
-      (Weighted.mem_overPrimes.mp h)).1.trans (hdis v hv)) <| g.r_strictMono (by decide)
+      (Weighted.mem_overPrimes.mp h)).1.trans (hdis v hv)) <| g.r_strictMono (of_decide_eq_true rfl)
   have :
     ∑ p ∈ Real.echoPrimes (g.r 48000) <| g.r 71000, Real.log p.val / p.val ≤
       g.r 71000 * (1 + g.r 71000)
@@ -2087,10 +2077,10 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
     rw [show m = (z.1.band.len - (g.r <| -1000000)) * (2 * Real.cyclicFreq.width) by grind]
     apply hc.sum_amount S.κ_pos
     apply le_trans _ ha.sub_le_sub_right.infer1
-    exact le_sub_iff_add_le.mpr ((le_rfl.ra hhi).rf (by decide))
+    exact le_sub_iff_add_le.mpr ((le_rfl.ra hhi).rf (of_decide_eq_true rfl))
     rw [hh, sub_eq_add_neg]
     apply (add_le_add (hb.add_le_add hlog) hlen).trans
-    exact ((le_rfl.ra le_rfl).ra le_rfl).rf (by decide)
+    exact ((le_rfl.ra le_rfl).ra le_rfl).rf (of_decide_eq_true rfl)
     rw [hh]
     have : Real.cyclicFreq.hi⁻¹ ≤ Real.cyclicFreq.lo⁻¹ :=
       inv_anti₀ Real.cyclicFreq.pos Real.cyclicFreq.lt.le
@@ -2103,7 +2093,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
     rw [g.r_add.infer2.symm]
     have hs := g.r_pos (-1000000)
     exact ((hlen.rm (by positivity) le_rfl).rm (mul_nonneg this.le g.r_pos.infer1.le)
-      ((g.rc 2 (by norm_num)).rm (by positivity) hlo.1.ri)).rf (by decide)
+      ((g.rc 2 (by norm_num)).rm (by positivity) hlo.1.ri)).rf (of_decide_eq_true rfl)
   unfold m
   simp only [Real.cyclicFreq.echoDepth, Finset.mul_sum.infer3.symm]
   linear_combination
@@ -2139,14 +2129,13 @@ theorem _root_.Ultrafilter.Series.Read.Afford.trans : B.Afford B' r → R.Afford
 theorem _root_.Ultrafilter.Series.Read.Afford.attach :
     Ultrafilter.Series.Read.Afford (R ⊔ B) B d := (h.sup_right B).mono le_rfl <| by simp
 end
-variable {J} [Fintype J] {f}
+variable {J} [Fintype J] {f q₁} {S₁ : s₁.State q₁ A₁}
 theorem _root_.Ultrafilter.Series.Read.Afford.sum {c : FnR J}
     (h : ∀ j, Ultrafilter.Series.Read.Afford (f j) B <| c j) :
     Ultrafilter.Series.Read.Afford (Finset.univ.sup f) B (∑ j, c j) := by
   simp_all [Ultrafilter.Series.Read.Afford,
     (Ultrafilter.Series.Read.ub_finset_sup (by solve_by_elim)).mono]
 open NumberField
-variable {q₁} {S₁ : s₁.State q₁ A₁}
 section
 open Matrix
 variable {L : v₁.ScaledModel d} (W : L.series.World) {z c}

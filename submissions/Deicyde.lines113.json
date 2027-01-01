@@ -1,0 +1,7 @@
+{
+  "submitter": "Deicyde",
+  "models": [
+    "GPT-6 (Codex)"
+  ],
+  "summary": "Bundle Real.temp and Cone.Sector.dot as linear maps, generate projection lemmas with simps, and share binders across declarations."
+}

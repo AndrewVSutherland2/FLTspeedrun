@@ -57,8 +57,7 @@ section
   -- From OAI/NumberTheory/Beal/WindowProtocol/Transmit.lean:
   -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
-variable {K X J D} [Field K] [NumberField K] {A : Cone.Env X} {N} (P : A.Mux K J D N)
-variable [Finite X]
+variable {K X J D} [Field K] [NumberField K] {A : Cone.Env X} {N} (P : A.Mux K J D N) [Finite X]
 section
 variable (σ : K →+* ℂ) (w : A.Win K)
 def _root_.Cone.Env.Mux.rad i (j : Fin (N + 1)) :=
@@ -103,10 +102,10 @@ lemma _root_.Cone.Env.Mux.rms_rig h T : P.rig e h T Bool.true b |>.RMS e P.radiu
   let w := P.win i
   let d := ‖τ w.d‖
   let r := Real.exp <| 2 * P.rad τ i j
-  let := Real.exp <| 2 * (P.rad τ i j + w.tau)
+
   rw [Fintype.sum_option]
   refine
-    le_trans (b := this * _ + w.cut.partsBound * (r * d ^ 2))
+    le_trans (b := (Real.exp <| 2 * (P.rad τ i j + w.tau)) * _ + w.cut.partsBound * (r * d ^ 2))
       (add_le_add (mul_le_mul_of_nonneg_left (auxLemma τ) (by positivity)) ?_) ?_
   refine le_trans (b := ∑ _o, r * d ^ 2) (Finset.sum_le_sum ?_) ?_
   have (x : b.Seed) : ‖σ (x.value F)‖ = 1 :=

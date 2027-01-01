@@ -138,7 +138,7 @@ theorem _root_.Ultrafilter.Series.BProbe.defect_triangle R :
       Ultrafilter.Series.BProbe.scale_defect,
     Ultrafilter.Series.BProbe.scale_defect, Ultrafilter.Series.BProbe.scale_defect]
   grind [Cone.Sector.Probe.defect_triangle]
-variable {P Q}
+variable {P Q} (F : L.BProbe I Y)
 theorem _root_.LE.le.bProbeDefect_mono {P' Q'} :
     P ≤ P' → Q' ≤ Q → P.defect Q ≤ P'.defect Q' := fun hp hq => by
       rw [Ultrafilter.Series.BProbe.scale_le.infer2.symm, Ultrafilter.Series.BProbe.scale_defect,
@@ -158,7 +158,6 @@ theorem _root_.Finset.defect_finset_sup s (p : κ → L.BProbe I X) q :
   refine Trans.trans Ultrafilter.Series.BProbe.defect_triangle.infer3 (h.add_le_add ?_)
   simp [sup_comm q.infer1]
   grind
-variable (F : L.BProbe I Y)
 def _root_.Ultrafilter.Series.BProbe.pull (f : ∀ i, X i →+ Y i) : L.BProbe I X :=
   ⟨_, Plane.tap_le_pull.infer2 _,
     let .intro r h := F.bd;

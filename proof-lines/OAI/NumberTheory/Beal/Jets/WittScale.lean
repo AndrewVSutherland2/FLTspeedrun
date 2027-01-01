@@ -201,11 +201,10 @@ def _root_.Nat.Primes.Fontaine.T_zero_of {x} h (hx : F.θ x = 0) :=
   zero_dvd_iff.mp <| F.T_dvd F.T_zero h (by simp_all)
 lemma _root_.Nat.Primes.Fontaine.bracket_zero : F.bracket 0 = 0 :=
   F.T_zero_of F.bracket_mem.infer1 (F.bracket_spec (by simp))
+@[simps! -isSimp]
 def _root_.Nat.Primes.Fontaine.atShift s :=
   F.θ.comp (F.frob s).toRingHom
 variable (s x)
-lemma _root_.Nat.Primes.Fontaine.atShift_apply : F.atShift s x = F.θ (F.frob s x) :=
-  rfl
 lemma _root_.Nat.Primes.Fontaine.norm_atShift_le : ‖F.atShift s x‖ ≤ 1 :=
   F.norm_le.infer1
 variable {x}
@@ -371,10 +370,9 @@ structure _root_.Nat.Primes.Budget.Strip where
 variable {b}
 instance : CoeFun b.Strip (ℝ → ℝ) :=
   .mk Nat.Primes.Budget.Strip.val
-variable (g : b.Strip)
+variable (g : b.Strip) (D : Band)
 def _root_.Nat.Primes.Budget.Strip.area :=
   ∫ r, g r ∂Profile.logHaar
-variable (D : Band)
 def _root_.Nat.Primes.Budget.Strip.Flat t :=
   0 ≤ t ∧ ∀ r, 0 < r → g r = D.up 0 t r
 def _root_.Nat.Primes.Budget.Strip.Low E :=
@@ -395,6 +393,7 @@ structure _root_.Ultrafilter.Coeff [CommRing R] [CommRing.Each X] where
   add a b : ∀ᶠ i in u, rep (a + b) i = rep a i + rep b i
   mul a b : ∀ᶠ i in u, rep (a * b) i = rep a i * rep b i
 variable {u R X}
+@[simps! -isSimp]
 def _root_.Ultrafilter.Coeff.act [CommRing R] [CommRing.Each X] (C : u.Coeff R X)
     (a : R) i : X i →+ X i :=
   .mulLeft <| C.rep a i
@@ -504,8 +503,7 @@ instance : Max b.Strip where
   max f
     g :=
     .mk _ (f.win.sup g.win)
-      (by
-        intro r hr
+      (@fun r hr => by
         exact mul_max_of_nonneg _ _ hr.le ▸ max_le (f.low hr) <| g.low hr)
       fun hr => by simp_all [f.off, g.off]
 instance : Min b.Strip where
@@ -842,7 +840,6 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.map {K'} [Field K']
         [AddMonoidHom.comp_apply, map_nsmul, hφ]
 section
 variable (hx : W.HasTapMod c d m x)
-include hx
 def _root_.Ultrafilter.Series.World.HasTapMod.sub (hy : W.HasTapMod c d m <| y) :=
   sub_eq_add_neg x y ▸ hx.add <| hy.map fun _ => -AddMonoidHom.id.infer1
 def _root_.Ultrafilter.Series.World.HasTapMod.mul_left a :=
@@ -969,7 +966,7 @@ theorem _root_.Cone.Sector.Probe.ScalarStable.focus
     {P : Cone.Sector.Probe L J fun _ => Nat.ModO K N} :
     P.ScalarStable → J ≤ I → (P.focus I 0).ScalarStable := fun h hle c => by
       simpa [Cone.Sector.Probe.pull_focus _ _ _ hle] using hle.focus_mono (by solve_by_elim)
-variable {P : Cone.Sector.Probe L I (N.ModO K)} {x y}
+variable {P : Cone.Sector.Probe L I (N.ModO K)} {x y c d}
 theorem _root_.Ultrafilter.Series.World.hasResidue_zero : W.HasResidue P 0 := (by simp : W.Has P 0)
 theorem _root_.Ultrafilter.Series.World.HasResidue.sub :
     W.HasResidue P x → W.HasResidue P y → W.HasResidue P (x - y) :=
@@ -990,7 +987,6 @@ theorem _root_.Ultrafilter.Series.World.hasResidue_mulVec {A B} [Fintype B]
       simp [h]
       exact Ultrafilter.Series.World.hasResidue_zero
       exact hz b h |>.smul hp _
-variable {c d}
 theorem _root_.Ultrafilter.Series.World.HasTapMod.hasResidue {m}
     {P : Cone.Sector.Probe L c.J fun _ => Nat.ModO K N} :
     W.HasTapMod c d m x →
@@ -1011,22 +1007,20 @@ structure _root_.Nat.SweepData.Noise where
   [ne : Nonempty α]
   play : α → 𝓞 K
 attribute [instance] Nat.SweepData.Noise.fin Nat.SweepData.Noise.ne
-variable {K} [NumberField K] {q A J} [Fintype A] (s : Nat.SweepData K q A J)
-  (n : Nat.SweepData.Noise K)
+variable {K} [NumberField K] {q A J} [Fintype A] (s : Nat.SweepData K q A J) (n :
+  Nat.SweepData.Noise K) (i) {Y ι} {u : Ultrafilter ι} (L : u.Series)
 abbrev _root_.Nat.SweepData.noise : Cone.Env <| q.Fin × A → n.α :=
   Function.Each.envPi (s.P.angle.mid.atom n.α)
 abbrev _root_.Nat.SweepData.Assign :=
   s.P.Assign × (q.Fin × A → n.α)
 abbrev _root_.Nat.SweepData.context : Cone.Env <| s.Assign n :=
   s.P.env.prod <| s.noise n
-variable (i)
 def _root_.Nat.SweepData.output x a :=
   s.P.out a i x
 def _root_.Nat.SweepData.Noise.vec (z : q.Fin × A → n.α) a :=
   n.play (z (i, a))
 def _root_.Nat.SweepData.mix (y : s.Assign n) :=
   s.output i y.1 + n.vec i y.2
-variable {Y}
 section
 variable (f : _ → Y)
 theorem _root_.Nat.SweepData.noise_typed : s.noise n |>.Typed s.P.angle.mid f :=
@@ -1034,7 +1028,6 @@ theorem _root_.Nat.SweepData.noise_typed : s.noise n |>.Typed s.P.angle.mid f :=
 theorem _root_.Nat.SweepData.context_typed : s.context n |>.Typed s.P.angle.all f := fun _ _ h =>
   congrArg f (Prod.ext (s.P.typed id h.1) ((s.noise_typed n id).mono s.P.angle.mid_le h.2))
 end
-variable {ι} {u : Ultrafilter ι} (L : u.Series)
 abbrev _root_.Nat.SweepData.OnPacket :=
   L.Read fun _ => s.P.env
 abbrev _root_.Nat.SweepData.OnNoise :=
@@ -1153,8 +1146,6 @@ theorem _root_.Ultrafilter.Series.BProbe.Stable.pull {Y} [CommRing.Each Y] [Fini
       simpa [Ultrafilter.Series.BProbe.pull_pull] using Eq.le
           <| Ultrafilter.Series.BProbe.pull_congr _ (by simp)
 variable {R} [CommRing R] (C : u.Coeff R X) {a b}
-def _root_.Ultrafilter.Coeff.act_apply a i x : C.act a i x = C.rep a i * x :=
-  rfl
 def _root_.Ultrafilter.Coeff.star a (P : L.BProbe I X) :=
   P.pull <| C.act a
 theorem _root_.Ultrafilter.Coeff.star_mono a : P ≤ Q → C.star a P ≤ C.star a Q :=
@@ -1425,8 +1416,7 @@ theorem _root_.Jets.Curved.cost_sat {Z : TyOn ι} [FiniteFamily Z] (h : Jets.Cur
           simp [map_smul.infer3.symm,
             show this.area = (1 - t) * f.area + t * g.area
                 by
-                unfold Nat.Primes.Budget.Strip.area
-                simp [MeasureTheory.integral_const_mul.infer2.symm,
+                simp [Nat.Primes.Budget.Strip.area, MeasureTheory.integral_const_mul.infer2.symm,
                   ← MeasureTheory.integral_add f.integral.const_mul.infer1
                       g.integral.const_mul.infer1]
                 exact MeasureTheory.integral_congr_ae <| Profile.logHaar_ae_pos.mono hc.2]
@@ -1844,8 +1834,7 @@ lemma _root_.FinPlace.ScaledModel.interp_view {c m t} :
   intro ε hε
   obtain ⟨j, hj, hp, he⟩ :=
     LT.lt.approx_of_countable (L.μShape c.J S 1) hh (fun j => p (L.layer c S m j))
-      (by
-        intro f g hf hg
+      (@fun f g hf hg => by
         unfold Nat.Primes.LocalModel.layer
         rw [← hf.raster_sup hg, Cone.Sector.Probe.focus_sup _ _ _ c.le]
         grind)
@@ -1983,8 +1972,7 @@ theorem _root_.FinPlace.ScaledModel.at_of_win
       (by
         let ⟨l₀, d, ⟨_, _, hd⟩⟩ := hs.compactRange
         let A := d + 1
-        have hA : 0 < A
-        linarith
+        have hA : 0 < A := by linarith
         have hq' : 1 < (q : ℝ)
         obtain ⟨n, hn, rfl⟩ := hq
         exact_mod_cast v.resPrime.prop.one_lt.one_lt_pow₀ hn.ne'
@@ -2057,7 +2045,7 @@ lemma _root_.FinPlace.ScaledModel.view_const : Z.view c S a a = a.coneUp.probeTa
 def _root_.FinPlace.ScaledModel.view_res : (Z.view c S a f).res c.J = Z.win c.J S a f :=
   c.le.res_focus.infer2
 section
-variable (hf : a.Radial f)
+variable (hf : a.Radial f) {x d}
 include hf
 lemma _root_.FinPlace.ScaledModel.tap_le_view : a.coneUp.probeTap ≤ Z.view c S a f :=
   c.le.focus_tap.infer1 |>.ge.trans <| c.le.focus_mono (FinPlace.ScaledModel.tap_le_win hf)
@@ -2073,7 +2061,6 @@ lemma _root_.FinPlace.ScaledModel.view_sup (hg : a.Radial g) : Z.view c S a f �
         Z.view c S a fun r => Max.max (f r) <| g r := by
   simp only [FinPlace.ScaledModel.view, ← Cone.Sector.Probe.focus_sup _ _ _ c.le,
       FinPlace.ScaledModel.win_sup hf hg]
-variable {x d}
 lemma _root_.FinPlace.ScaledModel.view_pull_scale :
     Z.Val x d →
       (Z.view c S a f).pull a.coneUp (S.scale <| x ·) =
@@ -2274,7 +2261,7 @@ end
 section
 open NumberField
   -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι} {u : Ultrafilter ι} {L : u.Series}
+variable {ι} {u : Ultrafilter ι} {L : u.Series} {t}
 section
 variable {K} [Field K] [NumberField K] {c Z} [FiniteNE Z] {A} {g : Z → 𝓞 K} {a b M m}
 lemma _root_.Cone.Sector.cap_modO I M [NeZero M] a b :
@@ -2338,7 +2325,6 @@ lemma _root_.Ne.tapMod_grow (hg : A.Typed c.I g) (hab : a ≤ b) (hM : M ≠ 0) 
                     (Cone.Sector.Probe.tap_mono (by simp_all))
                 simpa [Cone.Sector.cap_modO, Plane.probeMask, Beal.Cut.tapMod_ne_zero]
 end
-variable {t}
 theorem _root_.LE.le.interp_read_mask {X Y} [FiniteFamily X] {A} [FiniteGroups Y] {I J}
     {f : ∀ i, X i → Y i} (hf : ∀ᶠ i in u, (A i).Typed I (f i)) (hle : J ≤ I) {a b c}
     (h : c = (1 - t) • a + t • b) :
@@ -2447,5 +2433,3 @@ theorem _root_.FinPlace.ScaledModel.slot_defect p (hf : f.Window 0) (hg : g.Wind
   simp [L.view_defect hf.toRadial hg.toRadial this]
   exact mul_le_mul_of_nonneg_left (this.integral_mono hi.abs
       fun _ => by grind) MeasureTheory.measureReal_nonneg
-variable [Bose] {b : FnR L.I} (hb : ∃ g > 0, ∀ i, L.b i = g * b i)
-include hb

@@ -224,8 +224,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
         let ⟨Y, _, ⟨_, G, ⟨e, ⟨proj, k, hs⟩⟩⟩⟩ :=
           L.exists_cast b hc hH (by positivity) hd0 (fun _ _ hx => funext fun xc => hf xc hx) hr
               hr' <|
-            by
-            intro x a i
+            @fun x a i => by
             unfold rad
             rw [add_comm, Real.exp_add]
             exact
@@ -389,8 +388,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   have := zero_le_one.trans hx
   have hh := Nat.floor_lt this p₁
   rw [hv.symm] at hh
-  have hu : v.abv (discr K) = 1
-  exact of_not_not fun ξ₁ => (Nat.cast_lt.mp (hg.trans_lt hh)).not_ge (hN ⟨v, ξ₁, rfl⟩)
+  have hu : v.abv (discr K) = 1 :=
+    of_not_not fun ξ₁ => (Nat.cast_lt.mp (hg.trans_lt hh)).not_ge (hN ⟨v, ξ₁, rfl⟩)
   have hp : OAI.NumberTheory.Beal.Rate.PrimeOK g v
   refine .mk hh.le fun σ z => ?_
   calc
@@ -411,7 +410,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
       rw [Real.exp_nat_mul.infer2.symm, Real.exp_le_exp]
       norm_num
       exact ((g.rc 3 (by norm_num)).rm (by positivity)
-        ((g.rc 2 (by norm_num)).rm (by positivity) le_rfl)).rf (by decide)
+        ((g.rc 2 (by norm_num)).rm (by positivity) le_rfl)).rf (of_decide_eq_true rfl)
   intro q A J _ _ _ _ s hs
   have localDepth a : s.depth a = s.h a + Max.max (s.base - s.h a) 0 := by
     simp [Nat.SweepData.depth, add_max]
@@ -457,8 +456,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   have ht : t.Valid n H := r.tags_valid hs
   have hb :=
     L.series.noiseBound hs hp _ (g.r 510001) ((le_rfl.ra (g.rc 1 (by norm_num))).rf (by decide))
-      (g.r_strictMono.monotone (by decide))
-      (((g.rc 2 (by norm_num)).rm (by positivity) le_rfl).rf (by decide)) hent
+      (g.r_strictMono.monotone (of_decide_eq_true rfl))
+      (((g.rc 2 (by norm_num)).rm (by positivity) le_rfl).rf (of_decide_eq_true rfl)) hent
   rw [Ultrafilter.Asymptotic.const_le.symm, map_add, L.const_testPrice, Nat.SweepData.test,
     Cone.Env.Test.read_add,
     (by
@@ -711,7 +710,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
     g.exp_le_r <| by
       unfold localVal
       rw [neg_div, neg_le_neg_iff, le_div_iff₀ (by norm_num)]
-      exact (le_rfl.rm g.r_pos.infer1.le (g.rc 4 (by norm_num))).rf (by decide)
+      exact (le_rfl.rm g.r_pos.infer1.le (g.rc 4 (by norm_num))).rf (of_decide_eq_true rfl)
   rw [hs.angle, hs.top, g.r_pow, g.r_pow, div_div_eq_mul_div, div_eq_mul_inv]
   have h₁ := (le_refl g.r (-9000000)).rm g.r_pos.infer1.le
     (hK.rm (by positivity) (le_refl g.r 600000))
@@ -725,4 +724,4 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   rw [g.r_add.infer2.symm, g.r_add.infer2.symm]
   have := g.r_pos (11 + 12000 + 510001)
   exact (((h₁.ra h₂).ra h₃).ra (((le_rfl.rm g.r_pos.infer1.le hv).rm (by positivity)
-    (g.rc 100 (by norm_num))).rm (by positivity) le_rfl.ri)).rf (by decide)
+    (g.rc 100 (by norm_num))).rm (by positivity) le_rfl.ri)).rf (of_decide_eq_true rfl)

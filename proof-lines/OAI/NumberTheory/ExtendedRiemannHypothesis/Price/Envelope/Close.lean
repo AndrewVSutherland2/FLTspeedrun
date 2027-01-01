@@ -672,8 +672,7 @@ lemma _root_.Function.OrbitCone.nonneg (hp : ∀ x, 0 ≤ p x) x : 0 ≤ q x := 
   rw [← one_mul q, ← MulZeroClass.zero_mul <| q x]
   exact h.coeff_le <| by simp_all
 end
-lemma _root_.Function.orbitConeRefl (p : FnR M) : p.OrbitCone p := by
-  intro I _ a b x y h
+lemma _root_.Function.orbitConeRefl (p : FnR M) : p.OrbitCone p := @fun I _ a b x y h => by
   simpa using h 1
 lemma _root_.Function.OrbitCone.shift (h : p.OrbitCone q) z :
     p.OrbitCone fun ξ₁ => q (ξ₁ * z) := fun a b x y hh =>
@@ -713,8 +712,8 @@ def _root_.Eq.orbitConeStep x :
   suffices goal : (p.orbitConeSlice ∩ ⋂ y, {q | q (x * y) = m * q y}).Nonempty
     by
     let ⟨q, hq, e⟩ := goal
-    have := Set.mem_iInter.mp e
-    have := by simpa [hq.2] using this 1
+
+    have := by simpa [hq.2] using (Set.mem_iInter.mp e) 1
     refine ⟨q, hq, by simp_all, fun b h => ?_⟩
     rw [this] at h
     let ⟨a, ⟨r, ho, hr, g⟩, ha⟩ := exists_lt_of_csInf_lt ne h
@@ -753,16 +752,15 @@ def _root_.Eq.orbitConeStep x :
       (he.sub_lt_self m).not_ge
         (csInf_le ⟨0, lo⟩
           <| .intro T
-            <| .intro (by
-              intro I _ c d u v h
+            <| .intro (@fun I _ c d u v h => by
               simp [T, Finset.mul_sum]
               rw [Finset.sum_comm]
               exact Finset.sum_le_sum fun y _ => ho.shift y c d u v h)
             <| .intro hT h)
   have : 0 < r z
   by_contra! h
-  have this y : r (y * z) = 0
-  exact (hb y).elim fun B hB => by
+  have this y : r (y * z) = 0 :=
+    (hb y).elim fun B hB => by
     apply le_antisymm _ (ho.nonneg hn _)
     simpa [h.le_antisymm (ho.nonneg hn _)] using Function.OrbitCone.le_mul (ho.shift z) (y := 1)
         (by simpa)
@@ -1060,7 +1058,6 @@ lemma _root_.ExtendedRiemannHypothesis.Envelope.admissible_of_crude :
           simpa [H.val_shared] using
             Layout.envelopeUpper hp (Subtype.val.layoutShared I) (T := Function.tensorShared s I R)
               fun _ => by grind [Function.tensorShared]
-include hv
 end
 /-!# Product formula inequality for admissible flexible prices
 
@@ -1184,8 +1181,7 @@ theorem _root_.ExtendedRiemannHypothesis.Envelope.Setting.win {f} :
   let raw : v.FlexPrice Plane :=
     { ultra := C.ultra_aux z
       val L T := C.H.val L T + v.logSup T
-      val_eq_bot := by
-        intro I _ _ _
+      val_eq_bot := @fun I _ _ _ => by
         simp [C.H.val_eq_bot, AbsoluteValue.logSup, ← Finset.sup_univ_eq_ciSup, funext_iff]
       val_tmul L M T
         U := by
@@ -1481,11 +1477,9 @@ def _root_.ExtendedRiemannHypothesis.Envelope.Setting.samples
   ⟨_, ExtendedRiemannHypothesis.Envelope.upgrade _ (hw v), C.av_apply v, fun L _ =>
     Layout.envelopeUpper (p v).property.1 L⟩
 theorem _root_.ExtendedRiemannHypothesis.Envelope.localProductFormula_of_height :
-    Function.Price.HeightInput → Function.Price.LocalProductFormula := by
-  intro h K _ _
+    Function.Price.HeightInput → Function.Price.LocalProductFormula := @fun h K _ _ => by
   let ⟨H, height⟩ := h K
-  use H, by
-    intro X _ L T hT h s t ht
+  use H, @fun X _ L T hT h s t ht => by
     let C : ExtendedRiemannHypothesis.Envelope.Setting K := .mk H height s t ht
     let := C.score L T
     have cf : Continuous this := C.continuous_balance.infer2 |>.add continuous_const
@@ -1776,8 +1770,8 @@ lemma _root_.Schanuel.Cube.Challenge.wins [Nonempty S] (c : Schanuel.Cube.Challe
           le_mem_nhds (by norm_num [floor] : c.price c.T - 3 / 4 < floor 0)).exists
   refine ⟨this, _, ?_, ?_, ?_, hs, hc⟩
   exact (sum_nonneg (by solve_by_elim)).trans le_max_left.infer2
-  intro X p f g W hW
-  refine Trans.trans (move ..) (le_rfl.add_le_add ?_)
+  refine @fun X p f g W hW =>
+    Trans.trans (move ..) (le_rfl.add_le_add ?_)
   gcongr
   exact sum_nonneg fun _ _ => p.nonneg.infer1
   exact Trans.trans (single_le_sum (by solve_by_elim) hW) le_max_left.infer2
@@ -1805,8 +1799,7 @@ lemma _root_.Schanuel.Cube.Challenge.wins [Nonempty S] (c : Schanuel.Cube.Challe
   refine
     Trans.trans
       (Set.ncard_le_ncard
-        (by
-          intro x hx
+        (@fun x hx => by
           obtain ⟨f, rfl⟩ := r.cubeSupport K S b x hx |>.2
           exact ⟨f, trivial, rfl⟩))
       ((Set.ncard_image_le Set.finite_univ).trans ?_)
@@ -2075,8 +2068,7 @@ lemma _root_.Ultrafilter.Grows.pf [∀ i, NumberField <| F i] (g : Ultrafilter.G
       (p · |>.toPrice)
   let : ExtendedRiemannHypothesis.ColdPrice S :=
     ⟨Q,
-      by
-        intro X _ L T a ha
+      @fun X _ L T a ha => by
         exact
           tendsto_nhds_unique_of_eventuallyEq hQ.infer2
             (ha.continuous_scaleBot.tendsto.infer1.comp hQ.infer2)
@@ -2162,8 +2154,8 @@ lemma _root_.Ultrafilter.Grows.pf [∀ i, NumberField <| F i] (g : Ultrafilter.G
   intro x
   let ⟨i, hi, h⟩ := (Filter.Eventually.and hv <| this (j x)).exists
   exact Trans.trans h.symm (hi x)
-  intro X _ L T h
-  exact le_of_tendsto_of_tendsto hR.infer2 hQ.infer2 <| (Filter.eventually_all.mpr fun x => this
+  exact @fun X _ L T h =>
+    le_of_tendsto_of_tendsto hR.infer2 hQ.infer2 <| (Filter.eventually_all.mpr fun x => this
       <| T x).mono fun i hi => (P i v).2.upper L fun x => (hi x).le.trans (h x)
   choose Q hR using sample
   use Q,

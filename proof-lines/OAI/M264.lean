@@ -546,7 +546,6 @@ theorem _root_.Nat.Setup.leaf_zero : P.leaf 0 = P.S.leaf :=
 theorem _root_.Nat.Setup.leaf_succ n : P.leaf (n + 1) = P.expand (P.leaf n) :=
   rfl
 def _root_.Nat.Setup.D_two : (2 : ℝ) ≤ D₁ := mod_cast P.L.gt
-include P in
 def _root_.Nat.Setup.D_pos :=
   two_pos.trans_le P.D_two
 theorem _root_.Nat.Setup.width_expand l : (P.expand l).width = l.width + log D₁ := by
@@ -623,8 +622,6 @@ theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
       unfold Real.widthPower
       gcongr
       linarith
-variable {R} (hR : 1 ≤ R) (hq : (P.q : ℝ) ≤ R)
-include hR hq
 end
 theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g in Filter.atTop, ∀ a, ∃ P :
     Nat.Setup K₁ D₁, P.angle = a ∧ P.Static g ε := by
@@ -1145,7 +1142,7 @@ theorem _root_.Nat.Setup.Run.Loaded.bottom a b {Y} (f : _ → Y) :
   use le_rfl, h.ax.typed <| .of_forall fun _ => r.large.typed_proj.infer2 |>.post f
   simp
   exact h.ax.zero.map fun _ y => f y.infer2
-open Matrix in
+open Matrix
 theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i k :
     W.Has (r.mask s₁ i k) (fun z w => r.pfx a i k <| x z w) ↔
       W.Has (r.mask s₁ i k) fun z w => Function.segreCoeff (r.digits a i (x z w)) k := by
@@ -1448,7 +1445,6 @@ theorem _root_.Nat.Setup.Run.iso : r.large.env.IsIso r.sepEnv r.separate := fun 
   ⟨fun a b hr => congrArg Prod.fst <| by tauto, fun a i j hr =>
     congrArg (·.2 i j.2) <| h a j.1 hr⟩, fun h a b hr =>
   Prod.ext (h.1.infer2 hr) (funext fun i => funext fun j => h.2 a i (b, j) hr)⟩
-include hx in
 def _root_.Nat.Setup.Run.assigns_digits a i :=
   hx.map <| .of_forall fun _ _ _ _ h => r.iso.local h |>.2 a i
 def _root_.Nat.Setup.Run.independent
@@ -1504,8 +1500,8 @@ theorem _root_.WindowPrice.System.widthReserve [Profiles] (P : Nat.Packet ι D�
                       P.taps B _ m |>.read L |>.UB (P.taps B h m |>.read L) _) |>.sup_left
                     _ |>.mono le_rfl (le_rfl.sup_le (le_sup_of_le_right ?_))
               intro W x hx
-              let ⟨hx, hp⟩ := P.sees_taps.mp hx
-              exact P.sees_taps.mpr ⟨hx, fun _ _ => hp.infer2.dvd dvd_zero.infer1⟩
+              exact (P.sees_taps.mp hx).elim fun hx hp =>
+                P.sees_taps.mpr ⟨hx, fun _ _ => hp.infer2.dvd dvd_zero.infer1⟩
 section
 open Kronecker
 variable {J} [Fintype J] (P : Nat.Packet ι D₁ <| A × J)
@@ -1703,8 +1699,7 @@ theorem _root_.WindowPrice.System.coldStep {P : Nat.Setup ι D₁} {A} [Fintype 
     apply
       le_trans.infer1 <|
         (LE.le.cost_mono
-              (by
-                intro W x hx
+              (@fun W x hx => by
                 let ⟨hi, ho⟩ := Ultrafilter.Series.World.Assigns.sees_pair hx.assigns |>.mp hx
                 have hs : (W.shift <| -Real.coneUp c).Assigns ..
                 rw [Ultrafilter.Series.World.Assigns.assigns_shift_iff hx.assigns, neg_neg]

@@ -196,8 +196,8 @@ lemma _root_.AbsoluteValue.FlexPrice.le_block_of_shared (hs : s.Nonempty) (hw : 
   intro ⟨x, b⟩
   let := (x, b)
   have uniq i (hi : D i (f this) ≠ 0) (hp : ∀ c, P c this) c : i = b c
-  let ⟨z, hz, hne⟩ := hp c
-  exact ((ht _ c.property) _ _) _ _ hz hi hne
+  exact (hp c).elim fun z ⟨hz, hne⟩ =>
+    ((ht _ c.property) _ _) _ _ hz hi hne
   rw [Tensor.tmul_apply, Finset.sum_apply]
   unfold M Function.tensorShared
   split
@@ -1067,8 +1067,8 @@ lemma _root_.Set.Dominated.tx : U.Dominated V → U.AsymptoticOrder V :=
   rename_i ih
   rintro _ ⟨_, this, _, ⟨x, hx, rfl⟩, rfl⟩
   let ⟨_, p, kx⟩ := ih this
-  let ⟨y, hy, g⟩ := h hx
-  exact ⟨_, p.mul_mem_mul ⟨_, hy, rfl⟩, kx.mul g.map.infer1⟩
+  exact (h hx).elim fun y ⟨hy, g⟩ =>
+    ⟨_, p.mul_mem_mul ⟨_, hy, rfl⟩, kx.mul g.map.infer1⟩
   let ⟨y, hy, r⟩ := this hx
   exact
     TensorPrice.Obj.AsymptoticSpan.res
@@ -1172,12 +1172,11 @@ lemma _root_.TensorPrice.Obj.Supplied.single :
   simpa
 end
 section
-variable {K S S'} [Field K]
+variable {K S S'} [Field K] {x y : TensorPrice.Obj K S}
 structure _root_.TensorPrice.Menu K S [Field K] where
   carrier : Set <| TensorPrice.Obj K S
   finite' : carrier.Finite
   live' : carrier.Live
-variable {x y : TensorPrice.Obj K S}
 instance : SetLike (TensorPrice.Menu K S) <| TensorPrice.Obj K S := by
   use TensorPrice.Menu.carrier
   rintro ⟨⟩ _ rfl
@@ -1294,8 +1293,8 @@ lemma _root_.TensorPrice.Price.pay_nonneg m : 0 ≤ p.pay m :=
 lemma _root_.TensorPrice.Price.pay_le_pay :
     (∀ x ∈ m₁, ∃ y ∈ m, p x ≤ p y) → p.pay m₁ ≤ p.pay m := by
   refine fun h => p.pay_le.mpr fun x hx => ?_
-  let ⟨_, hz, k⟩ := h x hx
-  exact k.trans <| p.le_pay hz
+  exact (h x hx).elim fun _ ⟨hz, k⟩ =>
+    k.trans <| p.le_pay hz
 lemma _root_.TensorPrice.Price.pay_tx {m n : TensorPrice.Menu ..} :
     Set.AsymptoticOrder (m : Set (TensorPrice.Obj K S)) n → p.pay m ≤ p.pay n := fun h =>
   p.pay_le_pay fun _ hx =>
@@ -1392,14 +1391,14 @@ lemma _root_.Function.IsPrice.of_tropical (hv : TensorPrice.Menu.R.IsPrice m₁)
     exact hv.mono t
   use this, funext fun m => ?_
   apply le_antisymm
-  let ⟨_, hx, e⟩ := eq m
-  exact e.trans <| this.le_pay hx
+  exact (eq m).elim fun _ ⟨hx, e⟩ =>
+    e.trans <| this.le_pay hx
   let ⟨x, hx, zx, e⟩ := this.pay_achieve m
   exact
     e.le.trans
       ((s zx).le.trans (hv.mono (LE.le.asymptoticOrderOf_sub (Set.singleton_subset_iff.mpr hx))))
 end
-variable (K) {S S' I X} [Field K] {J}
+variable (K) {S S' I X} [Field K] {J} (p : TensorPrice.Price K S)
 section
 variable [Finite I] [Finite J] [Finite X] [Finite S']
 lemma _root_.LE.le.label_drop {f : I → S} {g : J → S} (hs : Set.range g ⊆ Set.range f)
@@ -1436,7 +1435,6 @@ lemma _root_.TensorPrice.Raw.edge_label :
   simp [Function.tensorShared, wire, eq_comm]
 end
 lemma _root_.TensorPrice.bits_two : bits (Fin 2) = 1 := by norm_num [bits]
-variable (p : TensorPrice.Price K S)
 variable {K}
 section
 variable [Finite I] [Finite X]
@@ -1664,8 +1662,7 @@ lemma _root_.TensorPrice.Price.sum_hit (h : L.supp ⊆ Set.range g) (z : (Layout
       mul_ne_zero (TensorPrice.Raw.obj_ne.mpr hi) (TensorPrice.Raw.label_ne _ _ _)⟩
   let ⟨_, ⟨j, rfl⟩, hz, e⟩ := p.pay_achieve V
   obtain ⟨_, hx, k⟩ :=
-    p.spec.tx V.finite V.live <| by
-      intro T _ _ φ m
+    p.spec.tx V.finite V.live <| @fun T _ _ φ m => by
       rw [Set.image_singleton, Set.singleton_pow]
       rintro _ rfl s z r
       by_cases hz : z = 0
@@ -1761,26 +1758,22 @@ lemma _root_.TensorPrice.Price.logVal_res {x y} : x.Res y → p.logVal y ≤ p.l
 def _root_.TensorPrice.Price.flex :
     AbsoluteValue.FlexPrice S <| ExtendedRiemannHypothesis.trivAV K :=
   ⟨fun L T => p.logVal (L.rawOf T).obj, ExtendedRiemannHypothesis.trivAV_ultra.infer1,
-    by
-    intro X _ L T
+    @fun X _ L T => by
     simp only [TensorPrice.Price.logVal, TensorPrice.Raw.obj_zero]
     split <;> simp_all only [WithBot.coe_ne_bot],
-    by
-    intro X Y _ _ L M T U
+    @fun X Y _ _ L M T U => by
     rw [TensorPrice.Raw.prod_obj (Layout.rawOf ..) (Layout.rawOf ..)]
     by_cases (L.rawOf T |>.obj) = 0 <;> by_cases (M.rawOf U |>.obj) = 0 <;>
       simp [TensorPrice.Price.logVal, *, p.mul, add_mul],
-    by
-    intro X _ L c T
+    @fun X _ L c T => by
     rcases eq_or_ne c 0 with rfl | h
     simp [TensorPrice.Price.logVal, TensorPrice.Raw.obj_zero.mpr]
-    have le U (a : K) : p.logVal (L.rawOf (a • U)).obj ≤ p.logVal (L.rawOf U).obj
-    exact (show a • U = _ from mul_comm.infer2) ▸ p.logVal_res (U.res_pull_mul L.local_id
+    have le U (a : K) : p.logVal (L.rawOf (a • U)).obj ≤ p.logVal (L.rawOf U).obj :=
+      (show a • U = _ from mul_comm.infer2) ▸ p.logVal_res (U.res_pull_mul L.local_id
         (L.pure_const a))
     simpa [h.trivAV_eq_one, ExtendedRiemannHypothesis.logBot_one, zero_add] using le.infer2
         |>.antisymm <| by simpa [h.inv_smul_smul₀] using le (c • T) c⁻¹,
-    by
-    intro X Y _ _ L M T U f hf _ h
+    @fun X Y _ _ L M T U f hf _ h => by
     exact p.logVal_res (TensorPrice.Obj.res_obj.mpr (L.res_iff .. |>.mpr ⟨f, hf, h⟩))⟩
 lemma _root_.TensorPrice.Price.pure_cost (r : TensorPrice.Raw ..) :
     r.lay.Pure r.val → p r.obj = 0 := fun h =>

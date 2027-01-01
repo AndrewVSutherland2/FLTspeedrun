@@ -315,7 +315,6 @@ def _root_.AbsoluteValue.degreeTotal v (d : ∀ j, D j → Kˣ) :=
 def _root_.AbsoluteValue.SpanTest {Γ : Type} (v : AbsoluteValue K ℝ) (U : Γ → GL n K) loss :=
   ∀ (x : n → n → K) b,
     (∀ g, v (∑ i, ∑ j, x i j * U g i j) ≤ b.exp) → ∀ i j, v (x i j) ≤ Real.exp (b + loss)
-open Topology
 end
 open Matrix
 structure _root_.Cone.PriceModel.Stage (L : Cone.PriceModel) (X J : Type) where
@@ -338,15 +337,13 @@ theorem _root_.Cone.PriceModel.Lines.act_mul A B : f.act (A * B) = (f.act B).act
   funext
   simp [Cone.PriceModel.Lines.act]
 end
-variable [Fintype J] (S : Cone.PriceModel.Stage L X J)
-variable [Finite X]
+variable [Fintype J] (S : Cone.PriceModel.Stage L X J) [Finite X] {W : Type}
 section
-variable [Finite.Each D] (f : L.Lines X D)
+variable [Finite.Each D] (f : L.Lines X D) {f₁ : L.Lines X D}
 abbrev _root_.Cone.PriceModel.Stage.fam :=
   S.c.tmul <| Function.famTpi fun j => Plane.atom (S.h j) fun k x => f j x k
 def _root_.Cone.PriceModel.Stage.val :=
   L.price.val (S.fam f).lay (S.fam f).total
-variable {f₁ : L.Lines X D}
 theorem _root_.Cone.PriceModel.Stage.val_scale (f₁ g : L.Lines X D) (a : J → L.K) :
     (∀ j, a j ≠ 0) →
       (∀ j x k, g j x k = a j * f₁ j x k) →
@@ -384,7 +381,6 @@ theorem _root_.Cone.PriceModel.Stage.val_le_ord [Nonempty X]
                   hb.add_right.infer1 ▸
                 S.val_mono fun j k => hg j |>.symm.le hf.infer2
 end
-variable {W : Type}
 variable [Finite.Each D] [Fintype W] [DecidableEq W] [Nonempty W] in
 theorem _root_.Cone.PriceModel.Stage.proj {s : Finset Plane} (hs : s.Nonempty)
     (hc : S.c.lay.supp ⊆ s) (hh : ∀ j, S.h j ∈ s) (label : ∀ j, D j → W) f :
@@ -409,7 +405,7 @@ theorem _root_.Cone.PriceModel.Stage.proj {s : Finset Plane} (hs : s.Nonempty)
       ∑ d, (S.fam (F d)).total = (S.fam f).total)]
   apply L.price.exists_term <;> assumption
 variable [Fintype.Each D] [DecidableEq.Each D] (f : W → L.Lines X D)
-open Topology in
+open Topology
 theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → ∀ j, GL _ L.K)
     (hu : ∀ g j, AbsoluteValue.Iso L.av <| U g j)
     (hsymm :
@@ -621,11 +617,9 @@ variable {n} {R I : Type}
 section
 open Matrix
 variable [CommSemiring R] [CommSemiring I] {d} (m : Nat.WeakComposition n d)
+@[simps!]
 def _root_.Nat.WeakComposition.homogIdx :=
   Finsupp.equivFunOnFinite.symm m.val
-@[simp]
-theorem _root_.Degree.Homog.idx_apply j : m.homogIdx j = m.val j :=
-  rfl
 variable (A B : Matrix n.Fin n.Fin R) (φ : R →+* I) (d)
 def _root_.Nat.WeakComposition.homogMon (x : n.Fin → R) (m : n.WeakComposition d) :=
   ∏ j, x j ^ m.val j
@@ -715,15 +709,12 @@ theorem _root_.IsNonarchimedean.degreeNorm_one {x} : v (x - 1) < 1 → v x = 1 :
 end
 def _root_.Nat.degreeDefect (p m : ℕ) :=
   (m : ℝ) / (p - 1) - multiplicity p m.factorial
-def _root_.AbsoluteValue.Mixes (S : Subring R) (G : I → GL (Fin n) R) :=
-  ∀ i, AbsoluteValue.Iso v (G i) ∧ ∀ a b, G i a b ∈ S
-abbrev _root_.AbsoluteValue.Mixers S I n :=
-  { G : I → GL (Fin n) R // AbsoluteValue.Mixes v S G }
+abbrev _root_.AbsoluteValue.Mixers (S : Subring R) I n :=
+  { G : I → GL (Fin n) R // ∀ i, AbsoluteValue.Iso v (G i) ∧ ∀ a b, G i a b ∈ S }
 end
 section
 section
-variable {L₁ : Cone.PriceModel}
-variable {X I J : Type} {n}
+variable {L₁ : Cone.PriceModel} {X I J : Type} {n}
 section
 structure _root_.Cone.PriceModel.Scene L (X I J : Type) where
   c : Cone.PriceModel.Body L X
@@ -928,10 +919,9 @@ variable [Finite X]
 theorem _root_.Cone.PriceModel.Scene.copies_base n :
     C.base.degreeCopies n = C.c.degreeCopies n + L₁.bodyTap C.d id := by
   simp [Cone.PriceModel.Body.degreeCopies, Cone.PriceModel.Scene.base, ProbeCalculus.tap_pi]
-variable [Fintype I]
+variable [Fintype I] (L : Cone.PriceModel)
 def _root_.Cone.PriceModel.Scene.plus M w :=
   Nat.copiesLeg M n + ∑ r, ∑ i, L₁.legPower (C.err w r i)
-variable (L : Cone.PriceModel)
 def _root_.Cone.PriceModel.sceneFactor (g : J → FnR (FnN I)) : J → (Fin n → FnN I) → L.Kˣ :=
   fun j k => ∏ r, Units.mk0 (L.scl <| -g j (k r)) L.scl_ne_zero.infer1
 variable [Fintype J] [DecidableEq I]
@@ -1290,8 +1280,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
         let w' := fun x i => (G.val i).val *ᵥ w (e.symm x) i
         have := C.stage_gen n
         use
-          ⟨w', by
-            intro y i r
+          ⟨w', @fun y i r => by
             obtain ⟨x, rfl⟩ := e.surjective y
             unfold w'
             rw [e.symm_apply_apply, sub_add_sub_cancel.infer3.symm]
@@ -1597,8 +1586,7 @@ class _root_.Degree.PenaltyTheory where
             A ω) +
         u.asymptoticConst (G (0, (h - d) * S.mass / s))
 open Matrix
-variable (L : Nat.Primes.LocalModel B₁ p₁) (k) {I J : Type} [Fintype I]
-variable (S : I → Cone.Sector)
+variable (L : Nat.Primes.LocalModel B₁ p₁) (k) {I J : Type} [Fintype I] (S : I → Cone.Sector)
 def _root_.Nat.Primes.LocalModel.rearRows : Cone.Rows <| I → L.R k
     where
   ι := I

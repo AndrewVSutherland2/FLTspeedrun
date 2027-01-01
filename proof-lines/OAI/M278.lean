@@ -241,7 +241,7 @@ theorem _root_.Spectral.Input.Move.small_eventually : ∀ᶠ g in Filter.atTop, 
     OAI.NumberTheory.Beal.Rate.big_r.infer1]
   tauto
 def _root_.Spectral.Input.moveIdle : s₂.Move b :=
-    ⟨.idle, Real.idleVol.infer1, Bool.false, 0, Nat.Act.idle_unit, by simp⟩
+    ⟨.idle, Real.idleVol.infer1, Bool.false, 0, isUnit_one, by simp⟩
 def _root_.Nat.Act.Vol.moveNeg {U t T} (v : (s₁.actNeg U t T).Vol (-2 * Real.log m)) :
     s₁.Move m := .mk _ v Bool.false 0 (Spectral.Input.neg_unit ..) (by simp)
 def _root_.LE.le.movePure {U t} : t ≤ U → (s₁.actPure U t).Vol (-2 * Real.log m) → s₁.Move m :=
@@ -381,11 +381,10 @@ def _root_.Spectral.Input.Run.net :=
 end
 section
 variable (hx : r.Valid l x) {r x}
-include hx
 def _root_.Spectral.Input.Run.Valid.band_len j :
     (x.f.reb j).slot.band.len = Real.cyclicFreq.len := by
-  let ⟨_, h, _⟩ := hx.tags
-  exact (h j).2 ▸ Band.len_scale.infer3
+  exact hx.tags.elim fun _ ⟨h, _⟩ =>
+    (h j).2 ▸ Band.len_scale.infer3
 end
 variable {x₁ : Calibration.Tree.Node K A K₁} {r}
 theorem _root_.Spectral.Input.Run.Valid.erase : r.Valid l x₁ → r.Valid l x₁.erase := fun hx =>
@@ -470,7 +469,7 @@ variable {l : ℕ}
 section
 section
 open Matrix NumberField Module Topology ComplexOrder ComplexConjugate
-variable [Field K₁] [NumberField K₁]
+variable [Field K₁] [NumberField K₁] (s : Spectral.Input K₁)
 section
 variable {i j : Type*} [Fintype i] [Fintype j] (A₂ : Matrix i j ℂ)
 def _root_.Matrix.gSGram :=
@@ -493,9 +492,9 @@ lemma _root_.Calibration.GS.orth_exists {r} {A : Matrix i j ℂ} :
       let : LocallyFiniteOrderBot i := ⟨({y | y < ·}), ({y | y ≤ ·}), by simp, by simp⟩
       use ha, LDL.lowerInv ha, ?_, (LDL.isLowerTriangular_lowerInv ha ·), ?_
       intro x
-      let S := A.gSGramᵀ
-      let := S.toNormedAddCommGroup ha.transpose
-      let := S.toInnerProductSpace ha.transpose.posSemidef
+
+      let := A.gSGramᵀ.toNormedAddCommGroup ha.transpose
+      let := A.gSGramᵀ.toInnerProductSpace ha.transpose.posSemidef
       have := InnerProductSpace.gramSchmidt_def'' ℂ (Pi.basisFun ℂ i) x x
       rw [Pi.add_apply, Finset.sum_apply, Finset.sum_eq_zero] at this
       simpa [LDL.lowerInv] using this.symm
@@ -627,7 +626,6 @@ lemma _root_.Calibration.GS.front_lt j :
 def _root_.RingHom.gSEmb (σ : K₁ →+* ℂ) :=
   σ.comp <| Algebra.algebraMap (𝓞 K₁) K₁
 end
-variable (s : Spectral.Input K₁)
 section
 variable (σ)
 def _root_.Spectral.Input.linear : Matrix s.m.XCoord (Fin 2) ℂ :=
@@ -992,7 +990,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                   apply
                     JetAPI.taper L hk hv.unram S.P.angle S.band _ H h _ N
                       (hp.pow_dvd_pow_of_dvd 2)
-                  rw [Spectral.Input.State.band, Band.lo_scale, mul_left_comm]
+                  rw [Spectral.Input.State.band, Band.scale_lo, mul_left_comm]
                   exact hv.simple.mul_le_mul_of_nonneg_left S.κ_pos.le
                   simpa [Spectral.Input.State.band, mul_assoc] using
                     hv.large.mul_le_mul_of_nonneg_left hk.le
@@ -1168,7 +1166,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
           g.r (-10000))
 end
 open scoped BigOperators
-variable [Field K₂] [NumberField K₂] {s : Spectral.Input K₂} {C ε} [Fintype K₁]
+variable [Field K₂] [NumberField K₂] {s : Spectral.Input K₂} {C ε} [Fintype K₁] {J}
 section
 variable (S : s.State m K₁) (s₁ : Spectral.Input K₂)
 def _root_.Spectral.Input.Selection C :=
@@ -1187,7 +1185,7 @@ def _root_.Spectral.Input.State.treeMarkers t :=
 def _root_.Spectral.Input.State.treeTarget U t :=
   S.b * (Fintype.card s.m.XCoord * U + 2 * t) + (U - t) * Module.finrank ℚ K₂ * s.j +
     S.treeMarkers t
-open Matrix NumberField Topology ComplexOrder ComplexConjugate in
+open Matrix NumberField Topology ComplexOrder ComplexConjugate
 theorem _root_.Calibration.Tree.calibration_of_selection :
     s.Selection C → s.Polar C → Spectral.Input.Taper s C.cost → s.Calibrated C := by
   intro sel pol ⟨p, hp, htap⟩ U t hwt htu hv hva small M hM
@@ -1363,7 +1361,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
   have herr : g.r (-1500) ≤ ε / 7 := Trans.trans (g.r_strictMono.monotone (by decide)) he'
   have hdvd := Trans.trans dvd_mul_left.infer2 hD
   use q, A, f, ne, S, D ^ 2, by positivity,
-    dvd_pow (Trans.trans dvd_mul_right.infer2 hD) (by decide)
+    dvd_pow (Trans.trans dvd_mul_right.infer2 hD) (of_decide_eq_true rfl)
   have ph t : ∑ i, (s.actPure U t).h i = Fintype.card s.m.XCoord * U + 2 * t
   simp [Spectral.Input.actPure, Matrix.xOnly, Spectral.Input.pureH]
   have hl : base + S.treeTarget U t ≤ S.cost C (S.pureTest U t) + 5 * (ε / 7)
@@ -1371,13 +1369,13 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
   have htaper :
     S.resNet C (Spectral.Input.actPure ..) _ _ + S.treeMarkers t - _ ≤
       S.cost C (S.pureTest ..) :=
-    htap' p hp dvd_rfl S (Trans.trans (r.r_strictMono.monotone (by decide)) r.r_zero)
+    htap' p hp dvd_rfl S (Trans.trans (r.r_strictMono.monotone (of_decide_eq_true rfl)) r.r_zero)
         h.toRegular
         (h.dvd_pow.imp fun _ =>
           (Nat.cast_dvd_cast
               (dvd_trans (dvd_mul_of_dvd_left (dvd_pow_self.infer1 (by decide)) _) hdvd)).trans)
         ht htu.le <|
-      hU.rf (by decide)
+      hU.rf (of_decide_eq_true rfl)
   have := h.upper _ n
   simp only [Spectral.Input.Move.test, Spectral.Input.Move.charge, Nat.Act.Vol.moveNeg,
     Bool.false_eq_true, ite_false, Nat.Act.neg_h, Finset.sum_neg_distrib, ph] at this
@@ -1387,14 +1385,14 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
                   pol S U t T _ _ _ ht htu.le
                     (fun a =>
                       Trans.trans (add_le_add_left (h.d_bounds a).2 U)
-                        ((le_refl.infer1.ra hU).rf (j := 500000) (by decide)))
-                    (by positivity : D ^ 2 ≠ 0) (dvd_pow hdvd (by decide)) +
+                        ((le_refl.infer1.ra hU).rf (j := 500000) (of_decide_eq_true rfl)))
+                    (by positivity : D ^ 2 ≠ 0) (dvd_pow hdvd (of_decide_eq_true rfl)) +
                 this +
               hN +
             hk +
           htaper +
         4 * herr +
-      (g.r_strictMono.monotone (by decide) : g.r (-10000) ≤ g.r (-1500))
+      (g.r_strictMono.monotone (of_decide_eq_true rfl) : g.r (-10000) ≤ g.r (-1500))
   exact sub_nonpos.mpr le_rfl
   have hv (v : ↥small) :
     (Spectral.Input.Move.mix (h₁ v) (h₂ v) <| V v).charge S ≤
@@ -1423,7 +1421,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
     apply le_trans (h.bare _ (m this).1 rfl)
     linear_combination
       hv this + hl +
-        ((le_rfl.ra (m this).2).rf (by decide) :
+        ((le_rfl.ra (m this).2).rf (of_decide_eq_true rfl) :
           g.r 30000 + (s.treeGap t this + localVal') ≤ g.r 40000),
     by
     have hl := h.lower
@@ -1434,7 +1432,6 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
     unfold Spectral.Input.State.resNet at hl
     linear_combination this + hl + 7 * herr + 5 * g.r_pos.infer1
 end
-variable {J}
 section
 variable (r : s.Run C m g₁ ε)
 section
@@ -1463,14 +1460,14 @@ lemma _root_.Spectral.Input.Run.width_bounds {n} :
           constructor
           · apply le_add_of_nonneg_of_le <| by unfold Nat.Leaf.width; positivity
             exact
-              Trans.trans (g₁.r_strictMono.monotone (by decide))
+              Trans.trans (g₁.r_strictMono.monotone (of_decide_eq_true rfl))
                 (Trans.trans (g₁.cast_n.infer1.ge.trans (Nat.cast_le.mpr hn.1))
                     (le_mul_of_one_le_right (Nat.cast_nonneg n) r.log_one))
           ·
             exact
               (r.good.width_zero.ra ((this.trans
                 (le_rfl.ra ((g₁.rc 2 (by norm_num)).rm (by positivity) hl.rn))).rm (by positivity)
-                r.bounds.step)).rf (by decide)
+                r.bounds.step)).rf (of_decide_eq_true rfl)
 lemma _root_.LT.lt.log_freq :
     0 < ε → Real.log (g₁.treeFreq l * ε) = (g₁.r 10000 - l) * g₁.r 50000 + ε.log := by
   exact fun ha => by simp [OAI.NumberTheory.Beal.Rate.treeFreq, Real.log_mul.infer1 ha.ne']
@@ -1487,8 +1484,6 @@ lemma _root_.Spectral.Input.Run.band_hi :
         _)
   exact ((le_rfl.rm g₁.r_pos.infer1.le le_rfl).ra <|
     Trans.trans le_abs_self.infer1 r.bounds.band_hi).rf (by decide)
-variable {t} (ht : t < l)
-include ht
 end
 variable {x : Calibration.Tree.Node K₂ K₁ J} [DecidableEq K₁] [Fintype J] [IsGalois ℚ K₂] {r}
 lemma _root_.Spectral.Input.Run.Valid.count (hx : r.Valid l x) : Fintype.card J ≤ g₁.n 12000 := by
@@ -1824,7 +1819,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
             apply
               Eq.trans_le.infer1 <|
                 this.good.launch _ (g.n_strictMono.monotone (by decide)) _ g.r_pos.infer1.le
-                  (g.r_strictMono.monotone (by decide))
+                  (g.r_strictMono.monotone (of_decide_eq_true rfl))
             simp [Spectral.Input.Run.root, Calibration.Tree.Frame.pred,
               Calibration.Tree.Frame.row, Real.frameRoot, NumberField.Embeddings.card,
               Spectral.Input.Run.denom]

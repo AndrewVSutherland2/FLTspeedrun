@@ -77,8 +77,7 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 K} (ha : a ≠ 0) :
   simpa using
     (Ultrafilter.Series.World.has_pull.mp
         (px.mono (FinPlace.ScaledModel.view_pull_scale hf (L.val_glob ha)).le)).2
-variable {ι}
-variable {f : ι → FnR ℝ}
+variable {ι} {f : ι → FnR ℝ}
 theorem _root_.Finset.linearCombination s (a : ι → K) {x : ι → _} :
     (∀ i ∈ s, (L.RealizesProfile W c) (f i) <| x i) →
       (∀ j ω, y j ω = ∑ i ∈ s, a i * x i j ω) →
@@ -218,8 +217,6 @@ structure _root_.FinPlace.ScaledModel.TaperPack (L : v.ScaledModel κ) (a : Angl
         (s.sup' hne fun τ => jet τ (t τ) <| u τ).defect d.coneUp.probeTap =
           L.U.asymptoticConst
             (a.ω * D.len * ∑ τ ∈ s, (Max.max (t τ - d) 0 + Max.max (u τ - d) 0))
-abbrev _root_.FinPlace.sweepTile (v : FinPlace K) :=
-  Nat.ModO K (v.resPrime.val ^ 2)
 structure _root_.FinPlace.ScaledModel.SweepPack (L : v.ScaledModel κ) (c : Beal.Cut) P H where
   N : ℕ
   [ne : NeZero N]
@@ -237,8 +234,8 @@ structure _root_.FinPlace.ScaledModel.SweepPack (L : v.ScaledModel κ) (c : Beal
           t ≤ H →
             (jet s t).defect (jet s u) =
               L.U.asymptoticConst (c.J.mass * 2 * s.band.len * (t - u))
-  joint {s : Finset _} {h} (y : v.sweepTile → _) : (∀ x, Nat.modO _ (y x) = x) → (∀ i ∈ s, i.band
-      ≤ P) →
+  joint {s : Finset _} {h} (y : Nat.ModO K (v.resPrime.val ^ 2) → _) :
+    (∀ x, Nat.modO _ (y x) = x) → (∀ i ∈ s, i.band ≤ P) →
       (s : Set <| Slot K).Pairwise (fun i j => i.σ = j.σ → Disjoint (i.band : Set ℝ) j.band) →
         0 ≤ h →
           h ≤ H →

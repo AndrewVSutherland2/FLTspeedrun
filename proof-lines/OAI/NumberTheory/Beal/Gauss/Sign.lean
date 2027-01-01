@@ -127,8 +127,7 @@ theorem _root_.Gauss.Arena.Dominates.eval (h : a₁.Dominates p₁ b₁ q₁) (h
 theorem _root_.Gauss.Arena.Good.scale (h : a₁.Good p₁) {g} (hg : 0 < g) :
     Gauss.Arena.Good (a₁.scale g) <| p₁.scale hg :=
   ⟨fun w => h.inj.infer1, h.generic.scale hg,
-    by
-    intro ν X _ _ w L s hs hL P D hD d hd
+    @fun ν X _ _ w L s hs hL P D hD d hd => by
     have :=
       h.lower (g • w) (by simp_all)
         (by simpa using hL.image_mono : (L.map _).supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
@@ -148,10 +147,9 @@ structure _root_.Gauss.Params (K ν : Type) [Field K] [NumberField K] where
   (w₁ w₂ : (K →+* ℂ) → FnR ν)
   q : ℝ
   hq : 0 ≤ q
-variable [Field K₁] [NumberField K₁] {i : K₁ →+* A}
+variable [Field K₁] [NumberField K₁] {i : K₁ →+* A} (S : i.System)
 def _root_.Gauss.Params.radius (d : Gauss.Params K₁ ν₁) σ j :=
   (d.w₁ σ j - d.w j + d.q * (d.w₂ σ j - d.w j)) / d.t
-variable (S : i.System)
 abbrev _root_.RingHom.System.gaussProfile (ν : Type) :=
   Cone.PriceAt S.B → FnR (FnR ν)
 def _root_.RingHom.System.PolynomialFormula (d : Gauss.Params K₁ ν₁) (M : FnR _)

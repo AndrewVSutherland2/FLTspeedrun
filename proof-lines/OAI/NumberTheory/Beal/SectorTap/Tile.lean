@@ -16,8 +16,7 @@ instance (r : FnR J) : Nonempty (r.Box S) :=
 instance [Finite J] [Finite S] (r : FnR J) : Finite (r.Box S) := by
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
-variable [Field K] [Finite S] {r : FnR J} (b : Module.Basis S ℤ <| 𝓞 K) [FiniteNE ι]
-variable (x : r.Box S)
+variable [Field K] [Finite S] {r : FnR J} (b : Module.Basis S ℤ <| 𝓞 K) [FiniteNE ι] (x : r.Box S)
 def _root_.Function.Box.val j :=
   b.equivFun.symm fun i => x (j, i)
 theorem _root_.Function.Box.val_bound j i : |(b.equivFun (x.val b j) i : ℝ)| ≤ Real.exp (r j) := by
@@ -145,8 +144,7 @@ theorem _root_.Ultrafilter.Series.exists_one b {I T} :
   all_goals try simp [Cone.Sector.mem_iff, Real.temp] <;> grind
   have := Trans.trans (sub_pos.mpr I.lt) hD
   let p := H • (Real.coneUp 1 + s • a)
-  have hp r : r.temp p = H * (1 + s * Real.temp r a) := by grind
-      [Cone.temp_smul, Cone.temp_add, Cone.temp_up]
+  have hp r : r.temp p = H * (1 + s * Real.temp r a) := by simp [p, mul_add]
   let φ r := Max.max (Real.temp r p) 0
   have hφ : Cone.slopeVol.Integrable φ := p.integrable_temp.sup (by simp)
   have : I.width φ ≤ H * (1 + s * D)

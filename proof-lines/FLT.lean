@@ -38,7 +38,6 @@ theorem fermatLastTheorem : FermatLastTheorem :=
           let ⟨x, hx⟩ := hdiag B Bs Bf
           let ⟨i, hi⟩ := f.infer1.trans (g x)
           simp [hx] at hi
-          have hi : |1 - 2 * (i : ℝ)| < 1
-          linarith
+          have hi : |1 - 2 * (i : ℝ)| < 1 := by linarith
           norm_cast at hi
           grind))

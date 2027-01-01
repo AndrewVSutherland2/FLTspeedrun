@@ -26,7 +26,6 @@ def _root_.Mean.mean_transfer : (p.testPriceMean b).Transfer b := by
       obtain := aux hf
       obtain := aux hg
       grind [p.mono]⟩
-include h in
 def _root_.WindowPrice.TestPrice.mean_at :=
   (p.mean_transfer h).trans h
 end
@@ -298,8 +297,8 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
           ?_ ?_ ?_ ?_ ?_
       simp [← he, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, ha]
       all_goals try simp
-      intro b _ _ hb δ g _
-      refine tendsto_order.2 ⟨fun x hx => ?_, fun x hx => ?_⟩
+      refine @fun b _ _ hb δ g _ =>
+        tendsto_order.2 ⟨fun x hx => ?_, fun x hx => ?_⟩
       let ⟨y, hxy, hy⟩ := hx.exists_between
       let := g * d
       let ⟨s, hs, hu⟩ := a.typed.mask_ub_any this _ (sub_pos.mpr hy)

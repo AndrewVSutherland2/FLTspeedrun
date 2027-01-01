@@ -55,7 +55,6 @@ lemma _root_.Nat.Labels.sep_code (hl : q₁.Labels L l₁) :
     le_antisymm (L.av_le_one_of_mem (sub_mem (by grind) L.lift_mem.infer1)) <|
       this.ge.trans <| mul_le_of_le_one_right (by positivity) <| L.lift_av.infer1
 variable [Bose] {I : Cone.Sector} {k A D a b t : ℝ} {s : Set ℝ} [Nonempty F]
-omit [Bose] in
 def _root_.Set.IsBand.saturationRadial (hs : s.IsBand) :=
   hs.window_rise a b |>.toRadial
 theorem _root_.Nat.Labels.saturationBound :
@@ -69,8 +68,7 @@ theorem _root_.Nat.Labels.saturationBound :
                 (Cone.Sector.Probe.read ((L.raster I Profile.Shape.id 0) (Real.rise 0 t s))
                     (Nat.Primes.LocalModel.saturationCode L l₁))
                 ((Ultrafilter.asymptoticConst (Nat.Primes.LocalModel.U B))
-                  (((Nat.card F) - 1) * A * Max.max 0 t)) := by
-  intro hl hq hs hA h
+                  (((Nat.card F) - 1) * A * Max.max 0 t)) := @fun hl hq hs hA h => by
   rcases le_or_gt t 0 with ht | ht
   simp [max_eq_left ht, ← Ultrafilter.Series.Read.le_iff_ub_zero]
   exact fun W x hx =>
@@ -153,8 +151,7 @@ theorem _root_.Nat.Labels.saturationBound :
   unfold C₀
   have ha : 0 ≤ a := by positivity
   have hd : D * (b - a) ≤ k
-  unfold a b
-  simpa [add_mul] using by nlinarith
+  simpa [a, b, add_mul] using by nlinarith
   have hr := mul_pos (sub_pos.mpr hab) hA
   have :
     ∀ᶠ i in Nat.Primes.LocalModel.U B,
@@ -171,8 +168,7 @@ theorem _root_.Nat.Labels.saturationBound :
               (Nat.Primes.LocalModel.saturationCode L l₁))
             _)).trans
       (this.probeRead_ub.infer2 |>.mono le_rfl
-          (by
-            intro W x
+          (@fun W x => by
             rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap,
               this.worldSees_read, this.worldSees_read]
             refine fun ⟨⟨hy, ht⟩, _, hx⟩ => ⟨hy, ?_⟩
@@ -204,8 +200,7 @@ theorem _root_.Nat.Labels.saturationBound :
                   rw [this.saturationRadial.raster_defect hj.1, Ultrafilter.Asymptotic.const_le]
                   exact hj.2.2⟩
             intro _ _ hf hg
-            unfold p₀
-            simp [← hf.raster_sup hg]
+            simp [p₀, ← hf.raster_sup hg]
             grind
             intro n
             have hf : Real.Radial a (a.rise b (s' n)) :=
@@ -274,8 +269,8 @@ theorem _root_.Nat.Labels.saturationBound :
                   (fun _ => Nat.wittW.exact_final) hf.tap_le_raster
               simpa using LT.lt.raster_pull_unary_le one_pos one_pos hf <| Nat.wittW.trunc_op ..
               have : 0 < ((p : ℝ) ^ n)⁻¹ := by positivity
-              erw [eq]
-              erw [hf.raster_cap', hf.raster_cap', (hf.dilate this).raster_cap']
+              erw [eq,
+                hf.raster_cap', hf.raster_cap', (hf.dilate this).raster_cap']
               rw [hf.cost_base _, hf.cost_base _, (hf.dilate this).cost_base _,
                 (by simp [Nat.Primes.LocalModel.μShape, n, Fin.sum_univ_castSucc] :
                   L.μShape I .. =
@@ -319,8 +314,7 @@ theorem _root_.Nat.Labels.saturationBound :
             simp [Real.rise]
             grind
             intro r _ t hat ht
-            have : r ∈ Set.Icc A D
-            grind [Real.rise_of_notMem]
+            have : r ∈ Set.Icc A D := by grind [Real.rise_of_notMem]
             let ⟨n, hn⟩ := h r this.1
             use n
             grind [Real.rise] :

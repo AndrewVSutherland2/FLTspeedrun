@@ -262,6 +262,10 @@ structure _root_.Spectral.Input.Run (s : Spectral.Input K) (C : WindowPrice.Test
   bounds : s.Bounds D g
   width : Function.API C.cost
   sweep : g.SweepUpper K C.cost
+  plan : FnN ℕ
+def _root_.Spectral.Input.Run.replan {s : Spectral.Input K} {C : WindowPrice.TestPrice K} {D g ε}
+    (r : s.Run C D g ε) (c : FnN ℕ) : s.Run C D g ε :=
+  { r with plan := c }
 structure _root_.Calibration.Tree.Node K [Field K] [NumberField K] A J₁ where
   f : Calibration.Tree.Frame K A J₁
   ix : A → ℕ
@@ -269,10 +273,23 @@ variable {C₁ ε₁} (g₂ : OAI.NumberTheory.Beal.Rate)
 def _root_.Calibration.Tree.Node.erase :
     Calibration.Tree.Node K A₁ K₂ → Calibration.Tree.Node K A₁ Empty := fun x =>
   .mk x.f.erase x.ix
-def _root_.OAI.NumberTheory.Beal.Rate.treeFreq (l : ℕ) :=
-  Real.exp <| (g₂.r 10000 - l) * g₂.r 50000
-def _root_.Spectral.Input.treeBand l :=
-  Real.cyclicFreq.scale (OAI.NumberTheory.Beal.Rate.treeFreq g₂ l) Real.exp_pos.infer1
+-- The plan of scales (`plan`, `treeOff`, `replan`) follows lean/ChoiceData.lean and
+-- lean/ChoiceSelect.lean of FLT Short, edition Tuned; see the notice in OAI/M151.lean.
+def _root_.OAI.NumberTheory.Beal.Rate.treeOff (c : FnN ℕ) (l : ℕ) :=
+  g₂.r 16000 - (min (c l) (g₂.n 16000) : ℕ) * Real.log 2
+lemma _root_.OAI.NumberTheory.Beal.Rate.treeOff_mem (c : FnN ℕ) (l : ℕ) :
+    g₂.treeOff c l ∈ Set.Icc 0 (g₂.r 16000) := by
+  have h : ((min (c l) (g₂.n 16000) : ℕ) : ℝ) ≤ g₂.r 16000 :=
+    (Nat.cast_le.mpr (min_le_right ..)).trans_eq (g₂.cast_n _)
+  have ht : Real.log 2 ≤ 1 := by
+    linarith only [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  unfold OAI.NumberTheory.Beal.Rate.treeOff
+  exact ⟨sub_nonneg.mpr ((mul_le_of_le_one_right (by positivity) ht).trans h),
+    sub_le_self _ (by positivity)⟩
+def _root_.OAI.NumberTheory.Beal.Rate.treeFreq (c : FnN ℕ) (l : ℕ) :=
+  Real.exp <| (g₂.r 10000 - l) * g₂.r 50000 + g₂.treeOff c l
+def _root_.Spectral.Input.treeBand c l :=
+  Real.cyclicFreq.scale (OAI.NumberTheory.Beal.Rate.treeFreq g₂ c l) Real.exp_pos.infer1
 def _root_.OAI.NumberTheory.Beal.Rate.mgf [Fintype A₁] (h : FnR A₁) :=
   𝔼 i, Real.exp (g₂.r (-5200) * (𝔼 j, h j - h i))
 variable [Fintype A₁]
@@ -297,14 +314,14 @@ structure _root_.Spectral.Input.Run.Valid where
   scale a : x.f.scale a = 2 * (r.fam.leaf (x.ix a)).width
   tags :
     ∃ tag : FnN K₂,
-      (∀ j, tag j < l ∧ (x.f.reb j).slot.band = Spectral.Input.treeBand g₁ (tag j)) ∧
+      (∀ j, tag j < l ∧ (x.f.reb j).slot.band = Spectral.Input.treeBand g₁ r.plan (tag j)) ∧
         Function.Injective fun j => (tag j, x.f.reb j |>.slot.σ)
   len σ a : |x.f.len σ a - 2 * (r.fam.leaf (g₁.n 500000)).width| ≤ l * g₁.r 1
   h a : |x.f.h a - g₁.r 11000| ≤ l * g₁.r 1
   rebate j a : |(x.f.reb j).f a - g₁.r 11000| ≤ l * g₁.r 1
   moment : g₁.mgf x.f.h ≤ Real.exp (l * (g₁.r <| -10100))
 def _root_.Spectral.Input.Run.snap : s₁.State r.fam.q A₁ :=
-  .mk (r.fam.packet fun i => x.ix i.1 + i.2.treeInc) x.f.mat x.f.h x.f.slots (g₁.treeFreq l)
+  .mk (r.fam.packet fun i => x.ix i.1 + i.2.treeInc) x.f.mat x.f.h x.f.slots (g₁.treeFreq r.plan l)
     Real.exp_pos.infer1 <| g₁.r 200000
 def _root_.Spectral.Input.Run.child (a : s₁.Move m) :
     Calibration.Tree.Node K (A₁ × s₁.m.calibrationLetter) <| K₂ ⊕ Gal(K/ℚ)
@@ -316,9 +333,9 @@ def _root_.Spectral.Input.Run.refPrice :=
     (𝔼 j, x.f.h j) * Module.finrank ℚ K * ∑ i : s₁.m.calibrationLetter, i.treeShift m
 def _root_.Spectral.Input.Run.heights :=
   {y |
-    ∃ A J,
+    ∃ c A J,
         ∃ (_ : Fintype A) (_ : DecidableEq A) (_ : Nonempty A) (_ : Fintype J) (x :
-          Calibration.Tree.Node K A J), r.Valid l x ∧ y = r.gap x}
+          Calibration.Tree.Node K A J), (r.replan c).Valid l x ∧ y = r.gap x}
 structure _root_.Spectral.Input.Run.Chosen extends r.Valid l x where
   room : l < g₁.n 10000
   next y : y ∈ r.heights (l + 1) → y ≤ r.gap x + g₁.r (-2000)
@@ -1152,7 +1169,7 @@ def _root_.Spectral.Input.Selection C :=
           0 < ε →
             ∀ᶠ g in Filter.atTop,
               ∃ (q : ℕ) (A : Type) (_ : Fintype A) (_ : Nonempty A) (S : s₁.State q A) (base :
-                ℝ), WindowPrice.TestPrice.Sharp S C D g ε base
+                ℝ), WindowPrice.TestPrice.Sharp S C D g ε base ∧ DyadicPay.Paid S g ε
 def _root_.Spectral.Input.treeGap t v :=
   Module.finrank ℚ K₂ * (2 * Real.cyclicFreq.len * t + (s₁.flag v).w * s₁.S v)
 def _root_.Spectral.Input.State.treeMarkers t :=
@@ -1333,11 +1350,11 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
     Filter.eventually_all.mpr fun v : ↥small =>
       Spectral.Input.Move.mix (h₁ v) (h₂ v) (V v) |>.small_eventually.and
         (OAI.NumberTheory.Beal.Rate.big_r (Spectral.Input.treeGap s t v + localVal'))] with
-    g (.intro q <| .intro A ⟨f, ne, ⟨S, base, h⟩⟩) htap' he' hU i n p' b hb m
+    g (.intro q <| .intro A ⟨f, ne, ⟨S, base, h, hpaid⟩⟩) htap' he' hU i n p' b hb m
   have herr : g.r (-1500) ≤ ε / 7 := Trans.trans (g.rle rfl) he'
   have hdvd := Trans.trans dvd_mul_left.infer2 hD
   use q, A, f, ne, S, D ^ 2, by positivity,
-    dvd_pow (Trans.trans dvd_mul_right.infer2 hD) (of_decide_eq_true rfl)
+    dvd_pow (Trans.trans dvd_mul_right.infer2 hD) (of_decide_eq_true rfl), hpaid
   have ph t : ∑ i, (s.actPure U t).h i = Fintype.card s.m.XCoord * U + 2 * t
   simp [Spectral.Input.actPure, Matrix.xOnly, Spectral.Input.pureH]
   have hl : base + S.treeTarget U t ≤ S.cost C (S.pureTest U t) + 5 * (ε / 7)
@@ -1443,22 +1460,22 @@ lemma _root_.Spectral.Input.Run.width_bounds {n} :
               (r.good.width_zero.ra ((this.trans
                 (le_rfl.ra (hl.rn.rcm 2 rfl))).rm (by positivity)
                 r.bounds.step)).rf' rfl
-lemma _root_.LT.lt.log_freq :
-    0 < ε → Real.log (g₁.treeFreq l * ε) = (g₁.r 10000 - l) * g₁.r 50000 + ε.log :=
+lemma _root_.LT.lt.log_freq {c : FnN ℕ} :
+    0 < ε →
+      Real.log (g₁.treeFreq c l * ε) = (g₁.r 10000 - l) * g₁.r 50000 + g₁.treeOff c l + ε.log :=
   fun ha => by simp [OAI.NumberTheory.Beal.Rate.treeFreq, Real.log_mul.infer1 ha.ne']
 include r
 lemma _root_.Spectral.Input.Run.band_hi :
-    (Spectral.Input.treeBand g₁ l).hi ≤ Real.exp (g₁.r 70000) := by
+    (Spectral.Input.treeBand g₁ r.plan l).hi ≤ Real.exp (g₁.r 70000) := by
   apply Real.le_exp_of_log_le
   simp [Spectral.Input.treeBand, Band.scale, Real.cyclicFreq.hi_pos.log_freq]
-  apply
-    le_trans
-      (add_le_add_left
-        (mul_le_mul_of_nonneg_right (sub_le_self.infer1 Nat.cast_nonneg.infer1)
-          g₁.r_pos.infer1.le)
-        _)
-  exact ((le_rfl.rm g₁.r_pos.infer1.le le_rfl).ra <|
-    Trans.trans le_abs_self.infer1 r.bounds.band_hi).rf' rfl
+  have h :=
+    mul_le_mul_of_nonneg_right (sub_le_self (g₁.r 10000) (Nat.cast_nonneg l)) (g₁.r_pos 50000).le
+  have :=
+    (((le_rfl : g₁.r 10000 ≤ _).rm (g₁.r_pos _).le (le_rfl : g₁.r 50000 ≤ _)).ra
+          (g₁.treeOff_mem r.plan l).2 |>.ra
+        (Trans.trans (le_abs_self _) r.bounds.band_hi)).rf (show _ ≤ (70000 : ℤ) by decide)
+  linarith
 end
 variable {x : Calibration.Tree.Node K₂ K₁ J} [DecidableEq K₁] [Fintype J] [IsGalois ℚ K₂] {r}
 lemma _root_.Spectral.Input.Run.Valid.count (hx : r.Valid l x) : Fintype.card J ≤ g₁.n 12000 := by
@@ -1489,7 +1506,8 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     simp [Spectral.Input.Run.data, h, ← Real.le_log_iff_exp_le (Spectral.Input.treeBand ..).pos]
     simp [Spectral.Input.treeBand, Band.scale, Real.cyclicFreq.pos.log_freq]
     apply le_add_of_nonneg_of_le
-    · exact mul_nonneg (sub_nonneg.mpr this.rn) g₁.r_pos.infer1.le
+    · exact add_nonneg (mul_nonneg (sub_nonneg.mpr this.rn) g₁.r_pos.infer1.le)
+        (g₁.treeOff_mem ..).1
     · exact neg_le.mpr <| (neg_le_abs.infer1.trans r.bounds.band_lo).rf' rfl,
     fun j => by
     let ⟨tag, hh, _⟩ := hx.tags
@@ -1498,15 +1516,18 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     by
     refine fun j k hjk => hx.tags.elim fun tag ⟨this, hi⟩ => ?_
     simp [Spectral.Input.Run.data, this j, this k]
-    have apart {t l} ht : (Spectral.Input.treeBand g₁ l).hi ≤ (Spectral.Input.treeBand g₁ t).lo
+    have apart {t l} ht :
+      (Spectral.Input.treeBand g₁ r.plan l).hi ≤ (Spectral.Input.treeBand g₁ r.plan t).lo
     rw [←
       Real.log_le_log_iff (Spectral.Input.treeBand ..).hi_pos (Spectral.Input.treeBand ..).pos]
     simp [Spectral.Input.treeBand, Band.scale, Real.cyclicFreq.hi_pos.log_freq,
       Real.cyclicFreq.pos.log_freq]
-    have : Real.cyclicFreq.len ≤ g₁.r 50000 := r.bounds.band_len.rf' rfl
+    have : Real.cyclicFreq.len + g₁.r 16000 ≤ g₁.r 50000 :=
+      (r.bounds.band_len.ra (le_rfl : g₁.r 16000 ≤ _)).rf (by decide)
     rw [Real.cyclicFreq.len_eq] at this
     have hpos := g₁.r_pos 50000
-    linear_combination this + g₁.r 50000 * (by exact_mod_cast ht : (t : ℝ) + 1 ≤ l)
+    linear_combination this + g₁.r 50000 * (by exact_mod_cast ht : (t : ℝ) + 1 ≤ l) +
+      (g₁.treeOff_mem r.plan l).2 + (g₁.treeOff_mem r.plan t).1
     rcases lt_trichotomy (tag j) (tag k) with this | this | this
     exact .inr <| .inr <| apart this
     exact .inl ⟨congrArg _ this, fun ξ₁ => hjk (hi (Prod.ext this ξ₁))⟩
@@ -1581,14 +1602,17 @@ def _root_.Spectral.Input.Run.Chosen.regular (hx : r.Chosen l x) : r.snap l x |>
           have := g₁.r_pos 50000
           linear_combination
             g₁.r 50000 * (mod_cast ht : (tag j : ℝ) + 1 ≤ l) +
-                ((le_rfl.ra le_rfl).rf' rfl : g₁.r 49000 + g₁.r 1 ≤ g₁.r 50000) +
-              (abs_le.mp r.bounds.band_lo).1
+                (((le_rfl.ra le_rfl).ra le_rfl).rf (by decide) :
+                  g₁.r 49000 + g₁.r 1 + g₁.r 16000 ≤ g₁.r 50000) +
+              (abs_le.mp r.bounds.band_lo).1 + (g₁.treeOff_mem r.plan l).2 +
+            (g₁.treeOff_mem r.plan (tag j)).1
           exact
             Trans.trans
-              (div_le_self Spectral.Input.treeBand.infer2.pos.le
-                (Real.one_le_exp (mul_nonneg (sub_nonneg.mpr hx.level.level_r) g₁.r_pos.infer1.le)))
-              (Spectral.Input.treeBand.infer2 |>.lt.le.trans r.band_hi) :
-          Spectral.Input.treeBand.infer2.lo / OAI.NumberTheory.Beal.Rate.treeFreq .. ∈
+              (div_le_self Spectral.Input.treeBand.infer3.pos.le
+                (Real.one_le_exp (add_nonneg (mul_nonneg (sub_nonneg.mpr hx.level.level_r)
+                  g₁.r_pos.infer1.le) (g₁.treeOff_mem ..).1)))
+              (Spectral.Input.treeBand.infer3 |>.lt.le.trans r.band_hi) :
+          Spectral.Input.treeBand.infer3.lo / OAI.NumberTheory.Beal.Rate.treeFreq .. ∈
             Set.Icc (Real.exp (g₁.r 49000)) (Real.exp (g₁.r 70000)))
 theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
     C.Sharp (r.snap l x) m g₁ ε (r.refPrice x) := by
@@ -1598,8 +1622,8 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
       Fintype.card s.m.calibrationLetter * (y.f.pred (g₁.r 200000) + (r.gap x + g₁.r (-2000))) := by
     have h :=
       hx.next _
-        ⟨_, _, .intro inferInstance <| .intro inferInstance ⟨inferInstance, inferInstance, ⟨y, hy,
-            rfl⟩⟩⟩
+        ⟨r.plan, _, _, .intro inferInstance <| .intro inferInstance ⟨inferInstance, inferInstance,
+          ⟨y, hy, rfl⟩⟩⟩
     rw [Spectral.Input.Run.gap, sub_le_iff_le_add', Spectral.Input.Run.price] at h
     refine le_trans (le_of_eq (?_ : _ / r.denom K₁ = _)) (mul_le_mul_of_nonneg_left h
         (by positivity))
@@ -1758,6 +1782,28 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
           ((r.bounds.letters.rm (by positivity) le_rfl).ra
             (((r.bounds.band_len.rcm 2 rfl).rm (by positivity) le_rfl).rm (by positivity)
               ((r.bounds.letters.rm (by positivity) hx.regular.h_le).ra r.bounds.degree))).rf' rfl }
+theorem _root_.Spectral.Input.Run.Chosen.update (hx : r.Chosen l x) (j : ℕ) :
+    (r.replan (Function.update r.plan l j)).Chosen l x := by
+  refine ⟨{ hx.toValid with tags := ?_ }, hx.room, hx.next⟩
+  let ⟨tag, h, hi⟩ := hx.tags
+  refine ⟨tag, fun a => ⟨(h a).1, ?_⟩, hi⟩
+  rw [(h a).2]
+  simp [Spectral.Input.treeBand, OAI.NumberTheory.Beal.Rate.treeFreq,
+    OAI.NumberTheory.Beal.Rate.treeOff, Spectral.Input.Run.replan,
+    Function.update_of_ne (h a).1.ne]
+omit [IsGalois ℚ K₂] [Nonempty K₁] in
+theorem _root_.Spectral.Input.Run.snap_update (r : s.Run C m g₁ ε) (l : ℕ)
+    (x : Calibration.Tree.Node K₂ K₁ J) (j : ℕ) (hj : j < g₁.n 16000) :
+    (r.replan (Function.update r.plan l j)).snap l x =
+      DyadicPay.retune ((r.replan (Function.update r.plan l 0)).snap l x) j := by
+  have he :
+    g₁.treeFreq (Function.update r.plan l j) l =
+      g₁.treeFreq (Function.update r.plan l 0) l / 2 ^ j := by
+    simp [OAI.NumberTheory.Beal.Rate.treeFreq, OAI.NumberTheory.Beal.Rate.treeOff,
+      min_eq_left hj.le, ← add_sub_assoc, Real.exp_sub, Real.exp_nat_mul,
+      Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  dsimp only [Spectral.Input.Run.snap, Spectral.Input.Run.replan, DyadicPay.retune]
+  congr 1
 end
 theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
     Function.API C.cost →
@@ -1770,17 +1816,18 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
   filter_upwards [sweep, width.eventual D hD ε hε, OAI.NumberTheory.Beal.Rate.big_r _,
     OAI.NumberTheory.Beal.Rate.big_r.infer1, OAI.NumberTheory.Beal.Rate.big_r.infer1,
     OAI.NumberTheory.Beal.Rate.big_r.infer1, OAI.NumberTheory.Beal.Rate.big_r Real.cyclicFreq.len,
-    OAI.NumberTheory.Beal.Rate.big_r _] with g sw f a b c d e t
+    OAI.NumberTheory.Beal.Rate.big_r _, DyadicPay.eventually_pay s,
+    OAI.NumberTheory.Beal.Rate.small hε] with g sw f a b c d e t pay he
   let ⟨F, hF⟩ := f
-  let : s.Run C D g ε := .mk F hF hD hL (.mk a b c d e t) width sw
-  let ⟨l, hl, ⟨_, ⟨A, J, f, d, ne, fj, x, hx, rfl⟩, h⟩⟩ :=
+  let : s.Run C D g ε := .mk F hF hD hL (.mk a b c d e t) width sw fun _ => 0
+  let ⟨l, hl, ⟨_, ⟨c, A, J, f, d, ne, fj, x, hx, rfl⟩, h⟩⟩ :=
     auxLemma.infer2 _ _
       (⟨_,
-          .intro _ <| .intro _
+          .intro this.plan <| .intro _ <| .intro _
             <| .intro inferInstance <| .intro inferInstance
               <| .intro inferInstance <| .intro inferInstance
                 ⟨_,
-                  ⟨Nat.zero_le.infer1,
+                  (⟨Nat.zero_le.infer1,
                     ⟨isUnit_one, fun _ _ => Matrix.one_apply_eq.infer1, fun _ _ _ _ => .inl rfl,
                       by simp [Spectral.Input.Run.root, Real.frameRoot], fun _ => rfl,
                       (Empty.elim ·)⟩, fun _ =>
@@ -1788,7 +1835,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
                       Function.injective_of_subsingleton.infer1⟩, by
                     simp [Spectral.Input.Run.root, Real.frameRoot], by
                     simp [Spectral.Input.Run.root, Real.frameRoot], fun j => j.elim, by
-                    simp [OAI.NumberTheory.Beal.Rate.mgf]⟩,
+                    simp [OAI.NumberTheory.Beal.Rate.mgf]⟩ : this.Valid 0 this.root),
                   rfl⟩,
           (by
             rw [Spectral.Input.Run.gap, le_sub_iff_add_le, Spectral.Input.Run.price,
@@ -1804,7 +1851,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
             ring : -g.r (-10000) ≤ this.gap this.root)⟩ :
         ∃ y ∈ this.heights 0, -g.r.infer1 ≤ y)
       (by
-        rintro _ ⟨A, J, f, d, ne, fj, x, hx, rfl⟩
+        rintro _ ⟨c, A, J, f, d, ne, fj, x, hx, rfl⟩
         apply lt_of_le_of_lt (b := g.r 7500)
         rw [Spectral.Input.Run.gap, sub_le_iff_le_add', Spectral.Input.Run.price,
           Spectral.Input.Run.denom, mul_comm this.fam.angle.ω]
@@ -1813,4 +1860,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
         have hh : g.r 7500 + g.r (-10000) ≤ g.r 7600 := (le_rfl.ra le_rfl).rf' rfl
         linarith only [hh, g.r_strictMono (show 7600 < (↑(10000 : ℕ)) + -2000 by decide)] :
         ∀ y ∈ this.heights.infer1, y < -g.r.infer1 + g.n 10000 * g.r (-2000))
-  exact .intro _ <| .intro A ⟨f, ne, ⟨_, _, (.mk hx hl h : this.Chosen ..).sharp⟩⟩
+  have hc : (this.replan c).Chosen l x := .mk hx hl h
+  let ⟨j, hj, hp⟩ := pay _ he (hc.update 0).regular
+  exact .intro _ <| .intro A ⟨f, ne, ⟨_, _, (hc.update j).sharp,
+    Spectral.Input.Run.snap_update _ l x j hj ▸ hp⟩⟩

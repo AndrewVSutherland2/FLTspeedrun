@@ -923,20 +923,22 @@ def counted_with(records: list, measured: Instructions | None) -> tuple | None:
 
 def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     """The record with the corrections of content.toml: a submitter is shown under another name,
-    also where a summary mentions that submitter, or a phrase of the summary is replaced. The
-    release of a record cannot be edited, so what it says stays as it was. A correction that finds
-    nothing to correct does nothing. A submission without a record has no release tag, so only the
-    names apply to it."""
+    also where a summary mentions that submitter, a phrase of the summary is replaced, or the AI
+    models are. The release of a record cannot be edited, so what it says stays as it was. A
+    correction that finds nothing to correct does nothing. A submission without a record has no
+    release tag, so only the names apply to it."""
     fix = content.get("corrections", {})
     names = fix.get("submitters", {})
     submitter = names.get(r.submitter, r.submitter)
-    summary = r.summary
+    summary, models = r.summary, r.models
+    if isinstance(r, Record):
+        models = tuple(fix.get("models", {}).get(r.tag, models))
     if isinstance(r, Record) and r.tag in fix.get("summaries", {}):
         summary = clean_text(summary.replace(*fix["summaries"][r.tag]), TEXT_LIMITS["summary"])
     for old, new in names.items():
         # a whole word, and not a part of a link, a handle or a longer name
         summary = summary and re.sub(r"(?<![\w@/.-])%s(?![\w/-])" % re.escape(old), lambda _: new, summary)
-    return dataclasses.replace(r, submitter=submitter, summary=summary)
+    return dataclasses.replace(r, submitter=submitter, summary=summary, models=models)
 
 
 def compared_with(board: Board, boards: list[Board]) -> tuple:
@@ -2217,9 +2219,9 @@ def check_corrections(fix, name: str) -> None:
     def plain(text, limit):
         return isinstance(text, str) and text != "" and clean_text(text, limit) == text
 
-    if not isinstance(fix, dict) or not set(fix) <= {"submitters", "summaries"} or not all(
+    if not isinstance(fix, dict) or not set(fix) <= {"submitters", "summaries", "models"} or not all(
             isinstance(table, dict) for table in fix.values()):
-        raise BuildError("%s: [corrections] may hold the tables submitters and summaries" % name)
+        raise BuildError("%s: [corrections] may hold the tables submitters, summaries and models" % name)
     limit = TEXT_LIMITS["submitter"]
     for old, new in fix.get("submitters", {}).items():
         if not plain(old, limit) or not plain(new, limit):
@@ -2230,6 +2232,11 @@ def check_corrections(fix, name: str) -> None:
                 plain(text, TEXT_LIMITS["summary"]) for text in pair):
             raise BuildError("%s: corrections.summaries: %s must be a release tag BOARD-NNNN and give the "
                              "published and the corrected phrase" % (name, short(tag)))
+    for tag, models in fix.get("models", {}).items():
+        if not RE_TAG.fullmatch(tag) or not isinstance(models, list) or not 1 <= len(models) <= MAX_MODELS \
+                or not all(plain(model, TEXT_LIMITS["model"]) for model in models):
+            raise BuildError("%s: corrections.models: %s must be a release tag BOARD-NNNN and give the list "
+                             "of the models" % (name, short(tag)))
 
 
 def load_content(path: Path) -> dict:

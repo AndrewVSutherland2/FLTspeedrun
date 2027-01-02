@@ -44,6 +44,10 @@ sections = ["masthead", "glance", "boards", "score", "submit", "background", "fo
 # release tag = [the phrase as published, the phrase as shown]
 axioms-0027 = ["AVSagents’ #38", "Andrew Sutherland’s #38"]
 
+[corrections.models]
+# release tag = the AI models to show, in place of those published
+main-0038 = ["GPT-6.3 Astra (Codex)"]
+
 [chart]
 # "record": records are evenly spaced in the order they were set, with their
 #           dates shown underneath (the default; see site/README.md).

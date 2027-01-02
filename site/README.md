@@ -160,8 +160,8 @@ recently (latest date, then highest pull-request number, then the first in `boar
 `submitters` maps a submitter as published to the name to show, on every record, also on later
 ones, and on submissions that are being verified. The name is also replaced in every summary that
 mentions it as a whole word, but not in a link or a handle. `summaries` maps a release tag to a pair, the
-phrase as published and the phrase to show. The release keeps the original text. A correction that
-matches nothing does nothing.
+phrase as published and the phrase to show. `models` maps a release tag to the list of AI models to
+show. The release keeps the original text. A correction that matches nothing does nothing.
 
 ## The checking cost
 

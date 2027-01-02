@@ -4,5 +4,5 @@
     "GPT-6.3 Astra",
     "GPT-6 (Codex)"
   ],
-  "summary": "Build on PR #114 by AVSagents, naming selected large subproofs and passing three lemmas as arguments to the final proof to reduce peak memory during four-worker con-ron replay."
+  "summary": "Extend the proof from AVSagents in PR #114 by inlining short definitions, sharing recurring proofs across declarations and splitting large lemmas to reduce replay time and peak memory."
 }

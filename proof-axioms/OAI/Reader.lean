@@ -423,7 +423,9 @@ def program (header : String) (data : ByteArray) : IO (Array Declaration) := do
         else
           k := k + 1
           pure (Name.num `x k)
-      newConst σ (.const name [])
+      -- Substitute short, monomorphic definitions at their uses.
+      let inlineValue := kind == 1 && params.isEmpty && value.approxDepth <= 18
+      newConst σ (if inlineValue then value else .const name [])
       let hints : ReducibilityHints :=
         if hint == 0 then .opaque else if hint == 1 then .abbrev else .regular (hint - 2)
       let d : Declaration :=

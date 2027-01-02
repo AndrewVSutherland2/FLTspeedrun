@@ -33,7 +33,7 @@ def _root_.Real.segreBound e (x : ℝ × (Nat.segreInputs K → ℝ)) :=
   e / 2 *
     (∑ i, x.2 i - √(((∑ i, i.segreSign * x.2 i) ^ 2) + ∑ i, x.2 i * (x.2 i + x.1)) -
       2 * K.segreLoss * x.1)
-theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
+theorem _root_.Degree.segreTheory : Degree.SegreTheory where
   bound B _ _ {p Ω} u L b rate rfl _ _ K S d h s a e M hs hes he ha ex
     bonus := by
     let T : Nat.Primes.Trial .. := .mk u L b rate S d h _ hs _ ex
@@ -550,8 +550,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] P
       rw [Spectral.Input.State.band, Band.mem_scale]
       grind
       simpa [Spectral.Input.State.rebate] using! hLocal.bound hl.le hr,
-      by
-      intro v hv
+      fun v hv => by
       apply
         P.W_transfer v S.κ_pos |>.le
             (.add (.sub (.add (.div_const (.cost _) _) (.div_const (.cost _) _)) (.const _))
@@ -690,8 +689,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] P
         intro j
         rw [Fintype.sum_sum_type, add_sub_assoc]
         simp only [Nat.Act.idle, add_zero]
-        unfold Ultrafilter.Series.Read.Afford
-        rw [← sup_idem P.reserveReading, map_add]
+        rw [Ultrafilter.Series.Read.Afford, ← sup_idem P.reserveReading, map_add]
         apply Ultrafilter.Series.Read.UB.sup
         let d := S.d j.1
         have : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil.infer1

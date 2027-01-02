@@ -75,8 +75,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
       r.supply _
         (s.P.feeds_out x a
           (le_trans (by simp_all)
-            (hs.top ▸ ((g.rc 4 (by norm_num)).rm (by positivity) le_rfl).rf (by decide) :
-              4 * g.r 12000 ≤ s.top))
+            (hs.top ▸ (le_rfl.rcm 4 rfl).rf' rfl : 4 * g.r 12000 ≤ s.top))
           (s.P.sees_markers.mp hx |>.2 a _ <| by
             rw [slots]
             exact Multiset.mem_map.mpr ⟨j, ha, rfl⟩)
@@ -104,62 +103,6 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L₁.WindowLaws] (hs :
       hd := by
       apply r.defect _ (hs.slot_le j) (hs.base_nonneg.trans hd.1) hd.2 le_rfl |>.le.trans
       simp [Nat.SweepData.band, mul_assoc] }
-theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g)
-    (hp : OAI.NumberTheory.Beal.Rate.PrimeOK g v) d R (hd : g.r 10 + 1 ≤ d) (hdr : d ≤ R)
-    (hr : 2 * g.r 510000 ≤ R) (hEnt : d.SweepEntropy K) :
-    s.NoiseBound v.sweepDataTile L (d ^ 2) <| d * g.r 12000 * R * Real.exp (-d / 4)
-    where
-  taps h i
-    a := by
-    rw [Nat.SweepData.noisy, Ultrafilter.Series.World.sees_finset_sup] at h
-    let ⟨_, ha⟩ := Ultrafilter.Series.World.sees_finset_sup.mp (h.2 i Finset.mem_univ.infer1)
-    exact Cone.Env.Typed.sees_tapMod s.context_typed.infer3 (ha a Finset.mem_univ.infer1) |>.2
-  bound := by
-    rw [Nat.SweepData.entropy, mul_assoc (q : ℝ)
-        (Fintype.card A), mul_add.infer3.symm, nsmul_eq_mul.infer2.symm,
-      Fin.sum_const.infer2.symm, map_sum]
-    let B i : s.OnBoth.infer1 L :=
-      Finset.univ.sup fun a =>
-        Beal.Cut.tapMod s.P.angle.cut s.base 0 (s.mix (FinPlace.sweepDataTile v) i · a)
-    refine
-      Ultrafilter.Series.Read.bound_finset_sup (S := B) ?_ |>.mono le_rfl
-        (Finset.sup_le fun _ _ => Finset.sup_le fun _ _ => ?_)
-    swap
-    refine
-      Trans.trans (Cone.Env.Typed.tapMod_le_tap s.context_typed.infer3)
-        (Ultrafilter.Series.Read.le_iff.mpr fun W y hy => ?_)
-    rw [Nat.SweepData.jointBasal, Ultrafilter.Series.World.sees_tap] at hy
-    exact
-      Ultrafilter.Series.World.sees_tap.mpr
-        ⟨hy.1, hy.2.map fun _ x => s.mix v.sweepDataTile _ x _⟩
-    intros
-    refine
-      s.P.angle.mass_mid ▸
-        hEnt L
-          (.mk s.rank s.lo hs.diag
-            (fun σ a b h =>
-              hs.tri σ a b h |>.imp_right fun ⟨hr, hd⟩ => .intro hr <| max_le_max_left _ hd)
-            (fun σ a => hs.len.infer2 |>.1) hs.norm_sq)
-          ?_ hs.base_nonneg hs.base.2 (fun a => .intro le_max_left.infer2 <| hs.depth_le a) hdr ?_ _
-          (fun _ => s.context_typed.infer3) ?_
-    exact (by linarith [s.P.angle.all_hi, s.P.angle.all_lo] : s.P.angle.all.hi - s.P.angle.all.lo
-        ≤ 2)
-    intro a
-    let := hs.width a
-    grind [OAI.NumberTheory.Beal.Rate.r_pos]
-    refine fun σ a x => le_trans ?_ (Real.exp_le_exp.mpr (le_rfl.add_le_add hd))
-    set M := 2 * s.P.leaf.infer1.width + g.r 10
-    erw [map_add σ, add_assoc.infer3.symm]
-    refine
-      (norm_add_le.infer2).trans
-        ((add_le_add (hs.tame a |>.output ..) <|
-              (hp.small ..).trans
-                (Real.exp_le_exp.mpr
-                  (by linarith [hs.width a |>.1, g.r_pos 490000, g.r_pos 10] :
-                    g.r _ ≤ M))).trans
-          ?_)
-    rw [Real.exp_add M 1]
-    nlinarith [Real.add_one_le_exp 1, Real.exp_pos M]
 variable {s₁ : Nat.SweepData K q A J} (n) (t : s₁.Tags L) {L}
 def _root_.Nat.SweepData.Tags.initial :=
   s₁.noisy .. ⊔ (t.markers ⊔ s₁.basal L).prod (s₁.noiseTap n L s₁.base)
@@ -196,7 +139,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   let C := Module.Basis.repConstant <| RingOfIntegers.basis K
   have ht : Filter.Tendsto (fun g : OAI.NumberTheory.Beal.Rate => Real.exp (2 * g.r 70000)) .. :=
     Real.tendsto_exp_atTop.comp <|
-      (OAI.NumberTheory.Beal.Rate.tendsto_atTop <| by norm_num).const_mul_atTop <| by norm_num
+      (OAI.NumberTheory.Beal.Rate.tendsto_atTop (by decide)).const_mul_atTop two_pos
   filter_upwards [ht.eventually (Filter.eventually_ge_atTop (N : ℝ)),
     ht.eventually (Filter.eventually_ge_atTop (4 * C)),
     OAI.NumberTheory.Beal.Rate.big_r (Module.finrank ℚ K),
@@ -224,7 +167,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
         let ⟨Y, _, ⟨_, G, ⟨e, ⟨proj, k, hs⟩⟩⟩⟩ :=
           L.exists_cast b hc hH (by positivity) hd0 (fun _ _ hx => funext fun xc => hf xc hx) hr
               hr' <|
-            @fun x a i => by
+            fun x a i => by
             unfold rad
             rw [add_comm, Real.exp_add]
             exact
@@ -388,8 +331,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   have := zero_le_one.trans hx
   have hh := Nat.floor_lt this p₁
   rw [hv.symm] at hh
-  have hu : v.abv (discr K) = 1 :=
-    of_not_not fun ξ₁ => (Nat.cast_lt.mp (hg.trans_lt hh)).not_ge (hN ⟨v, ξ₁, rfl⟩)
+  have hu : v.abv (discr K) = 1
+  exact of_not_not fun ξ₁ => (Nat.cast_lt.mp (hg.trans_lt hh)).not_ge (hN ⟨v, ξ₁, rfl⟩)
   have hp : OAI.NumberTheory.Beal.Rate.PrimeOK g v
   refine .mk hh.le fun σ z => ?_
   calc
@@ -409,8 +352,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
     _ ≤ Real.exp.infer1 := by
       rw [Real.exp_nat_mul.infer2.symm, Real.exp_le_exp]
       norm_num
-      exact ((g.rc 3 (by norm_num)).rm (by positivity)
-        ((g.rc 2 (by norm_num)).rm (by positivity) le_rfl)).rf (of_decide_eq_true rfl)
+      exact ((le_rfl.rcm 2 rfl).rcm 3 rfl).rf' rfl
   intro q A J _ _ _ _ s hs
   have localDepth a : s.depth a = s.h a + Max.max (s.base - s.h a) 0 := by
     simp [Nat.SweepData.depth, add_max]
@@ -454,10 +396,46 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
   let t := r.sweepDataTags
   let n := v.sweepDataTile
   have ht : t.Valid n H := r.tags_valid hs
-  have hb :=
-    L.series.noiseBound hs hp _ (g.r 510001) ((le_rfl.ra (g.rc 1 (by norm_num))).rf (by decide))
-      (g.r_strictMono.monotone (of_decide_eq_true rfl))
-      (((g.rc 2 (by norm_num)).rm (by positivity) le_rfl).rf (of_decide_eq_true rfl)) hent
+  have hb : s.NoiseBound n L.series c e :=
+    { taps := fun h i a => by
+        rw [Nat.SweepData.noisy, Ultrafilter.Series.World.sees_finset_sup] at h
+        let ⟨_, ha⟩ := Ultrafilter.Series.World.sees_finset_sup.mp (h.2 i Finset.mem_univ.infer1)
+        exact Cone.Env.Typed.sees_tapMod s.context_typed.infer3 (ha a Finset.mem_univ.infer1) |>.2
+      bound := by
+        rw [Nat.SweepData.entropy, mul_assoc (q : ℝ) (Fintype.card A), mul_add.infer3.symm,
+          nsmul_eq_mul.infer2.symm, Fin.sum_const.infer2.symm, map_sum]
+        let B i : s.OnBoth.infer1 L.series :=
+          Finset.univ.sup fun a => Beal.Cut.tapMod s.P.angle.cut s.base 0 (s.mix n i · a)
+        refine Ultrafilter.Series.Read.bound_finset_sup (S := B) ?_ |>.mono le_rfl
+          (Finset.sup_le fun _ _ => Finset.sup_le fun _ _ =>
+            (Cone.Env.Typed.tapMod_le_tap s.context_typed.infer3).trans
+              (Ultrafilter.Series.Read.le_iff.mpr fun W y hy => by
+                rw [Nat.SweepData.jointBasal, Ultrafilter.Series.World.sees_tap] at hy
+                exact Ultrafilter.Series.World.sees_tap.mpr
+                  ⟨hy.1, hy.2.map fun _ x => s.mix n _ x _⟩))
+        intros
+        refine s.P.angle.mass_mid ▸ hent L.series
+          (.mk s.rank s.lo hs.diag
+            (fun σ a b h => hs.tri σ a b h |>.imp_right fun ⟨hr, hd⟩ =>
+              .intro hr <| max_le_max_left _ hd)
+            (fun σ a => hs.len.infer2 |>.1) hs.norm_sq)
+          (by linarith [s.P.angle.all_hi, s.P.angle.all_lo] :
+            s.P.angle.all.hi - s.P.angle.all.lo ≤ 2) hs.base_nonneg hs.base.2
+          (fun a => .intro le_max_left.infer2 <| hs.depth_le a) (g.rle rfl)
+          (fun a => by
+            have := hs.width a
+            have : 2 * g.r 510000 ≤ g.r 510001 := (le_rfl.rcm 2 rfl).rf' rfl
+            grind [OAI.NumberTheory.Beal.Rate.r_pos]) _
+          (fun _ => s.context_typed.infer3) fun σ a x =>
+            le_trans ?_ (Real.exp_le_exp.mpr
+              (le_rfl.add_le_add ((le_rfl.ra (g.rc' 1 rfl)).rf' rfl : g.r 10 + 1 ≤ g.r 11)))
+        set M := 2 * (s.P.leaf a).width + g.r 10
+        erw [map_add σ, add_assoc.infer3.symm]
+        refine (norm_add_le.infer2).trans ((add_le_add (hs.tame a |>.output ..) <|
+          (hp.small ..).trans (Real.exp_le_exp.mpr
+            (by linarith [hs.width a |>.1, g.r_pos 490000, g.r_pos 10] : g.r _ ≤ M))).trans ?_)
+        rw [Nat.cast_one, Real.exp_add M 1]
+        nlinarith [Real.add_one_le_exp 1, Real.exp_pos M] }
   rw [Ultrafilter.Asymptotic.const_le.symm, map_add, L.const_testPrice, Nat.SweepData.test,
     Cone.Env.Test.read_add,
     (by
@@ -710,7 +688,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
     g.exp_le_r <| by
       unfold localVal
       rw [neg_div, neg_le_neg_iff, le_div_iff₀ (by norm_num)]
-      exact (le_rfl.rm g.r_pos.infer1.le (g.rc 4 (by norm_num))).rf (of_decide_eq_true rfl)
+      exact (le_rfl.rm g.r_pos.infer1.le (g.rc' 4 rfl)).rf' rfl
   rw [hs.angle, hs.top, g.r_pow, g.r_pow, div_div_eq_mul_div, div_eq_mul_inv]
   have h₁ := (le_refl g.r (-9000000)).rm g.r_pos.infer1.le
     (hK.rm (by positivity) (le_refl g.r 600000))
@@ -718,10 +696,9 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
     ((le_refl g.r 6000).ra (le_refl g.r (-9000000))).rm
       (add_nonneg g.r_pos.infer1.le g.r_pos.infer1.le) (le_refl g.r (11 * (2 : ℕ)))
   have h₃ :=
-    hs.count.rn.rm (by positivity)
-      (((g.rc 6 (by norm_num)).rm (by positivity) (le_refl g.r (-1000000000))).rm
+    hs.count.rnm (((le_refl g.r (-1000000000)).rcm 6 rfl).rm
         (mul_nonneg (by norm_num) g.r_pos.infer1.le) (sub_le_self (g.r 200000) hs.base_nonneg))
   rw [g.r_add.infer2.symm, g.r_add.infer2.symm]
   have := g.r_pos (11 + 12000 + 510001)
   exact (((h₁.ra h₂).ra h₃).ra (((le_rfl.rm g.r_pos.infer1.le hv).rm (by positivity)
-    (g.rc 100 (by norm_num))).rm (by positivity) le_rfl.ri)).rf (of_decide_eq_true rfl)
+    (g.rc' 100 rfl)).rm (by positivity) le_rfl.ri)).rf' rfl

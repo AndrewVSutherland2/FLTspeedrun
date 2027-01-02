@@ -325,8 +325,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
   | zero | tap => simp
   | win w =>
     filter_upwards [Filter.eventually_ge_atTop.infer1] with V hV
-    simp
-    exact fun v hv =>
+    simpa using fun v hv =>
       of_not_not fun hn =>
         hv
           (hV
@@ -482,8 +481,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
   exact σ.of_taps hy (this.integral hv hi)
   apply P.C_transfer.cost_le
   intro
-  simp
-  exact le_sup_left.trans le_sup_left
+  simpa using le_sup_left.trans le_sup_left
   all_goals
     first
     | intro v hv

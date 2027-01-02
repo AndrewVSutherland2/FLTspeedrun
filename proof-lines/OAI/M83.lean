@@ -35,7 +35,7 @@ instance : SemilatticeSup Cone.Sector
   sup I
     J :=
     ⟨Min.min I.lo J.lo, Max.max I.hi J.hi,
-      lt_of_le_of_lt (by simp) (I.lt.lt_of_lt_of_le (by norm_num))⟩
+      lt_of_le_of_lt (min_le_left _ _) (I.lt.lt_of_lt_of_le (le_max_left _ _))⟩
   le_sup_left _ _ := Cone.Sector.le_iff.mpr (by simp)
   le_sup_right _ _ := Cone.Sector.le_iff.mpr (by simp)
   sup_le := by simp_all [Cone.Sector.le_iff]
@@ -211,7 +211,7 @@ lemma _root_.Cone.Sector.mass_le_one : I.mass ≤ 1 :=
   MeasureTheory.measureReal_le_one
 lemma _root_.Cone.Sector.measurableSet : MeasurableSet (I : Set ℝ) :=
   measurableSet_Icc
-variable {I}
+variable {I} in
 lemma _root_.Eq.mass_add : I.hi = J.lo → (I ⊔ J).mass = I.mass + J.mass := by
   have := I.lt
   have := J.lt
@@ -219,7 +219,6 @@ lemma _root_.Eq.mass_add : I.hi = J.lo → (I ⊔ J).mass = I.mass + J.mass := b
   erw [I ⊔ J |>.lt.le.slopeVol_Icc, I.lt.le.slopeVol_Icc, J.lt.le.slopeVol_Icc,
     Cone.Sector.lo_sup, Cone.Sector.hi_sup]
   grind
-variable (I)
 @[simp]
 lemma _root_.Cone.Sector.width_const : (I.width fun _ => c) = I.mass * c := by
   simp [Cone.Sector.width, Cone.Sector.mass]
@@ -372,18 +371,13 @@ instance : PartialOrder (Cone.PriceModel.Leg L X) :=
 theorem _root_.Cone.PriceModel.Leg.le_iff {M N : Cone.PriceModel.Leg L X} :
     M ≤ N ↔ M.space ≤ N.space :=
   Iff.rfl
-instance : Zero (Cone.PriceModel.Leg L X) :=
+@[simps] instance : Zero (Cone.PriceModel.Leg L X) :=
   ⟨1,
     by
       simpa [Submodule.one_eq_span] using Submodule.fg_span_singleton.infer1,
     Submodule.one_le.mp le_rfl⟩
-instance : Add (Cone.PriceModel.Leg L X) :=
+@[simps] instance : Add (Cone.PriceModel.Leg L X) :=
   ⟨fun M N => ⟨M.space * N.space, M.fg.mul N.fg, by simpa using Submodule.mul_mem_mul M.one N.one⟩⟩
-theorem _root_.Cone.PriceModel.Leg.space_zero : (0 : Cone.PriceModel.Leg L X).space = 1 :=
-  rfl
-theorem _root_.Cone.PriceModel.Leg.space_add (M : Cone.PriceModel.Leg L X) N :
-    (M + N).space = M.space * N.space :=
-  rfl
 instance : AddCommMonoid (Cone.PriceModel.Leg L X)
     where
   add_assoc M N P := Cone.PriceModel.Leg.ext mul_assoc.infer3
@@ -527,10 +521,10 @@ instance : AddCommMonoid (L.Body X)
     where
   zero_add
     b := (Cone.PriceModel.Body.zero_gen.add b.out_gen).eq_of_sim b.out_gen <| Equiv.sim_equiv
-        (Equiv.uniqueProd ..) (by simp) (by simp)
+        (Equiv.uniqueProd ..) (by simp) fun _ _ => one_mul _
   add_zero
     b := (b.out_gen.add Cone.PriceModel.Body.zero_gen).eq_of_sim b.out_gen <| Equiv.sim_equiv
-        (Equiv.prodUnique ..) (by simp) (by simp)
+        (Equiv.prodUnique ..) (by simp) fun _ _ => mul_one _
   add_assoc b c
     d :=
     ((b.out_gen.add c.out_gen).add d.out_gen).eq_of_sim (b.out_gen.add (c.out_gen.add d.out_gen))
@@ -692,7 +686,7 @@ theorem _root_.Cone.PriceModel.Body.view_add_self :
     L.bodyView V + L.bodyView V = Cone.PriceModel.bodyView L V := by
   simp [← Cone.PriceModel.Body.view_sup]
 attribute [simp] Cone.Sector.dot_up Cone.Sector.w_singleton
-  Cone.PriceModel.Leg.space_zero Cone.PriceModel.Leg.space_add Cone.PriceModel.Leg.nonneg
+  Cone.PriceModel.Leg.nonneg
   Cone.PriceModel.Body.nonneg Function.bodyComap_zero Cone.PriceModel.Body.comap_add
   Cone.PriceModel.Body.comap_id Cone.PriceModel.Body.comap_comap Cone.PriceModel.Body.add_map
   Cone.PriceModel.Body.shift_zero Cone.PriceModel.Body.add_shift Cone.PriceModel.Body.comap_shift

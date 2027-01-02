@@ -45,185 +45,6 @@ def _root_.Real.widthRadius ε (n : ℕ) :=
 open BigOperators
 def _root_.Function.ms {K : Type} [Field K] [NumberField K] (x : Fin D₁ → 𝓞 K) :=
   𝔼 i, 𝔼 σ : K →+* ℂ, ‖σ (x i)‖ ^ 2
-theorem _root_.LE.le.exists_sphere_block {ε L} :
-    0 < ε →
-      0 ≤ L →
-        ∃ k,
-          0 < k ∧
-            ∀ᶠ t : ℝ in Filter.atTop,
-              ∃ S : Finset <| Fin (2 * k) → 𝓞 K,
-                L * (t ^ (2 * Module.finrank ℚ K)) ^ k < S.card ∧
-                  ∀ x ∈ S, Function.ms x ≤ (t * exp (Width.sphereTerm K + ε)) ^ 2 := by
-  have auxFold x y :
-    ∑ σ : K →+* ℂ, Width.fold (σ x) * Width.fold (σ y) = ∑ σ : K →+* ℂ, conj (σ x) * σ y
-  let e := ComplexEmbedding.involutive_conjugate K |>.toPerm
-  let f (σ : K →+* ℂ) := ((Width.fold (σ x) * Width.fold (σ y) :) : ℂ)
-  let g (σ : K →+* ℂ) := conj (σ x) * σ y
-  rw [Complex.ofReal_sum]
-  have : ∑ σ, (f σ + f (e σ)) = ∑ σ, (g σ + g (e σ)) :=
-    rfl.sum_congr fun σ _ => by apply Complex.ext <;> simp [e, f, g, Width.fold] <;> ring
-  simp only [Finset.sum_add_distrib, Equiv.sum_comp e] at this
-  grind
-  have aux [DecidableEq (K →+* ℂ)] k :
-    |(Width.block K (2 * k)).det| = |(NumberField.discr K : ℝ)| ^ k
-  simp [Width.block, det_kronecker, pow_mul]
-  congr 1
-  have aux i σ : basisMatrix K i σ = σ (Width.base K i) := by simp [Width.base]
-  have :=
-    congrArg (‖det ·‖) <|
-      (by
-        ext1
-        simp only [Matrix.mul_apply, conjTranspose_apply, transpose_apply, aux]
-        tauto :
-        Complex.ofRealHom.mapMatrix ((Width.Rmat K)ᵀ * Width.Rmat K) =
-          (basisMatrix K)ᵀᴴ * (basisMatrix K)ᵀ)
-  rw [RingHom.map_det.infer2.symm] at this
-  simp only [det_mul, det_conjTranspose, det_transpose, Complex.ofRealHom_eq_coe,
-    Complex.norm_real, norm_mul, Real.norm_eq_abs, norm_star, ← pow_two] at this
-  rw [abs_of_nonneg sq_nonneg.infer1] at this
-  rw [this, norm_pow.infer2.symm, discr_eq_basisMatrix_det_sq.infer2.symm, Complex.norm_intCast]
-  intro hε hL
-  classical
-  have he : 0 < Module.finrank ℚ K := Module.finrank_pos
-  have : Filter.Tendsto (Real.normalizedVol ε) Filter.atTop Filter.atTop
-  obtain ⟨N, hN⟩ :=
-    Filter.eventually_atTop.mp
-      (by
-        filter_upwards [Filter.eventually_gt_atTop 0,
-          tendsto_one_add_div_pow_exp 1 |>.const_mul _ |>.eventually <|
-            lt_mem_nhds
-              (by
-                simp [← exp_add]
-                linarith : exp ε < exp (2 * ε - 1) * exp 1)] with
-          n hn h
-        have : 0 < Real.normalizedVol ε n := by
-          unfold Real.normalizedVol
-          positivity
-        use this, mul_le_mul_of_nonneg_right h.le this.le |>.trans_eq ?_
-        simp [Real.normalizedVol, pow_succ, Nat.factorial_succ]
-        field_simp
-        rw [mul_pow.infer3.symm]
-        field_simp :
-        ∀ᶠ n in Filter.atTop,
-          0 < Real.normalizedVol .. ∧
-            exp ε * Real.normalizedVol .. ≤ Real.normalizedVol ε (n + 1))
-  exact Filter.tendsto_add_atTop_iff_nat N |>.mp <| tendsto_atTop_of_geom_le (hN.infer1
-      (by omega)).1 (one_lt_exp_iff.mpr hε) fun n => by grind
-  let ⟨k, hk, hv⟩ :=
-    ((Filter.eventually_gt_atTop 0).and
-        ((this.comp
-              (Filter.tendsto_atTop_mono (fun xc => Nat.le_mul_of_pos_right xc he)
-                Filter.tendsto_id)).eventually
-          (Filter.eventually_gt_atTop L))).exists
-  use k, hk
-  have hd : Fintype.card (Fin (2 * k) × (K →+* ℂ)) = 2 * (k * Module.finrank ℚ K)
-  simp [Embeddings.card, mul_assoc]
-  have : NeZero (2 * k) := ⟨by positivity⟩
-  let M := Width.block K (2 * k)
-  let r := Real.widthRadius K ε (k * (Module.finrank ℚ K))
-  have hv :
-    L <
-      |M.det|⁻¹ *
-        ((r ^ (2 * (k * Module.finrank ℚ K))) *
-          ((π ^ (k * Module.finrank ℚ K)) / (k * Module.finrank ℚ K).factorial))
-  refine hv.trans_eq <| .symm ?_
-  unfold M r
-  rw [aux,
-    (by
-      rw [mul_comm k, pow_mul, exp_nat_mul.infer2.symm, ABC.logRootDiscriminant,
-        mul_div_cancel₀ _ (Nat.cast_pos.mpr Module.finrank_pos).ne',
-        exp_log <| abs_pos.mpr <| mod_cast discr_ne_zero K] :
-      |(NumberField.discr K : ℝ)| ^ k =
-        exp (ABC.logRootDiscriminant K) ^ (k * Module.finrank ℚ K)),
-    pow_mul.infer1 2, mul_div_assoc.infer3.symm, mul_div_assoc.infer3.symm, inv_pow.infer2.symm,
-    mul_pow.infer3.symm, mul_pow.infer3.symm]
-  congr 2
-  rw [Real.widthRadius, mul_pow, sq_sqrt (by positivity), exp_nat_mul.infer2.symm,
-    show _ * (Width.sphereTerm K + ε) = ABC.logRootDiscriminant K + (2 * ε - 1) - log (2 * π)
-      by rw [Width.sphereTerm, log_mul (by positivity) exp_ne_zero.infer1, log_exp]; ring,
-    exp_sub, exp_add, exp_log (by positivity)]
-  field_simp
-  have hr : 0 ≤ r := by
-    unfold r Real.widthRadius
-    positivity
-  have : M.det ≠ 0 := fun h => by
-    simp [h] at hv
-    linarith
-  let ι := Fin (2 * k) × (K →+* ℂ)
-  let iso :=
-    M.toLinearEquiv' (M.invertibleOfIsUnitDet this.isUnit) |>.toContinuousLinearEquiv.trans
-      EuclideanSpace.equiv.infer2.symm
-  let s := iso ⁻¹' r.closedBall 0
-  have hc : Convex ℝ s := (convex_closedBall 0 r).linear_preimage iso.toLinearMap
-  have hk : IsCompact s :=
-    iso.toHomeomorph.isCompact_preimage.mpr ProperSpace.isCompact_closedBall.infer2
-  have hz : 0 ∈ s := by simpa [s]
-  have := by
-    change
-      L <
-        MeasureTheory.MeasureSpace.volume.real (toLin' M ⁻¹' WithLp.toLp 2 ⁻¹' r.closedBall 0)
-    rw [MeasureTheory.Measure.real,
-      MeasureTheory.Measure.addHaar_preimage_linearMap.infer1 <| by simp_all, LinearMap.det_toLin',
-      abs_inv,
-      PiLp.volume_preserving_toLp ι |>.measure_preimage
-        measurableSet_closedBall.nullMeasurableSet,
-      InnerProductSpace.volume_closedBall_of_dim_even (E := EuclideanSpace ℝ ι) <|
-        finrank_euclideanSpace.trans hd,
-      finrank_euclideanSpace, hd]
-    simpa [hr,
-      ENNReal.toReal_ofReal <|
-          show 0 ≤ π ^ (k * Module.finrank ℚ K) / (k * Module.finrank ℚ K).factorial by
-            positivity] using
-      hv
-  filter_upwards [Filter.eventually_gt_atTop 0,
-    (tendsto_card_div_pow_atTop_volume' s hk.isBounded hk.measurableSet (hc.addHaar_frontier _) <|
-          by
-          rintro x y hx hxy _ ⟨u, hu, rfl⟩
-          have := hx.trans_le hxy
-          refine
-            ⟨_,
-              hc.smul_mem_of_zero_mem hz hu ⟨hx.le.div_nonneg this.le, this.div_le_one.mpr hxy⟩,
-              ?_⟩
-          simp [smul_smul, this.ne'.mul_div_cancel₀.infer1]).eventually
-      this.lt_mem_nhds] with
-    t ht h
-  let A := s ∩ t⁻¹ • Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))
-  have hx := lt_div_iff₀ ht.pow_pos.infer1 h
-  have := (Nat.card_pos_iff.mp (Nat.cast_pos.mp (lt_of_le_of_lt (by positivity) hx))).2
-  let := Fintype.ofFinite A
-  have key (x : A) i : ∃ n : ℤ, n = (t • x.1) i
-  simpa using
-    Pi.basisFun ℝ ι |>.mem_span_iff_repr_mem .. |>.mp
-      (Set.mem_inv_smul_set_iff₀ ht.ne' .. |>.mp x.2.2) i
-  choose a he using key
-  let : A ↪ _ :=
-    .mk a fun x y h =>
-      Subtype.ext <| smul_right_injective _ ht.ne' <| funext fun i => by simp [← he, h]
-  use Finset.univ.map (this.trans (Width.pack ..))
-  refine ⟨by
-    simpa [hd, ← pow_mul, mul_assoc, mul_comm (Module.finrank ℚ K)] using hx, fun x h => ?_⟩
-  obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp h
-  let a := a z
-  have hm i σ : (Width.block K _ *ᵥ (a ·)) (i, σ) = Width.fold (σ (Width.pack K _ a i))
-  simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply, Width.Rmat,
-    Width.pack, Width.fold, Finset.sum_add_distrib, mul_comm,
-    mul_add]
-  simp [Function.ms, Fintype.expect_eq_sum_div_card, Embeddings.card, ← Finset.sum_div, div_div]
-  rw [mul_comm (Module.finrank ℚ K : ℝ), div_le_iff₀ (by positivity)]
-  have :=
-    pow_le_pow_left₀ (by positivity)
-      (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp z.2.1) ht.le) 2
-  rw [ht.le.norm_of_nonneg.symm, norm_smul.infer2.symm, map_smul.infer3.symm,
-    EuclideanSpace.norm_sq_eq, ← funext (he z), ht.le.norm_of_nonneg] at this
-  change ∑ i, ‖Width.block K _ *ᵥ (a ·) <| i‖ ^ 2 ≤ _ at this
-  unfold r at this
-  have aux x : ∑ σ : K →+* ℂ, Width.fold (σ x) ^ 2 = ∑ σ : K →+* ℂ, ‖σ x‖ ^ 2
-  apply Complex.ofReal_injective
-  simpa only [pow_two.infer1.symm, Complex.conj_mul', Complex.ofReal_sum,
-    Complex.ofReal_pow] using auxFold x x
-  simp [Fintype.sum_prod_type, hm, aux] at this
-  apply this.trans_eq
-  simp [Real.widthRadius, mul_pow, mul_assoc]
 end
 open BigOperators Classical
 section
@@ -254,7 +75,8 @@ theorem _root_.Width.start_pow :
     v₁.widthStart.exp ^ (2 * Module.finrank ℚ K) = Fintype.card (FinPlace.widthRes v₁) := by
   have : 0 < Module.finrank ℚ K := Module.finrank_pos
   rw [exp_nat_mul.infer2.symm, Nat.cast_mul, Nat.cast_ofNat, FinPlace.widthStart,
-    mul_div_cancel₀.infer1 (by positivity), exp_log (by positivity)]
+    mul_div_cancel₀.infer1 (mul_pos two_pos (Nat.cast_pos.mpr this)).ne',
+    exp_log (Nat.cast_pos.mpr Fintype.card_pos)]
 def _root_.RingHom.embO : (K →+* ℂ) → 𝓞 K →+* ℂ := fun σ => σ.comp (Algebra.algebraMap ..)
 def _root_.Real.widthPower B (x : D₁.Fin → 𝓞 K) :=
   𝔼 i, 𝔼 σ, (1 + (‖RingHom.embO σ (x i)‖ + B) ^ 2)
@@ -282,14 +104,12 @@ theorem _root_.FinPlace.Candidates.encode :
   intro s hB hL hC hshort
   have := Fintype.card_pos_iff.mp (Nat.cast_pos.mp (lt_of_lt_of_le (by positivity) s.size))
   have aux x y : Real.Small (2 * C₁) (s.vec x - s.vec y) := fun i σ => by
-    simp [two_mul]
-    exact Trans.trans norm_sub_le.infer2 (add_le_add s.small.infer3 s.small.infer3)
+    simpa [two_mul] using Trans.trans norm_sub_le.infer2 (add_le_add s.small.infer3 s.small.infer3)
   let vf := fun x i => v₁.resRed (s.vec x i)
   have hv : vf.Injective
   refine fun x y h => s.vec.injective (funext fun i => sub_eq_zero.mp ?_)
   have : v₁.resRed (s.vec x i - s.vec y i) = 0
-  simp
-  exact sub_eq_zero.mpr (h.congrFun i)
+  simpa using sub_eq_zero.mpr (h.congrFun i)
   have h := aux x y i
   let x := s.vec x i - s.vec y i
   refine by_contra fun hne => lt_irrefl (Ideal.absNorm v₁.asIdeal : ℝ) ?_
@@ -666,7 +486,183 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g
       Filter.eventually_ge_atTop <| (localVal + 2 * C * B) / _] with t ht h
     linarith [mul_le_mul_of_nonneg_left (this.div_le_iff₀.mp h) (zero_le_one.trans ht),
       le_mul_of_one_le_left (show 0 ≤ localVal by positivity) ht]
-    let ⟨k, hk, hs⟩ := two_pos.trans hL |>.le.exists_sphere_block K₁ hε.half_pos
+    have hL0 : 0 ≤ L := (two_pos.trans hL).le
+    have hε0 : 0 < δ / 2 := hε.half_pos
+    have auxFold x y :
+      ∑ σ : K₁ →+* ℂ, Width.fold (σ x) * Width.fold (σ y) =
+        ∑ σ : K₁ →+* ℂ, starRingEnd ℂ (σ x) * σ y
+    let e := ComplexEmbedding.involutive_conjugate K₁ |>.toPerm
+    let f (σ : K₁ →+* ℂ) := ((Width.fold (σ x) * Width.fold (σ y) :) : ℂ)
+    let g (σ : K₁ →+* ℂ) := starRingEnd ℂ (σ x) * σ y
+    rw [Complex.ofReal_sum]
+    have : ∑ σ, (f σ + f (e σ)) = ∑ σ, (g σ + g (e σ)) :=
+      rfl.sum_congr fun σ _ => by apply Complex.ext <;> simp [e, f, g, Width.fold] <;> ring
+    simp only [Finset.sum_add_distrib, Equiv.sum_comp e] at this
+    grind
+    have auxDet k :
+      |(Width.block K₁ (2 * k)).det| = |(NumberField.discr K₁ : ℝ)| ^ k
+    simp [Width.block, det_kronecker, pow_mul]
+    congr 1
+    have aux i σ : basisMatrix K₁ i σ = σ (Width.base K₁ i) := by simp [Width.base]
+    have :=
+      congrArg (‖det ·‖) <|
+        (by
+          ext1
+          simp only [Matrix.mul_apply, conjTranspose_apply, transpose_apply, aux]
+          tauto :
+          Complex.ofRealHom.mapMatrix ((Width.Rmat K₁)ᵀ * Width.Rmat K₁) =
+            (basisMatrix K₁)ᵀᴴ * (basisMatrix K₁)ᵀ)
+    rw [RingHom.map_det.infer2.symm] at this
+    simp only [det_mul, det_conjTranspose, det_transpose, Complex.ofRealHom_eq_coe,
+      Complex.norm_real, norm_mul, Real.norm_eq_abs, norm_star, ← pow_two] at this
+    rw [abs_of_nonneg sq_nonneg.infer1] at this
+    rw [this, norm_pow.infer2.symm, discr_eq_basisMatrix_det_sq.infer2.symm, Complex.norm_intCast]
+    have heF : 0 < Module.finrank ℚ K₁ := Module.finrank_pos
+    have hvol : Filter.Tendsto (Real.normalizedVol (δ / 2)) Filter.atTop Filter.atTop
+    obtain ⟨N, hN⟩ :=
+      Filter.eventually_atTop.mp
+        (by
+          filter_upwards [Filter.eventually_gt_atTop 0,
+            tendsto_one_add_div_pow_exp 1 |>.const_mul _ |>.eventually <|
+              lt_mem_nhds
+                (by
+                  simp [← exp_add]
+                  linarith : exp (δ / 2) < exp (2 * (δ / 2) - 1) * exp 1)] with
+            n hn h
+          have : 0 < Real.normalizedVol (δ / 2) n := by
+            unfold Real.normalizedVol
+            positivity
+          use this, mul_le_mul_of_nonneg_right h.le this.le |>.trans_eq ?_
+          simp [Real.normalizedVol, pow_succ, Nat.factorial_succ]
+          field_simp
+          rw [mul_pow.infer3.symm]
+          field_simp :
+          ∀ᶠ n in Filter.atTop,
+            0 < Real.normalizedVol .. ∧
+              exp (δ / 2) * Real.normalizedVol .. ≤ Real.normalizedVol (δ / 2) (n + 1))
+    exact Filter.tendsto_add_atTop_iff_nat N |>.mp <| tendsto_atTop_of_geom_le
+        (hN (0 + N) (Nat.le_add_left N 0)).1 (one_lt_exp_iff.mpr hε0) fun n => by grind
+    let ⟨k, hk, hv⟩ :=
+      ((Filter.eventually_gt_atTop 0).and
+          ((hvol.comp
+                (Filter.tendsto_atTop_mono (fun xc => Nat.le_mul_of_pos_right xc heF)
+                  Filter.tendsto_id)).eventually
+            (Filter.eventually_gt_atTop L))).exists
+    have hs :
+      ∀ᶠ t : ℝ in Filter.atTop,
+        ∃ S : Finset <| Fin (2 * k) → 𝓞 K₁,
+          L * (t ^ (2 * Module.finrank ℚ K₁)) ^ k < S.card ∧
+            ∀ x ∈ S, Function.ms x ≤ (t * exp (Width.sphereTerm K₁ + δ / 2)) ^ 2
+    have hd : Fintype.card (Fin (2 * k) × (K₁ →+* ℂ)) = 2 * (k * Module.finrank ℚ K₁)
+    simp [Embeddings.card, mul_assoc]
+    have : NeZero (2 * k) := ⟨by positivity⟩
+    let M := Width.block K₁ (2 * k)
+    let r := Real.widthRadius K₁ (δ / 2) (k * (Module.finrank ℚ K₁))
+    have hv :
+      L <
+        |M.det|⁻¹ *
+          ((r ^ (2 * (k * Module.finrank ℚ K₁))) *
+            ((π ^ (k * Module.finrank ℚ K₁)) / (k * Module.finrank ℚ K₁).factorial))
+    refine hv.trans_eq <| .symm ?_
+    unfold M r
+    rw [auxDet,
+      (by
+        rw [mul_comm k, pow_mul, exp_nat_mul.infer2.symm, ABC.logRootDiscriminant,
+          mul_div_cancel₀ _ (Nat.cast_pos.mpr Module.finrank_pos).ne',
+          exp_log <| abs_pos.mpr <| mod_cast discr_ne_zero K₁] :
+        |(NumberField.discr K₁ : ℝ)| ^ k =
+          exp (ABC.logRootDiscriminant K₁) ^ (k * Module.finrank ℚ K₁)),
+      pow_mul.infer1 2, mul_div_assoc.infer3.symm, mul_div_assoc.infer3.symm, inv_pow.infer2.symm,
+      mul_pow.infer3.symm, mul_pow.infer3.symm]
+    congr 2
+    rw [Real.widthRadius, mul_pow, sq_sqrt (by positivity), exp_nat_mul.infer2.symm,
+      show _ * (Width.sphereTerm K₁ + δ / 2) =
+          ABC.logRootDiscriminant K₁ + (2 * (δ / 2) - 1) - log (2 * π)
+        by rw [Width.sphereTerm, log_mul (mul_pos two_pos pi_pos).ne' exp_ne_zero.infer1, log_exp]
+           ring,
+      exp_sub, exp_add, exp_log (by positivity)]
+    field_simp
+    have hr : 0 ≤ r := by
+      unfold r Real.widthRadius
+      positivity
+    have : M.det ≠ 0 := fun h => by
+      simp [h] at hv
+      linarith
+    let ι := Fin (2 * k) × (K₁ →+* ℂ)
+    let iso :=
+      M.toLinearEquiv' (M.invertibleOfIsUnitDet this.isUnit) |>.toContinuousLinearEquiv.trans
+        EuclideanSpace.equiv.infer2.symm
+    let s := iso ⁻¹' r.closedBall 0
+    have hc : Convex ℝ s := (convex_closedBall 0 r).linear_preimage iso.toLinearMap
+    have hk' : IsCompact s :=
+      iso.toHomeomorph.isCompact_preimage.mpr ProperSpace.isCompact_closedBall.infer2
+    have hz : 0 ∈ s := by simpa [s]
+    have :
+      L < MeasureTheory.MeasureSpace.volume.real (toLin' M ⁻¹' WithLp.toLp 2 ⁻¹' r.closedBall 0) :=
+      by
+      rw [MeasureTheory.Measure.real,
+        MeasureTheory.Measure.addHaar_preimage_linearMap.infer1 <| by simp_all,
+        LinearMap.det_toLin', abs_inv,
+        PiLp.volume_preserving_toLp ι |>.measure_preimage
+          measurableSet_closedBall.nullMeasurableSet,
+        InnerProductSpace.volume_closedBall_of_dim_even (E := EuclideanSpace ℝ ι) <|
+          finrank_euclideanSpace.trans hd,
+        finrank_euclideanSpace, hd]
+      simpa [hr,
+        ENNReal.toReal_ofReal <|
+            show 0 ≤ π ^ (k * Module.finrank ℚ K₁) / (k * Module.finrank ℚ K₁).factorial by
+              positivity] using
+        hv
+    filter_upwards [Filter.eventually_gt_atTop 0,
+      (tendsto_card_div_pow_atTop_volume' s hk'.isBounded hk'.measurableSet
+            (hc.addHaar_frontier _) <|
+            by
+            rintro x y hx hxy _ ⟨u, hu, rfl⟩
+            have := hx.trans_le hxy
+            refine
+              ⟨_,
+                hc.smul_mem_of_zero_mem hz hu ⟨hx.le.div_nonneg this.le, this.div_le_one.mpr hxy⟩,
+                ?_⟩
+            simp [smul_smul, this.ne'.mul_div_cancel₀.infer1]).eventually
+        this.lt_mem_nhds] with
+      t ht h
+    let A := s ∩ t⁻¹ • Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))
+    have hx := lt_div_iff₀ ht.pow_pos.infer1 h
+    have := (Nat.card_pos_iff.mp (Nat.cast_pos.mp (lt_of_le_of_lt (by positivity) hx))).2
+    let := Fintype.ofFinite A
+    have key (x : A) i : ∃ n : ℤ, n = (t • x.1) i
+    simpa using
+      Pi.basisFun ℝ ι |>.mem_span_iff_repr_mem .. |>.mp
+        (Set.mem_inv_smul_set_iff₀ ht.ne' .. |>.mp x.2.2) i
+    choose a he using key
+    let : A ↪ _ :=
+      .mk a fun x y h =>
+        Subtype.ext <| smul_right_injective _ ht.ne' <| funext fun i => by simp [← he, h]
+    use Finset.univ.map (this.trans (Width.pack ..))
+    refine ⟨by
+      simpa [hd, ← pow_mul, mul_assoc, mul_comm (Module.finrank ℚ K₁)] using hx, fun x h => ?_⟩
+    obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp h
+    let a := a z
+    have hm i σ : (Width.block K₁ _ *ᵥ (a ·)) (i, σ) = Width.fold (σ (Width.pack K₁ _ a i))
+    simp [Width.block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply, Width.Rmat,
+      Width.pack, Width.fold, Finset.sum_add_distrib, mul_comm,
+      mul_add]
+    simp [Function.ms, Fintype.expect_eq_sum_div_card, Embeddings.card, ← Finset.sum_div, div_div]
+    rw [mul_comm (Module.finrank ℚ K₁ : ℝ), div_le_iff₀ (by positivity)]
+    have :=
+      pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp z.2.1) ht.le) 2
+    rw [ht.le.norm_of_nonneg.symm, norm_smul.infer2.symm, map_smul.infer3.symm,
+      EuclideanSpace.norm_sq_eq, ← funext (he z), ht.le.norm_of_nonneg] at this
+    change ∑ i, ‖Width.block K₁ _ *ᵥ (a ·) <| i‖ ^ 2 ≤ _ at this
+    unfold r at this
+    have aux x : ∑ σ : K₁ →+* ℂ, Width.fold (σ x) ^ 2 = ∑ σ : K₁ →+* ℂ, ‖σ x‖ ^ 2
+    apply Complex.ofReal_injective
+    simpa only [pow_two.infer1.symm, Complex.conj_mul', Complex.ofReal_sum,
+      Complex.ofReal_pow] using auxFold x x
+    simp [Fintype.sum_prod_type, hm, aux] at this
+    apply this.trans_eq
+    simp [Real.widthRadius, mul_pow, mul_assoc]
     let := exp <| Width.sphereTerm K₁ + δ / 2
     let C := this * √((2 * k :) * Module.finrank ℚ K₁)
     let ⟨t, ht⟩ :=
@@ -762,8 +758,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g
     let u (x : m.Fin → s.X) i := s.vec (x (e i).1) (e i).2
     refine
       .mk _
-        ⟨u, by
-          intro x y h
+        ⟨u, fun x y h => by
           funext j
           apply s.vec.injective
           funext k
@@ -818,20 +813,18 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g
   let P : Nat.Setup .. := .mk a _ (mul_pos g.n_pos.infer1 hb) v L S
   have hq : P.q ≤ g.n 100000000 := hb'.mul_le_mul_left.infer1.trans
       <| g.n_add.infer2.symm ▸ g.n_strictMono.monotone (by decide)
-  have : g.r 1 ≤ g.r 100000000 := g.r_strictMono.monotone (by decide)
+  have : g.r 1 ≤ g.r 100000000 := g.rle rfl
   refine
     ⟨P, rfl, hb.le_mul_of_pos_right _, hq, (by grind), hd, hl, ?_, P.shaped hB hlo hS, ?_⟩
-  simpa [P.leaf_zero, P.S.width P.pos] using hw.rf (by decide)
+  simpa [P.leaf_zero, P.S.width P.pos] using hw.rf' rfl
   let R := g.r 100000000
-  have hR : 1 ≤ R := (g.rc 1 (by norm_num)).rf (by decide)
+  have hR : 1 ≤ R := (g.rc' 1 rfl).rf' rfl
   have hq : P.q ≤ R := hq.rn
   have hd σ := Trans.trans (hE σ) (he.trans this)
   have hR' : C + B ≤ R := hc.trans this
   have hc : R ^ 9 ≤ exp (g.r 10)
   rw [g.r_pow]
-  exact
-    Trans.trans (g.r_strictMono.monotone (by decide))
-      (g.r_le_exp (g.r_strictMono.monotone (by decide)))
+  exact Trans.trans (g.rle rfl) (g.r_le_exp (g.rle rfl))
   intro n
   have hx x : Real.Small (R * exp (P.leaf n).width) <| P.leaf n |>.sig x
   have hR := zero_le_one.trans hR
@@ -1140,8 +1133,7 @@ attribute [simp] Width.og_zero Width.ig_zero Angle.widen_zero
 theorem _root_.Nat.Setup.Run.Loaded.bottom a b {Y} (f : _ → Y) :
     Ultrafilter.Series.World.Side W P.angle b 0 fun z w => f <| x z w a b := by
   use le_rfl, h.ax.typed <| .of_forall fun _ => r.large.typed_proj.infer2 |>.post f
-  simp
-  exact h.ax.zero.map fun _ y => f y.infer2
+  simpa using h.ax.zero.map fun _ y => f y.infer2
 open Matrix
 theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i k :
     W.Has (r.mask s₁ i k) (fun z w => r.pfx a i k <| x z w) ↔
@@ -1333,8 +1325,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff :
         simp only [Cone.temp_up]
         refine fun _ =>
           Angle.widen_mono.infer1 ((h.high.mul_le_mul_of_nonneg_left two_pos.le).trans ?_)
-        have := h.nonneg
-        exact le_mul_of_one_le_right (by positivity) <| mod_cast by
+        exact le_mul_of_one_le_right (mul_nonneg zero_le_two h.nonneg) <| mod_cast by
           unfold Nat.wi
           omega :
         W.At.infer2) |>.map _
@@ -1364,7 +1355,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff :
   intros
   simp
   have := r.nonneg
-  exact Trans.trans (r.top_le.trans (by linarith)) (Angle.le_widen _ (by positivity))
+  exact (r.top_le.trans (by linarith)).trans (Angle.le_widen _ (mul_nonneg zero_le_two r.nonneg))
   change L.RealizesProfile _ c f new ↔ L.RealizesProfile _ c f old
   apply
     Iff.trans
@@ -1563,7 +1554,7 @@ theorem _root_.WindowPrice.System.coldStep {P : Nat.Setup ι D₁} {A} [Fintype 
   have :
     Ultrafilter.Series.Read.Interp (1 / 2) (r.path L 0) (r.path L (2 * r.H)) <| r.path L r.H
   refine Real.interp_refl.infer2 |>.sup (.sup ?_ ?_) <;>
-    iterate 3 apply Ultrafilter.Series.Read.interp_finset_sup; intro; intro
+    iterate 3 apply Ultrafilter.Series.Read.interp_finset_sup; intro _ _
   exact
     Ultrafilter.Series.Read.interp_tap.infer1 <|
       mid <| by unfold Nat.Setup.inp Angle.widthWiden Nat.ig; ring
@@ -1591,8 +1582,7 @@ theorem _root_.WindowPrice.System.coldStep {P : Nat.Setup ι D₁} {A} [Fintype 
                 exact Ideal.mul_mem_mul this this
                 rw [P.pos.div_lt_iff_lt_mul, mul_assoc]
                 exact k.isLt.trans_le Nat.sub_le.infer2⟩
-          simp [Nat.Setup.inp]
-          exact hx.assigns.zero.map fun _ x => r.digits a i x j :
+          simpa [Nat.Setup.inp] using hx.assigns.zero.map fun _ x => r.digits a i x j :
           r.path L 0 ≤ (r.core + r.reserve).read L)
         (fun W x hx => by
           have := hx.assigns
@@ -1781,7 +1771,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   rw [mul_sub]
   refine sub_le_sub (by grind) ?_
   unfold OAI.NumberTheory.Beal.Rate.ρ
-  exact mul_comm _ g.r.infer1 ▸ (le_rfl.rm g.r_pos.infer1.le hw).rf (by decide)
+  exact mul_comm _ g.r.infer1 ▸ (le_rfl.rm g.r_pos.infer1.le hw).rf' rfl
   have hq : g.r 10000000 ≤ P.q := (g.cast_n 10000000).ge.trans (Nat.cast_le.mpr hs.q_lo)
   have gain {H} (hH : 0 ≤ H) (hh : H ≤ g.r 500000) {n : ℕ} (lo : g.r 9000000 ≤ 2 * n)
     (hi : 2 * n ≤ g.r 200000000) (F : Type) [FiniteNE F] :
@@ -1802,13 +1792,12 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   have : g.r 4500000 ≤ √u
   apply le_sqrt_of_sq_le
   · rw [g.r_pow]
-    exact Trans.trans (g.r_strictMono.monotone (by decide)) lo
+    exact Trans.trans (g.rle rfl) lo
   rw [ha, div_eq_mul_inv]
   exact
-    (hh.rm hH ((((g.rc 22 (by norm_num)).rm (by positivity) le_rfl).ra
-      (((g.rc 4 (by norm_num)).rm (by positivity) le_rfl).rm
-        (mul_nonneg (by norm_num) g.r_pos.infer1.le) hi)).ra
-      ((g.rc 2 (by norm_num)).rm (by positivity) this.ri))).rf (by decide)
+    (hh.rm hH (((le_rfl.rcm 22 rfl).ra
+      ((le_rfl.rcm 4 rfl).rm (mul_nonneg (by norm_num) g.r_pos.infer1.le) hi)).ra
+      (this.ri.rcm 2 rfl))).rf' rfl
   have total {H} :
     0 ≤ H →
       H ≤ g.r 500000 →
@@ -1824,11 +1813,9 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   simp
   apply le_trans _ (le_mul_of_one_le_left (by positivity) one_le_two)
   apply le_trans _ (le_mul_of_one_le_left (Nat.cast_nonneg P.q) _)
-  · exact Trans.trans (g.r_strictMono.monotone (by decide)) hq
+  · exact Trans.trans (g.rle rfl) hq
   · exact_mod_cast P.L.pos i
-  simp
-  exact ((g.rc 2 (by norm_num)).rm (by positivity)
-    ((hs.m_le i).rn.rm (by positivity) hs.q_hi.rn)).rf (by decide)
+  simpa using (((hs.m_le i).rnm hs.q_hi.rn).rcm 2 rfl).rf' rfl
   have wh n : (P.leaf n).width = (P.leaf 0).width + n * log D₁
   induction n
   simp
@@ -1847,10 +1834,10 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
           refine fun n hn t ht hh => (mul_le_mul_of_nonneg_left (aux t
               (P.leaf n).width ?_) hω).trans ?_
           rw [wh]
-          exact (((g.rc 2 (by norm_num)).rm (by positivity) hs.degree).rm (by positivity)
-            (hs.width_zero.ra (hn.rn.rm (by positivity) hs.log_le))).rf (by decide)
+          exact ((hs.degree.rcm 2 rfl).rm (by positivity)
+            (hs.width_zero.ra (hn.rnm hs.log_le))).rf' rfl
           clear hn
-          have : t ≤ g.r 500000 := hh.rf (by decide)
+          have : t ≤ g.r 500000 := hh.rf' rfl
           induction n
           have aux h (this : 0 ≤ h) :
             P.angle.widthGain P.S.d t h ≤ P.angle.widthSeg P.S.d t h
@@ -1910,8 +1897,8 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
           apply
             le_trans _
               ((gain ht this
-                    (hd ▸ Trans.trans (g.r_strictMono.monotone (by decide)) hq))
-                  (hd ▸ hs.q_hi.rn.rf (by decide))
+                    (hd ▸ Trans.trans (g.rle rfl) hq))
+                  (hd ▸ hs.q_hi.rn.rf' rfl)
                 _)
           have : 0 < Module.finrank ℚ ι := Module.finrank_pos
           simp [hd, P.leaf_zero, P.S.width P.pos, FinPlace.widthStart]
@@ -1940,8 +1927,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
       exact
         Trans.trans
           (mul_le_mul_of_nonneg_left (aux H _
-            ((((g.rc 2 (by norm_num)).rm (by positivity) hs.degree).rm (by positivity)
-              hs.log_le).rf (by decide))) hω)
+            (((hs.degree.rcm 2 rfl).rm (by positivity) hs.log_le).rf' rfl)) hω)
           (total this.nonneg le_rfl)
 end
 theorem _root_.WindowPrice.System.of_saturated [Profiles]
@@ -1972,6 +1958,6 @@ theorem _root_.WindowPrice.System.of_saturated [Profiles]
       OAI.NumberTheory.Beal.Rate.small (by norm_num : (0 : ℝ) < 1 / 10)] with g this hs
     let ⟨a, ha⟩ :=
       Angle.exists_angle (g.r_pos <| -1000000000) <|
-        Trans.trans (g.r_strictMono.monotone (by decide)) hs
+        Trans.trans (g.rle rfl) hs
     obtain ⟨P, rfl, hP⟩ := this a
     exact .intro _ <| C₁.widthGood sat P hP ha

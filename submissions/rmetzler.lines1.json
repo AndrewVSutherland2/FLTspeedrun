@@ -1,0 +1,7 @@
+{
+  "submitter": "rmetzler / gauss.rs",
+  "models": [
+    "Gemini (Neon)"
+  ],
+  "summary": "Introduce Bound.diag and decide-based Rate helpers, merge simps/term-mode proof bodies, eliminate single-use lemmas, and reduce multi-by and separator lines."
+}

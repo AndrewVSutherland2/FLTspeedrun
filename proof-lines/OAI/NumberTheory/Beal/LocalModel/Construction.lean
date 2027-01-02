@@ -207,8 +207,7 @@ def _root_.FinPlace.ofPrices {I} (u : Ultrafilter I) (P : I → Cone.PriceAt B) 
     (∀ i, 0 < b i) → (∀ i, 0 < t i) → Filter.Tendsto b u Filter.atTop → (Filter.Tendsto
     (fun i => b i * t i) u <| 𝓝 κ) → (0 < κ → ∀ i, b i * t i = κ) → (∀ i x, (P i).av (emb x)
     = v.abv x ^ t i) → FinPlace.ScaledModel v κ :=
-  by
-  intro b_pos t_pos tendsto_b tendsto_bt bt_eq av_emb
+  fun b_pos t_pos tendsto_b tendsto_bt bt_eq av_emb => by
   have hp z : (P z).av v.resPrime.val < 1
   simpa only [← map_natCast emb, av_emb] using Real.rpow_lt_one v.abv.nonneg.infer1
       v.abv_resPrime_lt_one <| t_pos z
@@ -363,14 +362,14 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : ∃ c, FinPlace.ScaledModel.
             rw [dist_comm, dist_eq_norm]
             apply err)
           ?_)
-  simp [dist_eq_norm, add_sub_add_comm]
-  exact Trans.trans IsUltrametricDist.norm_add_le_max.infer2 (max_le (err x) <| err y)
+  simpa [dist_eq_norm, add_sub_add_comm] using
+    Trans.trans IsUltrametricDist.norm_add_le_max.infer2 (max_le (err x) <| err y)
   simp
   apply Trans.trans (IsUltrametricDist.dist_triangle_max.infer1 (g' (f x) * ι y) _) max_le.infer2
-  simp [dist_eq_norm, sub_mul.infer3.symm]
-  exact Trans.trans (mul_le_of_le_one_right norm_nonneg.infer1 (by simp_all)) (by solve_by_elim)
-  simp [dist_eq_norm, mul_sub.infer3.symm]
-  exact Trans.trans (mul_le_of_le_one_left norm_nonneg.infer1 (by simp_all)) (by solve_by_elim)
+  simpa [dist_eq_norm, sub_mul.infer3.symm] using
+    Trans.trans (mul_le_of_le_one_right norm_nonneg.infer1 (by simp_all)) (by solve_by_elim)
+  simpa [dist_eq_norm, mul_sub.infer3.symm] using
+    Trans.trans (mul_le_of_le_one_left norm_nonneg.infer1 (by simp_all)) (by solve_by_elim)
 def _root_.FinPlace.ScaledModel.cp :=
   (L.exists_spec i₁ n₁).choose
 theorem _root_.FinPlace.ScaledModel.cp_embedding x : L.cp i₁ n₁ (v.embedding x) = L.emb x :=
@@ -398,8 +397,7 @@ theorem _root_.FinPlace.ScaledModel.dvd_error i {b} (hb : IsAlgebraic ℚ b) (h 
   filter_upwards [(L.lab i).eventually_mem_S
       (L.lab i |>.mem_O_of_alg
         (by
-          simp
-          exact div_le_one_of_le₀ h (by positivity))
+          simpa using div_le_one_of_le₀ h (by positivity))
         (by
           simpa [div_eq_mul_inv] using hb.mul (isAlgebraic_natCast.infer1 |>.pow n₁).inv :
           IsAlgebraic ℚ <| b / v.resPrime.val ^ n₁))] with

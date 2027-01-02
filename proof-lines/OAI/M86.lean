@@ -494,7 +494,7 @@ theorem _root_.Cone.PriceModel.Body.sep_pi [Fintype κ] {Y : TyOn κ} [Finite.Ea
       simp
       tauto
 theorem _root_.ExtendedRiemannHypothesis.View.Separates.sep_view :
-    V.Separates → (L.bodyView V).Sep := fun _ => ⟨V, by simp, by solve_by_elim⟩
+    V.Separates → (L.bodyView V).Sep := fun h => ⟨V, by simp, h⟩
 theorem _root_.Plane.sep_tap a : L.bodyTap a (id : X → X) |>.Sep :=
   ⟨_, (Cone.PriceModel.Body.view_add_self ..).le, by simp⟩
 theorem _root_.Finset.Nonempty.sep_taps {S} :
@@ -874,7 +874,7 @@ theorem _root_.Tensor.bits_le_iff r : bits X ≤ r ↔ Fintype.card X ≤ (2 : �
   rw [Tensor.bits_eq, Real.logb_le_iff_le_rpow (by norm_num) <| Nat.cast_pos.mpr Fintype.card_pos]
 theorem _root_.Tensor.rpow_bits : (2 : ℝ) ^ bits X = Fintype.card X := by
   rw [Tensor.bits_eq,
-    Real.rpow_logb (by norm_num) (by norm_num) <| Nat.cast_pos.mpr Fintype.card_pos]
+    Real.rpow_logb two_pos one_lt_two.ne' <| Nat.cast_pos.mpr Fintype.card_pos]
 end
 theorem _root_.Tensor.card_le_rpow_bits : Fintype.card X ≤ (2 : ℝ) ^ bits X := by
   rcases isEmpty_or_nonempty X
@@ -1214,7 +1214,8 @@ theorem _root_.Cone.Proof.slide_ord [Finite κ] (hs : b₀.Slide r b₁ bm) (ht 
     simpa using gm.atSite.infer1
     intro
     simp
-    rw [Real.log_div (by simp_all) (by simp_all), Real.log_div (by simp_all) (by simp_all)]
+    rw [Real.log_div (L.av.pos (n₀ _)).ne' (L.av.pos (nm _)).ne',
+      Real.log_div (L.av.pos (n₁ _)).ne' (L.av.pos (nm _)).ne']
     grind
   rw [Cone.Costs.ord_eq gm, Cone.Costs.ord_eq g₀, Cone.Costs.ord_eq g₁]
   convert L.core.diag D _ _ _ ht h₀ h₁ n₀ n₁ h <;>
@@ -1444,7 +1445,8 @@ theorem _root_.Function.price_add_sum {d : FnR ι₁} : (∀ i c, price (b + c +
   simp
   grind [add_comm, add_left_comm]
 theorem _root_.Cone.Proof.price_free_sum (h : ∀ i c, price (b + c + v i) ≤ price (b + c)) :
-    price (b + ∑ i, v i) ≤ price b := by simpa using price.price_add_sum b (d := 0) (by simp_all)
+    price (b + ∑ i, v i) ≤ price b :=
+  by simpa using price.price_add_sum b (d := 0) fun i c => (h i c).trans_eq (add_zero _).symm
 abbrev _root_.Cone.Rows.proofCoord i x :=
   R.equiv x i
 variable [Finite X]
@@ -1480,8 +1482,8 @@ theorem _root_.LE.le.free_rear (hr : 0 ≤ r) (hb : d.Sep)
     R'.env.Typed I g → (d + L.bodyTaps (r.proofTail I) (g ∘ b)).ord ≤ d.ord := by
   have nested {u v} (h : u ≤ v) s :
     s.proofHigh v ≤ Max.max _ (s.proofHigh u) ∧ s.proofLow v ≤ Max.max 1 (Real.proofLow s u)
-  have e u : s.proofHigh u = (s + 1 + Max.max 0 (-u)) * u.proofX - 1
-  grind [Real.proofHigh, Real.proofX]
+  have e u : s.proofHigh u = (s + 1 + Max.max 0 (-u)) * u.proofX - 1 := by
+    grind [Real.proofHigh, Real.proofX]
   have aux {a d c} hab : a * v.proofX + c ≤ Max.max c (d * u.proofX + c)
   rcases le_total a 0 with t | t
   exact le_max_of_le_left (add_le_of_nonpos_left (t.mul_nonpos_of_nonpos_of_nonneg v.xpos))
@@ -1867,8 +1869,7 @@ theorem _root_.Cone.Costs.concentration R (hb : b.Sep) ε :
     induction (Finset.univ : Finset (Fin n)) using Finset.induction_on
     simp [Cone.PriceModel.Body.FrameLE]
     rename_i hi ih
-    simp only [hi.sum_insert]
-    exact (h.comap.infer1.add_right _).trans ih.add_left.infer1
+    simpa only [hi.sum_insert] using (h.comap.infer1.add_right _).trans ih.add_left.infer1
     have hpow := pow h
     have hk := pow k
     rw [← Cone.PriceModel.Body.taps_singleton, Cone.Proof.power_taps,
@@ -2046,8 +2047,8 @@ theorem _root_.Cone.Costs.cost_taps_le T (c : FnR κ)
   have :
     (((b + _).backed R r).batch s).ord ≤
       (b.backed.infer2.batch s).ord + I.proofDiff S T r * _
-  have aux c : n.proofPower (b + c) = n.proofPower b + n.proofPower c
-  simp [Nat.proofPower, Finset.sum_add_distrib]
+  have aux c : n.proofPower (b + c) = n.proofPower b + n.proofPower c := by
+    simp [Nat.proofPower, Finset.sum_add_distrib]
   have : Cone.PriceModel.Body.Holds _ _
   rw [Cone.PriceModel.Body.Holds, ← aux, Cone.PriceModel.Body.Holds.eq htap]
   simp only [Cone.Proof.batch_power, Cone.Proof.power_backed]
@@ -2174,8 +2175,7 @@ lemma _root_.TensorPrice.Price.mul : x ≠ 0 → y ≠ 0 → p (x * y) = p x + p
 lemma _root_.TensorPrice.Price.res : x.Res y → p y ≤ p x :=
   p.spec.res
 lemma _root_.TensorPrice.Price.one : p 1 = 0 := by
-  have := p.mul one_ne_zero one_ne_zero
-  grind
+  grind [p.mul one_ne_zero one_ne_zero]
 attribute [simp] Function.charges_zero Tensor.bits_bool TensorPrice.Price.zero
   TensorPrice.Price.one
 lemma _root_.TensorPrice.Price.mul_le x y : p (x * y) ≤ p x + p y := by

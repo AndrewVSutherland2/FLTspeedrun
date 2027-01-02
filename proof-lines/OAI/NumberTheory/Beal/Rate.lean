@@ -39,25 +39,21 @@ structure Rate where
 namespace Rate
 variable (s : Rate)
 theorem base_pos : 0 < s.base := lt_trans Nat.zero_lt_one s.one_lt_base
-theorem one_lt_cast_base : (1 : ℝ) < s.base := mod_cast s.one_lt_base
 theorem cast_base_pos : (0 : ℝ) < s.base := Nat.cast_pos.2 s.base_pos
 theorem r_pos (k) : 0 < s.r k := by simpa [r_eq] using zpow_pos s.cast_base_pos k
-def r_pos' (k) := (s.r_pos k).ne'
-instance (k) : NeZero (s.r k) := ⟨s.r_pos' k⟩
+instance (k) : NeZero (s.r k) := ⟨(s.r_pos k).ne'⟩
 theorem r_strictMono : StrictMono s.r := fun i j h => by
-  simpa [r_eq, r_eq] using zpow_right_strictMono₀ s.one_lt_cast_base h
+  simpa [r_eq] using zpow_right_strictMono₀ (by exact_mod_cast s.one_lt_base) h
 
 @[simp] theorem r_zero : s.r 0 = 1 := by rw [r_eq, zpow_zero]
 theorem r_one : s.r 1 = s.base := by rw [r_eq, zpow_one]
 theorem r_add (i j) : s.r (i+j) = s.r i * s.r j := by
   simp only [r_eq, zpow_add₀ s.cast_base_pos.ne']
 theorem r_neg (i) : s.r (-i) = (s.r i)⁻¹ := by simp only [r_eq, zpow_neg]
-theorem r_mul (i j) : s.r (i*j) = s.r i ^ j := by simp only [r_eq, zpow_mul]
-theorem r_pow (i) (k : ℕ) : s.r i ^ k = s.r (i*k) := by rw [r_mul, zpow_natCast]
+theorem r_pow (i) (k : ℕ) : s.r i ^ k = s.r (i*k) := by simp only [r_eq, zpow_mul, zpow_natCast]
 theorem log_r (k) : Real.log (s.r k) = k * Real.log (s.r 1) := by rw [r_one, r_eq, Real.log_zpow]
-def log_big' := s.r_one ▸ s.log_big
 theorem big : 10^30 < s.r 1 :=
-  s.log_big'.trans_lt <|
+  (s.r_one ▸ s.log_big).trans_lt <|
     (Real.log_le_sub_one_of_pos (s.r_pos 1)).trans_lt (sub_lt_self _ zero_lt_one)
 
 theorem n_pos (k) : 0 < s.n k := by simpa [n_eq] using pow_pos s.base_pos k
@@ -65,7 +61,6 @@ instance (k) : NeZero (s.n k) := ⟨(s.n_pos k).ne'⟩
 theorem n_strictMono : StrictMono s.n := fun i j h => by
   simpa [n_eq, n_eq] using Nat.pow_lt_pow_right s.one_lt_base h
 
-theorem n_one : s.n 1 = s.base := by rw [n_eq, pow_one]
 theorem n_add (i j) : s.n (i+j) = s.n i * s.n j := by simp only [n_eq, pow_add]
 @[simp] theorem cast_n (k) : (s.n k) = s.r k := by rw [n_eq, r_eq, Nat.cast_pow, zpow_natCast]
 theorem injective_base : Function.Injective base := by
@@ -89,7 +84,7 @@ instance : NoMaxOrder Rate := ⟨fun s => exists_lt_base s.base⟩
 def tendsto_base := tendsto_atTop.mpr fun k => (exists_lt_base k).elim fun s h =>
       (eventually_ge_atTop s).mono fun _ ht => le_trans h.le ht
 
-def tendsto_n {k} (h : 0 < k) := tendsto_atTop_mono (fun s => (s.n_one.ge).trans
+def tendsto_n {k} (h : 0 < k) := tendsto_atTop_mono (fun s => (s.n_eq 1 ▸ (pow_one s.base).ge).trans
     (s.n_strictMono.monotone h))
     tendsto_base
 

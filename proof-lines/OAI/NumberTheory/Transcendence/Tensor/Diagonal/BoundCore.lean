@@ -45,19 +45,17 @@ section
 variable {x y i j t c : ℕ}
 private theorem jumpB (h : x < s.B 1) (hy : 0 < y) (hij : i < j) :
     x * s.B i < y * s.B j := by
-  convert jump h hy hij using 1 <;> rw [← s.B_mul, Nat.one_mul]
+  simpa only [← s.B_mul, Nat.one_mul] using jump h hy hij
 
-private theorem auxT (ht : t < horizon) (hc : c ≤ horizon) : c * s.T^t < s.B 1 := by
-  have h := jump (hc.trans_lt s.horizon_lt_T) Nat.zero_lt_one (ht.trans_le s.far_large)
-  rw [Nat.one_mul] at h
-  exact h.trans s.T_small
+private theorem auxT (ht : t < horizon) (hc : c ≤ horizon) : c * s.T^t < s.B 1 :=
+  (Nat.one_mul _ ▸ jump (hc.trans_lt s.horizon_lt_T) Nat.zero_lt_one
+    (ht.trans_le s.far_large)).trans s.T_small
 end
 
 private theorem auxN {t c b} (hb : b < horizon) (ht : t < horizon) (hc : c ≤ horizon) :
-    c * s.T^t * s.B b < s.N := by
-  have h := jumpB s (auxT s ht hc) Nat.zero_lt_one (hb.trans_le s.far_large)
-  rw [Nat.one_mul] at h
-  exact h.trans s.B_far_lt_N
+    c * s.T^t * s.B b < s.N :=
+  (Nat.one_mul _ ▸ jumpB s (auxT s ht hc) Nat.zero_lt_one (hb.trans_le s.far_large)).trans
+    s.B_far_lt_N
 
 theorem lt_of_dom a b (h : dom a b = true) : v s a < v s b := by
   rw [v_eq, v_eq]
@@ -98,36 +96,29 @@ theorem v_add : v s (a.coef (p+q)) = v s (a.coef p) + v s (a.coef q) := by
   simp only [v_eq, G.coef, Nat.add_mul]
 
 @[expose] def R (up : Bool) (x y : ℕ) := cond up (x ≤ y) (y ≤ x)
-theorem R_of_eq up x y (h : x = y) : R up x y := by
-  cases up
-  · exact Nat.le_of_eq h.symm
-  · exact Nat.le_of_eq h
+theorem R_of_eq up x y (h : x = y) : R up x y :=
+  match up with | false => h.symm.le | true => h.le
 
-theorem R_trans (h : R up x y) (h' : R up y z) : R up x z := by
-  cases up
-  · exact Nat.le_trans h' h
-  · exact Nat.le_trans h h'
+theorem R_trans (h : R up x y) (h' : R up y z) : R up x z :=
+  match up with | false => h'.trans h | true => h.trans h'
 end
 
 section
 variable (up : Bool) (x y : ℕ) (a b : G)
 theorem R_mul (h : R up x (v s a)) (h' : R up y (v s b)) :
-    R up (x*y) (v s (a.mul b)) := by
-  rw [v_mul]
-  cases up <;> exact Nat.mul_le_mul h h'
+    R up (x*y) (v s (a.mul b)) :=
+  v_mul s a b ▸ match up with | false => Nat.mul_le_mul h h' | true => Nat.mul_le_mul h h'
 
-theorem R_pow up x k a (h : R up x (v s a)) : R up (x^k) (v s (a.pow k)) := by
-  rw [v_pow]
-  cases up <;> exact Nat.pow_le_pow_left h _
+theorem R_pow up x k a (h : R up x (v s a)) : R up (x^k) (v s (a.pow k)) :=
+  v_pow s a k ▸ match up with | false => Nat.pow_le_pow_left h _ | true => Nat.pow_le_pow_left h _
 
-theorem v_zero (a : G) : 0 = v s (a.coef 0) := by simp [v_eq,G.coef]
 theorem L_pow (h : R up x (2^(v s a))) (h' : R up y (v s b)) :
     R up (x^y) (2^(v s (a.mul b))) := by
   rw [v_mul, Nat.pow_mul]
-  have pos : 0 < 2^v s a := Nat.pow_pos (by decide)
-  cases up
-  · exact Nat.le_trans (Nat.pow_le_pow_right pos h') (Nat.pow_le_pow_left h _)
-  · exact Nat.le_trans (Nat.pow_le_pow_left h _) (Nat.pow_le_pow_right pos h')
+  have pos : 0 < 2^v s a := Nat.pow_pos Nat.zero_lt_two
+  exact match up with
+    | false => (Nat.pow_le_pow_right pos h').trans (Nat.pow_le_pow_left h _)
+    | true => (Nat.pow_le_pow_left h _).trans (Nat.pow_le_pow_right pos h')
 end
 
 /-- Upper log estimate for a sum, with a common grade bound for both summands. -/

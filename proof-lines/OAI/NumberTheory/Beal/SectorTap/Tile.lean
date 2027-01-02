@@ -453,6 +453,5 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis S ..) (hd : 0 ≤ d) (hf : A.Type
   calc
     _ ≤ a * (n * (_ + _ * Real.exp.infer1)) + 2 * Real.sectorTapFee .. := by gcongr
     _ = a * n * Real.log p + C * Real.exp (-t) := by
-      unfold Real.sectorTapFee
-      grind
+      grind [Real.sectorTapFee]
     _ ≤ _ := le_rfl.add_le_add (hp1.log_pos.le_div_iff₀.mpr (by grind))

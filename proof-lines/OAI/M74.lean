@@ -262,7 +262,7 @@ theorem _root_.Function.Price.real_between (L : Layout ..) (T : R₁ → K) (a b
           linarith [hp z _ (ht.1.sub_le_self _) <| by simp_all [Finset.pair_comm]]
         · rename_i n hn
           have : u n ≤ this * t :=
-            mul_le_of_le_one_right (by positivity) <| pow_le_one₀ (by norm_num) (by norm_num)
+            mul_le_of_le_one_right (mul_nonneg ht' ht₀) <| pow_le_one₀ (by norm_num) (by norm_num)
           obtain ⟨g, hg, h, hp⟩ | ⟨g, hg, h, hp⟩ :=
               splits hf i (x i) (y i) z ((f x - f localVal' + f localVal - f y) / 2) hε <;>
             · have h₀ z := hp z 0 (by simp)

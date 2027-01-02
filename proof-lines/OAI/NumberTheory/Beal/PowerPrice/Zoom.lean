@@ -107,7 +107,7 @@ def _root_.RingHom.System.Zoom.Payable m :=
           Z.U.asymptoticConst (ε * ∑ s, m s * α.lossRate)
 end
 variable [Fintype.Each X₂]
-theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m}
+theorem _root_.RingHom.System.Zoom.powerPricePf (h : P.Valid) {m}
     (hm : ∀ s, 0 < m s) (hp : Z.Payable R₂ Q m)
     (hX : Filter.atTop.Tendsto (fun n => Real.log (Nat.card (X₂ n)) / n) (𝓝 0)) {ρ}
     (hR : ∀ n, R₂ n |>.RMS e ρ) V {κ} (hk : 0 < κ) α (g : ∀ v, Z.Z .. → ℝ)

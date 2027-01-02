@@ -94,7 +94,7 @@ theorem _root_.Set.meanSolve (S : Set _) :
         grind only
       smul_mem' := by
         intro ⟨r, hr⟩ g ⟨d, hd⟩
-        exact ⟨d, fun t ht => by simpa [mul_assoc] using hd (t * r) (by positivity)⟩ }
+        exact ⟨d, fun t ht => by simpa [mul_assoc] using hd (t * r) (mul_nonneg ht hr)⟩ }
   have : ∀ g : this, (∀ y, 0 ≤ g.val y) → g ∈ C := fun g hg =>
     ⟨0, fun t ht => ⟨0, hz, fun y => add_nonneg (ht.mul_nonneg (hg y)) le_rfl⟩⟩
   let ⟨L, hL, hC⟩ :=
@@ -197,9 +197,9 @@ theorem _root_.Mean.exists_regular : ∃ n : Mean X, n.Regular ∧ ∀ f, Contin
   have bg t := (c t).bdd_of_continuous
   refine
     tendsto_atTop_isGLB (fun _ _ h =>
-      n.mono (by solve_by_elim) (by solve_by_elim) (by solve_by_elim)) <| .intro ?_ ?_
+      n.mono (bg _) (bg _) (a h)) <| .intro ?_ ?_
   · rintro _ ⟨t, rfl⟩
-    exact n.mono b (by solve_by_elim) (a.le_of_tendsto (tendsto_pi_nhds.mpr l) t)
+    exact n.mono b (bg t) (a.le_of_tendsto (tendsto_pi_nhds.mpr l) t)
   simp [upperBounds, lowerBounds, eq _ c.infer1]
   intro r h
   simpa using
@@ -259,12 +259,12 @@ theorem _root_.Filter.exists_refinement (m : ∀ p j, Mean <| Y p j) :
               (∀ᶠ i in U, m p i.2 (f i) ≤ c) ∧ ∀ z, ∀ᶠ i in U, c ≤ h z + f i (z.val i)}
   have aux p := by
     apply (R₀ p).meanSolve
-    exact ⟨Real.bddConst.infer1, 0, 0, fun i => Real.bddConst.infer1, by simp, by simp⟩
+    exact ⟨Real.bddConst.infer1, 0, 0, fun i => Real.bddConst.infer1, fun _ _ => le_rfl, by simp⟩
     intro h ⟨bh, f, c, b, n, l, r⟩ h' ⟨bh', f', .intro c' <| .intro b' ⟨n', l', r'⟩⟩
     refine ⟨_, ?_, fun _ => le_rfl⟩
     refine
       ⟨bh.add bh', _, c + c', fun i => (b i).add <| b' i, fun i x =>
-        add_nonneg (by solve_by_elim) (by solve_by_elim), ?_, ?_⟩
+        add_nonneg (n i x) (n' i x), ?_, ?_⟩
     filter_upwards [l, l'] with i hi hi'
     simpa using by linarith
     intro z

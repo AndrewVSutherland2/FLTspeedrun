@@ -54,8 +54,7 @@ theorem _root_.Function.Price.price_laws (P : Ω.Price (ExtendedRiemannHypothesi
     simp [he, AbsoluteValue.FlexPrice.real, P.val_wire] at hc
     apply Flat.log_two.le_of_mul_le_mul_right.infer1
     grind
-  crossing := by
-    intro x y z w t u δ ht hu hl hr p p' m m'
+  crossing := fun x y z w t u δ ht hu hl hr p p' m m' => by
     have :
       ∃ x y r r',
         Filter.atTop.Tendsto x (𝓝 t) ∧
@@ -272,8 +271,7 @@ theorem _root_.Function.Price.price_laws (P : Ω.Price (ExtendedRiemannHypothesi
                       have auxLemma' i j :
                         (-j.kernelNumerator i = (-1) ^ (i + j + 1) * i.kernelNumerator j)
                       unfold Nat.kernelNumerator
-                      rw [add_comm.infer2, Nat.choose_symm_add.symm]
-                      rw [pow_succ, pow_add]
+                      rw [add_comm.infer2, Nat.choose_symm_add.symm, pow_succ, pow_add]
                       grind [show ((-1) ^ i * (-1) ^ i = 1) by simp [mul_pow.infer3.symm]]
                       have auxLemma r i j :
                         Nat.negativeChoose r i * r.choose j =
@@ -430,8 +428,8 @@ theorem _root_.Function.Price.price_laws (P : Ω.Price (ExtendedRiemannHypothesi
                                     p.weight fun x y => -N.contractionPolynomial y x)).coeff
                               t =
                             0)
-                      filter_upwards [auxLemma (clear 0 k <| by simp; exact hf) t,
-                        auxLemma (clear 0 k <| by simp; assumption) t] with N h₁ h₂
+                      filter_upwards [auxLemma (clear 0 k <| by simpa using hf) t,
+                        auxLemma (clear 0 k <| by simpa) t] with N h₁ h₂
                       simp [mul_sub, h₁, h₂,
                         (funext fun _ => by simp [Int.reverseKernel, Int.forwardKernel_zero] :
                             Int.forwardKernel 0 = Int.reverseKernel 0)]

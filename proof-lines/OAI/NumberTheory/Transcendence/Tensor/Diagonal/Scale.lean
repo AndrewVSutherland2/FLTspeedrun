@@ -74,11 +74,8 @@ theorem B_add i j : s.B (i+j) = s.B i * s.B j := by
 theorem B_mul i j : s.B (i*j) = s.B i ^ j := by
   rw [s.B_eq, s.B_eq i, ← Nat.pow_mul, Nat.mul_assoc, Nat.mul_comm j s.T, ← Nat.mul_assoc]
 
-theorem B_strictMono : StrictMono s.B := fun i j h => by
-  simpa [s.B_eq i, s.B_eq j] using Nat.pow_lt_pow_right (by decide)
-      ((Nat.mul_lt_mul_right s.T_pos).mpr h)
-
-theorem B_mono : Monotone s.B := s.B_strictMono.monotone
+theorem B_mono : Monotone s.B := fun i j h => by
+  simpa [s.B_eq i, s.B_eq j] using Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ h)
 theorem L_pos : 0 < s.L := s.B_pos _
 theorem n_pos : 0 < s.n := s.B_pos _
 theorem N_pos : 0 < s.N := Nat.pow_pos (by decide)

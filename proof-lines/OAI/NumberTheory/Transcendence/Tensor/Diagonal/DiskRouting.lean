@@ -33,7 +33,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) (p : _ �
   let := Fintype.ofFinite I
   rcases isEmpty_or_nonempty I
   exact
-    ⟨[], by simp, isEmptyElim, 0, by simp, fun _ _ => .mk isEmptyElim isEmptyElim, by
+    ⟨[], List.nodup_nil, isEmptyElim, 0, by simp, fun _ _ => .mk isEmptyElim isEmptyElim, by
       simp [Map.totalArea_eq]⟩
   let a : Dart I := (Classical.arbitrary I, 0)
   let (σ : Equiv.Perm _) := ∀ d, σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot (G.flip d)
@@ -88,7 +88,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) (p : _ �
     conn.infer2 |>.induct (P := fun v => ∀ r, σ.SameCycle.infer2) (by solve_by_elim)
       (fun u i hu => vertex.infer1 <| by solve_by_elim) d.2
   have : σ.IsCycleOn ↑(Finset.univ : Finset (Dart I)) :=
-    ⟨by simp, fun x _ y _ => (full x).symm.trans (by solve_by_elim)⟩
+    ⟨by simp, fun x _ y _ => (full x).symm.trans (full y)⟩
   let f (i : Fin (Fintype.card (Dart I))) := (σ ^ i.val) a
   let e :=
     Equiv.ofBijective f <|
@@ -239,8 +239,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         let emb i : Dart (W i) → Dart V := Subtype.val.onDart
         let tgt i d := p (G.flip (emb i d) |>.1)
         have src i d : p (emb i d).1 = i := d.1.property
-        have arc i d (hd : use <| emb i d) : (i, tgt i d) ∈ G.arcs p s
-        grind
+        have arc i d (hd : use <| emb i d) : (i, tgt i d) ∈ G.arcs p s := by grind
         have fixed i d nd : (H i).flip d = d := (G.induce_flip_of_neg _ _) nd
         choose b nod mem routing using fun i =>
           Map.Preconn.exists_routing (hp i) _ fun d hd =>
@@ -334,8 +333,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         Fintype.card_le_of_injective f <| fun c d h => by
           simp [f] at h
           funext j
-          have := h.2.congrFun j
-          grind
+          grind [h.2.congrFun j]
     unfold success at this
     linarith
     have := sum_le_sum (s := s) fun i _ => many i _ (nod i) <| (by simp_all)

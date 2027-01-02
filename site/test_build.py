@@ -1942,7 +1942,8 @@ class Corrections(Case):
 
     def test_the_account_of_the_owner_is_shown_by_name(self):
         content = build.load_content(CONTENT)
-        self.assertEqual(content["corrections"]["submitters"], {"AVSagents": "Andrew Sutherland"})
+        self.assertEqual(content["corrections"]["submitters"],
+                         {"AVSagents": "Andrew Sutherland", "AVScodex": "Andrew Sutherland"})
 
 
 class Shapes(unittest.TestCase):

@@ -35,9 +35,10 @@ sections = ["masthead", "glance", "boards", "score", "submit", "background", "fo
 # What the page shows in place of a name or a phrase of a published record. The release of a record
 # cannot be edited, so a mistake in its text is corrected here, and the release keeps the original.
 [corrections.submitters]
-# The GitHub account AVSagents belongs to Andrew Sutherland and is not a person. A name is replaced
-# as the submitter and, as a whole word, in every summary.
+# The GitHub accounts AVSagents and AVScodex belong to Andrew Sutherland and are not persons. A name
+# is replaced as the submitter and, as a whole word, in every summary.
 "AVSagents" = "Andrew Sutherland"
+"AVScodex" = "Andrew Sutherland"
 
 [corrections.summaries]
 # release tag = [the phrase as published, the phrase as shown]

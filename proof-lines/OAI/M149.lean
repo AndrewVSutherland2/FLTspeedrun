@@ -58,7 +58,7 @@ def _root_.Cone.Env.Signals.neutralSubstitutionSignal {A : Cone.Env c} : A.Signa
   fun Y x j k n ω => Y.y j (x n ω) k
 set_option maxHeartbeats 1000000 in
 theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Profiles]
-    [JetAPI K] (hpnt : PrimeEstimate.Result) P (s : Spectral.Input K) :
+    [JetAPI K] P (s : Spectral.Input K) :
     WindowPrice.System.neutralSubstitutionRule P s := by
   intro X J _ _ A Y T hY hT κ hk δ hδ hs S H hS hSH
   have ht j := (Real.cyclicFreq.width_pos.trans_le (hY.1 j)).le
@@ -85,12 +85,12 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
           _ |>.add_const
         _
   let ⟨c, ⟨hc, B, hB⟩⟩ :=
-    hpnt.cooling_plan Real.cyclicFreq hδ <|
+    PrimeEstimate.Result.cooling_plan Real.cyclicFreq hδ <|
       ((Place.eventually_iff_fin.mp <|
                 Not.eventually_one (Int.cast_ne_zero.mpr (discr_ne_zero K))).and
             hs).and
         (show ∀ᶠ v in Filter.cofinite, v ∉ H by simp)
-  filter_upwards [s.neutralSubstitutionAuxiliary FinPlace.bealFrob S hpnt
+  filter_upwards [s.neutralSubstitutionAuxiliary FinPlace.bealFrob S
       fun v hv => of_not_not (by solve_by_elim),
     mem_nhdsWithin_of_mem_nhds Real.cyclicFreq.width_pos.lt_mem_nhds] with d h hd'
   let := fun t =>

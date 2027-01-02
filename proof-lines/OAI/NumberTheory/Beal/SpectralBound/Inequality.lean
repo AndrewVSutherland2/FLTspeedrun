@@ -8,7 +8,6 @@ import OAI.M149
 import OAI.M205
 import OAI.M208
 import OAI.M246
-import OAI.M248
 import OAI.NumberTheory.Beal.WindowPrice.Existence
 noncomputable section
 section
@@ -727,7 +726,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
   let ⟨P⟩ := WindowPrice.from_inputs hc.existence K
   have := Jets.jets K
   exact
-    PrimeEstimate.result.spectralBoundBound
+    Spectral.Input.spectralBoundBound
         (by
           obtain ⟨z, hz⟩ : ∃ z : Spectral.Input.Scene s, Spectral.Input.Scene.Prepared z
           obtain ⟨S, hS⟩ : ∃ small, Spectral.Input.Covers s small
@@ -766,7 +765,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           use z, fun S m H hr =>
             .intro _
               <| P.spectralBoundRecord hz hr
-                (PrimeEstimate.result.neutralSubstitutionRule P s)) <|
+                (PrimeEstimate.Result.neutralSubstitutionRule P s)) <|
       by
       have := Degree.segreTheory
       exact

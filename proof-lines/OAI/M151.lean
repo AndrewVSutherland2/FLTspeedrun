@@ -184,19 +184,6 @@ structure _root_.Spectral.Input.State.Good C U t (small : Finset _) g ε m exten
     S₁.cost C (S₁.oldMarks + S₁.taps .idle) + S₁.resCost .idle m (g.r 500000) ≤
       S₁.cost C (S₁.oldMarks + S₁.taps .idle + S₁.reserve .idle m (g.r 500000)) + ε
 variable (s)
-def _root_.Spectral.Input.Calibrated :=
-  ∀ U t,
-      Real.cyclicFreq.width < t →
-        t < U →
-          (∀ v, (s.flag v).w / 2 < t) →
-            (∀ v, t + (s.flag v).w / 2 < U) →
-              ∀ small M,
-                  0 < M →
-                    ∀ᶠ r : OAI.NumberTheory.Beal.Rate in Filter.atTop,
-                      ∀ᶠ g in Filter.atTop,
-                        ∃ q A,
-                            ∃ (_ : Fintype A) (_ : Nonempty A) (S : s.State q A),
-                              ∃ m, 0 < m ∧ M ∣ m ∧ S.Good U₁ U t small g (r.r (-500)) m
 structure _root_.Spectral.Input.Trans where
   N : ℕ
   pos : 0 < N
@@ -336,12 +323,6 @@ def _root_.Real.primeEstimatePrimes x :=
   Real.finite_log_le x |>.toFinset
 lemma _root_.PrimeEstimate.mem_primes {x p} :
     p ∈ x.primeEstimatePrimes ↔ Real.log p.val ≤ x := by simp [Real.primeEstimatePrimes]
-structure _root_.PrimeEstimate.Result where
-  theta :
-    ∃ c,
-      0 < c ∧
-        ∀ᶠ x in Filter.atTop,
-          |∑ p ∈ x.primeEstimatePrimes, Real.log p.val - x.exp| ≤ Real.exp (x - c * √x)
 open Classical BigOperators
   -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Angle.mem_leaf_of_double (a : Angle) {D r} : 2 * r ∈ D → r ∈ a.leaf D := fun h => by
@@ -392,80 +373,311 @@ variable {u w ε K}
 theorem _root_.Echo.mem_primes :
     ε ∈ u.echoPrimes w ↔ u ≤ Real.log ε.val ∧ Real.log ε.val < w := by
   grind [Real.echoPrimes, PrimeEstimate.mem_primes]
-def _root_.Real.Clear δ :=
-  ∀ v, κ ≤ v → |∑ p ∈ v.primeEstimatePrimes, Real.log p.val - v.exp| ≤ δ * Real.exp v
-theorem _root_.Real.Clear.sum_amount (h : Real.Clear u ε) {κ} (hk : 0 < κ) E {η} :
-    u ≤ Real.log (E.lo / κ) - Real.cyclicFreq.hi.log →
-      Real.log (E.lo / κ) - Real.cyclicFreq.lo.log + E.len ≤ w →
-        E.len * ε * (Real.cyclicFreq.lo⁻¹ + Real.cyclicFreq.hi⁻¹) ≤ η * Real.cyclicFreq.width →
-          (E.len - η) * (2 * Real.cyclicFreq.width) ≤
-            ∑ p ∈ u.echoPrimes w, Real.cyclicFreq.echoAmount κ E p := by
-  intros
-  have hi p (_ : p ∈ u.echoPrimes w) := by
-    simpa using hk.echoWindow E p |>.logIntegrable
-  have := Real.cyclicFreq.pos
-  have := Real.cyclicFreq.hi_pos
-  calc
-    _ ≤
-        ∫ r,
-          Set.indicator E
-            (fun _ =>
-              2 * (Real.cyclicFreq.width - ε * (Real.cyclicFreq.lo⁻¹ + Real.cyclicFreq.hi⁻¹)))
-            (2 * r) ∂Profile.logHaar := by
-      simp [zero_lt_two.logHaar_integral_mul, E.measurableSet.integral_indicator,
-        E.logHaar_real]
-      linarith
-    _ ≤ _ := by
-      apply
-        MeasureTheory.integral_mono
-            ((zero_lt_two.logHaar_integrable_mul.infer1).mpr
-              (E.measurableSet.integrable_indicator_iff.mpr
-                (E.logHaar_lt_top.ne.integrableOn_const eNorm_ne_top))) <|
-          by fun_prop
-      intro r
-      simp only [Function.comp_apply]
-      by_cases hr : 2 * r ∈ E
-      rw [hr.indicator_of_mem]
-      have := zero_lt_two.le.pos_of_mul_pos_right (E.mem_pos hr)
-      have hx : u ≤ Real.log (2 * r / κ / Real.cyclicFreq.hi)
-      rw [Real.log_div (by positivity) (Real.cyclicFreq.pos.trans Real.cyclicFreq.lt).ne',
-        Real.log_div (by positivity) hk.ne']
-      linarith [hr.1.log_le_log E.pos, E.pos.ne'.log_div hk.ne']
-      have hy : Real.log (2 * r / κ / Real.cyclicFreq.lo) < w
-      rw [Real.log_div (by positivity) Real.cyclicFreq.pos.ne',
-        Real.log_div (by positivity) hk.ne']
-      linarith [Real.log_lt_log (by positivity) hr.2, E.pos.ne'.log_div hk.ne', E.len_eq]
-      have hxy : _ ≤ Real.log (2 * r / κ / Real.cyclicFreq.lo) :=
-        Real.log_le_log (by positivity) <|
-          Real.cyclicFreq.pos.div_le_div_of_nonneg_left (by positivity) Real.cyclicFreq.lt.le
-      have h1 := h.infer1 hx
-      have h2 := h.infer1 <| hx.trans hxy
-      rw [Real.exp_log (by positivity)] at h1 h2
-      have hs :
-        (Real.log (2 * r / κ / Real.cyclicFreq.lo)).primeEstimatePrimes \
-            (Real.log (2 * r / κ / Real.cyclicFreq.hi)).primeEstimatePrimes ⊆
-          u.echoPrimes w
-      intro p hp
-      simp [PrimeEstimate.mem_primes] at hp
-      exact Echo.mem_primes.mpr (by grind)
-      refine
-        le_trans ?_ <|
-          Finset.sum_le_sum_of_subset_of_nonneg hs fun _ _ _ =>
-            Real.cyclicFreq.profile_nonneg hk ..
-      refine le_trans ?_ <| Finset.sum_le_sum fun p hp => (if_pos <| .intro hr ?_).ge
-      rw [Finset.sum_div.infer3.symm, Finset.mul_sum.infer3.symm,
-        Finset.sum_sdiff_eq_sub fun p hp =>
-          PrimeEstimate.mem_primes.mpr <| (PrimeEstimate.mem_primes.mp hp).trans hxy,
-        this.le_div_iff₀, hk.div_le_iff₀'.symm, Band.width]
-      grind
-      simp [PrimeEstimate.mem_primes] at hp
-      rw [Real.log_le_log_iff (NumberTheory.prime_pos p) (by positivity),
-        Real.log_lt_log_iff (by positivity) <| NumberTheory.prime_pos p] at hp
-      rwa [Band.mem_iff, div_div.infer3.symm, ←
-        le_div_comm₀ (NumberTheory.prime_pos p) Real.cyclicFreq.pos, ←
-        div_lt_comm₀ Real.cyclicFreq.hi_pos <| NumberTheory.prime_pos p]
-      grind [hr.indicator_of_notMem, Finset.sum_nonneg, Real.cyclicFreq.profile_nonneg]
-    _ = _ := MeasureTheory.integral_finsetSum _ hi
 def _root_.Spectral.Input.State.rebate [Field K] [NumberField K] {s : Spectral.Input K} [Fintype w]
     (S : s.State u w) p :=
   2 * 𝔼 x, ∑ z : S.old x, Real.cyclicFreq.echoAmount S.κ z.1.band p
+lemma _root_.PrimeEstimate.th_eq x :
+    Chebyshev.theta x.exp = ∑ p ∈ Real.primeEstimatePrimes x, Real.log p.val := by
+  symm
+  refine Finset.sum_bij.infer1 ?_ (fun _ _ _ _ => Subtype.ext) ?_ (by simp)
+  all_goals simp [PrimeEstimate.mem_primes, Nat.le_floor_iff, Real.exp_nonneg]
+  exact fun q h => .intro ⟨q.2.pos, Real.log_le_iff_le_exp NumberTheory.prime_pos.infer1 h⟩ q.2
+  exact fun q h he hp => ⟨.mk q hp, (Real.log_le_iff_le_exp (Nat.cast_pos.mpr h)).mpr he, rfl⟩
+theorem _root_.PrimeEstimate.theta :
+    Filter.atTop.Tendsto (fun x => (∑ p ∈ x.log.primeEstimatePrimes, Real.log p.val) / x)
+      (nhds 1) :=
+  Chebyshev.tendsto_theta_div_atTop.congr' <| by
+    filter_upwards [Filter.eventually_gt_atTop 0] with x hx
+    rw [← PrimeEstimate.th_eq, Real.exp_log hx]
+-- Adapted from lean/Factorial.lean, Dyadic.lean and Average.lean of FLT Short, edition Tuned
+-- (https://github.com/nasqret/flt-short, commit f3d743841d8f, archive fermat-spectral-cut).
+-- FLT Short project, coordinated by Bartosz Naskręcki. Apache 2.0. Modified for FLT.
+namespace PrimeSum
+open Real Finset Chebyshev
+open scoped Nat
+def M (n : ℕ) := ∑ p ∈ Nat.primesLE n, log p / (p - 1 : ℝ)
+def C : ℝ := 2 * log 4 + 4
+lemma log_fact (n : ℕ) : log (n ! : ℝ) =
+    ∑ p ∈ Nat.primesLE n, ((n !).factorization p : ℝ) * log p := by
+  have sub : (n !).factorization.support ⊆ Nat.primesLE n := by
+    intro p hp
+    have h := Finsupp.mem_support_iff.mp hp
+    exact Nat.mem_primesLE.mpr ⟨le_of_not_gt fun h' => h
+      (Nat.factorization_factorial_eq_zero_of_lt h'), Nat.prime_of_mem_primeFactors
+        (by rwa [← Nat.support_factorization])⟩
+  have E : n ! = ∏ p ∈ Nat.primesLE n, p ^ (n !).factorization p := by
+    refine (Nat.prod_factorization_pow_eq_self (Nat.factorial_ne_zero n)).symm.trans ?_
+    apply Finset.prod_subset sub
+    intro p _ hp
+    simp [Finsupp.notMem_support_iff.mp hp]
+  have e := congrArg (fun z : ℕ => log (z:ℝ)) E
+  simp only [Nat.cast_prod,Nat.cast_pow] at e
+  rw [Real.log_prod (fun p hp => pow_ne_zero _
+    (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.ne_zero))] at e
+  simpa only [Real.log_pow] using e
+lemma lower {n : ℕ} (hn : 0 < n) : log n - 1 ≤ M n := by
+  have h : (0:ℝ) < n := by exact_mod_cast hn
+  have hf : 0 < (n ! : ℝ) := by exact_mod_cast Nat.factorial_pos n
+  have ht := Real.log_le_log (div_pos (pow_pos h n) hf)
+    (Real.pow_div_factorial_le_exp _ h.le n)
+  rw [log_exp, log_div (pow_pos h _).ne' hf.ne', log_pow, log_fact] at ht
+  apply le_of_mul_le_mul_left _ h
+  unfold M
+  rw [Finset.mul_sum]
+  refine le_trans (b := ∑ p ∈ Nat.primesLE n, ((n !).factorization p : ℝ) * log p)
+    (by linarith) (Finset.sum_le_sum fun p hp => ?_)
+  have pr := (Nat.mem_primesLE.mp hp).2
+  have h1 : (1:ℝ) < p := by exact_mod_cast pr.one_lt
+  have dv := Nat.sub_one_mul_factorization_factorial (n := n) pr
+  have b : ((p:ℝ)-1) * ((n !).factorization p : ℝ) ≤ n := by
+    rw [← show ((p-1:ℕ):ℝ) = p-1 by rw [Nat.cast_sub pr.one_le, Nat.cast_one]]
+    exact_mod_cast (show (p-1) * (n !).factorization p ≤ n by omega)
+  rw [← mul_div_assoc, le_div_iff₀ (by linarith : 0 < (p:ℝ) - 1)]
+  linear_combination (log p) * b
+lemma upper {n : ℕ} (hn : 0 < n) : M n ≤ log n + C := by
+  have h : (0:ℝ) < n := by exact_mod_cast hn
+  have hf : 0 < (n ! : ℝ) := by exact_mod_cast Nat.factorial_pos n
+  have ht := Real.log_le_log hf
+    (show (n ! : ℝ) ≤ (n:ℝ)^n by exact_mod_cast n.factorial_le_pow)
+  rw [log_pow] at ht
+  have hb : n * M n ≤ log (n ! : ℝ) + Chebyshev.psi n + Chebyshev.theta n := by
+    unfold M
+    rw [log_fact, psi_eq_sum_mul_log_prime, theta_eq_sum_primesLE_log,
+      Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun p hp => ?_
+    have pr := (Nat.mem_primesLE.mp hp).2
+    have h1 : (1:ℝ) < p := by exact_mod_cast pr.one_lt
+    have d := List.sum_le_card_nsmul (Nat.digits p n) (p-1)
+      (fun x hx => Nat.le_sub_one_of_lt (Nat.digits_lt_base pr.one_lt hx))
+    rw [Nat.length_digits _ _ pr.one_lt hn.ne', smul_eq_mul] at d
+    have dv := Nat.sub_one_mul_factorization_factorial (n := n) pr
+    have b : n ≤ ((p:ℝ)-1) * (((n !).factorization p : ℝ) + Nat.log p n + 1) := by
+      have hh : n ≤ (p-1)*((n !).factorization p + Nat.log p n + 1) := by
+        rw [add_assoc, mul_add, dv, mul_comm (p-1) (Nat.log p n + 1)]
+        omega
+      rw [← show ((p-1:ℕ):ℝ) = p-1 by rw [Nat.cast_sub pr.one_le, Nat.cast_one]]
+      exact_mod_cast hh
+    rw [← mul_div_assoc, div_le_iff₀ (by linarith : 0 < (p:ℝ) - 1)]
+    linear_combination (log p) * b
+  apply le_of_mul_le_mul_left _ h
+  unfold C
+  linarith only [ht,hb,psi_le_const_mul_self h.le,theta_le_log4_mul_x h.le]
+theorem long {b n : ℕ} (hn : 0 < n) (hb : n ≤ b) :
+    n * log 2 - (C + 3) ≤
+      ∑ p ∈ Nat.primesLE (2^(n-1)*b) \ Nat.primesLE b, log p / (p:ℝ) := by
+  let m := 2^(n-1)*b
+  have b0 := hn.trans_le hb
+  have bm : b ≤ m := Nat.le_mul_of_pos_left _ (by positivity)
+  have inc := Nat.primesLE_mono bm
+  have bb : (0:ℝ) < b := by exact_mod_cast b0
+  have hh : log m = ((n:ℝ)-1)*log 2 + log b := by
+    unfold m
+    rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, log_mul (by positivity) bb.ne',
+      log_pow, Nat.cast_sub hn, Nat.cast_one]
+  have low : ((n:ℝ)-1) * log 2 - (C+1) ≤ M m - M b := by
+    linarith only [lower (b0.trans_le bm),upper b0,hh]
+  have le : b * (M m - M b) ≤ ((b:ℝ)+1) *
+      ∑ p ∈ Nat.primesLE m \ Nat.primesLE b, log p / (p:ℝ) := by
+    unfold M
+    rw [← sum_sdiff_eq_sub inc, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun p hp => ?_
+    obtain ⟨hp',hnp⟩ := Finset.mem_sdiff.mp hp
+    have pr := (Nat.mem_primesLE.mp hp').2
+    have bp : (b:ℝ) + 1 ≤ p := by
+      exact_mod_cast Nat.lt_of_not_ge (fun h => hnp (Nat.mem_primesLE.mpr ⟨h,pr⟩))
+    have h1 : (1:ℝ) < p := by linarith
+    rw [← mul_div_assoc, ← mul_div_assoc, div_le_div_iff₀ (by linarith) (by linarith)]
+    linear_combination (log p) * bp
+  have lc : 0 ≤ C := by unfold C; positivity
+  have h2 : log 2 ≤ 1 := by linarith only [Real.log_le_sub_one_of_pos (show (0:ℝ)<2 by norm_num)]
+  have nb : (n:ℝ) ≤ b := by exact_mod_cast hb
+  apply le_of_mul_le_mul_left _ (show (0:ℝ) < b + 1 by positivity)
+  refine le_trans ?_ le
+  have nn : (0:ℝ) ≤ n := by positivity
+  linarith only [mul_le_mul_of_nonneg_left low bb.le,
+    mul_le_mul_of_nonneg_left h2 bb.le, mul_le_mul_of_nonneg_left h2 nn, nb,lc]
+end PrimeSum
+namespace DyadicPay
+open Real MeasureTheory
+open scoped Classical
+def mass (p : Nat.Primes) : ℝ := log p.val / p.val
+theorem tile (E : Band) (he : E.hi = 2*E.lo) (x : ℝ) (n : ℕ) :
+    (∑ j ∈ Finset.range n, if x / 2^j ∈ E then (1:ℝ) else 0) =
+      if E.lo ≤ x ∧ x < 2^n * E.lo then 1 else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, Band.mem_iff, le_div_iff₀ (by positivity),
+      div_lt_iff₀ (by positivity), he, pow_succ]
+    have h : E.lo ≤ 2^n * E.lo := le_mul_of_one_le_left E.pos.le (one_le_pow₀ (by norm_num))
+    have h' : 0 < 2^n * E.lo := mul_pos (by positivity) E.pos
+    rw [mul_comm E.lo, show 2 * E.lo * 2^n = 2^n * 2 * E.lo by ring]
+    have h₂ : 2^n * E.lo < 2^n * 2 * E.lo := by linarith
+    split_ifs <;> grind
+variable (E : Band) {k : ℝ} (hk : 0 < k) (p : Nat.Primes)
+include hk
+theorem rescale (u : ℝ) :
+    Real.cyclicFreq.echoProfile k E p (k*p.val/2*u) =
+      if p.val*(k*u) ∈ E ∧ u ∈ Real.cyclicFreq then log p.val / p.val * (2 * u⁻¹) else 0 := by
+  have := NumberTheory.prime_pos p
+  rw [Real.cyclicFreq.echoProfile, show 2*(k*p.val/2*u)/(k*p.val) = u by field_simp,
+    show 2*(k*p.val/2*u) = p.val*(k*u) by ring]
+  split
+  · rename_i h
+    have := Real.cyclicFreq.mem_pos h.2
+    field_simp
+  · rfl
+theorem nonneg (n : ℕ) :
+    0 ≤ ∑ j ∈ Finset.range n, Real.cyclicFreq.echoAmount (k / 2^j) E p :=
+  Finset.sum_nonneg fun j _ =>
+    integral_nonneg (Real.cyclicFreq.profile_nonneg (by positivity) E p)
+theorem one_prime (he : E.hi = 2*E.lo) (n : ℕ)
+    (lo : 2 * E.lo ≤ p.val * k) (hi : p.val * k ≤ 2^n * E.lo) :
+    (∑ j ∈ Finset.range n, Real.cyclicFreq.echoAmount (k / 2^j) E p) = 2 * mass p := by
+  let f (j : ℕ) (u : ℝ) := Real.cyclicFreq.echoProfile (k / 2^j) E p (k / 2^j * p.val / 2*u)
+  have pp := NumberTheory.prime_pos p
+  have hs (j : ℕ) : 0 < k / 2^j := by positivity
+  have hc (j : ℕ) : 0 < k / 2^j * p.val / 2 := by positivity
+  have int (j : ℕ) (_ : j ∈ Finset.range n) : Integrable (f j) Profile.logHaar :=
+    ((hc j).logHaar_integrable_mul (Real.cyclicFreq.echoProfile (k / 2^j) E p)).mpr
+      (by simpa using ((hs j).echoWindow E p).logIntegrable)
+  have row (u : ℝ) : ∑ j ∈ Finset.range n, f j u =
+      (Real.cyclicFreq : Set ℝ).indicator (fun u => mass p * (2*u⁻¹)) u := by
+    by_cases hu : u ∈ Real.cyclicFreq
+    · have hp := mul_pos pp hk
+      have u₁ : 2⁻¹ ≤ u := hu.1
+      have u₂ : u < 1 := hu.2
+      have H : E.lo ≤ p.val * k * u ∧ p.val * k * u < 2^n * E.lo :=
+        ⟨by nlinarith, by nlinarith⟩
+      rw [Set.indicator_of_mem (show u ∈ (Real.cyclicFreq : Set ℝ) from hu)]
+      calc
+        _ = (∑ j ∈ Finset.range n, if (p.val*k*u) / 2^j ∈ E then (1:ℝ) else 0) *
+            (mass p * (2*u⁻¹)) := by
+          rw [Finset.sum_mul]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          unfold f
+          rw [rescale E (hs j) p,
+            show (p.val:ℝ)*(k / 2^j*u) = p.val*k*u/2^j by ring]
+          simp [hu, mass, ite_mul]
+        _ = _ := by rw [tile E he _ n, if_pos H, one_mul]
+    · rw [Set.indicator_of_notMem (show u ∉ (Real.cyclicFreq : Set ℝ) from hu)]
+      exact Finset.sum_eq_zero fun j _ => by
+        unfold f
+        rw [rescale E (hs j) p, if_neg (fun h => hu h.2)]
+  calc
+    _ = ∫ u, ∑ j ∈ Finset.range n, f j u ∂Profile.logHaar := by
+      rw [integral_finsetSum _ int]
+      exact Finset.sum_congr rfl fun j _ => ((hc j).logHaar_integral_mul _).symm
+    _ = _ := by
+      simp_rw [row]
+      rw [integral_indicator Real.cyclicFreq.measurableSet, integral_const_mul,
+        integral_const_mul, Real.cyclicFreq.integral_inv]
+      norm_num [Real.cyclicFreq, Band.width, q]
+      exact mul_comm _ _
+def core (E : Band) (k : ℝ) (n : ℕ) (P : Finset Nat.Primes) :=
+  P.filter fun p => 2 * E.lo ≤ p.val * k ∧ p.val * k ≤ 2^n * E.lo
+def credit {α : Type} (H : Finset α) (B : α → Band) (w : α → ℝ) (P : Finset Nat.Primes)
+    (t : ℝ) :=
+  ∑ i ∈ H, w i * (2 * ∑ p ∈ P, Real.cyclicFreq.echoAmount t (B i) p)
+theorem aggregate {α : Type} (H : Finset α) (B : α → Band) (w : α → ℝ) (P : Finset Nat.Primes)
+    (shape : ∀ i ∈ H, (B i).hi = 2 * (B i).lo) (hw : ∀ i ∈ H, 0 ≤ w i) (n : ℕ) :
+    (∑ i ∈ H, w i * (2 * ∑ p ∈ core (B i) k n P, 2 * mass p)) ≤
+      ∑ j ∈ Finset.range n, credit H B w P (k / 2^j) := by
+  unfold credit
+  rw [Finset.sum_comm (s := Finset.range n)]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [← Finset.mul_sum (s := Finset.range n), ← Finset.mul_sum (s := Finset.range n),
+    Finset.sum_comm]
+  apply mul_le_mul_of_nonneg_left _ (hw i hi)
+  apply mul_le_mul_of_nonneg_left _ zero_le_two
+  calc
+    _ = ∑ p ∈ core (B i) k n P,
+        ∑ j ∈ Finset.range n, Real.cyclicFreq.echoAmount (k / 2^j) (B i) p := by
+      refine Finset.sum_congr rfl fun p hp => ?_
+      obtain ⟨_,lo,hi'⟩ := Finset.mem_filter.mp hp
+      exact (one_prime _ hk p (shape i hi) n lo hi').symm
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      (fun p _ _ => nonneg _ hk p n)
+end DyadicPay
+namespace DyadicPay
+open Real Finset
+open scoped Classical
+variable {k : ℝ} {n L : ℕ} {P : Finset Nat.Primes}
+def error : ℝ := PrimeSum.C + 3
+theorem interior (E : Band) (hk : 0 < k) (hn : 0 < n) (large : n ≤ 2 * E.lo / k)
+    (cover : ∀ p : Nat.Primes, 2 * E.lo ≤ p.val * k → p.val * k ≤ 2^n * E.lo → p ∈ P) :
+    n * log 2 - error ≤ ∑ p ∈ core E k n P, mass p := by
+  let b := ⌊2 * E.lo / k⌋₊
+  let S := Nat.primesLE (2^(n-1)*b) \ Nat.primesLE b
+  let f (p : ℕ) := log p / (p:ℝ)
+  have e0 : 0 ≤ 2 * E.lo / k := (div_pos (mul_pos two_pos E.pos) hk).le
+  have incl : S ⊆ (core E k n P).image (·.val) := by
+    intro p hp
+    obtain ⟨h,h'⟩ := Finset.mem_sdiff.mp hp
+    obtain ⟨le,pr⟩ := Nat.mem_primesLE.mp h
+    have low : 2 * E.lo ≤ p*k := by
+      have t : b < p := Nat.lt_of_not_ge (fun e => h' (Nat.mem_primesLE.mpr ⟨e,pr⟩))
+      exact ((div_lt_iff₀ hk).mp ((Nat.floor_lt e0).mp t)).le
+    have high : p*k ≤ (2:ℝ)^n * E.lo := by
+      have bound : (p:ℝ) ≤ 2^(n-1) * (b:ℝ) := by exact_mod_cast le
+      have fl : (b:ℝ) * k ≤ 2 * E.lo := (le_div_iff₀ hk).mp (Nat.floor_le e0)
+      calc
+        _ ≤ 2^(n-1) * b * k := by gcongr
+        _ ≤ 2^(n-1) * (2 * E.lo) := by rw [mul_assoc]; gcongr
+        _ = _ := by
+          rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel hn]
+    exact mem_image.mpr ⟨⟨p,pr⟩,mem_filter.mpr ⟨cover ⟨p,pr⟩ low high,low,high⟩,rfl⟩
+  have bnd : ∑ p ∈ S, f p ≤ ∑ p ∈ (core E k n P).image (·.val), f p := by
+    refine sum_le_sum_of_subset_of_nonneg incl fun p hp _ => ?_
+    obtain ⟨p,_,rfl⟩ := mem_image.mp hp
+    exact div_nonneg (log_nonneg (by exact_mod_cast p.prop.one_le)) (by positivity)
+  rw [sum_image fun (a : Nat.Primes) _ b _ h => Subtype.ext h] at bnd
+  exact (PrimeSum.long hn (Nat.le_floor large)).trans bnd
+theorem overhead (hL : 0 < L) (upper : ∀ p ∈ P, p.val ≤ L) :
+    ∑ p ∈ P, Real.cyclicFreq.echoDepth p ≤ 4 * (log L + PrimeSum.C) := by
+  have incl : P.image (·.val) ⊆ Nat.primesLE L := by
+    intro p hp
+    obtain ⟨q,hq,rfl⟩ := mem_image.mp hp
+    exact Nat.mem_primesLE.mpr ⟨upper q hq,q.prop⟩
+  have step : ∑ p ∈ P, mass p ≤ PrimeSum.M L := by
+    let f (p : ℕ) := log p / (p-1:ℝ)
+    have h : ∑ p ∈ P.image (·.val), f p ≤ PrimeSum.M L := by
+      refine sum_le_sum_of_subset_of_nonneg incl fun p hp _ => ?_
+      have pr := (Nat.mem_primesLE.mp hp).2
+      have h1 : (1:ℝ) ≤ p := by exact_mod_cast pr.one_le
+      exact div_nonneg (log_nonneg h1) (by linarith)
+    rw [sum_image fun (a : Nat.Primes) _ b _ h => Subtype.ext h] at h
+    refine le_trans (sum_le_sum fun p _ => ?_) h
+    have h1 : (1:ℝ) < p.val := by exact_mod_cast p.prop.one_lt
+    unfold f
+    exact div_le_div_of_nonneg_left (log_nonneg h1.le) (by linarith) (by linarith)
+  have e (p : Nat.Primes) : Real.cyclicFreq.echoDepth p = 4 * mass p := by
+    show 2 / (2:ℝ)⁻¹ * (log p.val / p.val) = 4 * (log p.val / p.val)
+    norm_num
+  simp only [e, ← Finset.mul_sum]
+  exact mul_le_mul_of_nonneg_left (step.trans (PrimeSum.upper hL)) (by norm_num)
+theorem one_frequency {α : Type} (H : Finset α) (B : α → Band) (w : α → ℝ)
+    (hk : 0 < k) (hn : 0 < n)
+    (shape : ∀ i ∈ H, (B i).hi = 2 * (B i).lo) (hw : ∀ i ∈ H, 0 ≤ w i)
+    (large : ∀ i ∈ H, n ≤ 2 * (B i).lo / k)
+    (cover : ∀ i ∈ H, ∀ p : Nat.Primes, 2 * (B i).lo ≤ p.val * k →
+      p.val * k ≤ 2^n * (B i).lo → p ∈ P)
+    (hL : 0 < L) (upper : ∀ p ∈ P, p.val ≤ L)
+    {μ ε : ℝ} (hm : 0 ≤ μ)
+    (budget : 4 * error * (∑ i ∈ H, w i) + n * (μ * (4 * (log L + PrimeSum.C))) ≤ n * ε) :
+    ∃ j < n, 4 * log 2 * (∑ i ∈ H, w i) - ε ≤
+      credit H B w P (k / 2^j) - μ * ∑ p ∈ P, Real.cyclicFreq.echoDepth p := by
+  by_contra! h
+  have t := sum_lt_sum_of_nonempty (s := range n) ⟨0, mem_range.mpr hn⟩
+    fun j hj => h j (mem_range.mp hj)
+  simp only [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul] at t
+  have i : (∑ i ∈ H, w i) * (2 * (2 * (n * log 2 - error))) ≤
+      ∑ i ∈ H, w i * (2 * ∑ p ∈ core (B i) k n P, 2 * mass p) := by
+    rw [sum_mul]
+    refine sum_le_sum fun i hi => mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left ?_ zero_le_two) (hw i hi)
+    rw [← mul_sum]
+    exact mul_le_mul_of_nonneg_left (interior _ hk hn (large i hi) (cover i hi)) zero_le_two
+  linarith [aggregate hk H B w P shape hw n, mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left (overhead hL upper) hm) n.cast_nonneg]
+end DyadicPay

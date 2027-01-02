@@ -1,3 +1,5 @@
+import OAI.Reduce
+import OAI.Reductions0
 import OAI.Types
 import OAI.Share
 
@@ -493,6 +495,7 @@ def bytes (size : Nat) (parts : List String) : ByteArray := Id.run do
 /-- Read the proof and add its declarations in dependency order. -/
 def declare (names : String) (size : Nat) (parts : List String) : CoreM Unit := do
   let names := (names.drop 1).toString.replace "_\n" ""
-  Share.declare (← program names (bytes size parts))
+  let ds ← program names (bytes size parts)
+  Share.declare (← Reduce.reduce ds (Reduce.Reductions0))
 
 end OAI.Reader

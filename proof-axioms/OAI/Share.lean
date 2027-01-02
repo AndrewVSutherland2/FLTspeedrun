@@ -135,7 +135,7 @@ private def budget (v : Expr) (count : Nat) : IO UInt32 := do
     size.modify (· + 1)
     return true
   let n := (← size.get) * (count - 1)
-  return (min 38 (n / 480)).toUInt32
+  return (min 38 (n / 270)).toUInt32
 
 /-- Work inside out so that naming a subproof reduces the estimated savings from
 naming the enclosing proof. Only closed proofs can become top-level declarations. -/
@@ -156,6 +156,45 @@ private partial def reuse (shared : Std.HashMap Expr Nat) (next : IO.Ref Nat)
     | .letE _ t a b _ => return e.updateLetE! (← go t) (← go a) (← go b)
     | .proj _ _ a => return e.updateProj! (← go a)
     | _ => return e
+
+/-- Pull large applications out of the final estimate. Close over just the local
+variables needed by the proof, preserving let bindings and checking each auxiliary
+theorem before replacing the occurrence with an application. -/
+private def sections (v : Expr) : CoreM Expr := do
+  -- Avoid statements which would introduce many new terms into the export.
+  let seen ← IO.mkRef ({} : Std.HashSet Expr)
+  let remember := fun (a : Expr) => a.forEach' fun e => do
+    if (← seen.get).contains e then return false
+    seen.modify (·.insert e)
+    return true
+  remember v
+  let next ← IO.mkRef 0
+  Meta.MetaM.run' do
+    Meta.transform v (pre := fun e => do
+      if e.approxDepth < 235 then return .done e
+      return .continue) (post := fun e => do
+      if !(e.isApp && e.hasFVar && e.approxDepth >= 235) then return .done e
+      let t ← Meta.inferType e
+      if !(← Meta.isProp t) || t.isForall then return .done e
+      let r ← Meta.Closure.mkValueTypeClosure t e false
+      let fresh ← IO.mkRef 0
+      r.type.forEach' fun t => do
+        if (← seen.get).contains t then return false
+        fresh.modify (· + 1)
+        return true
+      if (← fresh.get) > 345 then return .done e
+      let i ← next.modifyGet fun i => (i, i + 1)
+      let name := Name.num `part i
+      let value := r.value
+      let type := r.type
+      let levelParams := r.levelParams.toList
+      let decl := Declaration.thmDecl { name, value, type, levelParams, all := [name] }
+      if let .error _ := (← getEnv).toKernelEnv.addDeclCore 0 0 decl none then
+        return .done e
+      addDecl decl
+      remember type
+      let h := mkAppN (mkConst name r.levelArgs.toList) r.exprArgs
+      return .done h)
 
 /-- Preserve the decoder's declaration order and split large inlined proofs. -/
 def declare (ds : Array Declaration) : CoreM Unit := do
@@ -183,7 +222,8 @@ def declare (ds : Array Declaration) : CoreM Unit := do
       else if t.name == Name.num `x 8303 then
         addDecl <| .thmDecl { t with value := ← visit .calculation next t.value }
       else if t.name == Name.num `x 8509 then
-        addDecl <| .thmDecl { t with value := ← visit .main next t.value }
+        let value ← visit .main next t.value
+        addDecl <| .thmDecl { t with value := ← sections value }
       else if t.name == Name.num `x 0 then
         let main ← separate t
         addDecl <| .thmDecl { main with value := ← visit .main next main.value }

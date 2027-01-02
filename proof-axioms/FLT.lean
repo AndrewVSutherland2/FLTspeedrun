@@ -24,9 +24,10 @@ on the p-adic side to limit expansion during replay.
 We kept the plane-width lemma `Flat.Cap.Pays.insert_le` in its original form.
 We also kept an earlier version of the sum map on finitely supported functions
 to limit the cost of checking the tensor-product calculations.
-During decoding, the reader inlines short monomorphic definitions and extracts recurring
-proofs as named lemmas to reduce replay time. It splits a few large proofs and passes
-three more lemmas as arguments to the final proof to limit peak memory.
+During decoding, the reader inlines short monomorphic definitions, simplifies terms
+and extracts recurring proofs as named lemmas to reduce replay time. It also splits
+large proofs and orders the arguments of the last theorem so the slowest checks
+can overlap within the memory limit.
 -/
 
 set_option Elab.async false in

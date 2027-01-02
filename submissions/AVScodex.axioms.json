@@ -4,5 +4,5 @@
     "GPT-6.3 Astra",
     "GPT-6 (Codex)"
   ],
-  "summary": "Extend the proof from AVSagents in PR #114 by inlining short definitions, sharing recurring proofs across declarations and splitting large lemmas to reduce replay time and peak memory."
+  "summary": "Extend the proof from AVSagents in PR #114 by inlining short definitions, simplifying applications and let bindings, and sharing subproofs to reduce replay time and peak memory."
 }

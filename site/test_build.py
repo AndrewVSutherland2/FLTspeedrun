@@ -1896,7 +1896,8 @@ class Corrections(Case):
     """[corrections] of content.toml: the page shows a corrected name or phrase."""
 
     FIX = ('[corrections.submitters]\n"team-bot" = "Ada <L>"\n\n[corrections.summaries]\n'
-           'main-0001 = ["team-bot\'s", "Ada\'s"]\naxioms-0099 = ["x", "y"]\n\n')
+           'main-0001 = ["team-bot\'s", "Ada\'s"]\naxioms-0099 = ["x", "y"]\n\n'
+           '[corrections.models]\nmain-0001 = ["Model <M>", "Model N"]\naxioms-0099 = ["x"]\n\n')
 
     def content(self, tmp: str, fix: str) -> Path:
         text = CONTENT.read_text(encoding="utf-8")
@@ -1924,8 +1925,12 @@ class Corrections(Case):
         self.assertEqual([r["summary"] for r in shown],
                          ["Record 0.", "Uses Ada's lemma.",
                           "Team-bot, Ada <L>'s #3, team-bots, @team-bot, x.org/team-bot/a, Ada <L>."])
+        self.assertEqual([r["models"] for r in shown],
+                         [main[0]["models"], ["Model <M>", "Model N"], main[2]["models"]])
         self.assertIn("&lt;L&gt;", page)                       # escaped like any other name
+        self.assertIn("&lt;M&gt;", page)
         self.assertNotIn("<L>", page)
+        self.assertNotIn("<M>", page)
 
     def test_the_table_is_optional_and_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1935,7 +1940,9 @@ class Corrections(Case):
                         '[corrections.summaries]\nmain-1 = ["a", "b"]\n',
                         '[corrections.summaries]\nmain-0001 = "a"\n',
                         '[corrections.summaries]\nmain-0001 = ["", "b"]\n',
-                        '[corrections]\nsubmitters = 3\n'):
+                        '[corrections.models]\nmain-1 = ["a"]\n', '[corrections.models]\nmain-0001 = "a"\n',
+                        '[corrections.models]\nmain-0001 = []\n', '[corrections.models]\nmain-0001 = [1]\n',
+                        '[corrections.models]\nmain-0001 = [" a"]\n', '[corrections]\nsubmitters = 3\n'):
                 with self.assertRaises(build.BuildError, msg=fix) as caught:
                     build.load_content(self.content(tmp, fix))
                 self.assertIn("corrections", str(caught.exception))

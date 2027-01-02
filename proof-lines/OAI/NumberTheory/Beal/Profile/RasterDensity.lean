@@ -302,8 +302,9 @@ lemma _root_.Angle.side_false : g.side Bool.false = g.left :=
 @[simp]
 lemma _root_.Angle.side_true : g.side Bool.true = g.right :=
   rfl
-lemma _root_.Angle.side_le b : g.side b ≤ g.all := by cases b <;> simp [g.left_le, g.right_le]
-lemma _root_.Angle.mass_side b : (g.side b).mass = g.ω := by cases b <;> simp
+lemma _root_.Angle.side_le b : g.side b ≤ g.all := Bool.rec g.left_le g.right_le b
+lemma _root_.Angle.mass_side b : (g.side b).mass = g.ω :=
+  Bool.rec g.mass_left g.mass_right b
 end
 section
   -- Revised for ShortFLT9, adapted from OpenAI.

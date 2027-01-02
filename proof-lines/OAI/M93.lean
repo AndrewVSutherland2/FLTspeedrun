@@ -1191,8 +1191,7 @@ theorem _root_.LE.le.ray_bound {F : FnR ι → u.Asymptotic}
     (bd : ∃ c, ∀ᶠ t in Filter.atTop, F t ≤ c) {t} : 0 ≤ t → F t ≤ F 0 := by
   have auxLemma s (p : ι → FnP ℝ) (h : ∀ t : FnR ι, s ≤ t → ∀ᶠ i in u, p i <| _) : _
   choose t hst ht using
-    (by
-      intro i
+    (fun i => by
       by_cases ∀ t, s i ≤ t → p i t
       tauto
       grind : ∀ i, ∃ t, s i ≤ t ∧ (p i t → ∀ t, s i ≤ t → p i t))

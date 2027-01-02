@@ -1083,8 +1083,7 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.tends_seed_loss {Z : Type} {z} p h
     {b s : FnR Z} (hb : z.Tendsto b Filter.atTop) {c} :
     0 < c →
       (∀ᶠ i in z, c ≤ b i * s i) →
-        z.Tendsto (fun i => Nat.Primes.seedLoss p h (b i) <| s i) (𝓝 0) := by
-  intro hc hs
+        z.Tendsto (fun i => Nat.Primes.seedLoss p h (b i) <| s i) (𝓝 0) := fun hc hs => by
   let m i := p.seedQ (Real.cutoff (b i))
   have hcut := Real.Seed.tends_cutoff.comp hb
   have :=
@@ -1601,7 +1600,7 @@ theorem _root_.MeasureTheory.Integrable.weak_of_Ioc :
               rw [hδ.div_lt_iff₀] at hn
               induction n generalizing a b
               · have hm x (hx : x ∈ Set.Ioc a b) : Dist.dist (g x) (g a) ≤ ε / 3 :=
-                  (hcont <| by rw [Real.dist_eq]; grind).le
+                  (hcont <| by grind [Real.dist_eq]).le
                 filter_upwards [hν,
                   Metric.tendsto_nhds.mp ((h₃ a b hab).mul_const (g a)) _
                     (this.mul_pos (sub_pos.mpr hab))] with
@@ -1840,7 +1839,7 @@ theorem _root_.bose : Bose
           rw [hx.ne'.log_mul hs.ne'] at up lo
           simp [Cone.Sector.boseImplShape]
           apply abs_le.mpr
-          constructor <;> linarith
+          grind
         apply
           tendsto_const_nhds.deriv_limit _
             (by

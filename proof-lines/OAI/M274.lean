@@ -167,8 +167,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ K] [Profiles] [JetAPI K]
         let ⟨Y, _, ⟨_, G, ⟨e, ⟨proj, k, hs⟩⟩⟩⟩ :=
           L.exists_cast b hc hH (by positivity) hd0 (fun _ _ hx => funext fun xc => hf xc hx) hr
               hr' <|
-            by
-            intro x a i
+            fun x a i => by
             unfold rad
             rw [add_comm, Real.exp_add]
             exact

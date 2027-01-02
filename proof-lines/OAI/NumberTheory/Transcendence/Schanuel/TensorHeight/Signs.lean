@@ -915,8 +915,7 @@ def _root_.FinPlace.bridgeCorr w z (v : FinPlace K) :=
   PadicAlgCl.shapeCorr (v.embedding w) <| v.embedding z
 end
   -- Revised for ShortFLT9, adapted from OpenAI.
-theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
-  intro p w z t g hw he h₁ h₂ h
+theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := fun p w z t g hw he h₁ h₂ h => by
   have := hq
   subst t
   let y := Fin.shapeRow w z

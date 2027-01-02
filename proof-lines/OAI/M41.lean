@@ -1247,7 +1247,7 @@ theorem _root_.CrossingImpliesPatch.assemblyStep : CrossingRule → Diagonal.Pat
   refine
     ⟨.mk Ω W g <| fun S this u => by
       rw [Finset.prod_mul_distrib.symm, Finset.prod_mul_distrib.symm]
-      exact rfl.prod_congr fun v _ => by have := local_state v S; grind,
+      exact rfl.prod_congr fun v _ => by grind [local_state v S],
       .mk (Trans.trans (Fintype.card_eq_nat_card ▸ LocalRule.card_states hr)
           (Nat.pow_le_pow_right Nat.zero_lt_two
             (by simpa [mul_comm K] using hK.mul_le_mul_left.infer1)))

@@ -1052,7 +1052,7 @@ lemma _root_.Function.cubeReduction
                 tendsto_iff_dist_tendsto_zero.mpr (this.squeeze_zero' (by simp) ?_))
         filter_upwards [ta.eventually <| Filter.eventually_finset_mem_atTop a,
           ta.eventually <| Filter.eventually_finset_mem_atTop b] with i ha hb'
-        rw [Real.dist_eq]; exact hd i a ha b hb' :
+        exact (Real.dist_eq _ _).symm ▸ hd i a ha b hb' :
         Filter.Tendsto TensorPrice.Price.d (F.map p : Filter <| TensorPrice.Price K₁ Plane) <|
           𝓝 dist)
   have l x := ((TensorPrice.Obj.continuous_eval x).tendsto q).comp lq

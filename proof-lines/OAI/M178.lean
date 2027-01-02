@@ -73,7 +73,7 @@ theorem _root_.AbsoluteValue.av_det_le (hv : IsNonarchimedean v) (A : Matrix ..)
   rw [det_apply']
   apply hv.av_sum_le (Finset.prod_nonneg fun i _ => Trans.trans v.nonneg.infer1 (h i i))
   intro
-  simpa using Finset.prod_le_prod₀ (by simp) (by solve_by_elim)
+  simpa using Finset.prod_le_prod₀ (fun _ _ => v.nonneg _) (by solve_by_elim)
 variable {A B : GL n K} {a b v}
 theorem _root_.AbsoluteValue.Size.det_le :
     v.Size A a → IsNonarchimedean v → Real.exp (v.lcd A) ≤ a ^ Fintype.card n := by

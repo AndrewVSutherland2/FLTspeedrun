@@ -349,7 +349,7 @@ lemma _root_.Nat.Primes.Fontaine.scale_bound {x z} :
     z ≠ 0 → TrivSqZeroExt.fst x = 0 → F.jet z⁻¹ * x ∈ F.dual.range → ‖x.snd‖ ≤ ‖z‖ := by
   rintro hz h0 ⟨a, ha⟩
   obtain ⟨w, rfl⟩ : F.param ∣ a := F.ker.infer1 (by simpa [h0] using congrArg TrivSqZeroExt.fst ha)
-  have : ‖(F.jet z⁻¹ * x).snd‖ ≤ 1 := by rw [← ha]; simp [F.norm_le]
+  have : ‖(F.jet z⁻¹ * x).snd‖ ≤ 1 := by simp [← ha, F.norm_le]
   simpa [h0, ← div_eq_inv_mul, div_le_one <| norm_pos_iff.mpr hz] using this
 lemma _root_.Nat.Primes.Fontaine.D_add y :
     ‖F.D (x₁ + y) - F.D x₁ - F.D y‖ ≤ Max.max ‖x₁‖ ‖y‖ := by
@@ -1518,7 +1518,7 @@ theorem _root_.Jets.jets [Profiles] [IsGalois ℚ K] : JetAPI K := by
     rw [Ultrafilter.Series.Frame.jet, ← Ultrafilter.Coeff.star_mul]
     exact T.C.star_anti (T.stable_block I 0 2 g) dvd_mul_right.infer2
     have hj : 1 ≤ b.n
-    have := b.big; omega
+    grind [b.big]
     let := (T.block I 0 1 R.extra).pull β ⊔ G
     refine
       Trans.trans (Ultrafilter.Series.BProbe.defect_triangle _ this _)

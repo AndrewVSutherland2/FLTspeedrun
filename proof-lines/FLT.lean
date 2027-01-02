@@ -16,9 +16,7 @@ theorem fermatLastTheorem : FermatLastTheorem :=
   flt_of_global <|
     Cyclic.localBridge.global_of_spectral
       (Spectral.inequality
-        (by
-          constructor
-          intro crossing
+        ⟨fun crossing => by
           have h :=
             @PatchImpliesCompression.assemblyStep
               ⟨fun M _ _ => ⟨PanelChecker.cert (Nat.nameScheme M) Nat.sumScheme.infer2⟩⟩
@@ -40,4 +38,4 @@ theorem fermatLastTheorem : FermatLastTheorem :=
           simp [hx] at hi
           have hi : |1 - 2 * (i : ℝ)| < 1 := by linarith
           norm_cast at hi
-          grind))
+          grind⟩)

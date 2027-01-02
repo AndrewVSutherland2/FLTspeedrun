@@ -325,8 +325,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ K] [Pr
   | zero | tap => simp
   | win w =>
     filter_upwards [Filter.eventually_ge_atTop.infer1] with V hV
-    simp
-    exact fun v hv =>
+    simpa using fun v hv =>
       of_not_not fun hn =>
         hv
           (hV

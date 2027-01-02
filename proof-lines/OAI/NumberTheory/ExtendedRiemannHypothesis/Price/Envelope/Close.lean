@@ -128,8 +128,7 @@ lemma _root_.Function.Pays.insert_le [FiniteNE S] (h : Function.Pays S q) {z} :
     s.Nonempty →
       (∀ v ∈ s, ‖v‖ ≤ ‖z‖) →
         q (Insert.insert z s) - Finset.flatWidth (Insert.insert z s) * bits S ≤
-          q s - s.flatWidth * bits S := by
-  intro hs hm
+          q s - s.flatWidth * bits S := fun hs hm => by
   let cost s := q s - s.flatWidth * bits S
   have dec : ∀ ⦃s t a b c⦄, Finset.Step s t a b c → cost t ≤ cost s
   intro _ _ a b c step
@@ -238,8 +237,7 @@ lemma _root_.Function.Pays.insert_le [FiniteNE S] (h : Function.Pays S q) {z} :
         Function.tensorTmul (wire this K) <|
           Function.tensorTmul (wire this K) <| wire this K)
         (U := Function.tensorShared sites X K)
-        (by
-          intro s x y h
+        (fun s x y h => by
 
           exact ⟨⟨fun e => congrArg A (h a e), fun e => congrArg A (h b e)⟩,
             ⟨fun e => congrArg B (h b e), fun e => congrArg B (h c e)⟩,
@@ -248,8 +246,7 @@ lemma _root_.Function.Pays.insert_le [FiniteNE S] (h : Function.Pays S q) {z} :
             (Layout.wire a.val b.val this |>.prod <|
               Layout.wire b.val c.val this |>.prod <| Layout.wire c.val a.val this)
             fun x => ((A <| x a, A <| x b), (B <| x b, B <| x c), C <| x c, C <| x a)) <|
-      by
-      intro x
+      fun x => by
       simp only [Function.tensorShared, Tensor.tmul_apply, wire, ite_mul, one_mul,
         MulZeroClass.zero_mul, ← ite_and]
       congr

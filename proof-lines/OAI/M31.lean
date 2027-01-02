@@ -741,7 +741,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.fast_pa
           (Codec.fast_bool.prod
                 (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.fast_word_fin ..)).prod
             (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_amt ..)))
-  this.mono <| by simp; exact diag_bound s rfl
+  this.mono <| by simpa using diag_bound s rfl
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fast_packet w :
     s.hostPacketCodec.Fast w (s.B (10 ^ 710)) :=
   OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.fast_payload .. |>.prod

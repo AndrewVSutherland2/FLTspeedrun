@@ -9,8 +9,7 @@ def _root_.Filter.germIdeal : Ideal (∀ i, X i)
     where
   carrier := {x | ∀ᶠ i in u, x i = 0}
   zero_mem' := Filter.Eventually.of_forall fun _ => rfl
-  add_mem' := @fun x y hx hy => by
-    exact hx.and hy |>.mono <| by simp_all
+  add_mem' := @fun x y hx hy => hx.and hy |>.mono <| by simp_all
   smul_mem' := fun c x hx => hx.mono (by simp_all)
 def _root_.Filter.GermRing :=
   _ ⧸ Filter.germIdeal u X

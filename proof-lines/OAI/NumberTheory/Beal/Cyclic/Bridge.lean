@@ -181,8 +181,7 @@ theorem Real.Admissible.bridge_estimate {y : Fin 2 → K} {F g L} (h : Real.Admi
 theorem Real.Admissible.bridge_bound (hsi : Spectral.SpectralInequality)
     {y : Fin 2 → K} {F g} (h : Real.Admissible y F g) {H L G} :
     Function.Framed y L → 8 ≤ H → Function.bridgeHt y ≤ H →
-      Real.Total g G → G ≤ H + Max.max 0 (Real.log L + Real.cyclicBudget) := by
-  intro hy hH hh hg
+      Real.Total g G → G ≤ H + Max.max 0 (Real.log L + Real.cyclicBudget) := fun hy hH hh hg => by
   have ew : Real.cyclicFreq.width = 1 := by norm_num [Real.cyclicFreq, Band.width, q]
   have hq' := sub_pos.mpr hq
   have := Weighted.total_wsum' (h.finite.mono fun v hv => hv.1)

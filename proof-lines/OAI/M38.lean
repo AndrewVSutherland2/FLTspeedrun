@@ -465,8 +465,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
             Int.ofNat_le]
           use fun ⟨a, .intro vol h, d, _⟩ => .intro (.mk d vol a) h, fun ⟨hp, h⟩ =>
             ⟨hp.admits, .intro hp.volume h, hp.distinct,
-              by
-              rintro ⟨w, c⟩
+              fun ⟨w, c⟩ => by
               rw [tw]
               by_cases h : ∃ j : p, A.worker j.val = w
               obtain ⟨j, rfl⟩ := h
@@ -767,8 +766,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.Stag
       simpa using E.C.limit.infer1
       exact diag_bound s rfl
       exact diag_bound s rfl⟩
-theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := by
-  intro h
+theorem _root_.Recut.assemblyStep : Diagonal.HasCompression → PhaseB := fun h => by
   let ⟨T, hT⟩ := h (10 ^ 1400) Recut.recutIndex 10000 <| by decide
   use T
   rintro s hs A small ⟨f⟩

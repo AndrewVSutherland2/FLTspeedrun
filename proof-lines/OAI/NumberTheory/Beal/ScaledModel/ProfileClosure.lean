@@ -85,8 +85,7 @@ theorem _root_.Finset.linearCombination s (a : ι → K) {x : ι → _} :
           Real.Radial 0 g →
             (∀ i ∈ s,
                 a i ≠ 0 → ∀ r, 0 < r → 0 < g r → g r ≤ f i r + κ * -Real.log (v.abv (a i)) / r) →
-              L.RealizesProfile W c g y := by
-  intro hx hy hf hg h
+              L.RealizesProfile W c g y := fun hx hy hf hg h => by
   let ⟨⟨b, hb⟩, hb'⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 K)) s a
   choose! n hn using hb'
   change ∀ i ∈ s, n i = b * a i at hn

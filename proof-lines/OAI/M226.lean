@@ -712,8 +712,7 @@ theorem _root_.Function.Compatible.extend {u L U c} [Tensor.Tropical.SupDistrib 
             R₁.Consistent L U →
               ∃ v,
                 R₁.IsPrice v ∧
-                  (∀ x p, L x p → v x = p) ∧ ∀ x p, U x p → v x ≤ p := by
-  intro hR hu hc hC h
+                  (∀ x p, L x p → v x = p) ∧ ∀ x p, U x p → v x ≤ p := fun hR hu hc hC h => by
   have pl {x p} (h : L x p) (n : ℕ) : L (x ^ n) (n * p)
   induction n <;> grind [Function.Constraints, pow_succ, pow_zero]
   have pu {x p} (h : U x p) (n : ℕ) : U (x ^ n) (n * p)
@@ -728,8 +727,7 @@ theorem _root_.Function.Compatible.extend {u L U c} [Tensor.Tropical.SupDistrib 
   let bad x y := ∃ p q, L x p ∧ U y q ∧ q < p
   let ⟨S, hs, hRS, hall⟩ :=
     hR.exists_total bad
-        (by
-          rintro x y ⟨p, q, hx, hy, hqp⟩ hxy
+        (fun x y ⟨p, q, hx, hy, hqp⟩ hxy => by
           let ⟨k, hk⟩ := hR.powers_of_catalytic hu hxy
           refine
             hqp.not_le_of_gt
@@ -1579,8 +1577,7 @@ lemma _root_.Set.AsymptoticOrder.of_prices U V :
               (fun x =>
                 let .intro n hn := x.coin_unit
                 ⟨n, hRS _ _ hn⟩) <|
-            by
-            intro he
+            fun he => by
             let ⟨m, hm⟩ := x.coin_unit
             have := hs.pow m he
             simp at this

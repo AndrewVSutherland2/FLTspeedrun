@@ -449,8 +449,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   refine Real.le_sqrt_of_sq_le (this.trans ?_)
   have :=
     nn.expect_le fun x =>
-      (by
-        intro hx
+      (fun hx => by
         have ha := pow_le_pow_left₀ (by positivity) (D.axis _ hx i) 2
         rw [dist_comm] at ha
         have hr := reach i (Schanuel.Cube.mem_box.mpr (Schanuel.Cube.mem_grid.mp hx · |>.le)) |>.1
@@ -1113,8 +1112,7 @@ theorem _root_.WireGeometry.Family.good.comparisons [Nonempty I₁] {x y}
           haxes 0 ⟨le_rfl, zero_le_one⟩ 1 ⟨zero_le_one, le_rfl⟩ :),
     hb1.symm, h1 1 (by simp)]
   apply
-    auxLemma N <| by
-      intro I₁ _ _ p
+    auxLemma N <| @fun I₁ _ _ p => by
       let ⟨z, hz⟩ := hpos
       obtain ⟨r, hpos, hr⟩ :=
         eventually_mem_nhdsWithin.and

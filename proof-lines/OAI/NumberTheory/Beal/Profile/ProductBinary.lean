@@ -120,8 +120,7 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel B p} {I S 
   use
     I.probeMk
       ⟨fun i => G _ |>.Y i, fun i => G _ |>.B i, fun i => G.infer1 |>.addB i, fun i =>
-        G _ |>.b i, by
-        intro ε this
+        G _ |>.b i, fun ε this => by
         let ⟨j, hj⟩ := (hδt.2.eventually this.ge_mem_nhds).exists
         filter_upwards [hk j] with i this
         exact .mk this.1.sep this.1.taps <| this.1.shear.mono hj⟩,

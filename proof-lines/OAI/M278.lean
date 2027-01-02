@@ -680,8 +680,7 @@ lemma _root_.Spectral.Input.eventually_mix ε :
             ∃ V : (s.actMix U t v).Vol (-2 * Real.log D),
               V.pred ≤
                 (U - t) * Module.finrank ℚ K₁ * s.j + Module.finrank ℚ K₁ * (s.flag v).w * s.S v +
-                  ε := by
-  intro ht hu he
+                  ε := fun ht hu he => by
   filter_upwards [((by
               simpa [Real.gSToll] using
                 (((Real.tendsto_exp_atBot.comp <|
@@ -883,8 +882,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
     (dsimp [N, R, Spectral.Input.State.taperGain]; field_simp; ring_nf; simp))
     (hpf +
             (O.W_transfer v hk).le (.cost R) (.add (.cost _) (.const _))
-              (by
-                intro L
+              (fun L => by
                 have hm := hr.top_pos.le
                 have hq := hr.q_pos
                 change
@@ -1024,8 +1022,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                                             (dh this)))
                                         le_rfl
                                         (sup_le ((free this).trans hR)
-                                          (by
-                                            intro W z hz
+                                          (fun W z hz => by
                                             rw [Filter.Eventually.worldSees_read <| by
                                                 exact .of_forall fun _ => (ft this).post _]
                                             use hz.assigns
@@ -1080,8 +1077,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                                             (Spectral.Input.State.tintWin .. |>.read_ub_top L
                                               le_max_right.infer2 ?_)
                                             le_rfl <|
-                                          by
-                                          intro W z hz
+                                          fun W z hz => by
                                           rw [Cone.Env.Win.sees_read, Band.lid_zero]
                                           use hz.assigns
                                           simp only [S.newMarks_eq_sum, Cone.Env.Test.read_sum,
@@ -1486,8 +1482,7 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
       Trans.trans (sub_le_self _ g₁.r_pos.infer1.le)
         (Finset.univ_nonempty.expect_le fun i _ => hx.level.runDepth (hx.h i) |>.2),
     fun i => hx.level.runDepth (hx.h i) |>.2, rfl, fun _ => rfl, hx.sound.rebate,
-    by
-    intro j
+    fun j => by
     let ⟨tag, hh, _⟩ := hx.tags
     let ⟨ht, h⟩ := hh j
     have := ht.le.trans hx.level
@@ -1496,8 +1491,7 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     apply le_add_of_nonneg_of_le
     · exact mul_nonneg (sub_nonneg.mpr this.rn) g₁.r_pos.infer1.le
     · exact neg_le.mpr <| (neg_le_abs.infer1.trans r.bounds.band_lo).rf' rfl,
-    by
-    intro j
+    fun j => by
     let ⟨tag, hh, _⟩ := hx.tags
     let := hh j
     simpa [Spectral.Input.Run.data, this] using r.band_hi,

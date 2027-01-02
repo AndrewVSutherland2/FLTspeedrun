@@ -91,9 +91,8 @@ theorem no_small_fermat {x y z p : ℕ} : 0 < x → 0 < y → p.Prime → 5 ≤ 
         (mul_pow 2 z p ▸ Nat.mul_le_mul_left _ small.le)
     have ho := hp.odd_of_ne_two (by omega)
     have e : x^p + y^p = (z:ℤ)^p := mod_cast eq
-    have cz : (z^p).Coprime (x^p) ∧ (z^p).Coprime (y^p) := by
-      rw [eq.symm, Nat.coprime_self_add_left, Nat.coprime_add_self_left]
-      exact .intro cop.symm cop
+    have cz : (z^p).Coprime (x^p) ∧ (z^p).Coprime (y^p) :=
+      by simpa [eq.symm] using And.intro cop.symm cop
     simp only [Nat.coprime_pow_left_iff hp.pos, Nat.coprime_pow_right_iff hp.pos] at cop cz
     obtain ⟨a, ha⟩ := small_gap hp ho (hx.trans xz) (add_pos hx hy)
       (by grind) (by rw [ho.neg_pow, sub_neg_eq_add, e]) cop.isCoprime.neg_right (lt _ (by omega))

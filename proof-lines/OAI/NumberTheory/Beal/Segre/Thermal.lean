@@ -296,7 +296,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {M : Segre.Mesh} [B
   exact
     Ultrafilter.Series.Read.interp_finset_sup fun k _ =>
       FinPlace.ScaledModel.interp_view hw this M.radial_F (by norm_num)
-          (fun _ _ => by unfold Segre.Mesh.residual; grind) <|
+          (fun _ _ => by grind [Segre.Mesh.residual]) <|
         Segre.typed_output k
   refine Ultrafilter.Series.Read.le_iff.mpr fun W _ hx => ?_
   have hb := Segre.sees_inputs.mp hx
@@ -432,8 +432,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {M : Segre.Mesh} [B
   apply
     Degree.SegreTheory.bound Z.u Z.lab Z.b Z.rate _ 0 _ M.s _ M.e _ M.spos M.ele
       M.enonneg (fun xc => g.omega_pos.le.mul_nonneg (M.exposure_nonneg xc)) _
-      (Filter.Eventually.of_forall fun z j => by
-        intro k
+      (Filter.Eventually.of_forall fun z j => fun k => by
         let L := Z.lab z.1 |>.lab
         let x i (y : Bool × n.Fin → Z.R z) := Z.lab z.1 |>.lift z.2 <| y i
         let s := M.s j / Z.b z.1

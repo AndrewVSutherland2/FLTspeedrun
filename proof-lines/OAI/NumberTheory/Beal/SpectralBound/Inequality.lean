@@ -550,8 +550,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] P
       rw [Spectral.Input.State.band, Band.mem_scale]
       grind
       simpa [Spectral.Input.State.rebate] using! hLocal.bound hl.le hr,
-      by
-      intro v hv
+      fun v hv => by
       apply
         P.W_transfer v S.κ_pos |>.le
             (.add (.sub (.add (.div_const (.cost _) _) (.div_const (.cost _) _)) (.const _))

@@ -139,7 +139,7 @@ theorem _root_.TensorHeight.fence_of_no_discount
   let word (f : FnB m.Fin) := tpi (w t <| f ·)
   refine
     .intro this <| .intro inferInstance
-      <| .intro (by rw [TensorHeight.two_charge]; simp [this])
+      <| .intro (by simp [TensorHeight.two_charge, this])
         <| .intro (∑ f : { f // f.wordType = · }, word f.val) ⟨wt, fun x => ?_, fun r => ?_⟩
   simp only [Tensor.tpi_apply, eq, Finset.sum_apply]
   exact Trans.trans Fintype.prod_sum.infer1 Fintype.sum_fiberwise.infer2.symm
@@ -192,7 +192,7 @@ theorem _root_.TensorHeight.fence_of_no_discount
   let p := P.price k
   let ⟨z, hz⟩ :=
     p.summation (lay.pow m) (fun i => word (i : localVal).val) f
-      ((lay.supp_pow m).trans (by rw [Layout.supp_map]; exact Set.image_subset_range.infer2))
+      ((lay.supp_pow m).trans (Layout.supp_map .. ▸ Set.image_subset_range.infer2))
   have := hb.mul_le_mul_of_nonneg_left (p.width_nonneg f)
   by_cases h : (Layout.rawOf (lay.pow m) (word z.val)).obj = 0
   rw [h, p.zero] at hz

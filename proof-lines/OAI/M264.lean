@@ -758,8 +758,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g
     let u (x : m.Fin → s.X) i := s.vec (x (e i).1) (e i).2
     refine
       .mk _
-        ⟨u, by
-          intro x y h
+        ⟨u, fun x y h => by
           funext j
           apply s.vec.injective
           funext k

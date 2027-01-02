@@ -158,7 +158,9 @@ lemma _root_.FinPlace.boxTriangle (hd : B.UnitDet v) {E} (he : E = v.step.log �
   by_cases hs : E = 0 ∧ B = NeutralSubstitution.Box.std
   obtain ⟨rfl, rfl⟩ := hs
   refine
-    .intro 0 <| .intro 0 ⟨0, by simp, ⟨by simp, ⟨1, by simp⟩, ⟨1, by simp⟩, fun x hx hy => ⟨x, ?_,
+    .intro 0 <| .intro 0 ⟨0, fun _ _ => ⟨rfl, rfl, rfl⟩,
+      ⟨by simp, ⟨1, Real.exp_zero.symm ▸ map_one _⟩, ⟨1, Real.exp_zero.symm ▸ map_one _⟩,
+        fun x hx hy => ⟨x, ?_,
         ?_⟩⟩⟩
   simp_all [NeutralSubstitution.Box.std]
   simpa [NeutralSubstitution.Box.std] using Pi.basisFun.infer2 |>.sum_repr x |>.symm
@@ -434,7 +436,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary (hpnt : PrimeEstimate
   by_contra! h
   exact s.x_ne_zero <| funext fun xc => Subtype.ext (h xc)
   filter_upwards [(Filter.eventually_all.mpr fun τ =>
-        Place.eventually_iff_fin.mp <| Not.eventually_one <| by rw [s.slot_eq]; simp_all :
+        Place.eventually_iff_fin.mp <| Not.eventually_one <| by simp_all [s.slot_eq] :
       ∀ᶠ v : FinPlace K₁ in Filter.cofinite, ∀ τ, v.abv (s.L (s.slot τ) i) = 1)] with
     v hv
   let : NeutralSubstitution.Box K₁ :=
@@ -775,7 +777,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary (hpnt : PrimeEstimate
         (by
           rw [abs_sub_le_iff]
           have := congrArg (Nat.cast : FnR ℕ) (congrArg Fin.val (e.congrFun i))
-          constructor <;> linarith [h u, h t] : |g u i - g t i| ≤ 1)
+          grind [h u, h t] : |g u i - g t i| ≤ 1)
       unfold g Int.fract
       ring :
       ∃ x y,
@@ -1298,7 +1300,8 @@ theorem _root_.Angle.tops (h : 0 < H) (i : q.Fin) :
   have := a.small
   have := a.pos
   unfold Angle.top₁ Angle.top₂
-  constructor <;> [nlinarith; constructor <;> nlinarith]
+  refine ⟨?_, ?_, ?_⟩
+  all_goals nlinarith
 def _root_.Real.quad (H : ℝ) M z :=
   z * (H - z) / 2 + Max.max (M - z) 0 ^ 2
 theorem _root_.Spectral.Input.Taper.collect' {s : Finset J₁}
@@ -1892,9 +1895,8 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
   rintro ⟨z, hz⟩ hcold
   suffices s₁.targetL ≤ s₁.targetR
     by
-    rw [Spectral.Input.targetL, Spectral.Input.targetR, add_le_add_iff_right,
+    rwa [Spectral.Input.targetL, Spectral.Input.targetR, add_le_add_iff_right,
       mul_le_mul_iff_right₀ <| Nat.cast_pos.mpr Module.finrank_pos] at this
-    assumption
   apply
     ge_of_tendsto <| by
       simpa using
@@ -1965,8 +1967,7 @@ theorem _root_.PrimeEstimate.Result.spectralBoundBound [IsGalois ℚ K₂] (hp :
   have hw' := Real.cyclicFreq.width_pos
   have hold := hold S hr this
   have hmarg : S.margin g ∈ Set.Icc 0 (g.r (-150000))
-  unfold Spectral.Input.State.margin
-  rw [hr.top, hr.eta, div_eq_mul_inv]
+  rw [Spectral.Input.State.margin, hr.top, hr.eta, div_eq_mul_inv]
   have := S.h_nonneg
   have hη := g.r_pos (-1000000000)
   have ht := g.r_pos 200000

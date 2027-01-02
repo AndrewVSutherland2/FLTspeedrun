@@ -353,10 +353,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending (Gauss.arena : Gauss.Aren
     congr 1
     exact funext fun _ => by simp [x, ar, hi, MvPolynomial.eval_rename]
   let Dd : D :=
-    .mk d
-      (by
-        let ⟨x, hx⟩ := Function.ne_iff.mp hd
-        exact hD x (MvPolynomial.mem_support_iff.mpr hx))
+    .mk d ((Function.ne_iff.mp hd).elim fun x hx => hD x (MvPolynomial.mem_support_iff.mpr hx))
   let r (k : D) := Real.exp (k.val.gaussWt (-w))
   let row i (k : D) := k.val.gaussMon (x i)
   let arb i := MvPolynomial.eval (x i) ∘ T
@@ -576,8 +573,7 @@ theorem _root_.RingHom.System.Core.empirical_pf (hs : S.Core) [Finite ν₁] {J}
 variable [CharZero A₁] [Algebra.IsAlgebraic ℚ A₁] in
 theorem _root_.RingHom.System.Core.gaussValid (hs : S.Core) : S.Valid
     where
-  hom := by
-    intro ν X _ _ _ T w g hg
+  hom := @fun ν X _ _ _ T w g hg => by
     unfold RingHom.System.coldPrice
     rw [le_antisymm
           ((by  intro _ _ L T hi
@@ -589,8 +585,7 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : S.Core) : S.Valid
       Gauss.Trial.price_scale, hg.ne'.mul_inv_cancel_left₀]
   nonneg T w _ _ _ s := sub_nonneg.mpr (hs.price_le ..)
   bdd T w v _ _ := Real.bddConst.infer1.sub (hs.bounded_price ..)
-  bound := by
-    intro ν X _ _ _ T v
+  bound := @fun ν X _ _ _ T v => by
     obtain ⟨c, hc⟩ :
       ∃ c, T.Arch i₁ (fun _ _ => 0) (fun _ => c) fun _ : Unit => fun _ => Bool.false
     let p (t : X × T.gears.idx) := T.gears.coeff t.1 t.2
@@ -616,9 +611,8 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : S.Core) : S.Valid
     rw [mul_div_assoc.infer3.symm, v.place.weight_pos.le_div_iff₀']
     unfold RingHom.System.loss
     simpa [RingHom.System.PolynomialFormula, d, RingHom.System.coldPrice] using hs.empirical_pf hc
-  pf := by
-    intro ν X _ _ _ T w V t ht M w₁ w₂ q hq J _ _ sign h
-    exact hs.empirical_pf (d := .mk V _ ht w w₁ w₂ q hq) h
+  pf := @fun ν X _ _ _ T w V t ht M w₁ w₂ q hq J _ _ sign h =>
+    hs.empirical_pf (d := .mk V _ ht w w₁ w₂ q hq) h
 theorem _root_.NoCrossing.existence (hc : NoCrossing) : Gauss.Existence := by
   intro K A _ _ _ _ _ _ i
   let ⟨H, pf⟩ :=
@@ -667,9 +661,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) : Gauss.Existence := by
                             hy)))
                   obtain ⟨x, z, eq, mono, big⟩ :=
                     p.tensorHeightPenalty TensorHeight.ruler
-                      (by
-                        rw [TensorHeight.ruler, TensorPrice.Price.pay_single]
-                        assumption)
+                      (by rwa [TensorHeight.ruler, TensorPrice.Price.pay_single])
                       ((TensorPrice.Price.compact.infer1.of_isClosed_subset
                             (isClosed_eq TensorPrice.Obj.continuous_eval.infer1 continuous_const)
                             fun p hp a b =>
@@ -934,7 +926,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) : Gauss.Existence := by
       let ⟨y, hy⟩ := v.place.isNontrivial.exists_abv_gt_one
       let a := i y
       have ha : 1 < p.av a
-      rw [p.av_map]; exact Real.one_lt_rpow hy ht
+      exact p.av_map .. ▸ Real.one_lt_rpow hy ht
       let m := Homeomorph.mulRight₀ _ ha.log_pos.ne'
       apply (m.surjective.denseRange.comp Rat.denseRange_cast m.continuous).mono
       rintro _ ⟨q, rfl⟩

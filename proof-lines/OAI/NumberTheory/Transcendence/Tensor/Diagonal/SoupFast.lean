@@ -1285,8 +1285,7 @@ theorem _root_.Nat.CutDeck.Catalog.sound {V} [Finite V] (hne : Nonempty V) (G : 
     (g : V → C.R) :
     G.Match (Function.onPorts C.sock g) →
       (Function.multisetTab g |>.map C.terminal).count (Option.some <| .mk 0 L.pos) ≤ 1 →
-        Function.Injective (Function.onPorts C.sock g) ∧ G.Panel (C.terminal ∘ g) := by
-  intro hm hr
+        Function.Injective (Function.onPorts C.sock g) ∧ G.Panel (C.terminal ∘ g) := fun hm hr => by
   have := bal_tab.mpr (by solve_by_elim)
   let ⟨p, hp⟩ : ∃ p, C.after p = Function.multisetTab g :=
     .intro _ <| Grammar.Zipper.flat_pack _ _ this
@@ -2220,7 +2219,7 @@ theorem _root_.LT.lt.stepBounds (hw : 0 < w) (ht₁ : 4 * p.a * p.K * ∑ i, b�
       p.B * (Finset.univ.filter fun s => 2 * (p.B : ℤ) * p.L * w.patchBits ≤ e s).card ≤ b := by
     let bit := 2 * (p.B : ℤ) * p.L * w.patchBits
     have hsum : (∑ s, if bit ≤ e s then bit else 0) ≤ ∑ s, (e s + p.L * w.patchBits) :=
-      Finset.sum_le_sum fun s _ => by have := (h s.1).alt _ (z s) |>.lower; grind
+      Finset.sum_le_sum fun s _ => by grind [(h s.1).alt _ (z s) |>.lower]
     simp only [← Finset.sum_filter, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
       Finset.card_univ] at hsum
     have := mul_le_mul_of_nonneg_left
@@ -2887,8 +2886,7 @@ open Classical
 def _root_.Function.contents [Fintype X₁] (v : X₁ → Option I₂) : Multiset I₂ :=
   ∑ i, (v i).elim 0 ({·})
 theorem _root_.Multiset.exists_contents m n :
-    m.card ≤ n → ∃ v : n.Fin → Option I₂, v.contents = m := by
-  intro h
+    m.card ≤ n → ∃ v : n.Fin → Option I₂, v.contents = m := fun h => by
   induction m using Multiset.induction_on generalizing n
   exact ⟨fun _ => Option.none, by simp [Function.contents]⟩
   rename_i a m ih
@@ -3486,8 +3484,7 @@ theorem _root_.Separator.Fast.test {e} :
         t ≤ OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost S.scale 0 →
           S.gradedQuery
             (OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.fastCost S.scale 34)
-            fun u => Separator.Test Q <| e u := by
-  intro h room time
+            fun u => Separator.Test Q <| e u := fun h room time => by
   have zero : S.Amount 1 fun _ => 0 := ⟨by solve_by_elim, Int.digitsConst.infer1⟩
   have one : S.Amount 1 fun _ => 1 := ⟨by solve_by_elim, Int.digitsConst.infer1⟩
   have pick {n m x P} [DecidablePred P] :

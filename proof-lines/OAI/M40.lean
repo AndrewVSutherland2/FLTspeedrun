@@ -238,7 +238,7 @@ theorem _root_.LE.le.loomGridPanel (hb : b ≤ m + 1) :
     rw [Map.totalArea_eq, Fintype.sum_prod_type]
     simp_rw [hrow]
     rw [Finset.sum_sub_distrib, Fin.sum_univ_succ, Fin.sum_univ_castSucc.infer1,
-      (Eq.trans (pref _ Nat.zero_le.infer1 fun j _ => hu.zero _ (by simp) (by simp)) (by simp) :
+      (Eq.trans (pref _ Nat.zero_le.infer1 fun j _ => hu.zero _ (by simp) (by simp)) rfl :
         A _ 2 = 0)]
     simp_all
     apply pref.infer1
@@ -1398,7 +1398,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
         (by
           simpa using diag_bound s₁ rfl))
       (Nat.Test.digitsIte anchor shift (c 0) |>.add (tile B.gate.τ) (s₁.B (10 ^ 9)) he |>.mono <|
-        by simp; exact diag_bound s₁ rfl)
+        by simpa using diag_bound s₁ rfl)
       (by grind) (fun d => ?_) fun t d => Trans.trans hc.infer2 this
   apply
     ((tile d).add
@@ -1424,8 +1424,7 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Compression.b
   .mk c.D (c.kit ()) c.costGate
 theorem _root_.Nat.diagonalErr_two : 1 / 4 = Nat.diagonalErr 2 := by norm_num [Nat.diagonalErr]
 theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
-    Diagonal.HasCompression → PhaseA := by
-  intro compress
+    Diagonal.HasCompression → PhaseA := fun compress => by
   let ⟨T, h⟩ := compress PhaseA.p PhaseA.z 100 le_rfl
   use T
   intro s hs F hf

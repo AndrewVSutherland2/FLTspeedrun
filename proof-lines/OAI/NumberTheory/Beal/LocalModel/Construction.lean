@@ -207,8 +207,7 @@ def _root_.FinPlace.ofPrices {I} (u : Ultrafilter I) (P : I → Cone.PriceAt B) 
     (∀ i, 0 < b i) → (∀ i, 0 < t i) → Filter.Tendsto b u Filter.atTop → (Filter.Tendsto
     (fun i => b i * t i) u <| 𝓝 κ) → (0 < κ → ∀ i, b i * t i = κ) → (∀ i x, (P i).av (emb x)
     = v.abv x ^ t i) → FinPlace.ScaledModel v κ :=
-  by
-  intro b_pos t_pos tendsto_b tendsto_bt bt_eq av_emb
+  fun b_pos t_pos tendsto_b tendsto_bt bt_eq av_emb => by
   have hp z : (P z).av v.resPrime.val < 1
   simpa only [← map_natCast emb, av_emb] using Real.rpow_lt_one v.abv.nonneg.infer1
       v.abv_resPrime_lt_one <| t_pos z

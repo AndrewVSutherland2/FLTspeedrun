@@ -384,6 +384,9 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.diag_bound [hp : Ineq 
     [hx : Est s x e] [hy : Est s y f] (h : Exp.check strict e f = true) := hp.of (by
         rcases (Bool.or_eq_true ..).mp h with h | h
         · exact of_compare strictMono_id h hx.direct hy.direct
-        · exact of_compare (fun _ _ => Nat.pow_lt_pow_right (by decide)) h hx.log hy.log)
+        · exact of_compare (fun _ _ => Nat.pow_lt_pow_right Nat.one_lt_two) h hx.log hy.log)
+theorem _root_.LE.le.diag {a b : ℕ} (ha : a ≤ b) (s : Scale) {eb : Exp} [Est s b eb]
+    {p : Prop} (f : [Est s a (.bound eb)] → p) : p :=
+  @f (diag_hint s ha)
 end
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal.BoundCore

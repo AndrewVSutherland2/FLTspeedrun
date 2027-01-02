@@ -735,16 +735,16 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
       add_add_add_comm 1, add_assoc]
     gcongr
     exact Subtype.val_injective.card_le_card_of_injective _
-  haveI := diag_hint s₁ (by
+  exact (by
       apply (Nat.mul_le_mul_left_iff (s₁.B_pos _)).mp
       apply cut.bound _ h.sparse |>.trans
-      haveI := diag_hint s₁ (f.card_tab ▸ this.size); exact diag_bound s₁ rfl :
+      exact (f.card_tab ▸ this.size).diag s₁ <| diag_bound s₁ rfl :
       G.cross _ ≤
         s₁.N *
           s₁.B
             (OAI.NumberTheory.Transcendence.Tensor.Diagonal.peak -
-              3 * OAI.NumberTheory.Transcendence.Tensor.Diagonal.gap / 2))
-  haveI := diag_hint s₁ hd; exact diag_bound s₁ rfl
+              3 * OAI.NumberTheory.Transcendence.Tensor.Diagonal.gap / 2)).diag s₁ <|
+    hd.diag s₁ <| diag_bound s₁ rfl
   exact fun k => by
     simpa [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.group,
     Multiset.filter_tab] using cut.small k
@@ -1321,7 +1321,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
   apply Int.ofNat_le.mp
   simpa using h.charge.infer2
   have nar : (Codec.tiny B.kit.R).len ≤ Max.max 4 s₁.mesoWidth :=
-    le_trans (by haveI := diag_hint s₁ tn; exact diag_bound s₁ rfl) le_max_right.infer2
+    le_trans (tn.diag s₁ <| diag_bound s₁ rfl) le_max_right.infer2
   let := B.recordCodec.src
   have r : B.recordCodec.Easy s₁.mesoWidth this 0 id := Codec.easyId.infer1
   have mark := (r.snd.gate nar B.marked).mono (by rw [Nat.mul_zero])
@@ -1356,10 +1356,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
               split
               tauto
               simp : (B.bonus B.offset ..).natAbs ≤ s₁.D + s₁.D)).trans
-        (by exact diag_bound s₁ rfl))
+        (diag_bound s₁ rfl))
   refine
-    .mk h.dim ((s₁.fast_headerCodec.prod nar.fast_short).mono
-      (by haveI := diag_hint s₁ tn; exact diag_bound s₁ rfl))
+    .mk h.dim ((s₁.fast_headerCodec.prod nar.fast_short).mono (tn.diag s₁ <| diag_bound s₁ rfl))
       (by
       have := B.recordCodec.env.easyId (w := s₁.mesoWidth) (k := 0)
       have ll i :
@@ -1372,7 +1371,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
               (by
                 apply le_trans _ le_max_right.infer2
                 simp only [Codec.len_prod, Codec.len_port, Codec.len_tiny] at tn ⊢
-                haveI := diag_hint s₁ tn; exact diag_bound s₁ rfl)
+                exact tn.diag s₁ <| diag_bound s₁ rfl)
               p).mono
           (by simp)
       have outer i :=
@@ -1386,14 +1385,14 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
         (((gate fun a => B.Internal a.1 a.2).and (this.fst.fst.eq hd.fst.fst)).or
             (Nat.Test.ex outer)).mono
       rw [Nat.card_fin]
-      haveI := diag_hint s₁ s₁.header_len; haveI := diag_hint s₁ s₁.pin_len
-      haveI := diag_hint s₁ s₁.pid_len.le; exact diag_bound s₁ rfl
+      exact s₁.header_len.diag s₁ <| s₁.pin_len.diag s₁ <| s₁.pid_len.le.diag s₁ <|
+        diag_bound s₁ rfl
       let check a :=
         (this.self.snd.gate_test nar (B.kit.terminal · = Option.some (s₁.early a))).imp
           ((this.self.snd.gate nar B.kit.bit).eq (this.self.fst ((Finite.equivFin _).symm a)))
       apply ((Nat.Test.all check).and (Nat.Test.all ll)).mono
-      simp only [Nat.card_fin, Nat.mul_zero]
-      haveI := diag_hint s₁ s₁.header_len; exact diag_bound s₁ rfl) (mark.mono <| s₁.B_pos.infer1)
+      simpa only [Nat.card_fin, Nat.mul_zero]
+        using s₁.header_len.diag s₁ <| diag_bound s₁ rfl) (mark.mono <| s₁.B_pos.infer1)
       ((r.fst.fst.prod r.fst.snd.fst).mono Nat.zero_le.infer1)
       ((r.snd.gate_digits nar B.kit.wt).mono
         (by
@@ -1415,7 +1414,7 @@ abbrev _root_.PhaseA.z :=
   OAI.NumberTheory.Transcendence.Tensor.Diagonal.peak + 10 ^ 10
 variable (s₁)
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.arity_bound :
-    s₁.arity ≤ s₁.B PhaseA.z := by haveI := diag_hint s₁ s₁.header_len; exact diag_bound s₁ rfl
+    s₁.arity ≤ s₁.B PhaseA.z := s₁.header_len.diag s₁ <| diag_bound s₁ rfl
 variable {s₁}
 abbrev _root_.Nat.Slab.Comp (slab : s₁.arity.Slab) :=
   OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Compression s₁ PhaseA.z 100 fun _ : Unit =>
@@ -1442,8 +1441,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
       hf.digits fun _ => hf.bound ..
   obtain ⟨c⟩ :=
     h s hs _ (fun _ => Trans.trans (Nat.mul_pos s.L_pos s.n_pos) Nat.le_add_left.infer2) fun _ =>
-      hs₁.mono (by haveI := diag_hint s (s.arity_bound); exact diag_bound s rfl)
-        (by exact diag_bound s rfl)
+      hs₁.mono (s.arity_bound.diag s <| diag_bound s rfl) (diag_bound s rfl)
   have h := (.mk c.dim (c.tiny _).records (c.tiny _).charge c.slope c.limit : c.bus.Small).fast
   have hr :=
     (fun h x m hm => by
@@ -1492,10 +1490,11 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
         Bool.false.bitConst, (h.weight.comp self.self.fst).mono (by simpa), fun r =>
         Trans.trans (h.exp_small _) (this.pow_le_pow_right Nat.zero_lt_two),
         (h.exp.comp self.self.fst).mono (by simpa), ?_, ?_⟩
-    apply Codec.fast_fin.infer1 |>.mono
-    haveI := diag_hint s (show Nat.clog 2 s.mesoNames ≤ s.loomBudget by
+    exact Codec.fast_fin.infer1.mono <|
+      (show Nat.clog 2 s.mesoNames ≤ s.loomBudget by
         simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.mesoNames,
-          OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.loomBudget]); exact diag_bound s rfl
+          OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.loomBudget]).diag s <|
+      diag_bound s rfl
     have d := h.row_fast.prod P.sep.fast |>.prod Codec.fast_port
     have : (Codec.tiny c.bus.loom.D).len ≤ s.B 1
     rw [Codec.len_tiny, Nat.clog_le_iff_le_pow Nat.one_lt_two]
@@ -1504,11 +1503,10 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
       ((Codec.fast_bool.prod ((Codec.fast_word _).prod Codec.fast_bool)).sum
           ((LE.le.fast_short
                 (this.trans
-                  ((show s.B 1 ≤ s.mesoWidth by exact diag_bound s rfl).trans
+                  ((show s.B 1 ≤ s.mesoWidth from diag_bound s rfl).trans
                     le_max_right.infer2))).sum
             (d.prod d))).mono
-    rw [Nat.card_fin]
-    haveI := diag_hint s (this); exact diag_bound s rfl
+    simpa only [Nat.card_fin] using this.diag s <| diag_bound s rfl
     cases nonempty_fintype c.bus.loom.D
     apply
       ((Nat.Bit.ticket_easy ((h.mark.comp self.self.fst).mono (by simp))
@@ -1518,7 +1516,7 @@ theorem _root_.CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
                   (fun r d => h.charge_small ..) <|
                 by
                 rw [Nat.card_eq_fintype_card.symm]
-                haveI := diag_hint s (h.dim); exact diag_bound s rfl).sumElim
+                exact h.dim.diag s <| diag_bound s rfl).sumElim
             (le_rfl.emits_socketCharge
               (fun i =>
                 ((self.self.prod (Codec.idx.const i)).prod (self.nbr i)).mono (by decide))))).mono
@@ -1899,7 +1897,7 @@ theorem _root_.LE.le.emits_extra {D} {f : FnZ C} u :
   rintro a (_ | _ | _) <;>
     apply
       le_trans.infer1 <|
-        Nat.pow_le_pow_right (of_decide_eq_true rfl) <|
+        Nat.pow_le_pow_right Nat.zero_lt_two <|
           Trans.trans Nat.le_add_right.infer2 (Nat.le_mul_of_pos_right.infer1 (by omega))
   assumption
   simp [Int.recutExtra]
@@ -2047,7 +2045,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.sum_
     {x p} : A.Allowed x p → ∑ j : p, j.val.index.recutTerminals ≤ s.recutVolume := fun h => by
       simp [Fin.recutTerminals, Finset.sum_mul.infer3.symm]
       change p.capsuleVolume * s.recutTape ≤ _
-      haveI := diag_hint s h.volume; exact diag_bound s rfl
+      exact h.volume.diag s <| diag_bound s rfl
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Starter.public_fast :
     A.publicCodec.Fast s.recutWidth (s.B (10 ^ 210)) :=
         A.data.coord_fast.sum Codec.fast_bool.option |>.mono <| diag_bound s rfl

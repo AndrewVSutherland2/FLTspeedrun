@@ -109,8 +109,7 @@ theorem _root_.FinPlace.Candidates.encode :
   have hv : vf.Injective
   refine fun x y h => s.vec.injective (funext fun i => sub_eq_zero.mp ?_)
   have : v₁.resRed (s.vec x i - s.vec y i) = 0
-  simp
-  exact sub_eq_zero.mpr (h.congrFun i)
+  simpa using sub_eq_zero.mpr (h.congrFun i)
   have h := aux x y i
   let x := s.vec x i - s.vec y i
   refine by_contra fun hne => lt_irrefl (Ideal.absNorm v₁.asIdeal : ℝ) ?_
@@ -815,20 +814,18 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D₁) {ε} (hε : 0 < ε) : ∀ᶠ g
   let P : Nat.Setup .. := .mk a _ (mul_pos g.n_pos.infer1 hb) v L S
   have hq : P.q ≤ g.n 100000000 := hb'.mul_le_mul_left.infer1.trans
       <| g.n_add.infer2.symm ▸ g.n_strictMono.monotone (by decide)
-  have : g.r 1 ≤ g.r 100000000 := g.r_strictMono.monotone (by decide)
+  have : g.r 1 ≤ g.r 100000000 := g.rle rfl
   refine
     ⟨P, rfl, hb.le_mul_of_pos_right _, hq, (by grind), hd, hl, ?_, P.shaped hB hlo hS, ?_⟩
-  simpa [P.leaf_zero, P.S.width P.pos] using hw.rf (by decide)
+  simpa [P.leaf_zero, P.S.width P.pos] using hw.rf' rfl
   let R := g.r 100000000
-  have hR : 1 ≤ R := (g.rc 1 (by norm_num)).rf (by decide)
+  have hR : 1 ≤ R := (g.rc' 1 rfl).rf' rfl
   have hq : P.q ≤ R := hq.rn
   have hd σ := Trans.trans (hE σ) (he.trans this)
   have hR' : C + B ≤ R := hc.trans this
   have hc : R ^ 9 ≤ exp (g.r 10)
   rw [g.r_pow]
-  exact
-    Trans.trans (g.r_strictMono.monotone (by decide))
-      (g.r_le_exp (g.r_strictMono.monotone (by decide)))
+  exact Trans.trans (g.rle rfl) (g.r_le_exp (g.rle rfl))
   intro n
   have hx x : Real.Small (R * exp (P.leaf n).width) <| P.leaf n |>.sig x
   have hR := zero_le_one.trans hR
@@ -1586,8 +1583,7 @@ theorem _root_.WindowPrice.System.coldStep {P : Nat.Setup ι D₁} {A} [Fintype 
                 exact Ideal.mul_mem_mul this this
                 rw [P.pos.div_lt_iff_lt_mul, mul_assoc]
                 exact k.isLt.trans_le Nat.sub_le.infer2⟩
-          simp [Nat.Setup.inp]
-          exact hx.assigns.zero.map fun _ x => r.digits a i x j :
+          simpa [Nat.Setup.inp] using hx.assigns.zero.map fun _ x => r.digits a i x j :
           r.path L 0 ≤ (r.core + r.reserve).read L)
         (fun W x hx => by
           have := hx.assigns
@@ -1776,7 +1772,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   rw [mul_sub]
   refine sub_le_sub (by grind) ?_
   unfold OAI.NumberTheory.Beal.Rate.ρ
-  exact mul_comm _ g.r.infer1 ▸ (le_rfl.rm g.r_pos.infer1.le hw).rf (by decide)
+  exact mul_comm _ g.r.infer1 ▸ (le_rfl.rm g.r_pos.infer1.le hw).rf' rfl
   have hq : g.r 10000000 ≤ P.q := (g.cast_n 10000000).ge.trans (Nat.cast_le.mpr hs.q_lo)
   have gain {H} (hH : 0 ≤ H) (hh : H ≤ g.r 500000) {n : ℕ} (lo : g.r 9000000 ≤ 2 * n)
     (hi : 2 * n ≤ g.r 200000000) (F : Type) [FiniteNE F] :
@@ -1797,13 +1793,12 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   have : g.r 4500000 ≤ √u
   apply le_sqrt_of_sq_le
   · rw [g.r_pow]
-    exact Trans.trans (g.r_strictMono.monotone (by decide)) lo
+    exact Trans.trans (g.rle rfl) lo
   rw [ha, div_eq_mul_inv]
   exact
-    (hh.rm hH ((((g.rc 22 (by norm_num)).rm (by positivity) le_rfl).ra
-      (((g.rc 4 (by norm_num)).rm (by positivity) le_rfl).rm
-        (mul_nonneg (by norm_num) g.r_pos.infer1.le) hi)).ra
-      ((g.rc 2 (by norm_num)).rm (by positivity) this.ri))).rf (by decide)
+    (hh.rm hH (((le_rfl.rcm 22 rfl).ra
+      ((le_rfl.rcm 4 rfl).rm (mul_nonneg (by norm_num) g.r_pos.infer1.le) hi)).ra
+      (this.ri.rcm 2 rfl))).rf' rfl
   have total {H} :
     0 ≤ H →
       H ≤ g.r 500000 →
@@ -1819,11 +1814,9 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
   simp
   apply le_trans _ (le_mul_of_one_le_left (by positivity) one_le_two)
   apply le_trans _ (le_mul_of_one_le_left (Nat.cast_nonneg P.q) _)
-  · exact Trans.trans (g.r_strictMono.monotone (by decide)) hq
+  · exact Trans.trans (g.rle rfl) hq
   · exact_mod_cast P.L.pos i
-  simp
-  exact ((g.rc 2 (by norm_num)).rm (by positivity)
-    ((hs.m_le i).rn.rm (by positivity) hs.q_hi.rn)).rf (by decide)
+  simpa using (((hs.m_le i).rnm hs.q_hi.rn).rcm 2 rfl).rf' rfl
   have wh n : (P.leaf n).width = (P.leaf 0).width + n * log D₁
   induction n
   simp
@@ -1842,10 +1835,10 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
           refine fun n hn t ht hh => (mul_le_mul_of_nonneg_left (aux t
               (P.leaf n).width ?_) hω).trans ?_
           rw [wh]
-          exact (((g.rc 2 (by norm_num)).rm (by positivity) hs.degree).rm (by positivity)
-            (hs.width_zero.ra (hn.rn.rm (by positivity) hs.log_le))).rf (by decide)
+          exact ((hs.degree.rcm 2 rfl).rm (by positivity)
+            (hs.width_zero.ra (hn.rnm hs.log_le))).rf' rfl
           clear hn
-          have : t ≤ g.r 500000 := hh.rf (by decide)
+          have : t ≤ g.r 500000 := hh.rf' rfl
           induction n
           have aux h (this : 0 ≤ h) :
             P.angle.widthGain P.S.d t h ≤ P.angle.widthSeg P.S.d t h
@@ -1905,8 +1898,8 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
           apply
             le_trans _
               ((gain ht this
-                    (hd ▸ Trans.trans (g.r_strictMono.monotone (by decide)) hq))
-                  (hd ▸ hs.q_hi.rn.rf (by decide))
+                    (hd ▸ Trans.trans (g.rle rfl) hq))
+                  (hd ▸ hs.q_hi.rn.rf' rfl)
                 _)
           have : 0 < Module.finrank ℚ ι := Module.finrank_pos
           simp [hd, P.leaf_zero, P.S.width P.pos, FinPlace.widthStart]
@@ -1935,8 +1928,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D₁ ε :
       exact
         Trans.trans
           (mul_le_mul_of_nonneg_left (aux H _
-            ((((g.rc 2 (by norm_num)).rm (by positivity) hs.degree).rm (by positivity)
-              hs.log_le).rf (by decide))) hω)
+            (((hs.degree.rcm 2 rfl).rm (by positivity) hs.log_le).rf' rfl)) hω)
           (total this.nonneg le_rfl)
 end
 theorem _root_.WindowPrice.System.of_saturated [Profiles]
@@ -1967,6 +1959,6 @@ theorem _root_.WindowPrice.System.of_saturated [Profiles]
       OAI.NumberTheory.Beal.Rate.small (by norm_num : (0 : ℝ) < 1 / 10)] with g this hs
     let ⟨a, ha⟩ :=
       Angle.exists_angle (g.r_pos <| -1000000000) <|
-        Trans.trans (g.r_strictMono.monotone (by decide)) hs
+        Trans.trans (g.rle rfl) hs
     obtain ⟨P, rfl, hP⟩ := this a
     exact .intro _ <| C₁.widthGood sat P hP ha

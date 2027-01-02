@@ -191,7 +191,7 @@ lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / (s.re - 1) := by
           (norm_inv (s - 1)).trans_le <| inv_anti₀ (sub_pos.mpr hs) <| Complex.re_le_norm (s - 1))
         NormOneClass.norm_one.le).trans
   field_simp
-  linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)]
+  linarith [Real.log_le_sub_one_of_pos (four_pos (α := ℝ))]
 end
   -- From OAI/NumberTheory/Beal/PrimeEstimate/Disk.lean:
   /-
@@ -257,23 +257,17 @@ theorem _root_.PrimeEstimate.disk_free (hR : 0 < r) (hL : 0 < x)
         exact Real.exp_le_exp.mp (mul_le_mul_iff_right₀ (norm_pos_iff.mpr ha) this)
       let localVal := Metric.ball z (r / 4)
       have hsub : localVal ⊆ r.ball s := Metric.ball_subset_ball' (by linarith)
-      have : z ∈ localVal
-      apply Metric.mem_ball_self
-      positivity
-      have hnorm w (hw : w ∈ localVal) := by
-        have : ‖w - s‖ < r / 2
-        rw [dist_eq_norm_sub.infer2.symm]
-        linarith [Metric.mem_ball.mp hw, dist_triangle w z s]
-        have : Set.MapsTo (· + s) (r.ball 0) (r.ball s) :=
-          fun _ => by simpa
+      have : z ∈ localVal := Metric.mem_ball_self (by positivity)
+      have hnorm w (hw : w ∈ localVal) : ‖g w‖ ≤ 2 * x := by
+        have : ‖w - s‖ < r / 2 := by
+          linarith [Metric.mem_ball.mp hw, dist_triangle w z s, dist_eq_norm_sub w s]
+        have : Set.MapsTo (· + s) (r.ball 0) (r.ball s) := fun _ => by simpa
         have :=
           Complex.borelCaratheodory_zero hL (by fun_prop) (fun u hu => hre.infer1 <| this hu) hR
             (mem_ball_zero_iff.mpr (by linarith)) (by simpa)
         simp at this
-        exact
-          this.trans <|
-            (div_le_iff₀ (by linarith)).mpr <| mul_le_mul_of_nonneg_left (by linarith)
-                (by positivity)
+        rw [le_div_iff₀ (by linarith)] at this
+        nlinarith
       apply
         (hg z (hsub this)).deriv ▸
           show 16 * x / r = 4 * x / (r / 4) by ring ▸

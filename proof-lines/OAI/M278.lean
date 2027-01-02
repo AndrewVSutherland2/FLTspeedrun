@@ -426,13 +426,13 @@ theorem _root_.Spectral.Input.Run.Valid.child [Fintype K₁] [Nonempty A] (hx : 
         rw [add_right_comm, sub_le_iff_le_add.symm, sub_le_iff_le_add.symm]
         have ha : |g₁.r (-5200) * (x₁ - y)| ≤ g₁.r (-5100) := by
           rw [abs_mul, abs_of_pos g₁.r_pos.infer1]
-          exact (le_rfl.rm g₁.r_pos.infer1.le (abs_sub.infer2 |>.trans (hx.ra hy))).rf (by decide)
+          exact (le_rfl.rm g₁.r_pos.infer1.le (abs_sub.infer2 |>.trans (hx.ra hy))).rf' rfl
         apply (abs_le.mp (Real.abs_exp_sub_one_sub_id_le
-          (Trans.trans (ha.rf (by decide)) g₁.r_zero))).2.trans
+          (Trans.trans (ha.rf' rfl) g₁.r_zero))).2.trans
         rw [sq_abs.infer1.symm]
         apply le_trans (pow_le_pow_left₀ abs_nonneg.infer1 ha 2)
         rw [g₁.r_pow]
-        exact g₁.r_strictMono.monotone (by decide)
+        exact g₁.rle rfl
         apply
           le_trans
             (Finset.expect_le_expect fun i _ =>
@@ -844,7 +844,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
   let := NeZero.mk (hD.pow_ne_zero 2)
   have hd x i : S.d x + a.h i ∈ Set.Icc 0 H
   have : a.h i ∈ Set.Icc 0 _ := Set.Icc_subset_Icc le_rfl hU (ht.pure_h_mem s htU i)
-  exact ⟨add_nonneg (hr.d_bounds x).1 this.1, ((hr.d_bounds x).2.ra this.2).rf (by decide)⟩
+  exact ⟨add_nonneg (hr.d_bounds x).1 this.1, ((hr.d_bounds x).2.ra this.2).rf' rfl⟩
   have h : 0 < H := g.r_pos 500000
   have hδ : (v.resPrime.val : 𝓞 A₁) ∣ S.P.stage.δ
   let ⟨n, hn⟩ := hδ
@@ -1072,8 +1072,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                                         rw [nsmul_eq_mul.infer2.symm, Finset.card_univ.symm,
                                           Finset.sum_const.infer1.symm]
                                         apply Spectral.Input.Taper.collect'
-                                        intro
-                                        intro
+                                        intro _ _
                                       rename_i τ _ b _
                                       rw [S.P.angle.mass_side b |>.symm]
                                       refine
@@ -1132,15 +1131,15 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
           (div_le_self (show 0 ≤ H / q by positivity) one_le_two).trans
             (by rw [div_eq_mul_inv]; exact hu.rm g.r_pos.infer1.le hq.ri :
               H / q ≤ g.r (500000 + -10000000))
-        have h₂ := (g.rc 2 (by norm_num)).rm (by positivity) (le_refl g.r (-1000000000))
+        have h₂ := (le_refl g.r (-1000000000)).rcm 2 rfl
         have hn := g.r_pos (-1000000000)
-        have h₃ := (g.rc 6 (by norm_num)).rm (by positivity) (le_refl g.r (-1000000000))
+        have h₃ := (le_refl g.r (-1000000000)).rcm 6 rfl
         rw [hr.top, hr.eta, g.r_pow, div_eq_mul_inv (g.r _) H, div_eq_mul_inv H v.place.weight]
         exact
-          ((he.rn.rm (by positivity) ((hlen.rm (by positivity)
+          ((he.rnm ((hlen.rm (by positivity)
             ((h₁.ra (le_rfl.rm g.r_pos.infer1.le hu.ri)).ra (h₂.rm (by positivity) hu))).ra
             (h₃.rm (by positivity) hu))).ra
-              ((hu.rm (by positivity) hw.ri).rm (by positivity) (hold S hr hε))).rf (by decide) :
+              ((hu.rm (by positivity) hw.ri).rm (by positivity) (hold S hr hε))).rf' rfl :
         Angle.waste S.P.angle Real.cyclicFreq (Module.finrank ℚ A₁) H S.top q +
             H / v.place.weight * (S.κ * S.oldMarks.fee / S.denom) ≤
           g.r (-10000))
@@ -1339,7 +1338,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
       Spectral.Input.Move.mix (h₁ v) (h₂ v) (V v) |>.small_eventually.and
         (OAI.NumberTheory.Beal.Rate.big_r (Spectral.Input.treeGap s t v + localVal'))] with
     g (.intro q <| .intro A ⟨f, ne, ⟨S, base, h⟩⟩) htap' he' hU i n p' b hb m
-  have herr : g.r (-1500) ≤ ε / 7 := Trans.trans (g.r_strictMono.monotone (by decide)) he'
+  have herr : g.r (-1500) ≤ ε / 7 := Trans.trans (g.rle rfl) he'
   have hdvd := Trans.trans dvd_mul_left.infer2 hD
   use q, A, f, ne, S, D ^ 2, by positivity,
     dvd_pow (Trans.trans dvd_mul_right.infer2 hD) (of_decide_eq_true rfl)
@@ -1350,13 +1349,13 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
   have htaper :
     S.resNet C (Spectral.Input.actPure ..) _ _ + S.treeMarkers t - _ ≤
       S.cost C (S.pureTest ..) :=
-    htap' p hp dvd_rfl S (Trans.trans (r.r_strictMono.monotone (of_decide_eq_true rfl)) r.r_zero)
+    htap' p hp dvd_rfl S (Trans.trans (r.rle rfl) r.r_zero)
         h.toRegular
         (h.dvd_pow.imp fun _ =>
           (Nat.cast_dvd_cast
               (dvd_trans (dvd_mul_of_dvd_left (dvd_pow_self.infer1 two_ne_zero) _) hdvd)).trans)
         ht htu.le <|
-      hU.rf (of_decide_eq_true rfl)
+      hU.rf' rfl
   have := h.upper _ n
   simp only [Spectral.Input.Move.test, Spectral.Input.Move.charge, Nat.Act.Vol.moveNeg,
     Bool.false_eq_true, ite_false, Nat.Act.neg_h, Finset.sum_neg_distrib, ph] at this
@@ -1373,7 +1372,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
             hk +
           htaper +
         4 * herr +
-      (g.r_strictMono.monotone (of_decide_eq_true rfl) : g.r (-10000) ≤ g.r (-1500))
+      (g.rle rfl : g.r (-10000) ≤ g.r (-1500))
   exact sub_nonpos.mpr le_rfl
   have hv (v : ↥small) :
     (Spectral.Input.Move.mix (h₁ v) (h₂ v) <| V v).charge S ≤
@@ -1395,14 +1394,14 @@ theorem _root_.Calibration.Tree.calibration_of_selection :
     by
     apply le_trans (h.bare _ p' rfl)
     simp only [Spectral.Input.Move.charge, LE.le.movePure, ite_true, ph, hP]
-    linarith [show g.r 30000 + 5 * (ε / 7) ≤ g.r 40000 from (le_rfl.ra hb).rf (by decide)],
+    linarith [show g.r 30000 + 5 * (ε / 7) ≤ g.r 40000 from (le_rfl.ra hb).rf' rfl],
     fun v h' =>
     by
     let : ↥small := .mk v h'
     apply le_trans (h.bare _ (m this).1 rfl)
     linear_combination
       hv this + hl +
-        ((le_rfl.ra (m this).2).rf (of_decide_eq_true rfl) :
+        ((le_rfl.ra (m this).2).rf' rfl :
           g.r 30000 + (s.treeGap t this + localVal') ≤ g.r 40000),
     by
     have hl := h.lower
@@ -1424,12 +1423,12 @@ def _root_.LE.le.level_r :=
 lemma _root_.LE.le.runDepth :
     |ε - g₁.r 11000| ≤ l * g₁.r 1 → ε ∈ Set.Icc (g₁.r 6000) (g₁.r 12000) := by
   intro ha
-  have hb := Trans.trans ha (hl.rn.rm (by positivity) <| le_refl g₁.r.infer1)
+  have hb := Trans.trans ha (hl.rnm <| le_refl g₁.r.infer1)
   constructor
-  · have : g₁.r 6000 + |ε - g₁.r.infer1| ≤ g₁.r 11000 := (le_rfl.ra hb).rf (by decide)
+  · have : g₁.r 6000 + |ε - g₁.r.infer1| ≤ g₁.r 11000 := (le_rfl.ra hb).rf' rfl
     linarith [neg_le_abs <| ε - g₁.r 11000]
   · exact (sub_le_iff_le_add.mp <| Trans.trans le_abs_self.infer1 hb).trans
-      ((le_rfl.ra le_rfl).rf (by decide))
+      ((le_rfl.ra le_rfl).rf' rfl)
 end
 lemma _root_.Spectral.Input.Run.width_bounds {n} :
     l ≤ g₁.n 10000 →
@@ -1441,17 +1440,16 @@ lemma _root_.Spectral.Input.Run.width_bounds {n} :
           constructor
           · apply le_add_of_nonneg_of_le <| by unfold Nat.Leaf.width; positivity
             exact
-              Trans.trans (g₁.r_strictMono.monotone (of_decide_eq_true rfl))
+              Trans.trans (g₁.rle rfl)
                 (Trans.trans (g₁.cast_n.infer1.ge.trans (Nat.cast_le.mpr hn.1))
                     (le_mul_of_one_le_right (Nat.cast_nonneg n) r.log_one))
-          ·
-            exact
+          · exact
               (r.good.width_zero.ra ((this.trans
-                (le_rfl.ra ((g₁.rc 2 (by norm_num)).rm (by positivity) hl.rn))).rm (by positivity)
-                r.bounds.step)).rf (of_decide_eq_true rfl)
+                (le_rfl.ra (hl.rn.rcm 2 rfl))).rm (by positivity)
+                r.bounds.step)).rf' rfl
 lemma _root_.LT.lt.log_freq :
-    0 < ε → Real.log (g₁.treeFreq l * ε) = (g₁.r 10000 - l) * g₁.r 50000 + ε.log := by
-  exact fun ha => by simp [OAI.NumberTheory.Beal.Rate.treeFreq, Real.log_mul.infer1 ha.ne']
+    0 < ε → Real.log (g₁.treeFreq l * ε) = (g₁.r 10000 - l) * g₁.r 50000 + ε.log :=
+  fun ha => by simp [OAI.NumberTheory.Beal.Rate.treeFreq, Real.log_mul.infer1 ha.ne']
 include r
 lemma _root_.Spectral.Input.Run.band_hi :
     (Spectral.Input.treeBand g₁ l).hi ≤ Real.exp (g₁.r 70000) := by
@@ -1464,7 +1462,7 @@ lemma _root_.Spectral.Input.Run.band_hi :
           g₁.r_pos.infer1.le)
         _)
   exact ((le_rfl.rm g₁.r_pos.infer1.le le_rfl).ra <|
-    Trans.trans le_abs_self.infer1 r.bounds.band_hi).rf (by decide)
+    Trans.trans le_abs_self.infer1 r.bounds.band_hi).rf' rfl
 end
 variable {x : Calibration.Tree.Node K₂ K₁ J} [DecidableEq K₁] [Fintype J] [IsGalois ℚ K₂] {r}
 lemma _root_.Spectral.Input.Run.Valid.count (hx : r.Valid l x) : Fintype.card J ≤ g₁.n 12000 := by
@@ -1475,7 +1473,7 @@ lemma _root_.Spectral.Input.Run.Valid.count (hx : r.Valid l x) : Fintype.card J 
   rw [Fintype.card_prod, Fintype.card_fin, Nat.card_eq_fintype_card.symm,
     IsGalois.card_aut_eq_finrank, ← Nat.cast_le (α := ℝ), Nat.cast_mul]
   apply (hx.level.level_r.mul_le_mul r.bounds.degree (by positivity) g₁.r_pos.infer1.le).trans
-  simpa [g₁.cast_n, g₁.r_add.infer2.symm] using g₁.r_strictMono.monotone (by decide)
+  simpa [g₁.cast_n, g₁.r_add.infer2.symm] using g₁.rle rfl
 variable [Nonempty K₁]
 theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x |>.Valid g₁ :=
   ⟨r.q_pos, r.good.eta_eq, fun i => r.good.tame.infer1, fun i =>
@@ -1497,7 +1495,7 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     simp [Spectral.Input.treeBand, Band.scale, Real.cyclicFreq.pos.log_freq]
     apply le_add_of_nonneg_of_le
     · exact mul_nonneg (sub_nonneg.mpr this.rn) g₁.r_pos.infer1.le
-    · exact neg_le.mpr <| (neg_le_abs.infer1.trans r.bounds.band_lo).rf (by decide),
+    · exact neg_le.mpr <| (neg_le_abs.infer1.trans r.bounds.band_lo).rf' rfl,
     by
     intro j
     let ⟨tag, hh, _⟩ := hx.tags
@@ -1511,7 +1509,7 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
       Real.log_le_log_iff (Spectral.Input.treeBand ..).hi_pos (Spectral.Input.treeBand ..).pos]
     simp [Spectral.Input.treeBand, Band.scale, Real.cyclicFreq.hi_pos.log_freq,
       Real.cyclicFreq.pos.log_freq]
-    have : Real.cyclicFreq.len ≤ g₁.r 50000 := r.bounds.band_len.rf (by decide)
+    have : Real.cyclicFreq.len ≤ g₁.r 50000 := r.bounds.band_len.rf' rfl
     rw [Real.cyclicFreq.len_eq] at this
     have hpos := g₁.r_pos 50000
     linear_combination this + g₁.r 50000 * (by exact_mod_cast ht : (t : ℝ) + 1 ≤ l)
@@ -1522,14 +1520,13 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     fun σ i => by simpa [Spectral.Input.Run.data, hx.scale] using hx.sound.norm_sq.infer2,
     fun σ => by simpa [Spectral.Input.Run.data, hx.scale] using hx.sound.total σ,
     fun σ i => by
-      have ha := abs_le.mp ((hx.len σ i).trans (hx.level.rn.rm (by positivity) le_rfl))
+      have ha := abs_le.mp ((hx.len σ i).trans (hx.level.rnm le_rfl))
       have hb := r.width_bounds hx.level <| .intro le_rfl Nat.le_add_right.infer2
       change x.f.len σ i ∈ _
       constructor
-      · have hc : g₁.r (↑(10000 : ℕ) + 1) ≤ g₁.r 490000 := g₁.r_strictMono.monotone (by decide)
+      · have hc : g₁.r (↑(10000 : ℕ) + 1) ≤ g₁.r 490000 := g₁.rle rfl
         linarith only [ha.1, hb.1, hc, g₁.r_pos 490000]
-      · exact (sub_le_iff_le_add.mp ha.2).trans
-          ((le_rfl.ra ((g₁.rc 2 (by norm_num)).rm (by positivity) hb.2)).rf (by decide)), by
+      · exact (sub_le_iff_le_add.mp ha.2).trans ((le_rfl.ra (hb.2.rcm 2 rfl)).rf' rfl), by
     simp [Spectral.Input.Run.data], by
     have := hx.moment
     apply le_of_mul_le_mul_left _ (g₁.r_pos (-5200))
@@ -1548,9 +1545,9 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
       (g₁.exp_le_r <|
           by
           have : g₁.r 2 + l * g₁.r (-10100) ≤ g₁.r 800 :=
-            (le_rfl.ra (hx.level.rn.rm (by positivity) le_rfl)).rf (by decide)
+            (le_rfl.ra (hx.level.rnm le_rfl)).rf' rfl
           linarith).trans
-    exact g₁.r_add.infer2.symm ▸ g₁.r_strictMono.monotone (by decide)⟩
+    exact g₁.r_add.infer2.symm ▸ g₁.rle rfl⟩
 def _root_.Spectral.Input.Run.Chosen.regular (hx : r.Chosen l x) : r.snap l x |>.Regular g₁ ε
     where
   d_bounds
@@ -1590,7 +1587,7 @@ def _root_.Spectral.Input.Run.Chosen.regular (hx : r.Chosen l x) : r.snap l x |>
           have := g₁.r_pos 50000
           linear_combination
             g₁.r 50000 * (mod_cast ht : (tag j : ℝ) + 1 ≤ l) +
-                ((le_rfl.ra le_rfl).rf (by decide) : g₁.r 49000 + g₁.r 1 ≤ g₁.r 50000) +
+                ((le_rfl.ra le_rfl).rf' rfl : g₁.r 49000 + g₁.r 1 ≤ g₁.r 50000) +
               (abs_le.mp r.bounds.band_lo).1
           exact
             Trans.trans
@@ -1649,9 +1646,8 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
         refine
           le_trans (b := _ - Fintype.card s.m.calibrationLetter * (2 * (g₁.r <| -10000)))
             (sub_le_sub_left ?_ _) ?_
-        exact (r.bounds.letters.rm (by positivity)
-          ((g₁.rc 2 (by norm_num)).rm (by positivity) le_rfl)).rf (by decide)
-        have hh i : x.f.h i ≤ g₁.r 500000 := (hx.level.runDepth (hx.h i)).2.rf (by decide)
+        exact (r.bounds.letters.rm (by positivity) (le_rfl.rcm 2 rfl)).rf' rfl
+        have hh i : x.f.h i ≤ g₁.r 500000 := (hx.level.runDepth (hx.h i)).2.rf' rfl
         let := -10000
         have auxLemma (i : s.m.calibrationLetter) :
           r.price x + ((𝔼 a, x.f.h a) * Module.finrank ℚ K₂ * i.treeShift m - 2 * g₁.r this) ≤
@@ -1663,7 +1659,7 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
           Finset.expect_sub_distrib, Fintype.expect_const]
         have h :=
           r.good.step w _ hx.sound.unit x.f.slots _
-            (g₁.r_strictMono.monotone <| by decide : g₁.r 200000 ≤ g₁.r 500000) _ hh
+            (g₁.rle rfl : g₁.r 200000 ≤ g₁.r 500000) _ hh
         rw [Spectral.Input.Run.basic, Nat.cast_pow, Real.log_pow]
         have := r.denom_pos K₁
         field_simp
@@ -1717,7 +1713,7 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
                   Spectral.Input.Move.slots, hm, Finset.sum_add_distrib] <;>
               rfl] at h
         exact h
-        exact (r.bounds.letters.rm (by positivity) le_rfl).rf (by decide)
+        exact (r.bounds.letters.rm (by positivity) le_rfl).rf' rfl
       bare a ha
         hm := by
         have hy := hx.toValid.child hx.room ha
@@ -1766,10 +1762,8 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) :
         have := g₁.r_pos 12000
         exact
           ((r.bounds.letters.rm (by positivity) le_rfl).ra
-            ((((g₁.rc 2 (by norm_num)).rm (by positivity) r.bounds.band_len).rm (by positivity)
-              le_rfl).rm (by positivity)
-              ((r.bounds.letters.rm (by positivity) hx.regular.h_le).ra r.bounds.degree))).rf
-                (by decide) }
+            (((r.bounds.band_len.rcm 2 rfl).rm (by positivity) le_rfl).rm (by positivity)
+              ((r.bounds.letters.rm (by positivity) hx.regular.h_le).ra r.bounds.degree))).rf' rfl }
 end
 theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
     Function.API C.cost →
@@ -1808,8 +1802,8 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
               (rfl : this.data.infer1.slots = 0), Nat.Packet.markers_zero, zero_add]
             apply
               Eq.trans_le.infer1 <|
-                this.good.launch _ (g.n_strictMono.monotone (by decide)) _ g.r_pos.infer1.le
-                  (g.r_strictMono.monotone (of_decide_eq_true rfl))
+                this.good.launch _ (g.n_strictMono.monotone (of_decide_eq_true rfl)) _
+                  g.r_pos.infer1.le (g.rle rfl)
             simp [Spectral.Input.Run.root, Calibration.Tree.Frame.pred,
               Calibration.Tree.Frame.row, Real.frameRoot, NumberField.Embeddings.card,
               Spectral.Input.Run.denom]
@@ -1822,7 +1816,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ K₂] s :
           Spectral.Input.Run.denom, mul_comm this.fam.angle.ω]
         exact this.sweep _ hx.data_valid
         rw [g.cast_n, g.r_add.infer2.symm]
-        have hh : g.r 7500 + g.r (-10000) ≤ g.r 7600 := (le_rfl.ra le_rfl).rf (by decide)
+        have hh : g.r 7500 + g.r (-10000) ≤ g.r 7600 := (le_rfl.ra le_rfl).rf' rfl
         linarith only [hh, g.r_strictMono (show 7600 < (↑(10000 : ℕ)) + -2000 by decide)] :
         ∀ y ∈ this.heights.infer1, y < -g.r.infer1 + g.n 10000 * g.r (-2000))
   exact .intro _ <| .intro A ⟨f, ne, ⟨_, _, (.mk hx hl h : this.Chosen ..).sharp⟩⟩

@@ -177,7 +177,7 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : IsNonarchimedean v) (A : G
   tauto
   have yoff k l (hl : l ∉ s) : (A * U) k l = A k l
   simp [col, x, hl, b, Equiv.swap_apply_def]
-  split_ifs <;> grind
+  grind
   have yz : ∀ l ∈ s, i ≠ l → (A * U) i l = 0 := fun l hl hil => by
     by_cases h : B i i = 0
     simpa [col] using by simpa [h] using bm i l hl

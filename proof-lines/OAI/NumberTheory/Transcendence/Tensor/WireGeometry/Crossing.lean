@@ -272,8 +272,7 @@ theorem _root_.Function.Price.price_laws (P : Ω.Price (ExtendedRiemannHypothesi
                       have auxLemma' i j :
                         (-j.kernelNumerator i = (-1) ^ (i + j + 1) * i.kernelNumerator j)
                       unfold Nat.kernelNumerator
-                      rw [add_comm.infer2, Nat.choose_symm_add.symm]
-                      rw [pow_succ, pow_add]
+                      rw [add_comm.infer2, Nat.choose_symm_add.symm, pow_succ, pow_add]
                       grind [show ((-1) ^ i * (-1) ^ i = 1) by simp [mul_pow.infer3.symm]]
                       have auxLemma r i j :
                         Nat.negativeChoose r i * r.choose j =

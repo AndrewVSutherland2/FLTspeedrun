@@ -2498,11 +2498,9 @@ structure _root_.Width.Family K [Field K] where
   stage : q.Stage K
   leaf : ℕ → q.Leaf K
 variable [Field K] (F : Width.Family K) {A}
+@[simps leaf]
 def _root_.Width.Family.packet : FnN A → F.q.Packet K A := fun n =>
   .mk F.angle F.stage fun xc => F.leaf (n xc)
-@[simp]
-theorem _root_.Width.Family.packet_leaf n (a : A) : (F.packet n).leaf a = F.leaf (n a) :=
-  rfl
 variable [NumberField K]
 structure _root_.Width.Family.Good (c : Width.Cost K) (g : OAI.NumberTheory.Beal.Rate) (D : ℕ)
     ε where

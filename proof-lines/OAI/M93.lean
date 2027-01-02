@@ -2416,9 +2416,6 @@ theorem _root_.Ultrafilter.Series.World.sees_finset_sup {κ} {d : Finset κ}
   induction d using Finset.induction
   simp
   simp_all [and_left_comm]
-theorem _root_.Ultrafilter.Series.Read.mk_empty :
-    Ultrafilter.Series.ProbeRequest.readMk A (L.probeRequestEmpty X) = ⊥ :=
-  rfl
 theorem _root_.Ultrafilter.Series.Read.mk_join :
     Ultrafilter.Series.ProbeRequest.readMk A (p.join q) = p.readMk A ⊔ q.readMk A :=
         Ultrafilter.Series.Read.ext <| by simp_all [Ultrafilter.Series.World.supplies_prod]
@@ -2481,9 +2478,8 @@ def _root_.Ultrafilter.Series.Ctx.Assigns.eval_mk p :
   le_antisymm (hx.charge_mono Ultrafilter.Series.Read.mk_rep.infer1.le)
     (hx.charge_mono Ultrafilter.Series.Read.mk_rep.infer1.ge)
 def _root_.LE.le.eval_mono (h : R ≤ S) : Γ.eval R x ≤ Γ.eval S x := hx.charge_mono <| by simpa
-def _root_.Ultrafilter.Series.Ctx.Assigns.eval_bot : (Γ.eval (⊥ : L.Read A) <| x) = 0 := by
-  simpa [Ultrafilter.Series.Read.mk_empty.symm, hx.eval_mk] using
-      Ultrafilter.Series.Ctx.supplies_const .. |>.inc
+def _root_.Ultrafilter.Series.Ctx.Assigns.eval_bot : (Γ.eval (⊥ : L.Read A) <| x) = 0 :=
+  (hx.eval_mk (L.probeRequestEmpty X)).trans (Ultrafilter.Series.Ctx.supplies_const .. |>.inc)
 def _root_.Ultrafilter.Series.Ctx.Assigns.eval_mk_sup p S :
     Γ.eval (p.readMk A ⊔ S) x =
       Γ.charge p x + (Γ.request p x).eval S fun i z => x i z.1 := by

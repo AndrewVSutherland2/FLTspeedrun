@@ -777,13 +777,11 @@ variable {a} {V : TyOn s₁.pid} {G : (p : s₁.pid) → Map (V p)}
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableStub p
     (ij : s₁.L.Fin × s₁.n.Fin) : Dart <| V p :=
   ((hp p).root (s₁.cableTerm a ij.1 ij.2), 0)
-theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableStub_injective p :
-    Function.Injective <| s₁.cableStub hp p := fun _ _ e =>
-  Fin.natAdd_injective .. |>.comp finProdFinEquiv.injective <|
-    (hp p).root_injective (congrArg Prod.fst e)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.joinCables := by
-  apply
-    Map.join G _ (s₁.cableStub_injective hp) (fun p _ => hp p |>.flip_root _) s₁.cableFlip
+  apply Map.join G _
+    (fun p _ _ e => Fin.natAdd_injective .. |>.comp finProdFinEquiv.injective <|
+      (hp p).root_injective (congrArg Prod.fst e))
+    (fun p _ => hp p |>.flip_root _) s₁.cableFlip
   exact fun _ => by
     simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip,
     OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.neighbor_neighbor]

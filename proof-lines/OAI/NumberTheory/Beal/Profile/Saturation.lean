@@ -183,8 +183,7 @@ theorem _root_.Nat.Labels.saturationBound :
                 by
                 rw [ha.raster_raise hs.saturationRadial]
                 apply hs.saturationRadial.raster_mono (hs.saturationRadial.raise ha)
-                unfold Real.rise
-                grind
+                grind [Real.rise]
             unfold p₀ at hx
             refine hx.typed.has_of_approx fun ε hε => ?_
             have := hA.isBand_Icc D
@@ -300,8 +299,8 @@ theorem _root_.Nat.Labels.saturationBound :
                     x ^ _)
               simp
               refine Filter.Eventually.of_forall fun i ω => ?_
-              simp [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ]
-              exact Finset.dvd_sum fun i _ => dvd_mul_of_dvd_left (by simp) _
+              simpa [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ] using
+                Finset.dvd_sum fun i _ => dvd_mul_of_dvd_left (by simp) _
             use hf,
               low hf this (aux hf this (hx.mono ?_)) (hx.mono hs.saturationRadial.tap_le_raster)
                 (hdiv.mono (by simp_all))
@@ -311,8 +310,7 @@ theorem _root_.Nat.Labels.saturationBound :
             apply Real.Radial.raster_mono (hf.dilate this) hs.saturationRadial
             intro r hr
             clear low
-            simp [Real.rise]
-            grind
+            grind [Real.rise]
             intro r _ t hat ht
             have : r ∈ Set.Icc A D := by grind [Real.rise_of_notMem]
             let ⟨n, hn⟩ := h r this.1

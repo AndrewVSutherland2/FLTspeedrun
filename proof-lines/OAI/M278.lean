@@ -916,7 +916,6 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                 rw [mul_assoc]
                 apply mul_le_mul_of_nonneg_left _ S.P.angle.omega_pos.le
                 rename_i x _
-                let d := S.d x + t
                 have he : 0 ≤ e := Nat.cast_nonneg.infer1
                 have := S.P.angle.pos
                 have := S.band.len_pos
@@ -926,7 +925,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
                         (e * S.band.len *
                             (Real.ramp.infer2 - H / 2 + 2 * Max.max (S.top - Real.ramp.infer2) 0) +
                           (e * (S.band.len * 2 * S.P.angle.η * H + 6 * S.P.angle.η * H) -
-                            2 * e * S.band.len * (S.top - d))) := by
+                            2 * e * S.band.len * (S.top - (S.d x + t)))) := by
                     gcongr with i
                     unfold Angle.taperCharge Angle.taperRebate Angle.top₁ Angle.top₂
                     have hm' := max_zero_sub_max_neg_zero_eq_self (H.ramp i - S.top)
